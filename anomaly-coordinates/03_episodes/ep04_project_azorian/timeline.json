@@ -1,0 +1,106 @@
+﻿{
+  "episode_id": "ep04_project_azorian",
+  "fps": 60,
+  "total_frames": 5100,
+  "duration_sec": 85.0,
+  "audio_tracks": {
+    "voiceover": "audio/ep04_azorian_vo.wav",
+    "bgm": "audio/dark_industrial_pulse.mp3",
+    "bgm_ducking_db": -14.0
+  },
+  "tracks": [
+    {
+      "track_id": "T01_HOOK_MOONPOOL",
+      "start_sec": 0.0,
+      "end_sec": 4.0,
+      "start_frame": 0,
+      "end_frame": 240,
+      "html_source": "../../data/episodes/ep04_project_azorian/iso_moonpool_gimbal.html",
+      "url_params": "?mode=hook&cutaway=1&autoplay=1&theme=dark",
+      "keyframes": [
+        { "t": 0.0, "action": "set_hull_opacity", "value": 1.0 },
+        { "t": 0.4, "action": "animate_hull_opacity", "value": 0.12, "duration": 1.2, "easing": "cubic-bezier(0.22, 1, 0.36, 1)" },
+        { "t": 0.8, "action": "camera_dive_moonpool", "target_z": -18.0, "duration": 2.8 },
+        { "t": 2.4, "action": "trigger_stamp_3d", "text": "PROJECT AZORIAN", "color": "#EF4444" }
+      ],
+      "transition_out": { "type": "zoom_whip_up", "duration_sec": 0.35 }
+    },
+    {
+      "track_id": "T02_MAP_COORDINATE",
+      "start_sec": 4.0,
+      "end_sec": 18.0,
+      "start_frame": 240,
+      "end_frame": 1080,
+      "html_source": "../../renderer/map_3d_cinema.html",
+      "url_params": "?lat=40.1&lon=-179.9&depth=-5010&theme=dark",
+      "keyframes": [
+        { "t": 4.0, "action": "fly_to_pacific_sector", "zoom": 5.5, "pitch": 52 },
+        { "t": 8.5, "action": "pulse_sosus_triangulation", "color": "#06B6D4" },
+        { "t": 12.0, "action": "peel_ocean_layer", "reveal_wreck": "K-129", "depth_label": "-5,010M" }
+      ],
+      "transition_out": { "type": "blueprint_grid_wipe", "duration_sec": 0.4 }
+    },
+    {
+      "track_id": "T03_ANATOMY_GIMBAL",
+      "start_sec": 18.0,
+      "end_sec": 38.0,
+      "start_frame": 1080,
+      "end_frame": 2280,
+      "html_source": "../../data/episodes/ep04_project_azorian/iso_moonpool_gimbal.html",
+      "url_params": "?mode=anatomy&explode=1&theme=dark",
+      "keyframes": [
+        { "t": 18.0, "action": "explode_gimbal_assembly", "spread": 1.35, "duration": 2.0 },
+        { "t": 24.5, "action": "simulate_wave_compensation", "roll_deg": 12, "gimbal_lock": true },
+        { "t": 30.0, "action": "animate_pipe_string_stack", "pipe_count": 275, "total_length_m": 5000 }
+      ],
+      "transition_out": { "type": "vertical_plunge_cut", "duration_sec": 0.3 }
+    },
+    {
+      "track_id": "T04_CLAW_FRACTURE",
+      "start_sec": 38.0,
+      "end_sec": 58.0,
+      "start_frame": 2280,
+      "end_frame": 3480,
+      "html_source": "../../data/episodes/ep04_project_azorian/sim_clementine_claw.html",
+      "url_params": "?mode=fracture&spotlight=1&theme=dark",
+      "keyframes": [
+        { "t": 38.0, "action": "claw_grapple_hull", "grip_force_tons": 3200 },
+        { "t": 44.0, "action": "ascend_lift_sequence", "depth_from": -5010, "depth_to": -3000 },
+        { "t": 48.2, "action": "stress_gauge_spike", "peak_atm": 500, "color": "#EF4444" },
+        { "t": 49.0, "action": "trigger_claw_snap", "failed_arms": [2, 5, 7], "camera_shake": 0.85 },
+        { "t": 50.5, "action": "hull_split_and_sink", "detached_section": "aft_missile_compartment" }
+      ],
+      "transition_out": { "type": "flash_amber_cut", "duration_sec": 0.25 }
+    },
+    {
+      "track_id": "T05_MUSEUM_RECOVERY",
+      "start_sec": 58.0,
+      "end_sec": 75.0,
+      "start_frame": 3480,
+      "end_frame": 4500,
+      "html_source": "../../data/episodes/ep04_project_azorian/sim_k129_museum.html",
+      "url_params": "?mode=recovered_bow&cutaway=1&theme=dark",
+      "keyframes": [
+        { "t": 58.0, "action": "focus_recovered_bow", "length_ft": 38 },
+        { "t": 63.0, "action": "highlight_internal_bays", "items": ["torpedo_tubes", "code_room_safe"] },
+        { "t": 68.5, "action": "open_spatial_dossier_book", "headline": "LA TIMES EXPOSE // 1975" },
+        { "t": 72.0, "action": "trigger_stamp_3d", "text": "TOP SECRET // $4B", "color": "#F59E0B" }
+      ],
+      "transition_out": { "type": "pull_back_to_globe", "duration_sec": 0.45 }
+    },
+    {
+      "track_id": "T06_SERIES_CONSTELLATION",
+      "start_sec": 75.0,
+      "end_sec": 85.0,
+      "start_frame": 4500,
+      "end_frame": 5100,
+      "html_source": "../../renderer/map_deduction_v2.html",
+      "url_params": "?constellation=ep01,ep02,ep03,ep04&theme=dark",
+      "keyframes": [
+        { "t": 75.0, "action": "draw_episode_arcs", "highlight": "ep04" },
+        { "t": 80.0, "action": "show_channel_endcard", "title": "经纬卷宗 · 时空多米诺", "episode_num": "EP.04" }
+      ],
+      "transition_out": { "type": "fade_to_black", "duration_sec": 0.5 }
+    }
+  ]
+}

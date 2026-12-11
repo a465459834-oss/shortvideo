@@ -1,0 +1,145 @@
+﻿{
+  "episode_id": "ep04_project_azorian",
+  "series": "经纬卷宗 · 时空多米诺",
+  "title": "亚速尔计划：5000米深海盲偷核潜艇",
+  "target_duration_sec": 85.0,
+  "aspect_ratio": "9:16",
+  "resolution": [1080, 1920],
+  "fps": 60,
+  "theme": {
+    "bg_primary": "#0B0F17",
+    "accent_amber": "#F59E0B",
+    "accent_cyan": "#06B6D4",
+    "accent_crimson": "#EF4444"
+  },
+  "hook_strategy": {
+    "first_3s_visual": "hull_xray_moonpool_dive",
+    "pacing_rule": "visual_carrier_switch_every_8_to_10s",
+    "sfx_anchor": "heavy_hydraulic_latch_at_0.2s"
+  },
+  "scenes": [
+    {
+      "scene_id": "S01_HOOK_MOONPOOL",
+      "start_sec": 0.0,
+      "end_sec": 4.0,
+      "duration_sec": 4.0,
+      "narrative_role": "黄金3秒奇观钩子",
+      "visual_source": {
+        "type": "interactive_sim",
+        "asset": "../../data/episodes/ep04_project_azorian/iso_moonpool_gimbal.html",
+        "camera_preset": "hull_cutaway_dive_to_claw",
+        "overlay_blocks": ["block_stamper_3d"]
+      },
+      "overlay_text": {
+        "stamp": "PROJECT AZORIAN // 1974",
+        "callout": "5,010M DEPTH // SECRET MOONPOOL"
+      },
+      "narration": "1974年，一艘伪装成采矿船的巨轮停在太平洋中心，它的肚子里藏着一只准备伸向5000米海底的钢铁巨爪。",
+      "audio_cue": "low_sub_boom + steel_latch_lock"
+    },
+    {
+      "scene_id": "S02_COORDINATE_LOCK",
+      "start_sec": 4.0,
+      "end_sec": 18.0,
+      "duration_sec": 14.0,
+      "narrative_role": "空间坐标锁定与K-129沉没背景",
+      "visual_source": {
+        "type": "cinema_map_and_sim",
+        "asset": "../../renderer/map_3d_cinema.html",
+        "secondary_asset": "../../data/episodes/ep04_project_azorian/sim_k129_museum.html",
+        "coordinates": {
+          "lat": 40.1,
+          "lon": -179.9,
+          "depth_m": -5010,
+          "label": "40°06'N 179°57'W // K-129 WRECK"
+        },
+        "overlay_blocks": ["block_25d_terrain"]
+      },
+      "overlay_text": {
+        "badge": "1968.03.08 // SOVIET GOLF-II SUBMARINE",
+        "metric": "SOSUS ACOUSTIC TRIANGULATION"
+      },
+      "narration": "六年前，苏联一艘载有核导弹的潜艇在这里神秘失踪。苏联海军搜遍了半个太平洋一无所获，但美国人却通过水下声呐网锁定了它的精确坐标。",
+      "audio_cue": "sonar_ping_pulse + deep_ocean_ambience"
+    },
+    {
+      "scene_id": "S03_ENGINEERING_ANATOMY",
+      "start_sec": 18.0,
+      "end_sec": 38.0,
+      "duration_sec": 20.0,
+      "narrative_role": "超级工程解剖（核心爆点）",
+      "visual_source": {
+        "type": "anatomy_diagram",
+        "asset": "../../data/episodes/ep04_project_azorian/iso_moonpool_gimbal.html",
+        "skill_ref": "04_anatomy",
+        "camera_preset": "exploded_gimbal_and_pipe_string",
+        "overlay_blocks": ["tinycharts_pipe_stack"]
+      },
+      "overlay_text": {
+        "callout_1": "GLOMAR EXPLORER // 61,800 TONS",
+        "callout_2": "HEAVY LIFT GIMBAL // WAVE COMPENSATION",
+        "callout_3": "275 x 18M HIGH-TENSILE STEEL PIPES"
+      },
+      "narration": "如何在海浪晃动中把潜艇完整捞上来？中情局找来亿万富翁霍华德·休斯打掩护，造出了一座海上移动工厂：每根18米长的特种钢管在甲板自动对接，像搭积木一样向海底延伸五公里。",
+      "audio_cue": "mechanical_ratchet_loop + hydraulic_hiss"
+    },
+    {
+      "scene_id": "S04_CLAW_FRACTURE",
+      "start_sec": 38.0,
+      "end_sec": 58.0,
+      "duration_sec": 20.0,
+      "narrative_role": "物理极限与断裂瞬间",
+      "visual_source": {
+        "type": "interactive_sim",
+        "asset": "../../data/episodes/ep04_project_azorian/sim_clementine_claw.html",
+        "skill_ref": "03_anima",
+        "camera_preset": "abyssal_spotlight_stress_fracture",
+        "overlay_blocks": ["tinycharts_stress_curve"]
+      },
+      "overlay_text": {
+        "warning_banner": "CRITICAL STRUCTURAL FATIGUE // -3,000M",
+        "metric": "HYDROSTATIC PRESSURE: 500 ATM // 3 CLAWS FAILED"
+      },
+      "narration": "巨爪成功抱住了潜艇！但在上提两千米后，极端深海压强与金属疲劳叠加——三根主力钢爪瞬间崩断，载有核弹头与密码本的艇身断成两截，坠回深渊。",
+      "audio_cue": "metal_groan_tension + sharp_steel_snap + sub_impact"
+    },
+    {
+      "scene_id": "S05_AFTERMATH_DOSSIER",
+      "start_sec": 58.0,
+      "end_sec": 75.0,
+      "duration_sec": 17.0,
+      "narrative_role": "悬念余波与情报博弈",
+      "visual_source": {
+        "type": "museum_cutaway_and_book",
+        "asset": "../../data/episodes/ep04_project_azorian/sim_k129_museum.html",
+        "camera_preset": "forward_38ft_hull_section_reveal",
+        "overlay_blocks": ["block_3d_spatial_book", "block_stamper_3d"]
+      },
+      "overlay_text": {
+        "callout": "RECOVERED: 38 FT BOW SECTION + 2 NUCLEAR TORPEDOES",
+        "stamp": "DECLASSIFIED // $4B EQUIVALENT"
+      },
+      "narration": "即便如此，美军依然秘密打捞出了整整38英尺的潜艇前段。直到半年后《洛杉矶时报》意外曝光，这场耗资相当于今天40亿美元的深海窃密行动才震惊世界。",
+      "audio_cue": "typewriter_clack + paper_flip + heavy_stamp_thud"
+    },
+    {
+      "scene_id": "S06_SERIES_OUTRO",
+      "start_sec": 75.0,
+      "end_sec": 85.0,
+      "duration_sec": 10.0,
+      "narrative_role": "系列母题收束与关注引导",
+      "visual_source": {
+        "type": "cinema_map_constellation",
+        "asset": "../../renderer/map_deduction_v2.html",
+        "camera_preset": "ep01_to_ep04_coordinate_arc",
+        "overlay_blocks": ["channel_shell_outro"]
+      },
+      "overlay_text": {
+        "series_tag": "经纬卷宗 // 时空多米诺 EP.04",
+        "cta": "下期锁定下一个改写历史的致命坐标"
+      },
+      "narration": "一个精确到秒的声呐坐标，撬动了冷战最疯狂的深海工程。关注经纬卷宗，下一期我们看另一个改写地理的致命坐标。",
+      "audio_cue": "theme_synth_resolve"
+    }
+  ]
+}
