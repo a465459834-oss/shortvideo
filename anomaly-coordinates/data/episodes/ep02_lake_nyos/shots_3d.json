@@ -1,0 +1,154 @@
+{
+  "ep_code": "ep02_lake_nyos",
+  "brand": "SPACETIME DOMINO // 时空多米诺",
+  "title": "1986 喀麦隆尼奥斯湖无声之夜",
+  "unit": "无声迷案",
+  "theme": "forensic_teal",
+  "date_label": "1986.08.21 // CAMEROON",
+  "chart_label": "山谷气云覆盖距离",
+  "chart_unit": "km",
+  "chart_max": 26.0,
+  "vortex_center": [10.2986, 6.4383],
+  "gas_plume_polygon": [
+    [10.3035, 6.4370],
+    [10.3015, 6.4470],
+    [10.2970, 6.4620],
+    [10.2820, 6.4820],
+    [10.2580, 6.5060],
+    [10.2280, 6.5390],
+    [10.2050, 6.5350],
+    [10.2310, 6.5020],
+    [10.2620, 6.4760],
+    [10.2830, 6.4560],
+    [10.2910, 6.4420],
+    [10.2935, 6.4355],
+    [10.3035, 6.4370]
+  ],
+  "canal_path": [
+    [10.2986, 6.4383],
+    [10.2955, 6.4465],
+    [10.2915, 6.4560],
+    [10.2810, 6.4710],
+    [10.2640, 6.4890],
+    [10.2410, 6.5080],
+    [10.2140, 6.5360]
+  ],
+  "shots": [
+    {
+      "id": "shot_01_villages_silenced",
+      "name": "贴脸倒退拉升：依次点亮 4 座一夜失联的山谷村庄",
+      "duration_sec": 4.8,
+      "from": { "center": [10.2986, 6.4383], "zoom": 14.6, "pitch": 62, "bearing": -24 },
+      "to": { "center": [10.2660, 6.4860], "zoom": 11.7, "pitch": 50, "bearing": -32 },
+      "ease": "cubicOut",
+      "hud_date": "1986.08.22 06:00",
+      "hud_loc": "尼奥斯北侧山谷 · 四座村庄同时失联",
+      "depth_from": 0.0,
+      "depth_to": 0.0,
+      "show_telemetry": false,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [10.2986, 6.4383],
+        [10.2915, 6.4560],
+        [10.2760, 6.4780],
+        [10.2410, 6.5080],
+        [10.2140, 6.5360]
+      ],
+      "callouts": [
+        { "coords": [10.2915, 6.4560], "title": "01 尼奥斯村 (3km)", "sub": "锅灶未倒 · 全村静默", "accent": "cyan", "appear_at": 0.12 },
+        { "coords": [10.2760, 6.4780], "title": "02 卡姆村 (8km)", "sub": "一夜无声失联", "accent": "cyan", "appear_at": 0.34 },
+        { "coords": [10.2140, 6.5360], "title": "03 苏布姆村 (23km)", "sub": "25 公里外同样受创", "accent": "amber", "appear_at": 0.58 }
+      ]
+    },
+    {
+      "id": "shot_02_ridge_vs_valley",
+      "name": "0° 正射突转 68° 俯冲：直观展示高坡幸存 vs 谷底沉寂的地形高差",
+      "duration_sec": 4.8,
+      "from": { "center": [10.2910, 6.4580], "zoom": 12.8, "pitch": 0, "bearing": -16 },
+      "to": { "center": [10.2870, 6.4630], "zoom": 13.7, "pitch": 68, "bearing": -36 },
+      "ease": "cubicInOut",
+      "hud_date": "1986.08.22 07:30",
+      "hud_loc": "地形高差现场 · 同村高坡生还 vs 谷底沉寂",
+      "depth_from": 0.0,
+      "depth_to": 0.0,
+      "show_telemetry": false,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "callouts": [
+        { "coords": [10.3040, 6.4560], "title": "山脊高坡 (+120m)", "sub": "高处居民全部安然无恙", "accent": "emerald", "appear_at": 0.06 },
+        { "coords": [10.2810, 6.4710], "title": "低洼谷底 (-80m)", "sub": "地势低处几乎无一幸免", "accent": "cyan", "appear_at": 0.24 }
+      ]
+    },
+    {
+      "id": "shot_03_volcanic_line",
+      "name": "沿喀麦隆火山带北飞：串联 1984 莫农湖与 1986 尼奥斯湖两次湖底喷发",
+      "duration_sec": 5.2,
+      "from": { "center": [10.5800, 5.5800], "zoom": 9.8, "pitch": 46, "bearing": -12 },
+      "to": { "center": [10.2986, 6.4383], "zoom": 11.4, "pitch": 58, "bearing": -18 },
+      "ease": "cubicInOut",
+      "hud_date": "1984 -> 1986 // 喀麦隆火山带",
+      "hud_loc": "全球仅记录 2 次湖底喷发 · 均位于此断裂带",
+      "depth_from": 0.0,
+      "depth_to": 0.0,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [10.2986, 6.4383],
+      "vortex_radius_m": 4500,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [10.5830, 5.5800],
+        [10.4400, 6.0100],
+        [10.2986, 6.4383]
+      ],
+      "callouts": [
+        { "coords": [10.5830, 5.5800], "title": "1984 莫农湖 (第 1 次)", "sub": "同样死寂的火山口预警", "accent": "amber", "appear_at": 0.04 },
+        { "coords": [10.2986, 6.4383], "title": "1986 尼奥斯湖 (第 2 次)", "sub": "数十万吨 CO2 沸腾冲天", "accent": "cyan", "appear_at": 0.52 }
+      ]
+    },
+    {
+      "id": "shot_04_gas_cloud_25km",
+      "name": "唯一开启遥测仪的高潮镜：3D 幽蓝气云顺山谷推进 25 公里",
+      "duration_sec": 5.5,
+      "from": { "center": [10.2940, 6.4490], "zoom": 12.6, "pitch": 62, "bearing": -28 },
+      "to": { "center": [10.2360, 6.5120], "zoom": 11.3, "pitch": 54, "bearing": -40 },
+      "ease": "sineInOut",
+      "hud_date": "1986.08.21 22:15",
+      "hud_loc": "尼奥斯—苏布姆山谷 · 隐形气墙时速 50 km 倾泻",
+      "depth_from": 0.0,
+      "depth_to": 25.0,
+      "show_telemetry": true,
+      "show_vortex": true,
+      "vortex_center": [10.2986, 6.4383],
+      "vortex_radius_m": 1800,
+      "show_canal_flow": true,
+      "show_gas_plume": true,
+      "callouts": [
+        { "coords": [10.2780, 6.4740], "title": "时速 50 km 贴地滑行", "sub": "1.5x 空气密度排空氧气", "accent": "cyan", "appear_at": 0.14 },
+        { "coords": [10.2140, 6.5360], "title": "横扫整整 25 公里", "sub": "缺氧引发“臭鸡蛋”幻觉", "accent": "emerald", "appear_at": 0.48 }
+      ]
+    },
+    {
+      "id": "shot_05_nyos_finale",
+      "name": "尼奥斯湖优雅拉远环绕：永久安全阀收尾（衔接第一季 EP03 索尔顿海）",
+      "duration_sec": 5.2,
+      "from": { "center": [10.2986, 6.4383], "zoom": 14.3, "pitch": 58, "bearing": -22 },
+      "to": { "center": [10.2986, 6.4383], "zoom": 11.7, "pitch": 44, "bearing": 24 },
+      "ease": "cubicOut",
+      "hud_date": "2001–2026 // 永久排险",
+      "hud_loc": "喀麦隆尼奥斯湖 · 三根 200 米无电虹吸安全阀",
+      "depth_from": 0.0,
+      "depth_to": 0.0,
+      "show_telemetry": false,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "callouts": [
+        { "coords": [10.2986, 6.4383], "title": "80%+ 积气已安全排空", "sub": "三根湖底“吸管”永久守护山谷", "accent": "emerald", "appear_at": 0.18 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《异常坐标》地图推演渲染引擎 V2</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <style>
+    :root {
+      --bg-studio: #05070b;
+      --bg-card: rgba(9, 13, 22, 0.86);
+      --border-card: rgba(148, 163, 184, 0.22);
+      --crimson: #ef4444;
+      --crimson-glow: rgba(239, 68, 68, 0.55);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #38bdf8;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-studio);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    /* 舞台外框：桌面预览时自动居中缩放 1080p 画布 */
+    #viewport-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #05070b 75%);
+      overflow: hidden;
+    }
+
+    body.record-mode #viewport-shell {
+      background: #000;
+    }
+
+    /* 1080p 原生画布：9:16 = 1080x1920，16:9 = 1920x1080 */
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: #060910;
+      overflow: hidden;
+      transform-origin: center center;
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(148, 163, 184, 0.16);
+    }
+
+    #stage.aspect-16-9 {
+      width: 1920px;
+      height: 1080px;
+    }
+
+    body.record-mode #stage {
+      box-shadow: none;
+    }
+
+    /* Leaflet 地图层 */
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #070b12;
+      z-index: 1;
+    }
+
+    /* 暗调电影感卫星底图滤镜 */
+    #stage.basemap-satellite .leaflet-tile-pane .satellite-layer {
+      filter: grayscale(0.45) brightness(0.48) contrast(1.22) saturate(0.84) hue-rotate(188deg);
+    }
+
+    #stage.basemap-satellite .leaflet-tile-pane .labels-layer {
+      opacity: 0.78;
+      filter: brightness(1.08) contrast(1.1);
+    }
+
+    /* 暗黑矢量底图微调：深黑蓝纪录片影调 */
+    #stage.basemap-dark .leaflet-tile-pane .dark-base-layer {
+      filter: brightness(0.76) contrast(1.18) saturate(1.1);
+    }
+
+    #stage.basemap-dark .leaflet-tile-pane .dark-ref-layer {
+      opacity: 0.88;
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(6, 9, 16, 0.55) !important;
+      color: rgba(148, 163, 184, 0.55) !important;
+      font-size: 11px !important;
+      padding: 2px 6px !important;
+      border-radius: 4px 0 0 0;
+    }
+    .leaflet-control-attribution a {
+      color: rgba(148, 163, 184, 0.65) !important;
+    }
+
+    /* 纪录片暗角与细微纹理叠层 */
+    .vignette-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background:
+        radial-gradient(ellipse at 50% 44%, transparent 38%, rgba(4, 7, 13, 0.72) 100%),
+        linear-gradient(180deg, rgba(4, 7, 13, 0.68) 0%, transparent 22%, transparent 56%, rgba(4, 7, 13, 0.86) 100%);
+    }
+
+    .scanline-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0.14;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    /* 战术准星角标 */
+    .reticle {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: rgba(239, 68, 68, 0.45);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .reticle.tl { top: 36px; left: 36px; border-width: 2px 0 0 2px; }
+    .reticle.tr { top: 36px; right: 36px; border-width: 2px 2px 0 0; }
+    .reticle.bl { bottom: 36px; left: 36px; border-width: 0 0 2px 2px; }
+    .reticle.br { bottom: 36px; right: 36px; border-width: 0 2px 2px 0; }
+
+    /* 顶部档案时间与坐标 HUD（9:16 避让顶部状态栏安全区） */
+    #top-hud {
+      position: absolute;
+      top: 164px;
+      left: 48px;
+      right: 120px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    #stage.aspect-16-9 #top-hud {
+      top: 52px;
+      left: 64px;
+      right: auto;
+      max-width: 820px;
+    }
+
+    .brand-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      align-self: flex-start;
+      padding: 10px 20px;
+      background: rgba(9, 13, 22, 0.82);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-left: 4px solid var(--crimson);
+      border-radius: 6px;
+      backdrop-filter: blur(12px);
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--crimson);
+      box-shadow: 0 0 14px var(--crimson);
+      animation: blinkDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+
+    .brand-label {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      color: var(--text-main);
+    }
+
+    .brand-unit {
+      font-size: 19px;
+      color: var(--amber);
+      font-weight: 600;
+      padding-left: 12px;
+      border-left: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .archive-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 12px 24px;
+      padding: 16px 22px;
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      backdrop-filter: blur(12px);
+      align-self: flex-start;
+    }
+
+    .hud-date {
+      font-family: var(--font-mono);
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-coords {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      color: var(--crimson);
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-location {
+      width: 100%;
+      font-size: 24px;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+    }
+
+    /* 底部事件卡片 + 同步折线图（9:16 避让底部 21% 文案区与右侧 13% 交互区） */
+    #event-card {
+      position: absolute;
+      left: 48px;
+      right: 136px;
+      bottom: 392px;
+      z-index: 20;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-top: 3px solid var(--crimson);
+      border-radius: 16px;
+      padding: 26px 30px 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    #stage.aspect-16-9 #event-card {
+      left: 64px;
+      right: auto;
+      bottom: 58px;
+      width: 820px;
+      padding: 24px 28px 22px;
+    }
+
+    #event-card.card-transition {
+      transform: translateY(14px);
+      opacity: 0.78;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .act-badge {
+      padding: 5px 14px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      border-radius: 4px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    .tag-badge {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .step-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-pill {
+      width: 24px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.28);
+      transition: all 0.35s ease;
+    }
+
+    .step-pill.visited {
+      background: rgba(239, 68, 68, 0.55);
+    }
+
+    .step-pill.active {
+      width: 44px;
+      background: var(--crimson);
+      box-shadow: 0 0 12px var(--crimson-glow);
+    }
+
+    /* V2 核心技术壁垒：动态同步折线/柱状图容器 */
+    #chart-box {
+      margin: 6px 0 18px;
+      padding: 14px 18px 10px;
+      background: rgba(4, 8, 16, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+    }
+
+    #chart-box.hidden {
+      display: none;
+    }
+
+    .chart-meta-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .chart-title {
+      font-size: 20px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-title::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--crimson);
+    }
+
+    .chart-current-val {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .chart-unit-text {
+      font-size: 19px;
+      color: var(--text-muted);
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
+    #sparkline-svg {
+      display: block;
+      width: 100%;
+      height: 126px;
+      overflow: visible;
+    }
+
+    #stage.aspect-16-9 #sparkline-svg {
+      height: 112px;
+    }
+
+    .card-title {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.24;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+    }
+
+    #stage.aspect-16-9 .card-title {
+      font-size: 34px;
+    }
+
+    .card-desc {
+      font-size: 26px;
+      line-height: 1.5;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    #stage.aspect-16-9 .card-desc {
+      font-size: 22px;
+    }
+
+    /* 琥珀黄关键指标栏 */
+    .metric-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #stage.aspect-16-9 .metric-bar {
+      font-size: 21px;
+      padding: 11px 16px;
+    }
+
+    .metric-prefix {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--amber);
+      letter-spacing: 1px;
+      flex-shrink: 0;
+    }
+
+    /* 节点自动播放进度细条 */
+    .node-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+      border-radius: 0 0 16px 16px;
+    }
+
+    .node-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--crimson), var(--amber));
+    }
+
+    /* 脉冲标记点 Pulse Marker */
+    .pulse-marker-wrap {
+      position: relative;
+      width: 0;
+      height: 0;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      left: -34px;
+      top: -34px;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid var(--crimson);
+      background: rgba(239, 68, 68, 0.18);
+      animation: pulseWave 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .pulse-ring.ring-2 {
+      animation-delay: 0.75s;
+    }
+
+    .pulse-core {
+      position: absolute;
+      left: -9px;
+      top: -9px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid var(--crimson);
+      box-shadow: 0 0 22px var(--crimson), 0 0 8px #fff;
+    }
+
+    .pulse-label {
+      position: absolute;
+      left: 18px;
+      top: -22px;
+      white-space: nowrap;
+      padding: 5px 12px;
+      background: rgba(9, 13, 22, 0.9);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    @keyframes pulseWave {
+      0% { transform: scale(0.32); opacity: 0.95; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+
+    .history-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 3px solid rgba(239, 68, 68, 0.85);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+
+    /* 虚线轨迹流动动画 */
+    .animated-dash-line {
+      stroke-dasharray: 12 10;
+      animation: dashMarch 1.4s linear infinite;
+    }
+
+    @keyframes dashMarch {
+      to { stroke-dashoffset: -44; }
+    }
+
+    /* 抖音 / Shorts 安全区辅助线（仅预览校准，H 或录屏自动隐藏） */
+    #safe-zone-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+    }
+
+    #safe-zone-overlay.visible {
+      display: block;
+    }
+
+    body.record-mode #safe-zone-overlay,
+    body.ui-hidden #safe-zone-overlay {
+      display: none !important;
+    }
+
+    .sz-box {
+      position: absolute;
+      background: rgba(239, 68, 68, 0.14);
+      border: 2px dashed rgba(248, 113, 113, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: rgba(254, 202, 202, 0.9);
+      letter-spacing: 1px;
+    }
+
+    .sz-top { top: 0; left: 0; right: 0; height: 150px; }
+    .sz-bottom { bottom: 0; left: 0; right: 0; height: 375px; }
+    .sz-right { top: 680px; bottom: 375px; right: 0; width: 126px; writing-mode: vertical-rl; }
+
+    #stage.aspect-16-9 .sz-top { height: 42px; }
+    #stage.aspect-16-9 .sz-bottom { height: 42px; }
+    #stage.aspect-16-9 .sz-right { display: none; }
+
+    /* 悬浮控制台（独立于 1080p 缩放画布，清晰易操作；按 H 一键隐藏） */
+    #control-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 288px;
+      z-index: 100;
+      background: rgba(10, 15, 26, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 14px 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      font-size: 13px;
+      color: var(--text-main);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    body.ui-hidden #control-panel,
+    body.record-mode #control-panel {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    .cp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .cp-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .cp-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .cp-group {
+      margin-bottom: 10px;
+    }
+
+    .cp-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .cp-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .cp-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 6px;
+    }
+
+    .cp-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-main);
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: var(--font-sans);
+    }
+
+    .cp-btn:hover {
+      background: rgba(51, 65, 85, 0.92);
+      border-color: rgba(203, 213, 225, 0.5);
+    }
+
+    .cp-btn.active {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: var(--crimson);
+      color: #fecaca;
+    }
+
+    .cp-btn.primary {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #fff;
+    }
+
+    .cp-btn.primary:hover {
+      background: #dc2626;
+    }
+
+    .cp-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-sub);
+      background: rgba(15, 23, 42, 0.8);
+      padding: 7px 9px;
+      border-radius: 6px;
+      margin-top: 6px;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+
+    .cp-keys {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .cp-keys kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      font-size: 10px;
+    }
+
+    #hidden-hint {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 90;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(10, 15, 26, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.ui-hidden:not(.record-mode) #hidden-hint {
+      opacity: 0.72;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-shell">
+    <div id="stage" class="aspect-9-16 basemap-satellite">
+      <div id="map"></div>
+      <div class="vignette-overlay"></div>
+      <div class="scanline-overlay"></div>
+
+      <div class="reticle tl"></div>
+      <div class="reticle tr"></div>
+      <div class="reticle bl"></div>
+      <div class="reticle br"></div>
+
+      <!-- 顶部档案时间与坐标 HUD -->
+      <header id="top-hud">
+        <div class="brand-bar">
+          <span class="rec-dot"></span>
+          <span class="brand-label">ANOMALY COORDINATES // 异常坐标</span>
+          <span class="brand-unit" id="hud-unit">物理失控</span>
+        </div>
+        <div class="archive-readout">
+          <div class="hud-date" id="hud-date">1980.11.20 05:30</div>
+          <div class="hud-coords" id="hud-coords">29.9805° N, 91.9712° W</div>
+          <div class="hud-location" id="hud-location">美国路易斯安那州 · 佩尼厄湖</div>
+        </div>
+      </header>
+
+      <!-- 底部事件卡片 + 同步动态折线图 -->
+      <section id="event-card">
+        <div class="card-header">
+          <div class="card-badges">
+            <span class="act-badge" id="card-act">01 悬念钩子</span>
+            <span class="tag-badge" id="card-tag">EP 01 // LAKE PEIGNEUR</span>
+          </div>
+          <div class="step-pills" id="step-pills"></div>
+        </div>
+
+        <div id="chart-box">
+          <div class="chart-meta-row">
+            <div class="chart-title" id="chart-title">湖泊最大水深变化</div>
+            <div class="chart-current-val">
+              <span id="chart-val-num">3.0</span><span class="chart-unit-text" id="chart-unit">m</span>
+            </div>
+          </div>
+          <svg id="sparkline-svg" viewBox="0 0 760 126" preserveAspectRatio="none"></svg>
+        </div>
+
+        <h1 class="card-title" id="card-title">加载中...</h1>
+        <p class="card-desc" id="card-desc"></p>
+        <div class="metric-bar">
+          <span class="metric-prefix">KEY METRIC //</span>
+          <span id="card-metric"></span>
+        </div>
+
+        <div class="node-progress-track">
+          <div class="node-progress-fill" id="node-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- 平台安全区参考线 -->
+      <div id="safe-zone-overlay">
+        <div class="sz-box sz-top">TOP SAFE ZONE // 状态栏与搜索框</div>
+        <div class="sz-box sz-right">RIGHT ACTION BAR</div>
+        <div class="sz-box sz-bottom">BOTTOM SAFE ZONE // 抖音/Shorts 文案与进度条遮挡区</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 悬浮控制台（按 H 一键隐藏） -->
+  <aside id="control-panel">
+    <div class="cp-head">
+      <span class="cp-title">异常坐标 · V2 推演台</span>
+      <span class="cp-badge" id="cp-res-badge">1080×1920</span>
+    </div>
+
+    <div class="cp-group">
+      <span class="cp-label">画幅规格 (V)</span>
+      <div class="cp-row">
+        <button class="cp-btn active" id="btn-9-16">9:16 竖屏</button>
+        <button class="cp-btn" id="btn-16-9">16:9 横屏</button>
+      </div>
+    </div>
+
+    <div class="cp-group">
+      <span class="cp-label">地图底图 (B)</span>
+      <div class="cp-row">
+        <button class="cp-btn active" id="btn-map-sat">暗调卫星</button>
+        <button class="cp-btn" id="btn-map-dark">暗黑矢量</button>
+      </div>
+    </div>
+
+    <div class="cp-group">
+      <span class="cp-label">节点推进与播放</span>
+      <div class="cp-row-3">
+        <button class="cp-btn" id="btn-prev">◀ 上一步</button>
+        <button class="cp-btn primary" id="btn-next">下一步 ▶</button>
+        <button class="cp-btn" id="btn-auto">自动播放</button>
+      </div>
+      <div class="cp-row" style="margin-top: 6px;">
+        <button class="cp-btn" id="btn-restart">重置 (R)</button>
+        <button class="cp-btn" id="btn-safezone">安全区 (G)</button>
+      </div>
+    </div>
+
+    <div class="cp-group">
+      <span class="cp-label">剧集数据包（兼容双击离线）</span>
+      <div class="cp-row">
+        <button class="cp-btn" id="btn-import">导入 JSON</button>
+        <button class="cp-btn" id="btn-hide">隐藏面板 (H)</button>
+      </div>
+      <input type="file" id="json-file-input" accept=".json,application/json" style="display:none" />
+      <div class="cp-status" id="cp-status">内置默认：EP 01 佩尼厄湖“倒流” (5 节点)</div>
+    </div>
+
+    <div class="cp-keys">
+      <kbd>Space</kbd> 推进节点 &nbsp; <kbd>A</kbd> 自动播放 &nbsp; <kbd>H</kbd> 隐藏面板<br />
+      <kbd>B</kbd> 切底图 &nbsp; <kbd>V</kbd> 切画幅 &nbsp; <kbd>G</kbd> 安全区 &nbsp; <kbd>R</kbd> 重置
+    </div>
+  </aside>
+
+  <div id="hidden-hint">按 H 显示控制面板</div>
+
+  <script>
+    // =========================================================================
+    // 内置默认演示数据：EP 01《1980 美国佩尼厄湖“倒流”事件》（双击 HTML 即可直接运行）
+    // =========================================================================
+    const DEFAULT_EPISODE = {
+      meta: {
+        ep_code: "ep01_lake_peigneur",
+        title: "1980 美国佩尼厄湖“倒流”事件",
+        subtitle: "35 厘米钻头引发的湖底吞噬与运河倒流奇迹",
+        unit: "物理失控",
+        basemap: "satellite_dark",
+        chart_type: "line",
+        chart_label: "佩尼厄湖最大水深变化",
+        chart_unit: "m"
+      },
+      nodes: [
+        {
+          act: "01 悬念钩子",
+          date: "1980.11.20 05:30",
+          location: "美国路易斯安那州 · 墨西哥湾沿岸平原",
+          coords: [29.9780, -91.9780],
+          zoom: 9,
+          tag: "EP 01 // ARCHIVE 1980",
+          title: "平静浅湖，3 小时内人间蒸发",
+          desc: "1980 年清晨，一座平均水深仅 3 米的淡水湖突然陷入剧烈漩涡，连同钻井平台与运河一起改写地貌。",
+          metric: "初始最大水深 3.0 m · 湖泊面积 5.2 km²",
+          chart_label: "湖泊最大水深",
+          chart_value: 3.0,
+          narration: "1980年11月20日清晨，美国路易斯安那州的佩尼厄湖风平浪静。这座平均水深只有三米的浅水淡水湖，却在接下来的三个小时里，被一口直径仅三十五厘米的钻头彻底吸干，甚至逼迫通往墨西哥湾的运河倒流，形成高达五十米的瀑布。",
+          duration: 18500
+        },
+        {
+          act: "02 致命死角",
+          date: "1980.11.20 06:15",
+          location: "佩尼厄湖心 · 德士古石油钻探平台",
+          coords: [29.9818, -91.9715],
+          zoom: 14,
+          tag: "致命死角 // 坐标偏移",
+          title: "一次三角定位误差，钻头直逼盐矿顶板",
+          desc: "湖底正下方盘踞着钻石水晶盐矿巨型地下巷道，石油队因坐标系换算失误，将井位错移至矿井正上方。",
+          metric: "钻头直径 35 cm · 地下盐矿深度 -400 m",
+          chart_label: "湖泊最大水深",
+          chart_value: 3.2,
+          narration: "事故的隐患藏在湖底之下。佩尼厄湖正下方，是早已开采数十年的钻石水晶地下盐矿。当天德士古石油公司正在湖面进行勘探钻井，却因一次三角测量坐标系换算失误，让三十五厘米宽的钻头偏离安全区，径直朝地下盐矿巷道顶板钻去。",
+          duration: 18800
+        },
+        {
+          act: "03 多米诺高潮·触发",
+          date: "1980.11.20 07:05",
+          location: "杰斐逊岛盐矿 · 地下 400 米坍塌点",
+          coords: [29.9742, -91.9756],
+          zoom: 15,
+          tag: "临界引爆 // 溶蚀塌陷",
+          title: "淡水涌入岩盐层，35 厘米漏洞急速溃烂",
+          desc: "钻头在 374 米处彻底卡死，随后淡水顺孔洞高压灌入高可溶岩盐层，支撑矿柱瞬间被溶解出巨型漏斗。",
+          metric: "漏斗极速扩张 · 钻塔与 11 艘驳船被卷入",
+          chart_label: "湖泊最大水深",
+          chart_value: 18.0,
+          narration: "早上七点，钻头在地下三百七十四米处骤然卡死，平台开始剧烈倾斜。淡水顺着钻孔高压灌入极易溶水的岩盐层，短短几分钟，三十五厘米的小孔被冲刷成吞噬一切的巨型漩涡，价值五百万美元的钻井平台和十一艘驳船相继被拖入湖底。",
+          duration: 19200
+        },
+        {
+          act: "03 多米诺高潮·失控",
+          date: "1980.11.20 09:30",
+          location: "德尔坎布雷运河 · 墨西哥湾倒灌口",
+          coords: [29.9535, -91.9882],
+          zoom: 13,
+          tag: "物理失控 // 运河倒流",
+          title: "运河逆向奔涌，冲出路州史上最高瀑布",
+          desc: "湖盆抽空形成巨大水位落差，原本流向墨西哥湾的德尔坎布雷运河彻底倒流，海水以瀑布之势灌回矿坑。",
+          metric: "倒流落差 50 m · 地下喷出 120 m 压缩空气柱",
+          chart_label: "湖泊最大水深",
+          chart_value: 48.0,
+          narration: "抽空的湖盆制造出惊人的负压与落差。原本缓缓流向墨西哥湾的德尔坎布雷运河竟然调转方向，带着咸水疯狂倒灌回佩尼厄湖，在湖口形成高达五十米的临时瀑布。被海水挤出的地下空气，则化作一百二十米高的间歇喷泉直冲云霄。",
+          duration: 19000
+        },
+        {
+          act: "04 神级反转",
+          date: "1980.11.22 14:00",
+          location: "新佩尼厄湖 · 60 米深咸水生态区",
+          coords: [29.9805, -91.9712],
+          zoom: 13,
+          tag: "神级反转 // 零死亡奇迹",
+          title: "浅水湖变 60 米深渊，井下 55 人全部生还",
+          desc: "两天后水位趋于平衡，佩尼厄湖永久化作 60 米深咸水湖；凭借演练有序的矿井撤离流程，55 名矿工与船员无一遇难。",
+          metric: "最终最大水深 60.0 m（暴涨 20 倍）· 55 人 0 伤亡",
+          chart_label: "湖泊最大水深",
+          chart_value: 60.0,
+          narration: "两天后水流终于恢复平静，但原本三米深的淡水浅湖，已永久变成六十米深的路易斯安那最深咸水湖，连水下生态都被彻底改写。最不可思议的是，面对这场吞噬一座矿井的物理失控，井下五十名矿工与湖面工作人员靠着有序撤离，全部生还，零人遇难。",
+          duration: 20500
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 核心引擎状态
+    // =========================================================================
+    const state = {
+      episode: null,
+      currentIndex: -1,
+      aspect: "9:16",
+      basemap: "satellite_dark",
+      autoPlaying: false,
+      autoTimer: null,
+      map: null,
+      layers: {},
+      activeMarker: null,
+      historyMarkers: [],
+      polylineGlow: null,
+      polylineMain: null,
+      tilesPending: 0,
+      isRecordMode: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function normalizeEpisodeData(raw) {
+      if (Array.isArray(raw)) {
+        const first = raw[0] || {};
+        return {
+          meta: {
+            ep_code: "custom_episode",
+            title: first.title || "自定义推演档案",
+            unit: "异常坐标",
+            basemap: "satellite_dark",
+            chart_type: raw.some((n) => typeof n.chart_value === "number") ? "line" : "none",
+            chart_label: first.chart_label || "关键指标变化",
+            chart_unit: ""
+          },
+          nodes: raw
+        };
+      }
+      const meta = Object.assign(
+        {
+          ep_code: "episode",
+          title: "异常坐标档案",
+          unit: "档案推演",
+          basemap: "satellite_dark",
+          chart_type: "line",
+          chart_label: (raw.nodes && raw.nodes[0] && raw.nodes[0].chart_label) || "数据变化",
+          chart_unit: ""
+        },
+        raw.meta || {}
+      );
+      return { meta, nodes: Array.isArray(raw.nodes) ? raw.nodes : [] };
+    }
+
+    function formatCoords(coords) {
+      const lat = Number(coords[0] || 0);
+      const lon = Number(coords[1] || 0);
+      const latDir = lat >= 0 ? "N" : "S";
+      const lonDir = lon >= 0 ? "E" : "W";
+      return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lon).toFixed(4)}° ${lonDir}`;
+    }
+
+    // =========================================================================
+    // 1080p 画布等比自适应缩放（保证桌面预览清晰、录屏 1:1 像素精准）
+    // =========================================================================
+    function updateStageScale() {
+      const stage = $("stage");
+      const targetW = state.aspect === "16:9" ? 1920 : 1080;
+      const targetH = state.aspect === "16:9" ? 1080 : 1920;
+
+      if (state.isRecordMode) {
+        stage.style.transform = "scale(1)";
+        return;
+      }
+
+      const pad = 24;
+      const availW = Math.max(200, window.innerWidth - pad);
+      const availH = Math.max(200, window.innerHeight - pad);
+      const scale = Math.min(availW / targetW, availH / targetH, 1);
+      stage.style.transform = `scale(${scale.toFixed(4)})`;
+    }
+
+    function setAspect(aspect) {
+      state.aspect = aspect === "16:9" ? "16:9" : "9:16";
+      const stage = $("stage");
+      stage.classList.toggle("aspect-16-9", state.aspect === "16:9");
+      stage.classList.toggle("aspect-9-16", state.aspect === "9:16");
+
+      $("btn-9-16").classList.toggle("active", state.aspect === "9:16");
+      $("btn-16-9").classList.toggle("active", state.aspect === "16:9");
+      $("cp-res-badge").textContent = state.aspect === "16:9" ? "1920×1080" : "1080×1920";
+
+      updateStageScale();
+      if (state.map) {
+        setTimeout(() => {
+          state.map.invalidateSize({ animate: false });
+          if (state.currentIndex >= 0) {
+            const node = state.episode.nodes[state.currentIndex];
+            const zoom = Number(node.zoom || 12);
+            state.map.setView(getOffsetLatLng(node.coords, zoom), zoom, { animate: false });
+          }
+        }, 60);
+      }
+    }
+
+    function getOffsetLatLng(coords, zoom) {
+      const targetPoint = state.map.project(L.latLng(coords[0], coords[1]), zoom);
+      if (state.aspect === "16:9") {
+        // 16:9 横屏：将脉冲目标置于右侧开阔地图区域，避开左侧卡片
+        targetPoint.x -= 340;
+      } else {
+        // 9:16 竖屏：将脉冲目标置于顶部 HUD 与底部事件卡片之间的黄金视野中心
+        targetPoint.y += 305;
+      }
+      return state.map.unproject(targetPoint, zoom);
+    }
+
+    // =========================================================================
+    // 地图与双底图管理（暗调卫星 ↔ 暗黑矢量）
+    // =========================================================================
+    function bindTileTracking(layer) {
+      layer.on("tileloadstart", () => {
+        state.tilesPending += 1;
+      });
+      const dec = () => {
+        state.tilesPending = Math.max(0, state.tilesPending - 1);
+      };
+      layer.on("tileload", dec);
+      layer.on("tileerror", dec);
+    }
+
+    function initMap() {
+      state.map = L.map("map", {
+        center: [29.98, -91.97],
+        zoom: 9,
+        zoomControl: false,
+        attributionControl: true,
+        preferCanvas: false
+      });
+
+      const darkVectorBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 16,
+          className: "dark-base-layer",
+          attribution: "Tiles &copy; Esri"
+        }
+      );
+
+      const darkVectorRef = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 16,
+          className: "dark-ref-layer",
+          attribution: "Labels &copy; Esri"
+        }
+      );
+
+      const esriSat = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 18,
+          className: "satellite-layer",
+          attribution: "Tiles &copy; Esri"
+        }
+      );
+
+      const satLabels = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 18,
+          className: "labels-layer",
+          attribution: "Labels &copy; Esri"
+        }
+      );
+
+      bindTileTracking(darkVectorBase);
+      bindTileTracking(darkVectorRef);
+      bindTileTracking(esriSat);
+      bindTileTracking(satLabels);
+
+      state.layers = {
+        darkBase: darkVectorBase,
+        darkRef: darkVectorRef,
+        satellite: esriSat,
+        labels: satLabels
+      };
+
+      setBasemap(state.basemap);
+    }
+
+    function setBasemap(mode) {
+      state.basemap = mode === "dark" ? "dark" : "satellite_dark";
+      const stage = $("stage");
+      stage.classList.toggle("basemap-satellite", state.basemap === "satellite_dark");
+      stage.classList.toggle("basemap-dark", state.basemap === "dark");
+
+      Object.values(state.layers).forEach((lyr) => {
+        if (state.map.hasLayer(lyr)) state.map.removeLayer(lyr);
+      });
+
+      if (state.basemap === "dark") {
+        state.layers.darkBase.addTo(state.map);
+        state.layers.darkRef.addTo(state.map);
+      } else {
+        state.layers.satellite.addTo(state.map);
+        state.layers.labels.addTo(state.map);
+      }
+
+      $("btn-map-sat").classList.toggle("active", state.basemap === "satellite_dark");
+      $("btn-map-dark").classList.toggle("active", state.basemap === "dark");
+    }
+
+    // =========================================================================
+    // 动态 SVG 折线图 / 柱状图渲染（随节点推进实时生长）
+    // =========================================================================
+    function renderChart(activeIdx) {
+      const meta = state.episode.meta;
+      const nodes = state.episode.nodes;
+      const chartBox = $("chart-box");
+      const chartType = meta.chart_type || "line";
+
+      const values = nodes.map((n) => (typeof n.chart_value === "number" ? n.chart_value : null));
+      const hasNumeric = values.some((v) => v !== null);
+
+      if (chartType === "none" || !hasNumeric) {
+        chartBox.classList.add("hidden");
+        return;
+      }
+
+      chartBox.classList.remove("hidden");
+      const currentNode = nodes[activeIdx];
+      const currentVal = typeof currentNode.chart_value === "number" ? currentNode.chart_value : 0;
+
+      $("chart-title").textContent = currentNode.chart_label || meta.chart_label || "核心指标变化";
+      $("chart-val-num").textContent = Number.isInteger(currentVal) ? currentVal : currentVal.toFixed(1);
+      $("chart-unit").textContent = meta.chart_unit || "";
+
+      const svg = $("sparkline-svg");
+      const W = 760;
+      const H = 126;
+      const padL = 24;
+      const padR = 26;
+      const padT = 30;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const numericVals = values.filter((v) => v !== null);
+      const minV = Math.min(0, ...numericVals);
+      const maxV = Math.max(...numericVals);
+      const span = maxV - minV || 1;
+
+      const count = nodes.length;
+      const pts = nodes.map((n, i) => {
+        const val = typeof n.chart_value === "number" ? n.chart_value : minV;
+        const x = count === 1 ? padL + plotW / 2 : padL + (plotW * i) / (count - 1);
+        const y = padT + plotH - ((val - minV) / span) * plotH;
+        return { x, y, val, label: `0${i + 1}` };
+      });
+
+      const activePts = pts.slice(0, activeIdx + 1);
+      let svgHtml = `
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.02" />
+          </linearGradient>
+          <filter id="glowLine" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3.2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+      `;
+
+      // 水平参考网格线
+      for (let g = 0; g <= 2; g++) {
+        const gy = padT + (plotH * g) / 2;
+        svgHtml += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 6" stroke-width="1" />`;
+      }
+
+      if (chartType === "bar") {
+        const barW = Math.min(72, (plotW / count) * 0.52);
+        pts.forEach((p, i) => {
+          const isReached = i <= activeIdx;
+          const isCurrent = i === activeIdx;
+          const baseY = padT + plotH;
+          const h = Math.max(4, baseY - p.y);
+          const fill = isCurrent ? "#f59e0b" : isReached ? "rgba(239, 68, 68, 0.72)" : "rgba(148, 163, 184, 0.16)";
+          svgHtml += `
+            <rect x="${p.x - barW / 2}" y="${isReached ? p.y : baseY - 6}" width="${barW}" height="${isReached ? h : 6}" rx="4" fill="${fill}" />
+            <text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="${isCurrent ? "#f8fafc" : "#64748b"}" font-family="monospace" font-size="14" font-weight="700">${p.label}</text>
+          `;
+          if (isReached) {
+            svgHtml += `<text x="${p.x}" y="${p.y - 7}" text-anchor="middle" fill="${isCurrent ? "#fde68a" : "#cbd5e1"}" font-family="monospace" font-size="14" font-weight="700">${p.val}</text>`;
+          }
+        });
+      } else {
+        // 未来未到达的虚线参考轮廓（暗淡）
+        if (pts.length > 1) {
+          const ghostD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          svgHtml += `<path d="${ghostD}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray="5 6" />`;
+        }
+
+        // 已到达节点的面积填充 + 发光折线
+        if (activePts.length > 1) {
+          const lineD = activePts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          const last = activePts[activePts.length - 1];
+          const first = activePts[0];
+          const areaD = `${lineD} L ${last.x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${first.x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+          svgHtml += `<path d="${areaD}" fill="url(#areaGrad)" />`;
+          svgHtml += `<path id="active-spark-path" d="${lineD}" fill="none" stroke="#ef4444" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowLine)" />`;
+        }
+
+        // 节点坐标点与数值标注
+        pts.forEach((p, i) => {
+          const isReached = i <= activeIdx;
+          const isCurrent = i === activeIdx;
+          svgHtml += `<text x="${p.x}" y="${H - 5}" text-anchor="middle" fill="${isCurrent ? "#f8fafc" : "#64748b"}" font-family="monospace" font-size="14" font-weight="700">${p.label}</text>`;
+
+          if (isCurrent) {
+            svgHtml += `
+              <circle cx="${p.x}" cy="${p.y}" r="12" fill="rgba(245,158,11,0.24)" />
+              <circle cx="${p.x}" cy="${p.y}" r="6" fill="#fff" stroke="#f59e0b" stroke-width="3.5" />
+              <text x="${p.x}" y="${Math.max(14, p.y - 16)}" text-anchor="middle" fill="#fde68a" font-family="monospace" font-size="15" font-weight="800">${p.val}</text>
+            `;
+          } else if (isReached) {
+            svgHtml += `
+              <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#0f172a" stroke="#ef4444" stroke-width="2.5" />
+            `;
+          } else {
+            svgHtml += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="rgba(148,163,184,0.3)" />`;
+          }
+        });
+      }
+
+      svg.innerHTML = svgHtml;
+
+      // 触发 SVG 路径生长绘制动画
+      const sparkPath = $("active-spark-path");
+      if (sparkPath && typeof sparkPath.getTotalLength === "function") {
+        const len = sparkPath.getTotalLength();
+        sparkPath.style.strokeDasharray = `${len}`;
+        sparkPath.style.strokeDashoffset = `${Math.min(len, len * 0.42)}`;
+        sparkPath.getBoundingClientRect();
+        sparkPath.style.transition = "stroke-dashoffset 0.72s cubic-bezier(0.22, 1, 0.36, 1)";
+        sparkPath.style.strokeDashoffset = "0";
+      }
+    }
+
+    // =========================================================================
+    // 地图节点推进与动画
+    // =========================================================================
+    function clearMapOverlays() {
+      if (state.activeMarker) {
+        state.map.removeLayer(state.activeMarker);
+        state.activeMarker = null;
+      }
+      state.historyMarkers.forEach((m) => state.map.removeLayer(m));
+      state.historyMarkers = [];
+      if (state.polylineGlow) {
+        state.map.removeLayer(state.polylineGlow);
+        state.polylineGlow = null;
+      }
+      if (state.polylineMain) {
+        state.map.removeLayer(state.polylineMain);
+        state.polylineMain = null;
+      }
+    }
+
+    function renderStepPills(activeIdx) {
+      const wrap = $("step-pills");
+      wrap.innerHTML = "";
+      state.episode.nodes.forEach((_, idx) => {
+        const pill = document.createElement("span");
+        pill.className = "step-pill";
+        if (idx < activeIdx) pill.classList.add("visited");
+        if (idx === activeIdx) pill.classList.add("active");
+        wrap.appendChild(pill);
+      });
+    }
+
+    function animateNodeProgressBar(durationMs) {
+      const bar = $("node-progress-fill");
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+      if (!state.autoPlaying && !state.isRecordMode) return;
+      bar.getBoundingClientRect();
+      bar.style.transition = `width ${Math.max(500, durationMs)}ms linear`;
+      bar.style.width = "100%";
+    }
+
+    function goToNode(index, opts = {}) {
+      const nodes = state.episode.nodes;
+      if (!nodes.length) return;
+      const clamped = Math.max(0, Math.min(index, nodes.length - 1));
+      const instant = Boolean(opts.instant);
+      state.currentIndex = clamped;
+      const node = nodes[clamped];
+
+      // 1) 更新顶部 HUD
+      $("hud-unit").textContent = state.episode.meta.unit || "异常坐标";
+      $("hud-date").textContent = node.date || "";
+      $("hud-coords").textContent = formatCoords(node.coords);
+      $("hud-location").textContent = node.location || "";
+
+      // 2) 更新底部事件卡片（带柔和过渡）
+      const card = $("event-card");
+      card.classList.add("card-transition");
+      setTimeout(() => {
+        $("card-act").textContent = node.act || `NODE 0${clamped + 1}`;
+        $("card-tag").textContent = node.tag || "";
+        $("card-title").textContent = node.title || "";
+        $("card-desc").textContent = node.desc || "";
+        $("card-metric").textContent = node.metric || "";
+        renderStepPills(clamped);
+        renderChart(clamped);
+        card.classList.remove("card-transition");
+      }, instant ? 0 : 90);
+
+      // 3) 重绘轨迹连线与历史标记点
+      clearMapOverlays();
+      const visitedCoords = nodes.slice(0, clamped + 1).map((n) => n.coords);
+
+      if (visitedCoords.length > 1) {
+        state.polylineGlow = L.polyline(visitedCoords, {
+          color: "#ef4444",
+          weight: 8,
+          opacity: 0.24
+        }).addTo(state.map);
+
+        state.polylineMain = L.polyline(visitedCoords, {
+          color: "#ef4444",
+          weight: 3.4,
+          opacity: 0.92,
+          dashArray: "12 10",
+          className: "animated-dash-line"
+        }).addTo(state.map);
+      }
+
+      for (let i = 0; i < clamped; i++) {
+        const hIcon = L.divIcon({
+          className: "",
+          html: `<div class="history-dot"></div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        });
+        state.historyMarkers.push(L.marker(nodes[i].coords, { icon: hIcon }).addTo(state.map));
+      }
+
+      // 当前节点红色脉冲波纹标记
+      const shortTag = `${String(clamped + 1).padStart(2, "0")} // ${(node.title || "").slice(0, 10)}`;
+      const pulseIcon = L.divIcon({
+        className: "",
+        html: `
+          <div class="pulse-marker-wrap">
+            <div class="pulse-ring"></div>
+            <div class="pulse-ring ring-2"></div>
+            <div class="pulse-core"></div>
+            <div class="pulse-label">${shortTag}</div>
+          </div>
+        `,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      state.activeMarker = L.marker(node.coords, { icon: pulseIcon }).addTo(state.map);
+
+      // 4) 平滑飞行定位（带黄金视野偏移，确保红点稳居开阔地图区，不被卡片或 HUD 遮挡）
+      const zoom = Number(node.zoom || 12);
+      const framedCenter = getOffsetLatLng(node.coords, zoom);
+      if (instant) {
+        state.map.setView(framedCenter, zoom, { animate: false });
+      } else {
+        state.map.flyTo(framedCenter, zoom, {
+          duration: 1.55,
+          easeLinearity: 0.25
+        });
+      }
+
+      animateNodeProgressBar(Number(node.duration || 16000));
+    }
+
+    function nextNode() {
+      const nodes = state.episode.nodes;
+      if (state.currentIndex < nodes.length - 1) {
+        goToNode(state.currentIndex + 1);
+        return true;
+      }
+      return false;
+    }
+
+    function prevNode() {
+      if (state.currentIndex > 0) {
+        goToNode(state.currentIndex - 1);
+      }
+    }
+
+    function stopAutoPlay() {
+      state.autoPlaying = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+      $("btn-auto").classList.remove("active");
+      $("btn-auto").textContent = "自动播放";
+    }
+
+    function scheduleNextAuto() {
+      if (!state.autoPlaying) return;
+      const node = state.episode.nodes[state.currentIndex];
+      const waitMs = Number((node && node.duration) || 15000);
+      animateNodeProgressBar(waitMs);
+      state.autoTimer = setTimeout(() => {
+        if (!state.autoPlaying) return;
+        const moved = nextNode();
+        if (moved) {
+          scheduleNextAuto();
+        } else {
+          stopAutoPlay();
+        }
+      }, waitMs);
+    }
+
+    function toggleAutoPlay() {
+      if (state.autoPlaying) {
+        stopAutoPlay();
+      } else {
+        state.autoPlaying = true;
+        $("btn-auto").classList.add("active");
+        $("btn-auto").textContent = "停止播放";
+        if (state.currentIndex >= state.episode.nodes.length - 1) {
+          goToNode(0);
+        }
+        scheduleNextAuto();
+      }
+    }
+
+    function loadEpisodeData(rawData, sourceLabel) {
+      stopAutoPlay();
+      state.episode = normalizeEpisodeData(rawData);
+      if (state.episode.meta.basemap) {
+        setBasemap(state.episode.meta.basemap);
+      }
+      $("cp-status").textContent = `${sourceLabel} (${state.episode.nodes.length} 节点)`;
+      goToNode(0, { instant: true });
+    }
+
+    // =========================================================================
+    // 供 Playwright 录屏脚本调用的确定性控制接口
+    // =========================================================================
+    window.__MAP_ENGINE__ = {
+      getState: () => ({
+        currentIndex: state.currentIndex,
+        totalNodes: state.episode ? state.episode.nodes.length : 0,
+        durations: state.episode ? state.episode.nodes.map((n) => Number(n.duration || 15000)) : [],
+        aspect: state.aspect,
+        basemap: state.basemap,
+        tilesPending: state.tilesPending
+      }),
+      goTo: (idx, instant = false) => goToNode(idx, { instant }),
+      next: () => nextNode(),
+      setAspect,
+      setBasemap,
+      waitTilesReady: (timeoutMs = 3000) =>
+        new Promise((resolve) => {
+          const start = Date.now();
+          const check = () => {
+            if (state.tilesPending <= 0 || Date.now() - start >= timeoutMs) {
+              resolve(state.tilesPending);
+            } else {
+              setTimeout(check, 120);
+            }
+          };
+          setTimeout(check, 250);
+        })
+    };
+
+    // =========================================================================
+    // 事件绑定与启动初始化
+    // =========================================================================
+    function bindControls() {
+      $("btn-9-16").addEventListener("click", () => setAspect("9:16"));
+      $("btn-16-9").addEventListener("click", () => setAspect("16:9"));
+      $("btn-map-sat").addEventListener("click", () => setBasemap("satellite_dark"));
+      $("btn-map-dark").addEventListener("click", () => setBasemap("dark"));
+      $("btn-prev").addEventListener("click", () => { stopAutoPlay(); prevNode(); });
+      $("btn-next").addEventListener("click", () => { stopAutoPlay(); if (!nextNode()) goToNode(0); });
+      $("btn-auto").addEventListener("click", toggleAutoPlay);
+      $("btn-restart").addEventListener("click", () => { stopAutoPlay(); goToNode(0); });
+      $("btn-safezone").addEventListener("click", () => {
+        const on = $("safe-zone-overlay").classList.toggle("visible");
+        $("btn-safezone").classList.toggle("active", on);
+      });
+      $("btn-hide").addEventListener("click", () => document.body.classList.toggle("ui-hidden"));
+
+      // 离线兼容 JSON 文件导入（双击 file:// 直接可用）
+      $("btn-import").addEventListener("click", () => $("json-file-input").click());
+      $("json-file-input").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            loadEpisodeData(parsed, `已导入：${file.name}`);
+          } catch (err) {
+            alert("JSON 解析失败，请检查文件格式：\n" + err.message);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+        ev.target.value = "";
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          stopAutoPlay();
+          if (!nextNode()) goToNode(0);
+        } else if (e.code === "ArrowRight") {
+          stopAutoPlay();
+          nextNode();
+        } else if (e.code === "ArrowLeft") {
+          stopAutoPlay();
+          prevNode();
+        } else if (e.key === "h" || e.key === "H") {
+          document.body.classList.toggle("ui-hidden");
+        } else if (e.key === "a" || e.key === "A") {
+          toggleAutoPlay();
+        } else if (e.key === "r" || e.key === "R") {
+          stopAutoPlay();
+          goToNode(0);
+        } else if (e.key === "b" || e.key === "B") {
+          setBasemap(state.basemap === "satellite_dark" ? "dark" : "satellite_dark");
+        } else if (e.key === "v" || e.key === "V") {
+          setAspect(state.aspect === "9:16" ? "16:9" : "9:16");
+        } else if (e.key === "g" || e.key === "G") {
+          const on = $("safe-zone-overlay").classList.toggle("visible");
+          $("btn-safezone").classList.toggle("active", on);
+        }
+      });
+
+      window.addEventListener("resize", updateStageScale);
+    }
+
+    async function bootstrap() {
+      const params = new URLSearchParams(window.location.search);
+      state.isRecordMode = params.get("record") === "1";
+      if (state.isRecordMode) {
+        document.body.classList.add("record-mode", "ui-hidden");
+      }
+
+      initMap();
+      bindControls();
+
+      const reqAspect = params.get("aspect");
+      setAspect(reqAspect === "16:9" ? "16:9" : "9:16");
+
+      const dataUrl = params.get("data");
+      if (dataUrl) {
+        try {
+          const resp = await fetch(dataUrl, { cache: "no-store" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const remoteJson = await resp.json();
+          loadEpisodeData(remoteJson, `URL 加载：${dataUrl.split("/").pop()}`);
+        } catch (err) {
+          console.warn("URL 加载失败（若为双击 file:// 属浏览器 CORS 限制，请点“导入 JSON”）：", err);
+          loadEpisodeData(DEFAULT_EPISODE, "内置默认：EP 01 佩尼厄湖“倒流”");
+        }
+      } else {
+        loadEpisodeData(DEFAULT_EPISODE, "内置默认：EP 01 佩尼厄湖“倒流”");
+      }
+
+      const reqBasemap = params.get("basemap");
+      if (reqBasemap === "dark" || reqBasemap === "satellite_dark") {
+        setBasemap(reqBasemap);
+      }
+
+      if (params.get("autoplay") === "1" && !state.isRecordMode) {
+        toggleAutoPlay();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", bootstrap);
+  </script>
+</body>
+</html>

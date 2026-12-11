@@ -1,0 +1,555 @@
+/* ============================================================================
+ * 《经纬卷宗 // 时空多米诺》V8 固定频道外壳样式（Obsidian & Amber）
+ *  - 9:16 竖屏输出画框（1080×1920）
+ *  - 顶部 >= 22%、底部 >= 23% 黑曜石安全留白
+ *  - 居中 16:9 宽银幕电影视口（1080×608）
+ *  - 安全字幕锚定 bottom: 24.5%
+ *  - 右下角永久朱砂方印「经纬/卷宗」
+ *  - ?clean=1 模式彻底隐藏所有调试控件
+ * ============================================================================ */
+
+:root {
+  --obsidian: #08090d;
+  --obsidian-panel: #0e1118;
+  --amber: #d4af37;
+  --amber-soft: rgba(212, 175, 55, 0.36);
+  --amber-bright: #f5d77a;
+  --vermilion: #c81e1e;
+  --cyan: #38bdf8;
+  --teal: #14b8a6;
+  --ink: #f4f1ea;
+  --muted: #94a3b8;
+  --font-serif: "Songti SC", "SimSun", "STSong", "Georgia", serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #020305;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+#viewport-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #020305;
+}
+
+/* 9:16 竖屏主舞台（1080 × 1920） */
+#stage-9x16 {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 50%, rgba(28, 22, 14, 0.34) 0%, rgba(8, 9, 13, 0.96) 72%),
+    var(--obsidian);
+  overflow: hidden;
+  transform-origin: center center;
+}
+
+/* 顶部黑曜石档案抬头区（严格避让抖音顶部 13% 状态与导航栏，落在 top: 16.5%–27%） */
+#top-archive-header {
+  position: absolute;
+  top: 332px;
+  left: 56px;
+  right: 56px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+  padding-bottom: 18px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.series-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--amber);
+}
+
+.series-kicker .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  box-shadow: 0 0 12px rgba(200, 30, 30, 0.9);
+}
+
+.episode-main-title {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #f8f5ed;
+  line-height: 1.15;
+}
+
+.header-right {
+  text-align: right;
+  font-family: var(--font-mono);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.header-coords {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--amber-bright);
+  letter-spacing: 1px;
+}
+
+.header-phase {
+  font-size: 18px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+}
+
+/* 居中 16:9 宽银幕电影视口（1080 × 608，完美居中 top: 50%，上下各留 656px = 34.1% 绝对安全！） */
+#cinema-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1080px;
+  height: 608px;
+  transform: translate(-50%, -50%);
+  background: #05060a;
+  overflow: hidden;
+  border-top: 1.5px solid rgba(212, 175, 55, 0.52);
+  border-bottom: 1.5px solid rgba(212, 175, 55, 0.52);
+  box-shadow:
+    0 0 70px rgba(0, 0, 0, 0.95),
+    0 0 28px rgba(212, 175, 55, 0.08);
+  z-index: 10;
+}
+
+/* Three.js WebGL 渲染画布铺满 16:9 宽银幕 */
+#webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 宽银幕内精密光学四角准星与电影暗角 */
+.cinema-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 56%, rgba(4, 5, 8, 0.62) 100%),
+    linear-gradient(180deg, rgba(6, 7, 11, 0.34) 0%, transparent 18%, transparent 82%, rgba(6, 7, 11, 0.42) 100%);
+}
+
+.reticle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  z-index: 18;
+  pointer-events: none;
+  border-color: rgba(212, 175, 55, 0.68);
+  border-style: solid;
+}
+.reticle.tl { top: 14px; left: 16px; border-width: 2px 0 0 2px; }
+.reticle.tr { top: 14px; right: 16px; border-width: 2px 2px 0 0; }
+.reticle.bl { bottom: 14px; left: 16px; border-width: 0 0 2px 2px; }
+.reticle.br { bottom: 14px; right: 16px; border-width: 0 2px 2px 0; }
+
+/* 宽银幕内左上角动态场景编号与时间码 */
+#cinema-hud-tl {
+  position: absolute;
+  top: 22px;
+  left: 34px;
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 1.5px;
+  color: rgba(244, 241, 234, 0.88);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+#cinema-hud-tl .tag {
+  padding: 3px 10px;
+  background: rgba(8, 9, 13, 0.72);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-left: 3px solid var(--amber);
+  color: var(--amber-bright);
+  font-weight: 700;
+}
+
+/* 3D 浮空遥测标注层（贴合 16:9 宽银幕投影坐标） */
+#overlay-2d {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.domino-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0);
+  will-change: transform, opacity;
+}
+
+.domino-callout .dot {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--amber);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.95);
+}
+
+.domino-callout.alert .dot {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 20px rgba(200, 30, 30, 1);
+}
+
+.domino-callout .stem {
+  position: absolute;
+  left: -1px;
+  bottom: 6px;
+  width: 1.5px;
+  height: 44px;
+  background: linear-gradient(180deg, rgba(245, 215, 122, 0.95), rgba(212, 175, 55, 0.35));
+}
+
+.domino-callout.alert .stem {
+  background: linear-gradient(180deg, rgba(255, 165, 165, 0.95), rgba(200, 30, 30, 0.55));
+}
+
+.domino-callout .card {
+  position: absolute;
+  left: -14px;
+  bottom: 50px;
+  padding: 8px 14px;
+  background: rgba(8, 9, 13, 0.86);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  border-left: 3.5px solid var(--amber);
+  border-radius: 4px;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+}
+
+.domino-callout.flip-left .card {
+  left: auto;
+  right: -14px;
+}
+
+.domino-callout.alert .card {
+  border-color: rgba(200, 30, 30, 0.75);
+  border-left-color: var(--vermilion);
+  background: rgba(24, 6, 8, 0.90);
+}
+
+.domino-callout .code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: var(--amber);
+}
+
+.domino-callout.alert .code {
+  color: #fca5a5;
+}
+
+.domino-callout .title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.domino-callout .sub {
+  font-size: 14px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+/* 宽银幕内右下角红警面积折线微件（2.5D 沙盘 & 流体决口专用） */
+#area-telemetry {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  width: 318px;
+  padding: 12px 16px;
+  background: rgba(8, 9, 13, 0.84);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-left: 3.5px solid var(--amber);
+  border-radius: 5px;
+  z-index: 25;
+  opacity: 0;
+  pointer-events: none;
+  transition: border-color 0.15s;
+}
+
+#area-telemetry.red-alert {
+  border-color: rgba(200, 30, 30, 0.9);
+  border-left-color: var(--vermilion);
+  background: rgba(26, 7, 9, 0.90);
+  box-shadow: 0 0 28px rgba(200, 30, 30, 0.45);
+}
+
+.tel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.tel-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.8px;
+}
+
+.tel-val {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+#area-telemetry.red-alert .tel-val {
+  color: #ff6b6b;
+}
+
+.tel-alert-badge {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--vermilion);
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+#area-telemetry.red-alert .tel-alert-badge {
+  display: inline-block;
+}
+
+/* 宽银幕正下方：多米诺 6 节点进度条（落在 y ≈ 1288px，安全留在画框与字幕之间） */
+#domino-strip {
+  position: absolute;
+  left: 56px;
+  right: 170px;
+  top: 1292px;
+  display: flex;
+  gap: 10px;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.d-pill {
+  flex: 1;
+  padding: 8px 6px;
+  background: rgba(14, 17, 24, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-top: 2px solid rgba(148, 163, 184, 0.25);
+  text-align: center;
+  border-radius: 3px;
+}
+
+.d-pill.active {
+  border-color: rgba(212, 175, 55, 0.55);
+  border-top-color: var(--amber);
+  background: rgba(34, 27, 14, 0.85);
+}
+
+.d-pill.alert {
+  border-color: rgba(200, 30, 30, 0.85);
+  border-top-color: var(--vermilion);
+  background: rgba(45, 10, 12, 0.90);
+}
+
+.d-pill .d-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.d-pill.alert .d-num {
+  color: #fca5a5;
+}
+
+.d-pill .d-txt {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 严格锚定 bottom: 24.5% 的安全区字幕槽（约 y=1450px，避开底部 23% 抖音文案栏） */
+#safe-subtitle {
+  position: absolute;
+  left: 72px;
+  right: 136px;
+  bottom: 24.5%;
+  text-align: center;
+  z-index: 30;
+  pointer-events: none;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1.35;
+  color: #ffffff;
+  text-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.96),
+    0 0 2px rgba(0, 0, 0, 1);
+}
+
+/* 右下角永久朱砂方印「经纬 / 卷宗」（紧贴 16:9 宽银幕右下角外侧，避开抖音右侧互动按钮！） */
+#vermilion-seal {
+  position: absolute;
+  right: 54px;
+  top: 1288px;
+  width: 78px;
+  height: 78px;
+  border: 3px solid var(--vermilion);
+  border-radius: 5px;
+  background: rgba(200, 30, 30, 0.14);
+  box-shadow:
+    inset 0 0 12px rgba(200, 30, 30, 0.32),
+    0 0 18px rgba(200, 30, 30, 0.25);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  place-items: center;
+  padding: 5px;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.35);
+}
+
+#vermilion-seal.locked {
+  opacity: 0.96;
+  transform: scale(1);
+}
+
+#vermilion-seal span {
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1;
+  color: #e02828;
+  text-shadow: 0 0 6px rgba(200, 30, 30, 0.45);
+}
+
+/* 底部极简档案编号注脚（仅在预览安全区内可见，低于 23% 区域保持纯净黑曜石留白） */
+#bottom-dossier-bar {
+  position: absolute;
+  left: 56px;
+  right: 56px;
+  bottom: 22.0%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: rgba(148, 163, 184, 0.48);
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* 预览调试控件（?clean=1 时彻底隐藏 display: none !important） */
+#debug-bar {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: rgba(12, 15, 22, 0.92);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #f8fafc;
+}
+
+#debug-bar button {
+  padding: 6px 14px;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid var(--amber);
+  color: var(--amber-bright);
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+#debug-bar input[type="range"] {
+  flex: 1;
+  accent-color: var(--amber);
+}
+
+/* 抖音安全区参考线（仅预览调试显示，?clean=1 彻底隐藏） */
+.safe-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(56, 189, 248, 0.45);
+  z-index: 90;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(56, 189, 248, 0.7);
+  padding: 2px 12px;
+}
+
+body.clean-mode #debug-bar,
+body.clean-mode .safe-guide {
+  display: none !important;
+}

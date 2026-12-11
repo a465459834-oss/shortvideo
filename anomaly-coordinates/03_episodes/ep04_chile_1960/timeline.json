@@ -1,0 +1,192 @@
+{
+  "episode_id": "EP_004",
+  "series": "经纬卷宗 // 时空多米诺",
+  "title": "跨洋22小时死亡倒计时：太平洋底一声闷响，如何抹平1.7万公里外的渔村？",
+  "fps": 60,
+  "total_sec": 86.934,
+  "total_ms": 86934,
+  "assets": {
+    "valdivia_1960": "../../data/episodes/ep04_chile_1960/assets/01_valdivia_1960.jpg",
+    "telegram_1960": "../../data/episodes/ep04_chile_1960/assets/02_chile_quake_1960.jpg",
+    "travel_map_1960": "../../data/episodes/ep04_chile_1960/assets/03_travel_time_noaa_1960.jpg",
+    "hilo_1960": "../../data/episodes/ep04_chile_1960/assets/04_hilo_aftermath_1960.jpg",
+    "kamaishi_1960": "../../data/episodes/ep04_chile_1960/assets/05_kamaishi_japan_1960.jpg",
+    "fault_map_1960": "../../data/episodes/ep04_chile_1960/assets/06_valdivia_street_1960.jpg"
+  },
+  "shots": [
+    {
+      "idx": 1,
+      "shot_id": "S01_ARCHIVE_HOOK",
+      "skills": [
+        "01_teardown",
+        "04_anatomy",
+        "10_hyperframes"
+      ],
+      "step_cards": [],
+      "is_twist_start": false,
+      "narration": "太平洋海底一声闷响，|二十二小时后，|一万七千公里外的日本渔村|竟被整片抹平！|翻开一九六零年，|零零四号绝密太平洋卷宗。",
+      "start_sec": 0.0,
+      "speech_start_sec": 0.35,
+      "speech_end_sec": 10.43,
+      "end_sec": 10.88,
+      "duration_sec": 10.88,
+      "speech_sec": 10.08,
+      "start_ms": 0,
+      "speech_start_ms": 350,
+      "speech_end_ms": 10430,
+      "end_ms": 10880,
+      "duration_ms": 10880,
+      "wav_rel": "_v9_build/audio_norm/01_S01_ARCHIVE_HOOK.wav"
+    },
+    {
+      "idx": 2,
+      "shot_id": "S02_SUBDUCTION_RUPTURE",
+      "skills": [
+        "01_teardown",
+        "02_machine-skill",
+        "03_anima"
+      ],
+      "step_cards": [
+        {
+          "code": "STEP 01",
+          "label": "俯冲带年聚应力 8cm/yr",
+          "u": 0.08
+        },
+        {
+          "code": "STEP 02",
+          "label": "Mw 9.5 断层掀高海床 +10m",
+          "u": 0.5
+        }
+      ],
+      "is_twist_start": false,
+      "narration": "第一步，纳斯卡板块|以每年八厘米的速度，|死死顶入南美大陆之下。|第二步，一九六零年五月二十二日，|积蓄百年的地壳应力彻底崩断！|九点五级史上最强地震，|瞬间将一千公里海底|向上掀高整整十米。",
+      "start_sec": 10.88,
+      "speech_start_sec": 11.0,
+      "speech_end_sec": 26.624,
+      "end_sec": 26.874,
+      "duration_sec": 15.994,
+      "speech_sec": 15.624,
+      "start_ms": 10880,
+      "speech_start_ms": 11000,
+      "speech_end_ms": 26624,
+      "end_ms": 26874,
+      "duration_ms": 15994,
+      "wav_rel": "_v9_build/audio_norm/02_S02_SUBDUCTION_RUPTURE.wav"
+    },
+    {
+      "idx": 3,
+      "shot_id": "S03_TRANSOCEANIC_WAVE",
+      "skills": [
+        "02_machine-skill",
+        "07_tinycharts"
+      ],
+      "step_cards": [
+        {
+          "code": "STEP 03",
+          "label": "深海隐形能量波 748km/h",
+          "u": 0.08
+        },
+        {
+          "code": "STEP 04",
+          "label": "浅水挤压巨浪破 10.7m",
+          "u": 0.56
+        }
+      ],
+      "is_twist_start": false,
+      "narration": "第三步，数万亿吨海水被托起，|在四千四百米深海里，|波高仅几十厘米，几乎隐形，|却以七百五十公里时速|像喷气客机般横扫太平洋！|第四步，一旦撞上夏威夷与日本|浅水大陆架，波速骤降，|能量垂直挤压，巨浪暴涨破十米！",
+      "start_sec": 26.874,
+      "speech_start_sec": 26.994,
+      "speech_end_sec": 44.562,
+      "end_sec": 44.812,
+      "duration_sec": 17.938,
+      "speech_sec": 17.568,
+      "start_ms": 26874,
+      "speech_start_ms": 26994,
+      "speech_end_ms": 44562,
+      "end_ms": 44812,
+      "duration_ms": 17938,
+      "wav_rel": "_v9_build/audio_norm/03_S03_TRANSOCEANIC_WAVE.wav"
+    },
+    {
+      "idx": 4,
+      "shot_id": "S04_CLIPPINGS_WALL",
+      "skills": [
+        "04_anatomy",
+        "09_agent-browser"
+      ],
+      "step_cards": [
+        {
+          "code": "STEP 05",
+          "label": "跨洋22h吞没三陆142人",
+          "u": 0.62
+        }
+      ],
+      "is_twist_start": false,
+      "narration": "震后十五小时，|夏威夷希洛港全城断电，|六十一人遇难。|二十二小时后，|远在地球另一端的日本三陆海岸，|在毫无防备的清晨被巨浪吞没，|一百四十二人丧生，|验潮仪纸带剧烈震荡整整两天。",
+      "start_sec": 44.812,
+      "speech_start_sec": 44.932,
+      "speech_end_sec": 59.812,
+      "end_sec": 60.362,
+      "duration_sec": 15.55,
+      "speech_sec": 14.88,
+      "start_ms": 44812,
+      "speech_start_ms": 44932,
+      "speech_end_ms": 59812,
+      "end_ms": 60362,
+      "duration_ms": 15550,
+      "wav_rel": "_v9_build/audio_norm/04_S04_CLIPPINGS_WALL.wav"
+    },
+    {
+      "idx": 5,
+      "shot_id": "S05_MODERN_CHAIN_ECHO",
+      "skills": [
+        "05_factory-skill",
+        "07_tinycharts"
+      ],
+      "step_cards": [
+        {
+          "code": "STEP 06",
+          "label": "PTWS 全洋15分钟生死防线",
+          "u": 0.36
+        }
+      ],
+      "is_twist_start": true,
+      "narration": "正是这场跨越半个地球的教训，|彻底终结了太平洋的信息盲区。|人类首次建成|跨洋太平洋海啸预警网，|深海压力浮标盯紧每条海沟，|把二十二小时的死亡盲区，|压缩成十五分钟的生死防线。",
+      "start_sec": 60.362,
+      "speech_start_sec": 60.462,
+      "speech_end_sec": 74.814,
+      "end_sec": 75.064,
+      "duration_sec": 14.702,
+      "speech_sec": 14.352,
+      "start_ms": 60362,
+      "speech_start_ms": 60462,
+      "speech_end_ms": 74814,
+      "end_ms": 75064,
+      "duration_ms": 14702,
+      "wav_rel": "_v9_build/audio_norm/05_S05_MODERN_CHAIN_ECHO.wav"
+    },
+    {
+      "idx": 6,
+      "shot_id": "S06_DOSSIER_SEAL_CLOSURE",
+      "skills": [
+        "01_teardown",
+        "10_hyperframes"
+      ],
+      "step_cards": [],
+      "is_twist_start": false,
+      "narration": "智利海底一道断层，|改写了整个环太平洋的命运。|零零四号卷宗，归档封存。|关注《经纬卷宗》，|下期揭开下一枚异常坐标。",
+      "start_sec": 75.064,
+      "speech_start_sec": 75.214,
+      "speech_end_sec": 85.534,
+      "end_sec": 86.934,
+      "duration_sec": 11.87,
+      "speech_sec": 10.32,
+      "start_ms": 75064,
+      "speech_start_ms": 75214,
+      "speech_end_ms": 85534,
+      "end_ms": 86934,
+      "duration_ms": 11870,
+      "wav_rel": "_v9_build/audio_norm/06_S06_DOSSIER_SEAL_CLOSURE.wav"
+    }
+  ]
+}

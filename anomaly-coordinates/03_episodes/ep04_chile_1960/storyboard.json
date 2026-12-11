@@ -1,0 +1,102 @@
+{
+  "episode_id": "EP_004",
+  "series": "经纬卷宗 // 时空多米诺",
+  "title": "跨洋22小时死亡倒计时：太平洋底一声闷响，如何抹平1.7万公里外的渔村？",
+  "aspect_ratio": "9:16",
+  "resolution": "1080x1920",
+  "fps": 60,
+  "visual_theme": "archival_survey_paper_v9",
+  "palette": {
+    "cotton_paper": "#F3EFE6",
+    "kraft_edge": "#D4BA94",
+    "survey_teal": "#1B4965",
+    "vermilion_red": "#C81E1E",
+    "charcoal_ink": "#1A2228",
+    "walnut_desk": "#2B211A"
+  },
+  "safe_zone": {
+    "subtitle_bottom_percent": 24.5,
+    "top_header_margin_px": 148
+  },
+  "assets": {
+    "valdivia_1960": "../../data/episodes/ep04_chile_1960/assets/01_valdivia_1960.jpg",
+    "telegram_1960": "../../data/episodes/ep04_chile_1960/assets/02_chile_quake_1960.jpg",
+    "travel_map_1960": "../../data/episodes/ep04_chile_1960/assets/03_travel_time_noaa_1960.jpg",
+    "hilo_1960": "../../data/episodes/ep04_chile_1960/assets/04_hilo_aftermath_1960.jpg",
+    "kamaishi_1960": "../../data/episodes/ep04_chile_1960/assets/05_kamaishi_japan_1960.jpg",
+    "fault_map_1960": "../../data/episodes/ep04_chile_1960/assets/06_valdivia_street_1960.jpg"
+  },
+  "shots": [
+    {
+      "shot_id": "S01_ARCHIVE_HOOK",
+      "skills": ["01_teardown", "04_anatomy", "10_hyperframes"],
+      "override_theme": "archival_cotton_paper_v9",
+      "step_cards": [],
+      "pre_sec": 0.35,
+      "post_sec": 0.45,
+      "narration": "太平洋海底一声闷响，|二十二小时后，|一万七千公里外的日本渔村|竟被整片抹平！|翻开一九六零年，|零零四号绝密太平洋卷宗。",
+      "visual_spec": "暗胡桃木测绘台摊开300g暖米白棉浆纸《经纬勘测局·004号卷宗》，红笔跨洋弧线连接智利瓦尔迪维亚至日本三陆（17,000 km），右页升起Three.js 2.5D太平洋盆地微缩地形与脉动震源环。"
+    },
+    {
+      "shot_id": "S02_SUBDUCTION_RUPTURE",
+      "skills": ["01_teardown", "02_machine-skill", "03_anima"],
+      "override_theme": "archival_cotton_paper_v9",
+      "step_cards": [
+        {"code": "STEP 01", "label": "俯冲带年聚应力 8cm/yr", "u": 0.08},
+        {"code": "STEP 02", "label": "Mw 9.5 断层掀高海床 +10m", "u": 0.50}
+      ],
+      "pre_sec": 0.12,
+      "post_sec": 0.25,
+      "narration": "第一步，纳斯卡板块|以每年八厘米的速度，|死死顶入南美大陆之下。|第二步，一九六零年五月二十二日，|积蓄百年的地壳应力彻底崩断！|九点五级史上最强地震，|瞬间将一千公里海底|向上掀高整整十米。",
+      "visual_spec": "3D俯冲带斜切实体剖面沙盘（斜线岩石纹理剖面盖帽，零空壳）：玄武岩纳斯卡板块俯冲挤弯南美大陆缘（STEP 01）→ 百年闭锁撕裂，海床瞬间垂直回弹+10.0m并顶起上方碧水块（STEP 02）。"
+    },
+    {
+      "shot_id": "S03_TRANSOCEANIC_WAVE",
+      "skills": ["02_machine-skill", "07_tinycharts"],
+      "override_theme": "archival_cotton_paper_v9",
+      "step_cards": [
+        {"code": "STEP 03", "label": "深海隐形能量波 748km/h", "u": 0.08},
+        {"code": "STEP 04", "label": "浅水挤压巨浪破 10.7m", "u": 0.56}
+      ],
+      "pre_sec": 0.12,
+      "post_sec": 0.25,
+      "narration": "第三步，数万亿吨海水被托起，|在四千四百米深海里，|波高仅几十厘米，几乎隐形，|却以七百五十公里时速|像喷气客机般横扫太平洋！|第四步，一旦撞上夏威夷与日本|浅水大陆架，波速骤降，|能量垂直挤压，巨浪暴涨破十米！",
+      "visual_spec": "Three.js 3D流体水槽剖面与物理求解器实时联动：4,400m深海区隐形长波（0.62m/748km/h，STEP 03）高速滑入12m大陆架后波速跌至39km/h、波峰垂直暴涨至10.7m+，同步联动右侧棉浆纸SVG浅水能量挤压曲线。"
+    },
+    {
+      "shot_id": "S04_CLIPPINGS_WALL",
+      "skills": ["04_anatomy", "09_agent-browser"],
+      "override_theme": "archival_cotton_paper_v9",
+      "step_cards": [
+        {"code": "STEP 05", "label": "跨洋22h吞没三陆142人", "u": 0.62}
+      ],
+      "pre_sec": 0.12,
+      "post_sec": 0.55,
+      "narration": "震后十五小时，|夏威夷希洛港全城断电，|六十一人遇难。|二十二小时后，|远在地球另一端的日本三陆海岸，|在毫无防备的清晨被巨浪吞没，|一百四十二人丧生，|验潮仪纸带剧烈震荡整整两天。",
+      "visual_spec": "三段高频接力证据墙：1960夏威夷号外+希洛弯曲停车表废墟（61人遇难）→ 瓦尔迪维亚震后+滚动黄铜指针红墨水验潮仪纸带 → 日本朝日新闻号外+釜石港废墟+NOAA等时图（STEP 05，末段留出0.30s反转呼吸）。"
+    },
+    {
+      "shot_id": "S05_MODERN_CHAIN_ECHO",
+      "skills": ["05_factory-skill", "07_tinycharts"],
+      "override_theme": "archival_cotton_paper_v9",
+      "is_twist_start": true,
+      "step_cards": [
+        {"code": "STEP 06", "label": "PTWS 全洋15分钟生死防线", "u": 0.36}
+      ],
+      "pre_sec": 0.10,
+      "post_sec": 0.25,
+      "narration": "正是这场跨越半个地球的教训，|彻底终结了太平洋的信息盲区。|人类首次建成|跨洋太平洋海啸预警网，|深海压力浮标盯紧每条海沟，|把二十二小时的死亡盲区，|压缩成十五分钟的生死防线。",
+      "visual_spec": "棉浆纸环太平洋预警供应链拓扑图（05_factory-skill）：DART深海压力浮标阵列向智利、夏威夷、日本、加州沿海测站实时传输脉冲，对比指标牌从22小时盲区跳变至<15分钟，弹出STEP 06。"
+    },
+    {
+      "shot_id": "S06_DOSSIER_SEAL_CLOSURE",
+      "skills": ["01_teardown", "10_hyperframes"],
+      "override_theme": "archival_cotton_paper_v9",
+      "step_cards": [],
+      "pre_sec": 0.15,
+      "post_sec": 1.40,
+      "narration": "智利海底一道断层，|改写了整个环太平洋的命运。|零零四号卷宗，归档封存。|关注《经纬卷宗》，|下期揭开下一枚异常坐标。",
+      "visual_spec": "3D牛皮纸硬壳勘测卷宗缓缓合上于胡桃木台面（FILE NO. 004），3D拉丝黄铜机械钢印斜角砸落，印出朱砂红【已归档 · FILE 004】并触发微震尘环，闭环全集。"
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "title": "1905 加州索尔顿海诞生记",
+  "brand": "SPACETIME DOMINO // 时空多米诺",
+  "unit": "EP03 · 沙漠造海",
+  "theme": "desert_amber",
+  "chart_label": "沙漠内陆海淹没面积",
+  "chart_unit": " km²",
+  "chart_max": 1150,
+  "telemetry": {
+    "label": "沙漠内陆海淹没面积",
+    "unit": " km²",
+    "max_value": 1150,
+    "min_value": 0
+  },
+  "vortex_center": [-114.742, 32.685],
+  "lake_polygon": [
+    [-116.09, 33.53],
+    [-115.93, 33.48],
+    [-115.72, 33.36],
+    [-115.58, 33.20],
+    [-115.56, 33.08],
+    [-115.75, 33.07],
+    [-115.89, 33.16],
+    [-116.01, 33.31],
+    [-116.12, 33.44],
+    [-116.09, 33.53]
+  ],
+  "gas_plume_polygon": [
+    [-116.11, 33.54],
+    [-115.92, 33.49],
+    [-115.70, 33.37],
+    [-115.55, 33.19],
+    [-115.54, 33.06],
+    [-115.77, 33.06],
+    [-115.91, 33.17],
+    [-116.04, 33.33],
+    [-116.14, 33.46],
+    [-116.11, 33.54]
+  ],
+  "canal_path": [
+    [-114.742, 32.685],
+    [-114.95, 32.64],
+    [-115.22, 32.66],
+    [-115.46, 32.73],
+    [-115.54, 32.86],
+    [-115.61, 32.99],
+    [-115.69, 33.14],
+    [-115.82, 33.28]
+  ],
+  "shots": [
+    {
+      "id": "shot_01_elevation_trap",
+      "hud_date": "1905.01 // 地形落差",
+      "hud_loc": "科罗拉多河 (+30m) → 索尔顿盆地 (-84m)",
+      "duration_sec": 12.2,
+      "depth_from": 0,
+      "depth_to": 0,
+      "show_telemetry": false,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [-114.72, 32.71],
+        [-115.10, 32.82],
+        [-115.48, 33.05],
+        [-115.84, 33.32]
+      ],
+      "ease": "cubicInOut",
+      "from": {
+        "center": [-114.78, 32.72],
+        "zoom": 9.3,
+        "pitch": 58,
+        "bearing": -42
+      },
+      "to": {
+        "center": [-115.66, 33.18],
+        "zoom": 8.4,
+        "pitch": 62,
+        "bearing": -32
+      },
+      "callouts": [
+        {
+          "coords": [-114.72, 32.71],
+          "title": "科罗拉多河床 (+30m)",
+          "sub": "滚滚东流入海的主干大河",
+          "accent": "amber",
+          "appear_at": 0.08
+        },
+        {
+          "coords": [-115.84, 33.32],
+          "title": "索尔顿盆地 (-84m)",
+          "sub": "北美海拔第二低地 · 落差 114 米",
+          "accent": "crimson",
+          "appear_at": 0.52
+        }
+      ]
+    },
+    {
+      "id": "shot_02_basin_flooding",
+      "hud_date": "1905–1907 // 倒灌 18 个月",
+      "hud_loc": "新河 / 阿拉莫河 → 索尔顿海形成",
+      "duration_sec": 6.5,
+      "depth_from": 15,
+      "depth_to": 1100,
+      "show_telemetry": true,
+      "show_vortex": true,
+      "vortex_center": [-115.82, 33.28],
+      "vortex_radius_m": 18500,
+      "show_canal_flow": true,
+      "show_gas_plume": true,
+      "ease": "cubicInOut",
+      "from": {
+        "center": [-115.42, 32.84],
+        "zoom": 8.8,
+        "pitch": 60,
+        "bearing": -24
+      },
+      "to": {
+        "center": [-115.82, 33.30],
+        "zoom": 9.0,
+        "pitch": 54,
+        "bearing": -14
+      },
+      "callouts": [
+        {
+          "coords": [-115.52, 32.85],
+          "title": "97km 洪水新峡谷",
+          "sub": "硬生生切开新河与阿拉莫河",
+          "accent": "amber",
+          "appear_at": 0.08
+        },
+        {
+          "coords": [-115.84, 33.34],
+          "title": "1100 km² 沙漠内陆海",
+          "sub": "铁道、盐场与保留地接连淹没",
+          "accent": "cyan",
+          "appear_at": 0.42
+        },
+        {
+          "coords": [-116.02, 33.48],
+          "title": "面积超过整个香港",
+          "sub": "总统罗斯福下令死守决口",
+          "accent": "crimson",
+          "appear_at": 0.72
+        }
+      ]
+    },
+    {
+      "id": "shot_03_railroad_battle",
+      "hud_date": "1907.02.11 // 铁路合龙",
+      "hud_loc": "下墨西哥无闸决口 · 3000 车巨石封堵",
+      "duration_sec": 6.0,
+      "depth_from": 1100,
+      "depth_to": 1100,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [-114.742, 32.685],
+      "vortex_radius_m": 3200,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [-114.62, 32.725],
+        [-114.68, 32.712],
+        [-114.742, 32.685]
+      ],
+      "ease": "cubicInOut",
+      "from": {
+        "center": [-114.742, 32.685],
+        "zoom": 10.6,
+        "pitch": 50,
+        "bearing": -15
+      },
+      "to": {
+        "center": [-114.73, 32.695],
+        "zoom": 12.1,
+        "pitch": 64,
+        "bearing": 35
+      },
+      "callouts": [
+        {
+          "coords": [-114.62, 32.725],
+          "title": "南太平洋铁路调运线",
+          "sub": "2000 名工人昼夜架桥运石",
+          "accent": "amber",
+          "appear_at": 0.12
+        },
+        {
+          "coords": [-114.742, 32.685],
+          "title": "下墨西哥无闸决口",
+          "sub": "15 天倾倒 3000+ 节车厢巨石合龙",
+          "accent": "crimson",
+          "appear_at": 0.45
+        }
+      ]
+    },
+    {
+      "id": "shot_04_pacific_teaser",
+      "hud_date": "NEXT // 1974 太平洋",
+      "hud_loc": "时空多米诺 04 · 坐标转向深海",
+      "duration_sec": 6.0,
+      "depth_from": 1100,
+      "depth_to": 1100,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [-140.0, 36.2],
+      "vortex_radius_m": 220000,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [-115.84, 33.32],
+        [-123.5, 34.2],
+        [-132.0, 35.4],
+        [-140.0, 36.2]
+      ],
+      "ease": "cubicInOut",
+      "from": {
+        "center": [-116.5, 33.4],
+        "zoom": 6.4,
+        "pitch": 42,
+        "bearing": -10
+      },
+      "to": {
+        "center": [-134.0, 35.6],
+        "zoom": 4.2,
+        "pitch": 28,
+        "bearing": 0
+      },
+      "callouts": [
+        {
+          "coords": [-115.84, 33.32],
+          "title": "1905 加州索尔顿海",
+          "sub": "120 年地貌改写档案结案",
+          "accent": "amber",
+          "appear_at": 0.05
+        },
+        {
+          "coords": [-140.0, 36.2],
+          "title": "1974 · 太平洋深海 (-5000m)",
+          "sub": "神秘“采矿船”水下隐瞒了什么？",
+          "accent": "cyan",
+          "appear_at": 0.50
+        }
+      ]
+    }
+  ]
+}

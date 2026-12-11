@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《时空多米诺》3D 电影级无损地图推演引擎</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --crimson: #ef4444;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    #stage.theme-forensic_teal {
+      --crimson: #38bdf8;
+      --amber: #34d399;
+    }
+
+    #stage.theme-forensic_teal #map3d {
+      filter: brightness(0.76) contrast(1.18) saturate(0.74) hue-rotate(8deg);
+    }
+
+    #stage.theme-forensic_teal .hud-coords {
+      color: #7dd3fc;
+    }
+
+    #stage.theme-desert_amber {
+      --crimson: #f59e0b;
+      --amber: #fbbf24;
+    }
+
+    #stage.theme-desert_amber #map3d {
+      filter: brightness(0.82) contrast(1.16) saturate(0.92) sepia(0.14);
+    }
+
+    #stage.theme-desert_amber .hud-coords {
+      color: #fcd34d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04070d;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #viewport-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #04070d 75%);
+    }
+
+    body.render-mode #viewport-shell { background: #000; }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: #050810;
+      overflow: hidden;
+      transform-origin: center center;
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85);
+    }
+
+    #stage.aspect-16-9 {
+      width: 1920px;
+      height: 1080px;
+    }
+
+    body.render-mode #stage { box-shadow: none; }
+
+    /* 3D 地图画布：保留高锐度卫星细节 + 电影级冷青暗调，绝不压成一团黑泥 */
+    #map3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      filter: brightness(0.78) contrast(1.16) saturate(0.84);
+    }
+
+    .maplibregl-ctrl-attrib {
+      background: rgba(5, 8, 16, 0.45) !important;
+      color: rgba(148, 163, 184, 0.5) !important;
+      font-size: 10px !important;
+    }
+
+    /* 顶部 3D 地平线大气雾化 + 四周电影暗角（把 88% 画面完全留给 3D 地球） */
+    .cinema-atmosphere {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(4, 8, 16, 0.88) 0%, rgba(4, 8, 16, 0.35) 14%, transparent 32%, transparent 72%, rgba(4, 8, 16, 0.78) 100%),
+        radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(4, 7, 13, 0.58) 100%);
+    }
+
+    /* 3D 浮空标注层（像 Johnny Harris / Vox 一样贴合 3D 地面坐标） */
+    #callouts-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .callout-anchor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate3d(-9999px, -9999px, 0);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .callout-dot {
+      position: absolute;
+      left: -7px;
+      top: -7px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3.5px solid var(--crimson);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.9), 0 0 6px #fff;
+    }
+
+    .callout-anchor.accent-amber .callout-dot {
+      border-color: var(--amber);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.9), 0 0 6px #fff;
+    }
+
+    .callout-anchor.accent-cyan .callout-dot {
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), 0 0 6px #fff;
+    }
+
+    .callout-anchor.accent-emerald .callout-dot {
+      border-color: var(--emerald);
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.95), 0 0 6px #fff;
+    }
+
+    .callout-stem {
+      position: absolute;
+      left: -1px;
+      bottom: 7px;
+      width: 2px;
+      height: 68px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(239, 68, 68, 0.55));
+    }
+
+    .callout-anchor.accent-amber .callout-stem {
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(245, 158, 11, 0.55));
+    }
+
+    .callout-anchor.accent-cyan .callout-stem {
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(56, 189, 248, 0.65));
+    }
+
+    .callout-anchor.accent-emerald .callout-stem {
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(52, 211, 153, 0.65));
+    }
+
+    .callout-pill {
+      position: absolute;
+      left: -18px;
+      bottom: 74px;
+      min-width: 220px;
+      padding: 12px 18px;
+      background: rgba(7, 11, 20, 0.84);
+      border: 1px solid rgba(248, 250, 252, 0.24);
+      border-left: 4px solid var(--crimson);
+      border-radius: 8px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+    }
+
+    .callout-anchor.accent-amber .callout-pill { border-left-color: var(--amber); }
+    .callout-anchor.accent-cyan .callout-pill { border-left-color: var(--cyan); }
+    .callout-anchor.accent-emerald .callout-pill { border-left-color: var(--emerald); }
+
+    .callout-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .callout-sub {
+      margin-top: 4px;
+      font-size: 19px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    /* 极简左上角档案坐标条（不喧宾夺主，避让顶部安全区） */
+    #minimal-hud {
+      position: absolute;
+      top: 162px;
+      left: 46px;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #stage.aspect-16-9 #minimal-hud {
+      top: 46px;
+      left: 58px;
+    }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      align-self: flex-start;
+      padding: 8px 16px;
+      background: rgba(6, 10, 18, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-left: 3px solid var(--crimson);
+      border-radius: 6px;
+      backdrop-filter: blur(10px);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--crimson);
+      box-shadow: 0 0 12px var(--crimson);
+    }
+
+    .hud-brand {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #f8fafc;
+    }
+
+    .hud-meta-line {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      padding: 6px 4px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92);
+    }
+
+    .hud-date {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-coords {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 600;
+      color: #f87171;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-loc {
+      padding: 0 4px;
+      font-size: 23px;
+      font-weight: 600;
+      color: rgba(241, 245, 249, 0.92);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    /* 紧凑悬浮水深遥测仪（仅占 10% 角落，彻底取代笨重的半屏黑卡片） */
+    #telemetry-widget {
+      position: absolute;
+      left: 46px;
+      bottom: 404px;
+      width: 410px;
+      z-index: 20;
+      pointer-events: none;
+      padding: 16px 20px 14px;
+      background: rgba(6, 10, 18, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-top: 2px solid var(--crimson);
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    #stage.aspect-16-9 #telemetry-widget {
+      left: 58px;
+      bottom: 52px;
+      width: 430px;
+    }
+
+    .tel-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .tel-label {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-sub);
+      letter-spacing: 0.6px;
+    }
+
+    .tel-num {
+      font-family: var(--font-mono);
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .tel-unit {
+      font-size: 19px;
+      color: #cbd5e1;
+      margin-left: 4px;
+    }
+
+    #tel-svg {
+      display: block;
+      width: 100%;
+      height: 76px;
+      overflow: visible;
+    }
+
+    /* 预览模式下的轻量控制条（渲染时自动隐藏） */
+    #preview-bar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 260px;
+      padding: 12px 14px;
+      background: rgba(9, 13, 22, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+    }
+
+    body.render-mode #preview-bar,
+    body.ui-hidden #preview-bar {
+      display: none !important;
+    }
+
+    .pb-title { font-weight: 700; font-size: 13px; color: #fff; }
+    .pb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .pb-btn {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.8);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pb-btn.primary { background: var(--crimson); border-color: var(--crimson); }
+    .pb-btn:hover { filter: brightness(1.15); }
+    .pb-info { font-family: var(--font-mono); font-size: 11px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div id="viewport-shell">
+    <div id="stage" class="aspect-9-16">
+      <div id="map3d"></div>
+      <div class="cinema-atmosphere"></div>
+      <div id="callouts-layer"></div>
+
+      <header id="minimal-hud">
+        <div class="hud-chip">
+          <span class="live-dot"></span>
+          <span class="hud-brand" id="hud-brand">SPACETIME DOMINO // 时空多米诺</span>
+        </div>
+        <div class="hud-meta-line">
+          <span class="hud-date" id="hud-date">1980.11.20 05:30</span>
+          <span class="hud-coords" id="hud-coords">29.9810° N  91.9730° W</span>
+        </div>
+        <div class="hud-loc" id="hud-loc">美国路易斯安那州 · 佩尼厄湖</div>
+      </header>
+
+      <aside id="telemetry-widget">
+        <div class="tel-top">
+          <span class="tel-label" id="tel-label">湖泊最大水深</span>
+          <div>
+            <span class="tel-num" id="tel-num">3.0</span><span class="tel-unit" id="tel-unit">m</span>
+          </div>
+        </div>
+        <svg id="tel-svg" viewBox="0 0 360 76" preserveAspectRatio="none"></svg>
+      </aside>
+    </div>
+  </div>
+
+  <div id="preview-bar">
+    <div class="pb-title">3D 电影级镜头预览台</div>
+    <div class="pb-row">
+      <button class="pb-btn primary" id="btn-play-all">播放全部镜头</button>
+      <button class="pb-btn" id="btn-aspect">切 9:16 / 16:9</button>
+    </div>
+    <div class="pb-row">
+      <button class="pb-btn" id="btn-prev-shot">◀ 上一镜</button>
+      <button class="pb-btn" id="btn-next-shot">下一镜 ▶</button>
+    </div>
+    <div class="pb-info" id="pb-info">就绪 (按 H 隐藏面板)</div>
+  </div>
+
+  <script>
+    const FALLBACK_PLAN = {
+      ep_code: "ep01_lake_peigneur",
+      title: "1980 佩尼厄湖倒流事件",
+      unit: "物理失控",
+      chart_label: "湖泊最大水深",
+      chart_unit: "m",
+      chart_max: 62.0,
+      lake_polygon: [
+        [-91.9765, 29.9925], [-91.9690, 29.9922], [-91.9630, 29.9870],
+        [-91.9615, 29.9795], [-91.9655, 29.9725], [-91.9735, 29.9700],
+        [-91.9815, 29.9742], [-91.9838, 29.9822], [-91.9810, 29.9895], [-91.9765, 29.9925]
+      ],
+      canal_path: [
+        [-91.9888, 29.9260], [-91.9885, 29.9390], [-91.9882, 29.9515],
+        [-91.9862, 29.9610], [-91.9805, 29.9688], [-91.9752, 29.9748]
+      ],
+      shots: [
+        {
+          id: "shot_01_gulf_dive",
+          name: "高空 3D 俯冲锁定佩尼厄湖",
+          duration_sec: 5.0,
+          from: { center: [-91.975, 29.88], zoom: 8.4, pitch: 36, bearing: -26 },
+          to: { center: [-91.973, 29.981], zoom: 13.3, pitch: 58, bearing: 12 },
+          ease: "cubicInOut",
+          hud_date: "1980.11.20 05:30",
+          hud_loc: "美国路易斯安那州 · 佩尼厄湖",
+          depth_from: 3.0,
+          depth_to: 3.0,
+          chart_stage: 0,
+          show_vortex: false,
+          show_canal_flow: false,
+          callouts: [
+            { coords: [-91.9730, 29.9815], title: "LAKE PEIGNEUR", sub: "平均水深仅 3.0 米", accent: "amber", appear_at: 0.45 }
+          ]
+        }
+      ]
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const engine = {
+      plan: null,
+      map: null,
+      mapReady: false,
+      aspect: "9:16",
+      renderMode: false,
+      currentShotIdx: 0,
+      rafId: null,
+      calloutNodes: []
+    };
+
+    function easeVal(name, t) {
+      t = Math.max(0, Math.min(1, t));
+      if (name === "cubicOut") return 1 - Math.pow(1 - t, 3);
+      if (name === "sineInOut") return -(Math.cos(Math.PI * t) - 1) / 2;
+      if (name === "linear") return t;
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function formatCoords(lon, lat) {
+      const latDir = lat >= 0 ? "N" : "S";
+      const lonDir = lon >= 0 ? "E" : "W";
+      return `${Math.abs(lat).toFixed(4)}° ${latDir}  ${Math.abs(lon).toFixed(4)}° ${lonDir}`;
+    }
+
+    function updateStageScale() {
+      const stage = $("stage");
+      const tw = engine.aspect === "16:9" ? 1920 : 1080;
+      const th = engine.aspect === "16:9" ? 1080 : 1920;
+      if (engine.renderMode) {
+        stage.style.transform = "scale(1)";
+        return;
+      }
+      const s = Math.min((window.innerWidth - 20) / tw, (window.innerHeight - 20) / th, 1);
+      stage.style.transform = `scale(${s.toFixed(4)})`;
+    }
+
+    function setAspect(aspect) {
+      engine.aspect = aspect === "16:9" ? "16:9" : "9:16";
+      $("stage").classList.toggle("aspect-16-9", engine.aspect === "16:9");
+      updateStageScale();
+      if (engine.map) engine.map.resize();
+    }
+
+    // 生成圆环 GeoJSON（透视贴合在 3D 湖面上）
+    function makeGeoCircle(centerLonLat, radiusMeters, steps = 48) {
+      const [lon, lat] = centerLonLat;
+      const latRad = (lat * Math.PI) / 180;
+      const dLat = radiusMeters / 111320;
+      const dLon = radiusMeters / (111320 * Math.cos(latRad));
+      const coords = [];
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        coords.push([lon + Math.cos(a) * dLon, lat + Math.sin(a) * dLat]);
+      }
+      return {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: coords },
+        properties: {}
+      };
+    }
+
+    // 沿运河路径按归一化进度 u (0..1) 采样坐标点，驱动逆流北上光点
+    function samplePolyline(pts, u) {
+      u = Math.max(0, Math.min(1, u));
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push(len);
+        total += len;
+      }
+      let target = u * total;
+      for (let i = 0; i < segs.length; i++) {
+        if (target <= segs[i] || i === segs.length - 1) {
+          const local = segs[i] > 0 ? target / segs[i] : 0;
+          return [
+            lerp(pts[i][0], pts[i + 1][0], local),
+            lerp(pts[i][1], pts[i + 1][1], local)
+          ];
+        }
+        target -= segs[i];
+      }
+      return pts[pts.length - 1];
+    }
+
+    // 绘制紧凑悬浮水深折线图（随每一帧实时平滑生长）
+    function renderTelemetry(shotIdx, progress01, currentDepth) {
+      const shots = engine.plan.shots;
+      const maxV = Number(engine.plan.chart_max || (engine.plan.telemetry && engine.plan.telemetry.max_value) || 62);
+      $("tel-label").textContent = engine.plan.chart_label || (engine.plan.telemetry && engine.plan.telemetry.label) || "核心指标";
+      $("tel-unit").textContent = engine.plan.chart_unit || (engine.plan.telemetry && engine.plan.telemetry.unit) || "";
+      $("tel-num").textContent = currentDepth.toFixed(1);
+
+      const svg = $("tel-svg");
+      const W = 360, H = 76, padL = 8, padR = 12, padT = 10, padB = 10;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const n = Math.max(2, shots.length);
+
+      const points = [];
+      for (let i = 0; i <= shotIdx; i++) {
+        const s = shots[i];
+        if (i === 0) {
+          points.push({ x: padL, y: padT + plotH - (s.depth_from / maxV) * plotH });
+        }
+        const frac = i === shotIdx ? progress01 : 1;
+        const val = i === shotIdx ? currentDepth : s.depth_to;
+        const xStart = padL + (plotW * i) / n;
+        const xEnd = padL + (plotW * (i + 1)) / n;
+        const x = lerp(xStart, xEnd, frac);
+        const clamped = Math.max(0, Math.min(maxV, val));
+        const y = padT + plotH - (clamped / maxV) * plotH;
+        points.push({ x, y });
+      }
+
+      const lineD = points.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+      const last = points[points.length - 1];
+      const areaD = `${lineD} L ${last.x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      const isTeal = engine.plan.theme === "forensic_teal";
+      const isDesert = engine.plan.theme === "desert_amber";
+      const strokeCol = isTeal ? "#38bdf8" : (isDesert ? "#f59e0b" : "#ef4444");
+      const dotCol = isTeal ? "#34d399" : (isDesert ? "#14b8a6" : "#f59e0b");
+      const dotHalo = isTeal ? "rgba(52,211,153,0.32)" : (isDesert ? "rgba(20,184,166,0.34)" : "rgba(245,158,11,0.28)");
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="telGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.48" />
+            <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3 5" />
+        <line x1="${padL}" y1="${padT + plotH / 2}" x2="${W - padR}" y2="${padT + plotH / 2}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 5" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.22)" />
+        <path d="${areaD}" fill="url(#telGrad)" />
+        <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="9" fill="${dotHalo}" />
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.5" fill="#fff" stroke="${dotCol}" stroke-width="2.5" />
+      `;
+    }
+
+    function syncCallouts(shot, progress01) {
+      const layer = $("callouts-layer");
+      const defs = shot.callouts || [];
+
+      if (engine.calloutNodes.length !== defs.length || engine.calloutShotId !== shot.id) {
+        layer.innerHTML = "";
+        engine.calloutNodes = defs.map((c) => {
+          const el = document.createElement("div");
+          const acc = c.accent ? `accent-${c.accent}` : "";
+          el.className = `callout-anchor ${acc}`;
+          el.innerHTML = `
+            <div class="callout-dot"></div>
+            <div class="callout-stem"></div>
+            <div class="callout-pill">
+              <div class="callout-title">${c.title}</div>
+              <div class="callout-sub">${c.sub || ""}</div>
+            </div>
+          `;
+          layer.appendChild(el);
+          return { el, def: c };
+        });
+        engine.calloutShotId = shot.id;
+      }
+
+      const stageW = engine.aspect === "16:9" ? 1920 : 1080;
+      engine.calloutNodes.forEach(({ el, def }) => {
+        const pt = engine.map.project(def.coords);
+        const appear = Number(def.appear_at || 0);
+        const localAlpha = Math.max(0, Math.min(1, (progress01 - appear) / 0.14));
+        const slideY = (1 - localAlpha) * 18;
+        const pill = el.querySelector(".callout-pill");
+        if (pill) {
+          // 自动防裁切：当锚点靠近画面右侧时，标注卡片自动向左展开，绝不超出右边缘
+          if (pt.x > stageW * 0.62) {
+            pill.style.left = "auto";
+            pill.style.right = "-18px";
+          } else {
+            pill.style.left = "-18px";
+            pill.style.right = "auto";
+          }
+        }
+        el.style.opacity = localAlpha.toFixed(3);
+        el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${(pt.y + slideY).toFixed(1)}px, 0)`;
+      });
+    }
+
+    function updateDynamicGeoLayers(shot, elapsedSec, progress01 = 1) {
+      const map = engine.map;
+      if (!map || !engine.mapReady) return;
+
+      // 1) 3D 湖面扩散漩涡/冲击环（支持 shot.vortex_center 覆盖 plan.vortex_center）
+      const vortexSrc = map.getSource("vortex-rings");
+      if (vortexSrc) {
+        if (shot.show_vortex) {
+          const center = shot.vortex_center || engine.plan.vortex_center || [-91.9748, 29.9762];
+          const maxR = Number(shot.vortex_radius_m || 1250);
+          const features = [];
+          for (let k = 0; k < 4; k++) {
+            const phase = ((elapsedSec * 0.65) + k * 0.25) % 1.0;
+            const radius = maxR * 0.1 + phase * maxR;
+            features.push(makeGeoCircle(center, radius, 56));
+          }
+          vortexSrc.setData({ type: "FeatureCollection", features });
+        } else {
+          vortexSrc.setData({ type: "FeatureCollection", features: [] });
+        }
+      }
+
+      // 2) 运河/山谷路径高亮脉冲 + 渐进式 3D 气云漫谷面
+      const canalSrc = map.getSource("canal-pulses");
+      const canalLineVis = shot.show_canal_flow ? "visible" : "none";
+      if (map.getLayer("canal-glow")) map.setLayoutProperty("canal-glow", "visibility", canalLineVis);
+      if (map.getLayer("canal-core")) map.setLayoutProperty("canal-core", "visibility", canalLineVis);
+
+      const plumeVis = shot.show_gas_plume ? "visible" : "none";
+      if (map.getLayer("gas-plume-fill")) map.setLayoutProperty("gas-plume-fill", "visibility", plumeVis);
+      if (map.getLayer("gas-plume-edge")) map.setLayoutProperty("gas-plume-edge", "visibility", plumeVis);
+      if (shot.show_gas_plume && map.getLayer("gas-plume-fill")) {
+        map.setPaintProperty("gas-plume-fill", "fill-opacity", 0.10 + 0.22 * progress01);
+      }
+
+      // 3) 跨坐标连线（如 1984 莫农湖 -> 1986 尼奥斯湖火山带，或尼奥斯湖 -> 东非基伍湖 2200km 预警弧线）
+      const routeSrc = map.getSource("story-route");
+      if (routeSrc) {
+        if (shot.route_line && shot.route_line.length >= 2) {
+          const pts = shot.route_line;
+          const drawP = Math.max(0.05, Math.min(1.0, progress01 * 1.15));
+          const steps = 40;
+          const sampled = [];
+          const count = Math.max(2, Math.round(steps * drawP));
+          for (let i = 0; i <= count; i++) {
+            sampled.push(samplePolyline(pts, (i / steps)));
+          }
+          routeSrc.setData({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: sampled },
+            properties: {}
+          });
+        } else {
+          routeSrc.setData({ type: "FeatureCollection", features: [] });
+        }
+      }
+
+      if (canalSrc) {
+        if (shot.show_canal_flow && engine.plan.canal_path) {
+          const pts = engine.plan.canal_path;
+          const features = [];
+          for (let k = 0; k < 7; k++) {
+            const u = ((elapsedSec * 0.55) + k / 7) % 1.0;
+            const pos = samplePolyline(pts, u);
+            features.push({
+              type: "Feature",
+              geometry: { type: "Point", coordinates: pos },
+              properties: { pulse: k }
+            });
+          }
+          canalSrc.setData({ type: "FeatureCollection", features });
+        } else {
+          canalSrc.setData({ type: "FeatureCollection", features: [] });
+        }
+      }
+    }
+
+    function setShotFrame(shotIdx, progress01, elapsedSec) {
+      const shots = engine.plan.shots;
+      const sIdx = Math.max(0, Math.min(shotIdx, shots.length - 1));
+      engine.currentShotIdx = sIdx;
+      const shot = shots[sIdx];
+      const p = Math.max(0, Math.min(1, progress01));
+      const e = easeVal(shot.ease || "cubicInOut", p);
+
+      const lon = lerp(shot.from.center[0], shot.to.center[0], e);
+      const lat = lerp(shot.from.center[1], shot.to.center[1], e);
+      const zoom = lerp(shot.from.zoom, shot.to.zoom, e);
+      const pitch = lerp(shot.from.pitch, shot.to.pitch, e);
+      const bearing = lerp(shot.from.bearing, shot.to.bearing, e);
+
+      engine.map.jumpTo({ center: [lon, lat], zoom, pitch, bearing });
+
+      if (engine.plan.hide_hud) {
+        $("minimal-hud").style.display = "none";
+      } else {
+        $("minimal-hud").style.display = "flex";
+        $("hud-brand").textContent = `${engine.plan.brand || "SPACETIME DOMINO // 时空多米诺"} · ${engine.plan.unit || ""}`.replace(/ · $/, "");
+        $("hud-date").textContent = shot.hud_date || "";
+        $("hud-coords").textContent = formatCoords(lon, lat);
+        $("hud-loc").textContent = shot.hud_loc || "";
+      }
+
+      // 按镜头精准控显左下遥测仪：仅在真正发生数据飙升的镜头展示，杜绝无用信息框和提前剧透！
+      const showTel = shot.show_telemetry !== undefined ? Boolean(shot.show_telemetry) : true;
+      $("telemetry-widget").style.display = showTel ? "block" : "none";
+      if (showTel) {
+        const depth = lerp(Number(shot.depth_from), Number(shot.depth_to), e);
+        renderTelemetry(sIdx, p, depth);
+      }
+
+      updateDynamicGeoLayers(shot, elapsedSec, p);
+      syncCallouts(shot, p);
+      $("pb-info").textContent = `镜头 ${sIdx + 1}/${shots.length} · ${shot.id} (${Math.round(p * 100)}%)`;
+    }
+
+    function initMapLibre() {
+      return new Promise((resolve) => {
+        const s0 = engine.plan.shots[0];
+        const map = new maplibregl.Map({
+          container: "map3d",
+          center: s0.from.center,
+          zoom: s0.from.zoom,
+          pitch: s0.from.pitch,
+          bearing: s0.from.bearing,
+          maxPitch: 75,
+          antialias: true,
+          preserveDrawingBuffer: true,
+          attributionControl: true,
+          style: {
+            version: 8,
+            sources: {
+              esri_sat: {
+                type: "raster",
+                tiles: [
+                  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                ],
+                tileSize: 256,
+                maxzoom: 18,
+                attribution: "Tiles © Esri"
+              },
+              esri_labels: {
+                type: "raster",
+                tiles: [
+                  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                ],
+                tileSize: 256,
+                maxzoom: 18
+              }
+            },
+            layers: [
+              { id: "sat-layer", type: "raster", source: "esri_sat" },
+              { id: "labels-layer", type: "raster", source: "esri_labels", paint: { "raster-opacity": 0.72 } }
+            ]
+          }
+        });
+
+        engine.map = map;
+        map.on("load", () => {
+          const isTeal = engine.plan.theme === "forensic_teal";
+          const isDesert = engine.plan.theme === "desert_amber";
+          if (isTeal) $("stage").classList.add("theme-forensic_teal");
+          if (isDesert) $("stage").classList.add("theme-desert_amber");
+          const cGlow = isTeal ? "#38bdf8" : (isDesert ? "#f59e0b" : "#ef4444");
+          const cCore = isTeal ? "#7dd3fc" : (isDesert ? "#fef08a" : "#f59e0b");
+          const cRing = isTeal ? "#bae6fd" : (isDesert ? "#fcd34d" : "#fca5a5");
+          const cPlumeFill = isDesert ? "#14b8a6" : "#38bdf8";
+          const cPlumeEdge = isDesert ? "#5eead4" : "#bae6fd";
+
+          // 可选：3D 高密度气云漫谷半透明多边形（用于 EP02 等地形扩散专题，与 EP01 视觉完全区分）
+          if (engine.plan.gas_plume_polygon) {
+            map.addSource("gas-plume", {
+              type: "geojson",
+              data: {
+                type: "Feature",
+                geometry: { type: "Polygon", coordinates: [engine.plan.gas_plume_polygon] }
+              }
+            });
+            map.addLayer({
+              id: "gas-plume-fill",
+              type: "fill",
+              source: "gas-plume",
+              layout: { visibility: "none" },
+              paint: { "fill-color": cPlumeFill, "fill-opacity": 0.24 }
+            });
+            map.addLayer({
+              id: "gas-plume-edge",
+              type: "line",
+              source: "gas-plume",
+              layout: { visibility: "none" },
+              paint: { "line-color": cPlumeEdge, "line-width": 2.4, "line-opacity": 0.78, "line-dasharray": [3, 2] }
+            });
+          }
+
+          // 湖泊发光轮廓线
+          if (engine.plan.lake_polygon) {
+            map.addSource("lake-contour", {
+              type: "geojson",
+              data: {
+                type: "Feature",
+                geometry: { type: "LineString", coordinates: engine.plan.lake_polygon }
+              }
+            });
+            map.addLayer({
+              id: "lake-glow",
+              type: "line",
+              source: "lake-contour",
+              paint: { "line-color": cGlow, "line-width": 12, "line-opacity": 0.24, "line-blur": 4 }
+            });
+            map.addLayer({
+              id: "lake-border",
+              type: "line",
+              source: "lake-contour",
+              paint: { "line-color": cRing, "line-width": 2.6, "line-opacity": 0.88 }
+            });
+          }
+
+          // 运河/山谷走廊高亮路径 + 流动脉冲点
+          if (engine.plan.canal_path) {
+            map.addSource("canal-line", {
+              type: "geojson",
+              data: {
+                type: "Feature",
+                geometry: { type: "LineString", coordinates: engine.plan.canal_path }
+              }
+            });
+            map.addLayer({
+              id: "canal-glow",
+              type: "line",
+              source: "canal-line",
+              layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": cGlow, "line-width": 16, "line-opacity": 0.30, "line-blur": 5 }
+            });
+            map.addLayer({
+              id: "canal-core",
+              type: "line",
+              source: "canal-line",
+              layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": cCore, "line-width": 3.8, "line-opacity": 0.90 }
+            });
+          }
+
+          map.addSource("canal-pulses", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "canal-pulse-glow",
+            type: "circle",
+            source: "canal-pulses",
+            paint: { "circle-radius": 14, "circle-color": cCore, "circle-opacity": 0.35, "circle-blur": 0.6 }
+          });
+          map.addLayer({
+            id: "canal-pulse-core",
+            type: "circle",
+            source: "canal-pulses",
+            paint: { "circle-radius": 5.5, "circle-color": "#ffffff", "circle-stroke-width": 2.5, "circle-stroke-color": cGlow }
+          });
+
+          // 3D 漩涡/冲击扩散环
+          map.addSource("vortex-rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "vortex-ring-glow",
+            type: "line",
+            source: "vortex-rings",
+            paint: { "line-color": cGlow, "line-width": 10, "line-opacity": 0.28, "line-blur": 4 }
+          });
+          map.addLayer({
+            id: "vortex-ring-line",
+            type: "line",
+            source: "vortex-rings",
+            paint: { "line-color": cRing, "line-width": 2.4, "line-opacity": 0.88 }
+          });
+
+          // 剧情跨区连线（如 1984 莫农湖 -> 1986 尼奥斯湖火山带 / 尼奥斯湖 -> 东非基伍湖预警航线）
+          map.addSource("story-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "story-route-glow",
+            type: "line",
+            source: "story-route",
+            paint: { "line-color": "#f59e0b", "line-width": 12, "line-opacity": 0.26, "line-blur": 4 }
+          });
+          map.addLayer({
+            id: "story-route-line",
+            type: "line",
+            source: "story-route",
+            paint: { "line-color": "#fde047", "line-width": 3.4, "line-opacity": 0.94, "line-dasharray": [3, 2] }
+          });
+
+          engine.mapReady = true;
+          setShotFrame(0, 0, 0);
+          resolve();
+        });
+      });
+    }
+
+    // 确定性逐帧无损渲染控制接口
+    window.__CINEMA_CAM__ = {
+      isReady: () => engine.mapReady,
+      getShots: () => engine.plan ? engine.plan.shots : [],
+      setShotFrame,
+      waitRendered: (waitTilesMs = 1500) =>
+        new Promise((resolve) => {
+          const map = engine.map;
+          const start = performance.now();
+          const finish = () => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+          };
+          const check = () => {
+            if (map.areTilesLoaded() || performance.now() - start >= waitTilesMs) {
+              finish();
+            } else {
+              setTimeout(check, 40);
+            }
+          };
+          map.triggerRepaint();
+          check();
+        })
+    };
+
+    // 浏览器双击直接预览播放
+    function playShotsPreview(startIdx = 0) {
+      if (engine.rafId) cancelAnimationFrame(engine.rafId);
+      const shots = engine.plan.shots;
+      let sIdx = startIdx;
+      let t0 = performance.now();
+
+      function tick(now) {
+        const shot = shots[sIdx];
+        const elapsed = (now - t0) / 1000;
+        const p = Math.min(1, elapsed / shot.duration_sec);
+        setShotFrame(sIdx, p, elapsed);
+        if (p < 1) {
+          engine.rafId = requestAnimationFrame(tick);
+        } else if (sIdx < shots.length - 1) {
+          sIdx += 1;
+          t0 = performance.now();
+          engine.rafId = requestAnimationFrame(tick);
+        }
+      }
+      engine.rafId = requestAnimationFrame(tick);
+    }
+
+    async function bootstrap() {
+      const params = new URLSearchParams(window.location.search);
+      engine.renderMode = params.get("render") === "1";
+      if (engine.renderMode) document.body.classList.add("render-mode", "ui-hidden");
+      setAspect(params.get("aspect") === "16:9" ? "16:9" : "9:16");
+
+      const planUrl = params.get("plan");
+      if (planUrl) {
+        try {
+          const r = await fetch(planUrl, { cache: "no-store" });
+          if (r.ok) engine.plan = await r.json();
+        } catch (err) {
+          console.warn("计划 JSON 加载失败，使用内置演示:", err);
+        }
+      }
+      if (!engine.plan) engine.plan = FALLBACK_PLAN;
+
+      await initMapLibre();
+
+      $("btn-play-all").addEventListener("click", () => playShotsPreview(0));
+      $("btn-aspect").addEventListener("click", () => setAspect(engine.aspect === "9:16" ? "16:9" : "9:16"));
+      $("btn-prev-shot").addEventListener("click", () => {
+        if (engine.rafId) cancelAnimationFrame(engine.rafId);
+        playShotsPreview(Math.max(0, engine.currentShotIdx - 1));
+      });
+      $("btn-next-shot").addEventListener("click", () => {
+        if (engine.rafId) cancelAnimationFrame(engine.rafId);
+        playShotsPreview(Math.min(engine.plan.shots.length - 1, engine.currentShotIdx + 1));
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "h" || e.key === "H") document.body.classList.toggle("ui-hidden");
+        if (e.key === "v" || e.key === "V") setAspect(engine.aspect === "9:16" ? "16:9" : "9:16");
+        if (e.code === "Space") { e.preventDefault(); playShotsPreview(0); }
+      });
+      window.addEventListener("resize", updateStageScale);
+    }
+
+    window.addEventListener("DOMContentLoaded", bootstrap);
+  </script>
+</body>
+</html>

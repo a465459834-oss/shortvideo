@@ -1,0 +1,92 @@
+# 《异常坐标》自动化地图推演内容工厂配置文件
+# 支持本地 Ollama 或任意 OpenAI 兼容云端 API
+
+project:
+  name: "anomaly-coordinates"
+  brand_zh: "时空多米诺"
+  brand_en: "SPACETIME DOMINO"
+  db_path: "data/topics.db"
+  episodes_dir: "data/episodes"
+  output_dir: "output"
+  # V2 电影级生产知识库：02_build_episode.py 生成任意新剧集时自动加载并注入大模型上下文
+  knowledge_base: "knowledge/production_playbook.md"
+
+wikipedia:
+  # 维基百科官方 API 强制要求合规的 User-Agent
+  user_agent: "AnomalyCoordinatesBot/2.0 (https://github.com/anomaly-coordinates; contact@anomaly-coordinates.local)"
+  api_endpoint: "https://en.wikipedia.org/w/api.php"
+  pageviews_endpoint: "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user"
+  categories:
+    - "Category:20th-century_disasters"
+    - "Category:Industrial_accidents_and_incidents"
+    - "Category:Maritime_incidents"
+    - "Category:Ghost_towns"
+  # 源头时间窗口隔离（1900–2018）
+  year_min: 1900
+  year_max: 2018
+  # 自动排除列表页、年份索引页、分类与模板页
+  exclude_prefixes:
+    - "List of"
+    - "Timeline of"
+    - "Lists of"
+    - "Outline of"
+    - "Index of"
+    - "Category:"
+    - "Template:"
+    - "Portal:"
+  max_pages_per_category: 30
+  request_delay_sec: 0.35
+
+filters:
+  # 月均浏览 3,000–15,000 => 近 60 天总浏览量 6,000–30,000（双向防冷门与防烂大街大词）
+  views_60d_min: 6000
+  views_60d_max: 30000
+  # 剔除近 60 天单日浏览占比突增超过 35% 的近期热点脉冲词
+  max_spike_ratio: 0.35
+  lookback_days: 60
+
+llm:
+  # 默认本地 Ollama（OpenAI 兼容接口）；也可切换为 DeepSeek / OpenAI / 通义千问等
+  # 支持通过环境变量 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL 覆盖
+  base_url: "http://localhost:11434/v1"
+  api_key: "ollama"
+  model: "qwen2.5:14b"
+  temperature: 0.45
+  timeout: 120
+
+tts:
+  # 免费 edge-tts 声画同步引擎：逐节点生成配音并精确回填 timeline.json 的 duration + 导出 SRT
+  enabled: true
+  # 推荐沉稳纪录片男声：zh-CN-YunjianNeural（播音纪录片感强）或 zh-CN-YunxiNeural（理性叙事感）
+  voice: "zh-CN-YunjianNeural"
+  rate: "+15%"
+  pitch: "-2Hz"
+  # 每个节点结尾预留镜头缓冲时间（毫秒），让观众消化关键指标与折线变化
+  node_padding_ms: 450
+
+recorder:
+  # 9:16 -> 1080x1920（抖音/小红书/视频号/Shorts 高清标准）
+  # 16:9 -> 1920x1080（B站/YouTube 横屏高清标准）
+  default_aspect: "9:16"
+  # 可选：satellite_dark（暗调卫星图，适合湖泊/矿区/飞地等微观事件）| dark（CartoDB 暗黑矢量，适合大跨度航线）
+  default_basemap: "satellite_dark"
+  tile_wait_ms: 2500
+  intro_hold_ms: 800
+  outro_hold_ms: 1200
+  ffmpeg_crf: 18
+
+editor:
+  # 模式：ffmpeg（直出 final.mp4）| jianying（生成剪映草稿）| both（双模式同时输出）
+  default_mode: "both"
+  # 剪映专业版草稿目录；留空时自动探测本机默认路径，若未安装剪映则输出至 output/jianying_drafts/
+  jianying_draft_root: ""
+  # 考据图画中画配置
+  photos_max_count: 3
+  pip_duration_sec: 5.5
+  pip_delay_into_node_sec: 2.2
+  # 背景氛围音与转场音效音量（0.0 - 1.0）
+  bgm_volume: 0.14
+  sfx_volume: 0.45
+  # 烧录字幕字体（Windows 默认微软雅黑）
+  subtitle_font: "Microsoft YaHei"
+

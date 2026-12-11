@@ -1,0 +1,39 @@
+{
+  "ep_code": "ep01_lake_peigneur",
+  "photos": [
+    {
+      "file": "photo_01.jpg",
+      "node_index": 1,
+      "caption": "ARCHIVE // Lake Peigneur",
+      "node_title": "一次三角定位误差，钻头直逼盐矿顶板",
+      "license": "CC BY 2.5",
+      "artist": "© OpenStreetMap contributors”",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lake_Peigneur.jpg",
+      "query": "Lake Peigneur",
+      "usage": "维基共享资源相关历史影像"
+    },
+    {
+      "file": "photo_02.jpg",
+      "node_index": 2,
+      "caption": "ARCHIVE // MAPPA PEIGNEUR",
+      "node_title": "淡水涌入岩盐层，35 厘米漏洞急速溃烂",
+      "license": "CC BY 4.0",
+      "artist": "Enrico Cabianca",
+      "source_url": "https://commons.wikimedia.org/wiki/File:MAPPA_PEIGNEUR.jpeg",
+      "query": "Lake Peigneur",
+      "usage": "维基共享资源相关历史影像"
+    },
+    {
+      "file": "photo_03.jpg",
+      "node_index": 3,
+      "caption": "ARCHIVE // 1940 Census Enumeration District Des",
+      "node_title": "运河逆向奔涌，冲出路州史上最高瀑布",
+      "license": "Public domain",
+      "artist": "Unknown authorUnknown author or not provided",
+      "source_url": "https://commons.wikimedia.org/wiki/File:1940_Census_Enumeration_District_Descriptions_-_Louisiana_-_Vermilion_County_-_ED_57-1,_ED_57-2,_ED_57-3,_ED_57-4,_ED_57-5_-_NARA_-_5863875.jpg",
+      "query": "Lake Peigneur",
+      "usage": "维基共享资源相关历史影像"
+    }
+  ],
+  "note": "可随时替换 photos/ 目录中的图片或调整 manifest.json 中的 node_index 与 caption。"
+}

@@ -1,0 +1,112 @@
+{
+  "ep_code": "ep01_lake_peigneur",
+  "title": "1980 佩尼厄湖倒流事件",
+  "unit": "物理失控",
+  "date_label": "1980.11.20 // LOUISIANA",
+  "chart_label": "湖泊最大水深",
+  "chart_unit": "m",
+  "chart_max": 62.0,
+  "canal_path": [
+    [-91.9840, 29.9260],
+    [-91.9852, 29.9360],
+    [-91.9855, 29.9465],
+    [-91.9850, 29.9535],
+    [-91.9838, 29.9615],
+    [-91.9802, 29.9672],
+    [-91.9765, 29.9725]
+  ],
+  "shots": [
+    {
+      "id": "shot_01_gulf_dive",
+      "name": "高空 3D 俯冲锁定佩尼厄湖",
+      "duration_sec": 5.0,
+      "from": { "center": [-91.975, 29.88], "zoom": 8.4, "pitch": 36, "bearing": -26 },
+      "to": { "center": [-91.973, 29.981], "zoom": 13.3, "pitch": 58, "bearing": 12 },
+      "ease": "cubicInOut",
+      "hud_date": "1980.11.20 05:30",
+      "hud_loc": "美国路易斯安那州 · 佩尼厄湖",
+      "depth_from": 3.0,
+      "depth_to": 3.0,
+      "chart_stage": 0,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "callouts": [
+        { "coords": [-91.9730, 29.9815], "title": "LAKE PEIGNEUR", "sub": "平均水深仅 3.0 米", "accent": "amber", "appear_at": 0.45 }
+      ]
+    },
+    {
+      "id": "shot_02_rig_orbit",
+      "name": "钻井平台 3D 低空环绕与地下盐矿靶点",
+      "duration_sec": 5.5,
+      "from": { "center": [-91.9725, 29.9812], "zoom": 13.9, "pitch": 60, "bearing": 14 },
+      "to": { "center": [-91.9735, 29.9788], "zoom": 14.9, "pitch": 64, "bearing": 64 },
+      "ease": "sineInOut",
+      "hud_date": "1980.11.20 06:15",
+      "hud_loc": "佩尼厄湖心 · 德士古钻探平台",
+      "depth_from": 3.0,
+      "depth_to": 3.2,
+      "chart_stage": 1,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "callouts": [
+        { "coords": [-91.9715, 29.9818], "title": "35cm 石油钻头", "sub": "坐标系换算偏差", "accent": "crimson", "appear_at": 0.10 },
+        { "coords": [-91.9756, 29.9742], "title": "地下 -400m 盐矿", "sub": "钻石水晶盐矿顶板", "accent": "amber", "appear_at": 0.35 }
+      ]
+    },
+    {
+      "id": "shot_03_vortex_pull",
+      "name": "3D 漩涡坍塌扩散与水深飙升",
+      "duration_sec": 5.5,
+      "from": { "center": [-91.9748, 29.9770], "zoom": 15.1, "pitch": 63, "bearing": 64 },
+      "to": { "center": [-91.9742, 29.9778], "zoom": 13.8, "pitch": 55, "bearing": 118 },
+      "ease": "cubicInOut",
+      "hud_date": "1980.11.20 07:05",
+      "hud_loc": "杰斐逊岛 · 巨型坍塌漏斗中心",
+      "depth_from": 3.2,
+      "depth_to": 35.0,
+      "chart_stage": 2,
+      "show_vortex": true,
+      "show_canal_flow": false,
+      "callouts": [
+        { "coords": [-91.9748, 29.9762], "title": "坍塌漩涡核心", "sub": "钻塔与 11 艘驳船沉没", "accent": "crimson", "appear_at": 0.15 }
+      ]
+    },
+    {
+      "id": "shot_04_canal_reverse",
+      "name": "德尔坎布雷运河逆向北上 3D 追飞",
+      "duration_sec": 5.5,
+      "from": { "center": [-91.9880, 29.9410], "zoom": 13.2, "pitch": 62, "bearing": 14 },
+      "to": { "center": [-91.9785, 29.9720], "zoom": 13.9, "pitch": 58, "bearing": -16 },
+      "ease": "sineInOut",
+      "hud_date": "1980.11.20 09:30",
+      "hud_loc": "德尔坎布雷运河 · 海水逆向倒灌",
+      "depth_from": 35.0,
+      "depth_to": 48.0,
+      "chart_stage": 3,
+      "show_vortex": true,
+      "show_canal_flow": true,
+      "callouts": [
+        { "coords": [-91.9846, 29.9535], "title": "运河逆向倒流", "sub": "墨西哥湾海水北灌", "accent": "crimson", "appear_at": 0.12 },
+        { "coords": [-91.9765, 29.9725], "title": "50 米临时瀑布", "sub": "路易斯安那史上最高", "accent": "amber", "appear_at": 0.48 }
+      ]
+    },
+    {
+      "id": "shot_05_abyss_reveal",
+      "name": "60 米咸水深渊与 55 人零伤亡反转拉远",
+      "duration_sec": 5.5,
+      "from": { "center": [-91.9740, 29.9795], "zoom": 14.3, "pitch": 58, "bearing": -16 },
+      "to": { "center": [-91.9740, 29.9810], "zoom": 12.2, "pitch": 46, "bearing": 32 },
+      "ease": "cubicOut",
+      "hud_date": "1980.11.22 14:00",
+      "hud_loc": "新佩尼厄湖 · 60 米深咸水生态区",
+      "depth_from": 48.0,
+      "depth_to": 60.0,
+      "chart_stage": 4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "callouts": [
+        { "coords": [-91.9735, 29.9812], "title": "水深暴涨 20 倍", "sub": "55 名矿工与船员 0 伤亡", "accent": "amber", "appear_at": 0.25 }
+      ]
+    }
+  ]
+}

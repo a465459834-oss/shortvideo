@@ -1,0 +1,60 @@
+{
+  "title": "Clean Pacific Pullout",
+  "hide_hud": true,
+  "theme": "desert_amber",
+  "shots": [
+    {
+      "id": "clean_04_pacific_pullout",
+      "duration_sec": 3.0,
+      "depth_from": 0,
+      "depth_to": 0,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [
+        -138.0,
+        35.8
+      ],
+      "vortex_radius_m": 240000,
+      "show_canal_flow": false,
+      "show_gas_plume": false,
+      "route_line": [
+        [
+          -115.84,
+          33.32
+        ],
+        [
+          -123.0,
+          34.1
+        ],
+        [
+          -131.0,
+          35.1
+        ],
+        [
+          -138.0,
+          35.8
+        ]
+      ],
+      "ease": "cubicInOut",
+      "from": {
+        "center": [
+          -116.5,
+          33.4
+        ],
+        "zoom": 6.6,
+        "pitch": 42,
+        "bearing": -8
+      },
+      "to": {
+        "center": [
+          -132.5,
+          35.2
+        ],
+        "zoom": 4.3,
+        "pitch": 26,
+        "bearing": 0
+      },
+      "callouts": []
+    }
+  ]
+}

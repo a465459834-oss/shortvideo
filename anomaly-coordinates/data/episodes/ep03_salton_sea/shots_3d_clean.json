@@ -1,0 +1,76 @@
+{
+  "title": "1905 Salton Sea Clean Earth Plates",
+  "hide_hud": true,
+  "theme": "desert_amber",
+  "vortex_center": [-114.742, 32.685],
+  "canal_path": [
+    [-114.742, 32.685],
+    [-114.95, 32.64],
+    [-115.22, 32.66],
+    [-115.46, 32.73],
+    [-115.54, 32.86],
+    [-115.61, 32.99],
+    [-115.69, 33.14],
+    [-115.82, 33.28]
+  ],
+  "gas_plume_polygon": [
+    [-116.11, 33.54],
+    [-115.92, 33.49],
+    [-115.70, 33.37],
+    [-115.55, 33.19],
+    [-115.54, 33.06],
+    [-115.77, 33.06],
+    [-115.91, 33.17],
+    [-116.04, 33.33],
+    [-116.14, 33.46],
+    [-116.11, 33.54]
+  ],
+  "shots": [
+    {
+      "id": "clean_01_breach_dive",
+      "duration_sec": 3.0,
+      "depth_from": 0,
+      "depth_to": 0,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [-114.742, 32.685],
+      "vortex_radius_m": 2800,
+      "show_canal_flow": true,
+      "show_gas_plume": false,
+      "ease": "cubicInOut",
+      "from": { "center": [-114.72, 32.71], "zoom": 9.6, "pitch": 45, "bearing": -28 },
+      "to": { "center": [-114.742, 32.685], "zoom": 12.2, "pitch": 62, "bearing": 14 },
+      "callouts": []
+    },
+    {
+      "id": "clean_02_valley_glide",
+      "duration_sec": 3.0,
+      "depth_from": 0,
+      "depth_to": 0,
+      "show_telemetry": false,
+      "show_vortex": false,
+      "show_canal_flow": true,
+      "show_gas_plume": false,
+      "ease": "cubicInOut",
+      "from": { "center": [-114.78, 32.72], "zoom": 9.3, "pitch": 58, "bearing": -42 },
+      "to": { "center": [-115.74, 33.24], "zoom": 8.6, "pitch": 62, "bearing": -28 },
+      "callouts": []
+    },
+    {
+      "id": "clean_03_basin_flood",
+      "duration_sec": 3.0,
+      "depth_from": 0,
+      "depth_to": 0,
+      "show_telemetry": false,
+      "show_vortex": true,
+      "vortex_center": [-115.82, 33.28],
+      "vortex_radius_m": 17500,
+      "show_canal_flow": true,
+      "show_gas_plume": true,
+      "ease": "cubicInOut",
+      "from": { "center": [-115.52, 32.92], "zoom": 8.7, "pitch": 58, "bearing": -22 },
+      "to": { "center": [-115.84, 33.32], "zoom": 9.2, "pitch": 52, "bearing": -8 },
+      "callouts": []
+    }
+  ]
+}

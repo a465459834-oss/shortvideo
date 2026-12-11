@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《经纬卷宗 // 时空多米诺 03》1905 加州索尔顿海 · V8 渲染工程</title>
+  <link rel="stylesheet" href="../../01_shell/channel_shell.css" />
+</head>
+<body>
+  <div id="viewport-root">
+    <div id="stage-9x16">
+      <!-- 抖音安全区参考线（仅预览显示，?clean=1 彻底隐藏） -->
+      <div class="safe-guide" style="top: 13%;">DOUYIN TOP SAFE LINE (13%)</div>
+      <div class="safe-guide" style="bottom: 23%; border-top-color: rgba(239,68,68,0.55); color: rgba(252,165,165,0.85);">DOUYIN BOTTOM SAFE LINE (23%)</div>
+
+      <!-- 顶部黑曜石档案抬头 -->
+      <header id="top-archive-header">
+        <div class="header-left">
+          <div class="series-kicker">
+            <span class="dot"></span>
+            <span id="hdr-series">经纬卷宗 // 时空多米诺 03</span>
+          </div>
+          <h1 class="episode-main-title" id="hdr-title">1905 加州索尔顿海</h1>
+        </div>
+        <div class="header-right">
+          <div class="header-coords" id="hdr-coords">33.32°N, 115.84°W</div>
+          <div class="header-phase" id="header-phase">ACT I // 档案启封 · 多米诺总览</div>
+        </div>
+      </header>
+
+      <!-- 居中 16:9 宽银幕电影视口（1080×608） -->
+      <main id="cinema-frame">
+        <canvas id="webgl-canvas" width="1080" height="608"></canvas>
+        <div class="cinema-vignette"></div>
+        <div class="reticle tl"></div>
+        <div class="reticle tr"></div>
+        <div class="reticle bl"></div>
+        <div class="reticle br"></div>
+
+        <!-- 宽银幕左上角精密时间码 -->
+        <div id="cinema-hud-tl">
+          <span class="tag" id="hud-scene-tag">V17 ARCHIVE OPEN</span>
+          <span id="hud-timecode">00:00:00</span>
+        </div>
+
+        <!-- 3D 浮空遥测卡片容器 -->
+        <div id="overlay-2d"></div>
+
+        <!-- 左下角面积红警折线微件 -->
+        <div id="area-telemetry">
+          <div class="tel-alert-badge">RED ALERT // EXCEEDED 1,000 KM²</div>
+          <div class="tel-head">
+            <span class="tel-label">盆地淹没面积</span>
+            <span class="tel-val" id="tel-val">0 km²</span>
+          </div>
+          <svg id="tel-svg" width="284" height="56" viewBox="0 0 284 56"></svg>
+        </div>
+      </main>
+
+      <!-- 宽银幕正下方：6 枚多米诺进度条 -->
+      <section id="domino-strip"></section>
+
+      <!-- 右下角永久朱砂方印「经纬/卷宗」 -->
+      <div id="vermilion-seal">
+        <span>经</span><span>纬</span><span>卷</span><span>宗</span>
+      </div>
+
+      <!-- 严格锚定 bottom: 24.5% 安全字幕槽 -->
+      <div id="safe-subtitle"></div>
+
+      <!-- 极简底部档案号注脚 -->
+      <footer id="bottom-dossier-bar">
+        <span>FILE NO. 003 // SALTON TROUGH</span>
+        <span>OBSIDIAN TELEMETRY V8</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 预览调试栏（?clean=1 时彻底隐藏） -->
+  <div id="debug-bar">
+    <button id="btn-play">播放 / 暂停</button>
+    <button id="btn-mode">切换: 开场沙盘 / 3D流体决口</button>
+    <input id="scrubber" type="range" min="0" max="8500" step="16" value="0" />
+    <span id="lbl-ms">0 ms</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from "../../01_shell/vendor/three.module.min.js";
+    import { initChannelShell } from "../../01_shell/channel_shell.js";
+    import { createSpatialBookV17 } from "../../02_blocks/block_3d_spatial_book.js";
+    import { createTerrain25D } from "../../02_blocks/block_25d_terrain.js";
+    import { createFluidBreach3D } from "../../02_blocks/block_fluid_breach.js";
+
+    const shell = initChannelShell({ defaultMode: "hero" });
+    const storyboard = await fetch("./storyboard.json").then((r) => r.json());
+
+    document.getElementById("hdr-series").textContent = `${storyboard.series_zh} · ${storyboard.file_no}`;
+    document.getElementById("hdr-title").textContent = storyboard.title_zh;
+    document.getElementById("hdr-coords").textContent = storyboard.coords;
+    shell.buildDominoStrip(storyboard.domino_nodes);
+
+    // Three.js WebGL 渲染器（固定 1080×608 16:9 宽银幕 + 软阴影 + ACES 电影色调映射）
+    const canvas = document.getElementById("webgl-canvas");
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setSize(1080, 608, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06070b);
+    scene.fog = new THREE.FogExp2(0x06070b, 0.065);
+
+    const camera = new THREE.PerspectiveCamera(40, 1080 / 608, 0.08, 120);
+
+    // 暗房精装三点布光（顶部温暖聚光 + 左侧琥珀补光 + 右后青冷轮廓光）
+    const ambient = new THREE.AmbientLight(0x283044, 0.95);
+    scene.add(ambient);
+
+    const spot = new THREE.SpotLight(0xffe8b6, 36, 22, Math.PI * 0.36, 0.55, 1.4);
+    spot.position.set(1.6, 6.8, 3.2);
+    spot.castShadow = true;
+    spot.shadow.mapSize.set(1024, 1024);
+    spot.shadow.bias = -0.0004;
+    scene.add(spot);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
+    rimLight.position.set(-4.5, 3.2, -3.5);
+    scene.add(rimLight);
+
+    const warmFill = new THREE.PointLight(0xd4af37, 6.5, 14);
+    warmFill.position.set(3.2, 2.2, 2.8);
+    scene.add(warmFill);
+
+    const overlayEl = document.getElementById("overlay-2d");
+
+    // 按模式加载独立积木
+    let bookBlock = null;
+    let terrainBlock = null;
+    let breachBlock = null;
+    let maxDuration = storyboard.hero_duration_ms || 8500;
+
+    if (shell.mode === "breach") {
+      maxDuration = storyboard.breach_duration_ms || 14800;
+      breachBlock = createFluidBreach3D(overlayEl);
+      scene.add(breachBlock.group);
+    } else {
+      bookBlock = createSpatialBookV17({
+        fileNo: storyboard.file_no,
+        coverSub: storyboard.cover_sub,
+      });
+      terrainBlock = createTerrain25D(storyboard.domino_nodes, overlayEl);
+      scene.add(bookBlock.group);
+      scene.add(terrainBlock.group);
+    }
+
+    const scrubber = document.getElementById("scrubber");
+    const lblMs = document.getElementById("lbl-ms");
+    if (scrubber) scrubber.max = String(maxDuration);
+
+    // 仅预览模式展示示例字幕；?clean=1 录屏由 FFmpeg 精准烧录 ASS 音画同步字幕
+    function getPreviewSub(ms) {
+      if (shell.isClean) return "";
+      if (shell.mode === "breach") {
+        if (ms < 4500) return "一百一十四米落差瞬间引爆";
+        if (ms < 9500) return "冲出二十四米沙漠瀑布逆流啃噬";
+        return "水面冲破一千三百五十平方公里";
+      }
+      if (ms < 1100) return "";
+      if (ms < 3600) return "1905年2月 一道三米宽的临时引水渠";
+      if (ms < 6100) return "彻底改写了美国西南部的地理版图";
+      return "盆地蓄水突破 1,350 平方公里";
+    }
+
+    // 全局确定性主时钟 window.seekTo(ms)
+    window.seekTo = function seekTo(ms) {
+      const t = Math.max(0, Math.min(maxDuration, Number(ms) || 0));
+      if (shell.mode === "breach") {
+        shell.updateSeal(t, true);
+        shell.updateDominoStrip(t, storyboard.domino_nodes, false);
+        shell.setHud("3D FLUID BREACH // 114M DROP", t, "ACT III // 3D 流体决口 · 1350 km² 红警");
+        breachBlock.update(t, camera, shell, 1080, 608);
+      } else {
+        const inBook = t < 2200;
+        bookBlock.group.visible = inBook;
+        terrainBlock.group.visible = !inBook;
+        shell.updateSeal(t, false);
+        shell.updateDominoStrip(t, storyboard.domino_nodes, !inBook);
+
+        if (inBook) {
+          shell.updateAreaChart(0, 0, false);
+          overlayEl.style.opacity = "0";
+          shell.setHud(t < 1120 ? "V17 DOSSIER UNLOCK" : "HOLOGRAM RELIEF // STAMP", t, "ACT I // 档案启封 · 1905 加州");
+          bookBlock.update(t, camera);
+        } else {
+          overlayEl.style.opacity = "1";
+          shell.setHud("2.5D CONTOUR // 6 DOMINO NODES", t, "ACT I // 多米诺连锁总览");
+          terrainBlock.update(t, camera, shell, 1080, 608);
+        }
+      }
+      shell.setSubtitle(getPreviewSub(t));
+      renderer.render(scene, camera);
+
+      if (scrubber && !shell.isClean) {
+        scrubber.value = String(Math.round(t));
+        lblMs.textContent = `${Math.round(t)} ms`;
+      }
+      return true;
+    };
+
+    window.__V8_READY__ = true;
+    window.seekTo(0);
+
+    // 非 clean 模式提供交互播放与滑块调试
+    if (!shell.isClean) {
+      let playing = false;
+      let curMs = 0;
+      let lastTs = 0;
+      document.getElementById("btn-play").addEventListener("click", () => {
+        playing = !playing;
+        lastTs = performance.now();
+      });
+      document.getElementById("btn-mode").addEventListener("click", () => {
+        const nextMode = shell.mode === "breach" ? "hero" : "breach";
+        window.location.search = `?mode=${nextMode}`;
+      });
+      scrubber.addEventListener("input", (e) => {
+        playing = false;
+        curMs = Number(e.target.value);
+        window.seekTo(curMs);
+      });
+      function tick(now) {
+        if (playing) {
+          curMs = (curMs + (now - lastTs)) % maxDuration;
+          lastTs = now;
+          window.seekTo(curMs);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+  </script>
+</body>
+</html>

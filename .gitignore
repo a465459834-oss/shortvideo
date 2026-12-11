@@ -1,0 +1,31 @@
+# Python / Node / OS
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & local env
+.env
+.env.*
+
+# Generated media, caches, renders, audio assets & local SQLite databases
+output/
+assets/
+**/_*/
+*.mp4
+*.webm
+*.mov
+*.avi
+*.wav
+*.mp3
+*.ogg
+*.raw
+*.db
+*.sqlite
+*.sqlite3
+*.zip

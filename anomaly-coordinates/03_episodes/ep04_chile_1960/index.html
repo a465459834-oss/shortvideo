@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《经纬卷宗 // 时空多米诺 04》1960 智利大地震 · V9 纸媒测绘档案版</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1B1410;
+      font-family: "Microsoft YaHei", "PingFang SC", "SimHei", sans-serif;
+      color: #1A2228;
+    }
+    #stage-9x16 {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #2B211A;
+    }
+    /* 300g 暖米白棉浆纸档案台面 + 牛皮纸边距 + 测绘网格 */
+    #cotton-sheet {
+      position: absolute;
+      inset: 26px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 253, 248, 0.72) 0%, rgba(243, 239, 230, 0.96) 62%, rgba(226, 217, 200, 1) 100%);
+      border: 4px solid #D4BA94;
+      box-shadow: inset 0 0 80px rgba(43, 33, 26, 0.22), 0 0 0 2px rgba(27, 73, 101, 0.28);
+      overflow: hidden;
+    }
+    #survey-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(27, 73, 101, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(27, 73, 101, 0.085) 1px, transparent 1px);
+      background-size: 90px 90px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #paper-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      background-image: repeating-linear-gradient(0deg, rgba(130, 110, 82, 0.03) 0px, rgba(130, 110, 82, 0.03) 2px, transparent 2px, transparent 4px);
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* 顶部测绘档案抬头（top: 148px 严格避开抖音顶部 13% UI） */
+    #top-header {
+      position: absolute;
+      top: 142px;
+      left: 58px;
+      right: 58px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 3px solid #1B4965;
+      padding-bottom: 14px;
+    }
+    .hdr-kicker {
+      display: inline-block;
+      background: #C81E1E;
+      color: #FDFBF7;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 4px 12px;
+      margin-bottom: 8px;
+    }
+    .hdr-title {
+      font-size: 35px;
+      font-weight: 900;
+      color: #1A2228;
+      letter-spacing: 0.5px;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .hdr-right {
+      text-align: right;
+      font-family: "Consolas", "Courier New", monospace;
+      flex-shrink: 0;
+    }
+    .hdr-coords {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1B4965;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .hdr-clock {
+      margin-top: 6px;
+      display: inline-block;
+      font-size: 22px;
+      font-weight: 900;
+      color: #C81E1E;
+      background: rgba(212, 186, 148, 0.36);
+      border: 2px solid #C81E1E;
+      padding: 4px 12px;
+      white-space: nowrap;
+    }
+    /* 主舞台（Three.js 3D 画布 + SVG/照片档案叠加层，位于 top: 278..1310px，彻底避开底部 24.5% 字幕槽） */
+    #main-viewport {
+      position: absolute;
+      top: 280px;
+      left: 52px;
+      right: 52px;
+      height: 980px;
+      z-index: 10;
+    }
+    #three-canvas {
+      position: absolute;
+      inset: 0;
+      width: 924px;
+      height: 760px;
+      top: 40px;
+      border: 3px solid #1B4965;
+      background: #EDE6D8;
+      box-shadow: 0 18px 42px rgba(43, 33, 26, 0.22);
+    }
+    #overlay-svg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 14;
+      pointer-events: none;
+    }
+    /* 实时物理求解器数据栏（02_machine-skill & 01_teardown 单一数据源） */
+    #solver-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 46px;
+      height: 102px;
+      background: rgba(243, 239, 230, 0.94);
+      border: 2.5px solid #1B4965;
+      border-left: 10px solid #C81E1E;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      align-items: center;
+      padding: 10px 22px;
+      z-index: 18;
+      box-shadow: 6px 8px 0 rgba(27, 73, 101, 0.16);
+    }
+    .sv-cell { padding-right: 10px; border-right: 1.5px solid rgba(27, 73, 101, 0.24); padding-left: 12px; min-width: 0; }
+    .sv-cell:first-child { padding-left: 0; }
+    .sv-cell:last-child { border-right: none; }
+    .sv-lbl { font-size: 16px; font-weight: 700; color: #1B4965; letter-spacing: 0.4px; white-space: nowrap; }
+    .sv-val { font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 24px; font-weight: 900; color: #1A2228; margin-top: 3px; white-space: nowrap; }
+    .sv-val.alert { color: #C81E1E; }
+    /* 打字机因果骨牌轨道 STEP 01 -> STEP 06 */
+    #domino-rail {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      top: 1226px;
+      height: 106px;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-chip {
+      flex: 1;
+      height: 86px;
+      background: #E8DFCE;
+      border: 2px solid rgba(27, 73, 101, 0.35);
+      padding: 8px 9px;
+      opacity: 0.38;
+      transform: translateY(10px) scale(0.95);
+      transition: none;
+    }
+    .step-chip.active {
+      opacity: 1;
+      background: #FAF7F0;
+      border: 2.5px solid #C81E1E;
+      box-shadow: 4px 5px 0 rgba(200, 30, 30, 0.24);
+      transform: translateY(0) scale(1);
+    }
+    .step-chip.done {
+      opacity: 0.88;
+      background: #F0EAE0;
+      border: 2px solid #1B4965;
+      transform: translateY(0) scale(1);
+    }
+    .sc-code { font-family: "Consolas", monospace; font-size: 16px; font-weight: 900; color: #C81E1E; }
+    .step-chip.done .sc-code { color: #1B4965; }
+    .sc-txt { font-size: 15px; font-weight: 800; color: #1A2228; margin-top: 4px; line-height: 1.2; }
+    /* 剪报与历史照片画中画证据墙（S04 & S01） */
+    #clippings-stage {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      right: 0;
+      height: 760px;
+      z-index: 16;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .arch-card {
+      position: absolute;
+      background: #EFE7D6;
+      border: 3px solid #2B211A;
+      padding: 14px;
+      box-shadow: 10px 14px 26px rgba(26, 34, 40, 0.32);
+    }
+    .arch-mast {
+      font-family: Georgia, "SimSun", serif;
+      font-size: 24px;
+      font-weight: 900;
+      color: #1A2228;
+      border-top: 3px solid #1A2228;
+      border-bottom: 2px solid #1A2228;
+      padding: 4px 0;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .arch-cap {
+      margin-top: 8px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #C81E1E;
+      letter-spacing: 0.5px;
+    }
+    /* 右下角永久朱砂方印「经纬/卷宗」（避开右侧交互区与 bottom 24.5% 字幕槽） */
+    #vermilion-seal {
+      position: absolute;
+      right: 112px;
+      bottom: 295px;
+      width: 96px;
+      height: 96px;
+      background: rgba(200, 30, 30, 0.94);
+      border: 4px solid #8E1111;
+      border-radius: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      place-items: center;
+      padding: 6px;
+      z-index: 30;
+      box-shadow: 0 6px 14px rgba(142, 17, 17, 0.28);
+    }
+    #vermilion-seal span {
+      font-family: "SimSun", "NSimSun", serif;
+      font-size: 30px;
+      font-weight: 900;
+      color: #FDFBF7;
+      line-height: 1;
+    }
+    /* 底部留白区档案脚标（bottom >= 23% 安全区内不放字幕关键信息，字幕由 ASS 烧录或预览展示） */
+    #bottom-footer {
+      position: absolute;
+      left: 58px;
+      right: 58px;
+      bottom: 64px;
+      display: flex;
+      justify-content: space-between;
+      font-family: "Consolas", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: rgba(27, 73, 101, 0.65);
+      z-index: 20;
+    }
+    .safe-guide {
+      position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(27, 73, 101, 0.45);
+      font-family: Consolas, monospace; font-size: 16px; color: #1B4965; padding: 2px 12px; z-index: 80; pointer-events: none;
+    }
+    #debug-bar {
+      position: fixed; right: 16px; bottom: 16px; z-index: 999;
+      background: rgba(26, 34, 40, 0.92); color: #F3EFE6; padding: 10px 14px; border-radius: 8px;
+      display: flex; gap: 10px; align-items: center; font-size: 14px;
+    }
+    body.clean-mode #debug-bar,
+    body.clean-mode .safe-guide { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage-9x16">
+    <div id="cotton-sheet">
+      <div id="survey-grid"></div>
+      <div id="paper-grain"></div>
+
+      <div class="safe-guide" style="top: 250px;">DOUYIN TOP SAFE MARGIN (13%)</div>
+      <div class="safe-guide" style="bottom: 442px; border-top-color: rgba(200,30,30,0.6);">DOUYIN BOTTOM SAFE MARGIN (23%) / SUBTITLE @ 24.5%</div>
+
+      <header id="top-header">
+        <div>
+          <div class="hdr-kicker" id="hdr-kicker">经纬勘测局 · 004号卷宗 // 时空多米诺</div>
+          <h1 class="hdr-title" id="hdr-title">1960 智利大地震：跨洋海啸</h1>
+        </div>
+        <div class="hdr-right">
+          <div class="hdr-coords" id="hdr-coords">39.8°S 73.2°W → 39.1°N 141.9°E</div>
+          <div class="hdr-clock" id="hdr-clock">T + 00:00:00</div>
+        </div>
+      </header>
+
+      <main id="main-viewport">
+        <canvas id="three-canvas" width="924" height="760"></canvas>
+        <div id="clippings-stage"></div>
+        <svg id="overlay-svg-layer" width="924" height="840" viewBox="0 0 924 840"></svg>
+
+        <section id="solver-bar">
+          <div class="sv-cell">
+            <div class="sv-lbl" id="sv-l0">物理求解阶段</div>
+            <div class="sv-val" id="sv-v0">档案启封 · 17,000km</div>
+          </div>
+          <div class="sv-cell">
+            <div class="sv-lbl" id="sv-l1">局部水深 h</div>
+            <div class="sv-val" id="sv-v1">4,400 m</div>
+          </div>
+          <div class="sv-cell">
+            <div class="sv-lbl" id="sv-l2">传播波速 c</div>
+            <div class="sv-val" id="sv-v2">748 km/h</div>
+          </div>
+          <div class="sv-cell">
+            <div class="sv-lbl" id="sv-l3">波高 / 抬升</div>
+            <div class="sv-val alert" id="sv-v3">Mw 9.5</div>
+          </div>
+        </section>
+      </main>
+
+      <section id="domino-rail"></section>
+
+      <div id="vermilion-seal">
+        <span>经</span><span>纬</span><span>卷</span><span>宗</span>
+      </div>
+
+      <footer id="bottom-footer">
+        <span>FILE NO. 004 // VALDIVIA 1960 - SANRIKU</span>
+        <span id="footer-skill-tag">V9 ARCHIVAL SURVEY PAPER</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="debug-bar">
+    <button id="btn-play">播放/暂停</button>
+    <input id="scrubber" type="range" min="0" max="87000" step="16" value="0" />
+    <span id="lbl-ms">0 ms</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from "../../01_shell/vendor/three.module.min.js";
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("clean") === "1") document.body.classList.add("clean-mode");
+
+    // -------------------------------------------------------------------------
+    // 1. 加载 timeline.json 与全部真实 1960 档案图片
+    // -------------------------------------------------------------------------
+    const tl = await (await fetch("./timeline.json")).json();
+    const shots = tl.shots;
+    const totalMs = tl.total_ms;
+    document.getElementById("scrubber").max = totalMs;
+
+    const loadedImages = {};
+    await Promise.all(Object.entries(tl.assets).map(([k, src]) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => { loadedImages[k] = src; resolve(); };
+      img.onerror = () => { loadedImages[k] = src; resolve(); };
+      img.src = src;
+    })));
+
+    // -------------------------------------------------------------------------
+    // 2. 初始化打字机多米诺卡槽（STEP 01 -> STEP 06）
+    // -------------------------------------------------------------------------
+    const stepList = [];
+    shots.forEach((s) => (s.step_cards || []).forEach((c) => {
+      stepList.push({ ...c, triggerMs: s.start_ms + s.duration_ms * c.u });
+    }));
+    const rail = document.getElementById("domino-rail");
+    rail.innerHTML = stepList.map((st, i) => `
+      <div class="step-chip" id="chip-${i}">
+        <div class="sc-code">${st.code}</div>
+        <div class="sc-txt">${st.label}</div>
+      </div>
+    `).join("");
+
+    // -------------------------------------------------------------------------
+    // 3. 真实物理求解器（02_machine-skill & 01_teardown 单一数据源）
+    // -------------------------------------------------------------------------
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const easeOutExpo = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const easeOutBack = (t, s = 1.6) => { const u = clamp01(t) - 1; return 1 + u * u * ((s + 1) * u + s); };
+    const easeInOutCubic = (t) => { const u = clamp01(t); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+
+    function tsunamiSolver(x01) {
+      // 深海 4,400m -> 浅水大陆架 12m（对数水深坡降 + Green's Law + 浅水非线性挤压）
+      const shelf = clamp01((x01 - 0.36) / 0.36);
+      const easeS = easeInOutCubic(shelf);
+      const h = 4400 * Math.pow(12 / 4400, easeS);
+      const cMs = Math.sqrt(9.81 * h);
+      const cKmh = cMs * 3.6;
+      const amp = 0.62 * Math.pow(4400 / h, 0.25) * (1 + 2.95 * Math.pow(shelf, 1.15));
+      return { h, cKmh, amp };
+    }
+
+    function marigramWave(tSec) {
+      return (
+        2.6 * Math.sin(tSec * 3.1) +
+        1.5 * Math.sin(tSec * 7.3 + 0.8) +
+        0.9 * Math.cos(tSec * 12.1)
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Three.js V9 纸媒暖棚 3D 渲染器（浅米白工作室光影 + 实体剖面，零发光黑框！）
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById("three-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(924, 760, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#EDE6D8");
+
+    const camera = new THREE.PerspectiveCamera(36, 924 / 760, 0.1, 100);
+    camera.position.set(0, 6.2, 10.4);
+    camera.lookAt(0, 0.2, 0);
+
+    // 博物馆测绘台灯光（暖主光 + 墨蓝天光 + 底面柔影）
+    const hemi = new THREE.HemisphereLight("#FFFDF7", "#9CAAB5", 1.15);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight("#FFF8EC", 1.55);
+    keyLight.position.set(5.5, 11.5, 6.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 30;
+    keyLight.shadow.camera.left = -8; keyLight.shadow.camera.right = 8;
+    keyLight.shadow.camera.top = 8; keyLight.shadow.camera.bottom = -8;
+    scene.add(keyLight);
+
+    const floorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({ color: "#EDE6D8", roughness: 0.94, metalness: 0.0 })
+    );
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -0.8;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    // 实体斜线岩层纹理（02_machine-skill 实心剖面盖帽）
+    function makeStrataTexture(bg, stripe) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = stripe; g.lineWidth = 4;
+      for (let i = -256; i < 512; i += 22) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    // === GROUP S01: 太平洋立体书 2.5D 盆地地形 + 跨洋弧线 ===
+    const groupS01 = new THREE.Group();
+    scene.add(groupS01);
+    const s01Base = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, 0.28, 5.4),
+      new THREE.MeshStandardMaterial({ color: "#F6F2E9", roughness: 0.88 })
+    );
+    s01Base.position.y = -0.5;
+    s01Base.receiveShadow = true;
+    s01Base.castShadow = true;
+    groupS01.add(s01Base);
+
+    const oceanSlab = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.14, 4.7),
+      new THREE.MeshStandardMaterial({ color: "#1B4965", roughness: 0.45, metalness: 0.08 })
+    );
+    oceanSlab.position.y = -0.29;
+    oceanSlab.receiveShadow = true;
+    groupS01.add(oceanSlab);
+
+    // 安第斯山脉（南美东缘）、夏威夷岛链、日本三陆海岸 2.5D 凸起块
+    const s01Reliefs = new THREE.Group();
+    groupS01.add(s01Reliefs);
+    const landMat = new THREE.MeshStandardMaterial({ color: "#D4BA94", roughness: 0.78 });
+    const peakMat = new THREE.MeshStandardMaterial({ color: "#8C6D4F", roughness: 0.75 });
+    const addBlock = (w, h, d, x, z, mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, -0.22 + h * 0.5, z);
+      m.castShadow = true; m.receiveShadow = true;
+      s01Reliefs.add(m);
+      return m;
+    };
+    // 智利南美西岸阶梯（右侧）
+    addBlock(1.05, 0.42, 4.2, 3.25, 0.1, landMat);
+    addBlock(0.45, 0.85, 3.8, 3.45, 0.1, peakMat);
+    // 夏威夷中洋脊
+    addBlock(0.45, 0.34, 0.45, 0.15, -0.35, landMat);
+    // 日本三陆海岸（左上侧，17,000 km 遥远彼端）
+    addBlock(0.82, 0.44, 2.3, -3.15, -0.85, landMat);
+    addBlock(0.32, 0.68, 1.8, -3.28, -0.85, peakMat);
+
+    // 跨洋红色海啸主弧线（智利 [2.7, 0.9] -> 夏威夷 [0.15, -0.35] -> 日本 [-2.8, -0.85]）
+    const arcCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.75, -0.14, 0.85),
+      new THREE.Vector3(1.4, 0.25, 0.25),
+      new THREE.Vector3(0.15, 0.36, -0.35),
+      new THREE.Vector3(-1.35, 0.30, -0.62),
+      new THREE.Vector3(-2.85, -0.14, -0.85),
+    ]);
+    const arcGeo = new THREE.TubeGeometry(arcCurve, 64, 0.048, 8, false);
+    const arcMesh = new THREE.Mesh(arcGeo, new THREE.MeshStandardMaterial({ color: "#C81E1E", roughness: 0.4 }));
+    groupS01.add(arcMesh);
+
+    const epiRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.35, 0.04, 12, 36),
+      new THREE.MeshStandardMaterial({ color: "#C81E1E", roughness: 0.35 })
+    );
+    epiRing.rotation.x = Math.PI / 2;
+    epiRing.position.set(2.75, -0.18, 0.85);
+    groupS01.add(epiRing);
+
+    // === GROUP S02: 3D 俯冲带实体岩层剖面（01_teardown + 02_machine-skill 实心盖帽） ===
+    const groupS02 = new THREE.Group();
+    scene.add(groupS02);
+    const nazcaTex = makeStrataTexture("#3A4A54", "#26323A");
+    const samTex = makeStrataTexture("#D6C3A5", "#A89172");
+
+    // 纳斯卡海洋板块（向左下角 20° 倾斜俯冲）
+    const nazcaPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.92, 3.2),
+      new THREE.MeshStandardMaterial({ map: nazcaTex, roughness: 0.85 })
+    );
+    nazcaPlate.rotation.z = -0.34;
+    nazcaPlate.castShadow = true; nazcaPlate.receiveShadow = true;
+    groupS02.add(nazcaPlate);
+
+    // 南美上覆大陆楔形体（带实体剖面）
+    const wedgeShape = new THREE.Shape();
+    wedgeShape.moveTo(-1.2, 0.0);
+    wedgeShape.lineTo(3.4, 0.0);
+    wedgeShape.lineTo(3.4, 1.55);
+    wedgeShape.lineTo(0.8, 1.15);
+    wedgeShape.lineTo(-1.2, 0.0);
+    const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, { depth: 3.1, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+    wedgeGeo.translate(0, 0, -1.55);
+    const samWedge = new THREE.Mesh(
+      wedgeGeo,
+      new THREE.MeshStandardMaterial({ map: samTex, color: "#E4D7C0", roughness: 0.82 })
+    );
+    samWedge.castShadow = true; samWedge.receiveShadow = true;
+    groupS02.add(samWedge);
+
+    // 上覆碧水层（地震抬升时跟随掀高！）
+    const s02Water = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.72, 3.05),
+      new THREE.MeshStandardMaterial({ color: "#1B4965", transparent: true, opacity: 0.82, roughness: 0.28 })
+    );
+    s02Water.position.set(-0.5, 1.38, 0);
+    groupS02.add(s02Water);
+
+    // 断层锁死红线裂纹标
+    const faultGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(2.5, 0.10, 3.24),
+      new THREE.MeshStandardMaterial({ color: "#C81E1E", roughness: 0.3 })
+    );
+    faultGlow.rotation.z = -0.34;
+    faultGlow.position.set(-0.1, 0.12, 0);
+    groupS02.add(faultGlow);
+
+    // === GROUP S03: 3D 大洋水槽纵剖面（深海高速隐形波 → 浅水大陆架垂直挤压巨浪） ===
+    const groupS03 = new THREE.Group();
+    scene.add(groupS03);
+    // 海底大陆架斜坡网格
+    const bedShape = new THREE.Shape();
+    bedShape.moveTo(-4.6, -1.2);
+    bedShape.lineTo(4.6, -1.2);
+    bedShape.lineTo(4.6, 0.75);
+    bedShape.lineTo(2.4, 0.72);
+    bedShape.bezierCurveTo(1.2, 0.65, 0.3, -0.5, -1.2, -0.6);
+    bedShape.lineTo(-4.6, -0.62);
+    bedShape.closePath();
+    const bedGeo = new THREE.ExtrudeGeometry(bedShape, { depth: 3.0, bevelEnabled: false });
+    bedGeo.translate(0, 0, -1.5);
+    const seabed = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ map: makeStrataTexture("#7D6B55", "#5A4B3A"), roughness: 0.9 }));
+    seabed.castShadow = true; seabed.receiveShadow = true;
+    groupS03.add(seabed);
+
+    // 实时顶点变形 3D 流体波块（48x18 网格，从物理求解器获取实时波形）
+    const waveW = 9.2, waveD = 2.9, nx = 64, nz = 12;
+    const waveGeo = new THREE.BoxGeometry(waveW, 1.35, waveD, nx, 1, nz);
+    const waveOrigY = Float32Array.from(waveGeo.attributes.position.array);
+    const waveMesh = new THREE.Mesh(
+      waveGeo,
+      new THREE.MeshStandardMaterial({ color: "#1B4965", roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.90 })
+    );
+    waveMesh.position.y = 0.25;
+    waveMesh.castShadow = true;
+    groupS03.add(waveMesh);
+
+    // 海面白色泡沫浪脊线 + 比例小渔船参照物
+    const vesselGroup = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.18), new THREE.MeshStandardMaterial({ color: "#C81E1E", roughness: 0.5 }));
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: "#FAF7F0", roughness: 0.5 }));
+    cabin.position.set(-0.04, 0.12, 0);
+    vesselGroup.add(hull, cabin);
+    groupS03.add(vesselGroup);
+
+    // === GROUP S06: 3D 牛皮纸精装档案合卷 + 机械黄铜钢印砸落 ===
+    const groupS06 = new THREE.Group();
+    scene.add(groupS06);
+    const coverMat = new THREE.MeshStandardMaterial({ color: "#B89364", roughness: 0.78 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: "#2B211A", roughness: 0.72 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: "#F3EFE6", roughness: 0.9 });
+
+    const backCover = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 5.4), coverMat);
+    backCover.position.y = -0.42; backCover.castShadow = true; backCover.receiveShadow = true;
+    const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.24, 5.1), pageMat);
+    pageBlock.position.set(0.06, -0.22, 0);
+    const spineMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 5.4, 20), spineMat);
+    spineMesh.rotation.x = Math.PI / 2;
+    spineMesh.position.set(-2.1, -0.22, 0);
+
+    const frontPivot = new THREE.Group();
+    frontPivot.position.set(-2.05, -0.04, 0);
+    const frontCover = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 5.4), coverMat);
+    frontCover.position.set(2.08, 0, 0);
+    frontCover.castShadow = true;
+    // 封面烫红【已归档 · FILE 004】印记贴图
+    const sealC = document.createElement("canvas");
+    sealC.width = 512; sealC.height = 512;
+    const sg = sealC.getContext("2d");
+    sg.fillStyle = "#B89364"; sg.fillRect(0, 0, 512, 512);
+    sg.strokeStyle = "#2B211A"; sg.lineWidth = 10; sg.strokeRect(24, 24, 464, 464);
+    sg.fillStyle = "#2B211A"; sg.font = "bold 46px Microsoft YaHei"; sg.fillText("经纬勘测局", 136, 130);
+    sg.font = "bold 34px Consolas"; sg.fillText("FILE NO. 004 // 1960", 88, 190);
+    const sealTex = new THREE.CanvasTexture(sealC);
+    const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 4.8), new THREE.MeshBasicMaterial({ map: sealTex }));
+    frontPlate.rotation.x = -Math.PI / 2;
+    frontPlate.position.set(2.08, 0.085, 0);
+    frontPivot.add(frontCover, frontPlate);
+
+    const stampRedBadge = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 1.05),
+      new THREE.MeshBasicMaterial({
+        map: (() => {
+          const sc = document.createElement("canvas"); sc.width = 512; sc.height = 240;
+          const x = sc.getContext("2d");
+          x.strokeStyle = "#C81E1E"; x.lineWidth = 14; x.strokeRect(14, 14, 484, 212);
+          x.fillStyle = "rgba(200, 30, 30, 0.14)"; x.fillRect(14, 14, 484, 212);
+          x.fillStyle = "#C81E1E"; x.font = "bold 58px Microsoft YaHei"; x.fillText("已归档 · 004", 72, 118);
+          x.font = "bold 32px Consolas"; x.fillText("ARCHIVED // SEALED", 82, 178);
+          return new THREE.CanvasTexture(sc);
+        })(),
+        transparent: true,
+      })
+    );
+    stampRedBadge.rotation.x = -Math.PI / 2;
+    stampRedBadge.rotation.z = 0.08;
+    stampRedBadge.position.set(2.15, 0.095, 0.92);
+    frontPivot.add(stampRedBadge);
+
+    // 3D 拉丝黄铜机械钢印底座
+    const stamperGroup = new THREE.Group();
+    const brassMat = new THREE.MeshStandardMaterial({ color: "#D4AF37", metalness: 0.78, roughness: 0.28 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: "#2B211A", roughness: 0.65 });
+    const stampDie = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.38, 0.85), brassMat);
+    const stampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 20), brassMat);
+    stampStem.position.y = 0.9;
+    const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 1.1, 20), gripMat);
+    stampHandle.position.y = 1.9;
+    stamperGroup.add(stampDie, stampStem, stampHandle);
+    stamperGroup.castShadow = true;
+    groupS06.add(backCover, pageBlock, spineMesh, frontPivot, stamperGroup);
+
+    // -------------------------------------------------------------------------
+    // 5. 核心确定性主时钟 window.seekTo(ms)（10_hyperframes）
+    // -------------------------------------------------------------------------
+    const svgLayer = document.getElementById("overlay-svg-layer");
+    const clipStage = document.getElementById("clippings-stage");
+    const hdrClock = document.getElementById("hdr-clock");
+    const hdrCoords = document.getElementById("hdr-coords");
+    const svL = [0, 1, 2, 3].map((i) => document.getElementById(`sv-l${i}`));
+    const svV = [0, 1, 2, 3].map((i) => document.getElementById(`sv-v${i}`));
+
+    window.seekTo = function (ms) {
+      const tMs = Math.max(0, Math.min(totalMs, ms));
+      const tSec = tMs / 1000.0;
+      document.getElementById("scrubber").value = Math.round(tMs);
+      document.getElementById("lbl-ms").textContent = `${Math.round(tMs)} ms`;
+
+      // 找到当前所在 Shot
+      let sh = shots[shots.length - 1];
+      for (const s of shots) {
+        if (tMs >= s.start_ms && tMs < s.end_ms) { sh = s; break; }
+      }
+      const u = clamp01((tMs - sh.start_ms) / Math.max(1, sh.duration_ms));
+
+      // 更新 STEP 01 - STEP 06 打字机骨牌轨道
+      stepList.forEach((st, idx) => {
+        const el = document.getElementById(`chip-${idx}`);
+        if (!el) return;
+        const nextTrig = idx + 1 < stepList.length ? stepList[idx + 1].triggerMs : totalMs + 1;
+        el.classList.remove("active", "done");
+        if (tMs >= st.triggerMs) {
+          if (tMs < nextTrig && sh.idx <= 5) el.classList.add("active");
+          else el.classList.add("done");
+        }
+      });
+
+      // 默认隐藏全部 3D 组与 DOM 层
+      groupS01.visible = groupS02.visible = groupS03.visible = groupS06.visible = false;
+      canvas.style.opacity = "1";
+      clipStage.innerHTML = "";
+      svgLayer.innerHTML = "";
+
+      if (sh.shot_id === "S01_ARCHIVE_HOOK") {
+        groupS01.visible = true;
+        const openE = easeOutExpo(u / 0.35);
+        s01Reliefs.scale.y = Math.max(0.05, easeOutBack(clamp01((u - 0.16) / 0.35), 1.35));
+        epiRing.scale.setScalar(1.0 + ((tSec * 1.4) % 1.0) * 1.6);
+        camera.position.set(1.6 * (1 - u), 6.2 - 1.6 * u, 9.8 - 2.4 * u);
+        camera.lookAt(0, -0.1, 0);
+        hdrClock.textContent = "T + 00:00 → 22:00";
+        hdrCoords.textContent = "39.8°S 73.2°W → 39.1°N 141.9°E";
+        svL[0].textContent = "跨洋传播距离"; svV[0].textContent = "17,000 km";
+        svL[1].textContent = "发震坐标"; svV[1].textContent = "智利 瓦尔迪维亚";
+        svL[2].textContent = "末端打击"; svV[2].textContent = "日本 三陆海岸";
+        svL[3].textContent = "历时倒计时"; svV[3].textContent = "22 HOURS";
+
+        // 0.00-0.36 原始电报小卡在左上角扫入，随后聚焦3D太平洋跨洋红线
+        if (u < 0.48) {
+          const alpha = u < 0.36 ? easeOutExpo(u / 0.14) : 1 - clamp01((u - 0.36) / 0.12);
+          clipStage.innerHTML = `
+            <div class="arch-card" style="left: 36px; top: 36px; width: 320px; transform: rotate(-3deg); opacity:${alpha.toFixed(2)};">
+              <div class="arch-mast">MAY 1960 · DISPATCH</div>
+              <img src="${loadedImages.telegram_1960}" style="width:100%; height:190px; object-fit:cover; border:1.5px solid #2B211A;" />
+              <div class="arch-cap">004号绝密卷宗 · 跨洋核查</div>
+            </div>`;
+        }
+        svgLayer.innerHTML = `
+          <g opacity="${(0.85 * openE).toFixed(2)}">
+            <rect x="34" y="698" width="440" height="44" fill="#F3EFE6" stroke="#C81E1E" stroke-width="2.5"/>
+            <text x="52" y="728" fill="#C81E1E" font-size="22" font-weight="900" font-family="Microsoft YaHei">跨洋航程：17,000 KM · 22 小时</text>
+          </g>`;
+
+      } else if (sh.shot_id === "S02_SUBDUCTION_RUPTURE") {
+        groupS02.visible = true;
+        const lockPhase = clamp01(u / 0.48);
+        const snapPhase = clamp01((u - 0.50) / 0.22);
+        const slipX = 0.45 * lockPhase - 0.25 * easeOutExpo(snapPhase);
+        nazcaPlate.position.set(-1.35 + slipX, -0.32 - 0.22 * lockPhase, 0);
+        const bowY = 0.08 * lockPhase + 0.68 * easeOutBack(snapPhase, 1.8);
+        samWedge.position.set(0.35, -0.45 + bowY, 0);
+        s02Water.position.y = 1.26 + 0.62 * easeOutBack(snapPhase, 1.6);
+        faultGlow.scale.setScalar(1 + 0.3 * Math.sin(tSec * 14));
+        const shake = snapPhase > 0 && snapPhase < 0.55 ? Math.sin(tSec * 55) * 0.14 * (1 - snapPhase) : 0;
+        camera.position.set(0.5 + shake, 2.8 + shake, 9.6 - 1.2 * u);
+        camera.lookAt(0.4, 0.35, 0);
+
+        const upliftM = (10.0 * easeOutExpo(snapPhase)).toFixed(1);
+        const mag = u < 0.48 ? "蓄能中" : "Mw 9.5";
+        hdrClock.textContent = u < 0.48 ? "STEP 01 // 应力闭锁" : "STEP 02 // 1960.05.22";
+        hdrCoords.textContent = "39.8°S 73.2°W · NAZCA PLATE";
+        svL[0].textContent = "板块会聚速率"; svV[0].textContent = "8.0 cm / yr";
+        svL[1].textContent = "断层破裂长度"; svV[1].textContent = "1,000 km";
+        svL[2].textContent = "海底垂直抬升"; svV[2].textContent = `+${upliftM} m`;
+        svL[3].textContent = "释放震级"; svV[3].textContent = mag;
+
+        svgLayer.innerHTML = `
+          <g font-family="Microsoft YaHei" font-weight="900">
+            <rect x="28" y="64" width="320" height="44" fill="#F3EFE6" stroke="#1B4965" stroke-width="2"/>
+            <text x="42" y="93" fill="#1B4965" font-size="21">纳斯卡俯冲带 · 实体岩层剖面</text>
+            ${snapPhase > 0.05 ? `
+              <line x1="650" y1="380" x2="650" y2="${380 - Math.round(95 * easeOutExpo(snapPhase))}" stroke="#C81E1E" stroke-width="5"/>
+              <rect x="520" y="218" width="290" height="46" fill="#C81E1E"/>
+              <text x="536" y="249" fill="#FDFBF7" font-size="23">海底瞬间抬升 +${upliftM} 米</text>
+            ` : `
+              <rect x="46" y="458" width="276" height="42" fill="#2B211A"/>
+              <text x="62" y="486" fill="#F3EFE6" font-size="20">↘ 每年 8cm 死死顶入</text>
+            `}
+          </g>`;
+
+      } else if (sh.shot_id === "S03_TRANSOCEANIC_WAVE") {
+        groupS03.visible = true;
+        // 物理求解器 x01 从 0.05(深海) 推向 0.96(浅海陆架)
+        const x01 = clamp01(u * 0.95);
+        const sol = tsunamiSolver(x01);
+        const pos = waveGeo.attributes.position;
+        const waveCenterX = -4.0 + x01 * 7.8;
+        for (let i = 0; i < pos.count; i++) {
+          const ox = waveOrigY[i * 3];
+          const oy = waveOrigY[i * 3 + 1];
+          if (oy > 0) {
+            const dx = ox - waveCenterX;
+            const widthSigma = 1.45 - 1.05 * clamp01((x01 - 0.42) / 0.50);
+            const crestH = 0.14 + 1.05 * clamp01((sol.amp - 0.62) / 10.5);
+            const bump = crestH * Math.exp(-(dx * dx) / (2 * widthSigma * widthSigma));
+            pos.setY(i, oy + bump);
+          }
+        }
+        pos.needsUpdate = true;
+        waveGeo.computeVertexNormals();
+
+        const boatX = Math.max(-3.6, Math.min(3.8, waveCenterX + 0.35));
+        const dxB = boatX - waveCenterX;
+        const wSig = 1.45 - 1.05 * clamp01((x01 - 0.42) / 0.50);
+        const cH = 0.14 + 1.05 * clamp01((sol.amp - 0.62) / 10.5);
+        vesselGroup.position.set(boatX, 0.95 + cH * Math.exp(-(dxB * dxB) / (2 * wSig * wSig)), 0.4);
+        vesselGroup.rotation.z = clamp01((x01 - 0.48) / 0.45) * 0.32;
+
+        camera.position.set(-1.0 + 2.8 * x01, 2.5, 8.8 - 1.4 * clamp01((x01 - 0.45) / 0.5));
+        camera.lookAt(-0.4 + 2.2 * x01, 0.3, 0);
+
+        const hrs = (22.0 * x01).toFixed(1);
+        hdrClock.textContent = `T + ${String(Math.floor(22 * x01)).padStart(2, "0")}:00`;
+        hdrCoords.textContent = x01 < 0.48 ? "MID-PACIFIC // 4,400M ABYSSAL" : "CONTINENTAL SHELF // 12M SHOAL";
+        svL[0].textContent = "推进时刻"; svV[0].textContent = `+${hrs} 小时`;
+        svL[1].textContent = "实时水深 h"; svV[1].textContent = `${Math.round(sol.h).toLocaleString()} m`;
+        svL[2].textContent = "海啸波速 c"; svV[2].textContent = `${Math.round(sol.cKmh)} km/h`;
+        svL[3].textContent = "海啸波高 H"; svV[3].textContent = `${sol.amp.toFixed(2)} m`;
+
+        // 右上角 07_tinycharts 棉浆纸 SVG 实时浅水挤压曲线
+        const pts = [];
+        for (let k = 0; k <= 24; k++) {
+          const s = tsunamiSolver(k / 24);
+          const px = 618 + (k / 24) * 266;
+          const py = 236 - Math.min(130, (s.amp / 11.6) * 126);
+          pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+        }
+        const curX = 618 + x01 * 266;
+        const curY = 236 - Math.min(130, (sol.amp / 11.6) * 126);
+        svgLayer.innerHTML = `
+          <g>
+            <rect x="592" y="64" width="310" height="196" fill="#FAF7F0" stroke="#1B4965" stroke-width="2.5"/>
+            <text x="610" y="90" fill="#1B4965" font-size="15" font-weight="900">水深骤降 → 波高暴涨 (GREEN'S LAW)</text>
+            <line x1="618" y1="236" x2="884" y2="236" stroke="#1A2228" stroke-width="1.5"/>
+            <polyline points="${pts.join(" ")}" fill="none" stroke="#1B4965" stroke-width="3.5"/>
+            <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="7" fill="#C81E1E" stroke="#FDFBF7" stroke-width="2.5"/>
+            <text x="618" y="252" fill="#1A2228" font-size="14" font-family="Consolas">4,400m (0.6m)</text>
+            <text x="792" y="252" fill="#C81E1E" font-size="14" font-weight="900" font-family="Consolas">12m (${sol.amp.toFixed(1)}m)</text>
+          </g>`;
+
+      } else if (sh.shot_id === "S04_CLIPPINGS_WALL") {
+        // 全棉浆纸台面多段剪报证据墙 + 实时验潮仪纸带（每子镜 <= 3.9s！）
+        canvas.style.opacity = "0";
+        hdrCoords.textContent = "HILO 19.7°N → SANRIKU 39.1°N";
+        const wPts = [];
+        for (let i = 0; i < 64; i++) {
+          const gx = 74 + i * 12.2;
+          const gy = 656 + marigramWave(tSec * 2.2 - i * 0.25) * 15.0;
+          wPts.push(`${gx.toFixed(1)},${gy.toFixed(1)}`);
+        }
+        const penY = 656 + marigramWave(tSec * 2.2) * 15.0;
+
+        if (u < 0.28) {
+          const lu = u / 0.28;
+          const e = easeOutBack(lu / 0.35, 1.3);
+          hdrClock.textContent = "T + 15:00 // 夏威夷";
+          svL[0].textContent = "第一波重创点"; svV[0].textContent = "夏威夷 希洛港";
+          svL[1].textContent = "到达时间"; svV[1].textContent = "震后 15 小时";
+          svL[2].textContent = "市政瘫痪"; svV[2].textContent = "全城断电";
+          svL[3].textContent = "遇难人数"; svV[3].textContent = "61 人";
+          clipStage.innerHTML = `
+            <div class="arch-card" style="left:30px; top:${Math.round(52 - 30*(1-e))}px; width:860px; transform:rotate(${(-1.2*(1-lu)).toFixed(2)}deg);">
+              <div class="arch-mast">THE HAWAII HERALD · MAY 23, 1960 · SPECIAL</div>
+              <img src="${loadedImages.hilo_1960}" style="width:100%; height:410px; object-fit:cover; border:2px solid #2B211A;" />
+              <div class="arch-cap">震后 15 小时：夏威夷希洛港全城断电 · 61 人遇难</div>
+            </div>`;
+        } else if (u < 0.56) {
+          const lu = (u - 0.28) / 0.28;
+          hdrClock.textContent = "1960.05.22 // 震源实拍";
+          svL[0].textContent = "智利震源区"; svV[0].textContent = "瓦尔迪维亚";
+          svL[1].textContent = "破坏特征"; svV[1].textContent = "全城木屋倾倒";
+          svL[2].textContent = "海啸周期"; svV[2].textContent = "持续震荡 48h";
+          svL[3].textContent = "验潮仪振幅"; svV[3].textContent = "±4.8 m";
+          clipStage.innerHTML = `
+            <div class="arch-card" style="left:24px; top:38px; width:510px; transform:rotate(-1.5deg);">
+              <div class="arch-mast">VALDIVIA ARCHIVE · 1960</div>
+              <img src="${loadedImages.valdivia_1960}" style="width:100%; height:370px; object-fit:cover; border:2px solid #2B211A;" />
+              <div class="arch-cap">9.5级震后断层实景</div>
+            </div>
+            <div class="arch-card" style="right:24px; top:76px; width:360px; transform:rotate(2deg);">
+              <div class="arch-mast">INWARD TELEGRAM</div>
+              <img src="${loadedImages.telegram_1960}" style="width:100%; height:330px; object-fit:cover; border:2px solid #2B211A;" />
+              <div class="arch-cap">越洋急电档案</div>
+            </div>`;
+        } else if (u < 0.80) {
+          const lu = (u - 0.56) / 0.24;
+          const e = easeOutBack(lu / 0.35, 1.3);
+          hdrClock.textContent = "T + 22:00 // 日本三陆";
+          svL[0].textContent = "最远毁灭点"; svV[0].textContent = "日本 三陆釜石";
+          svL[1].textContent = "跨洋耗时"; svV[1].textContent = "22 小时";
+          svL[2].textContent = "沿岸浪高"; svV[2].textContent = "6.4 – 10.5 m";
+          svL[3].textContent = "遇难失踪"; svV[3].textContent = "142 人";
+          clipStage.innerHTML = `
+            <div class="arch-card" style="left:30px; top:${Math.round(52 - 24*(1-e))}px; width:860px; transform:rotate(1deg);">
+              <div class="arch-mast">ASAHI SHIMBUN · MAY 24, 1960 · 日本三陆号外</div>
+              <img src="${loadedImages.kamaishi_1960}" style="width:100%; height:410px; object-fit:cover; border:2px solid #2B211A;" />
+              <div class="arch-cap">毫无防备的清晨：跨洋 1.7 万公里吞没日本渔村 · 142 人丧生</div>
+            </div>`;
+        } else {
+          hdrClock.textContent = "NOAA 1960 等时线核验";
+          svL[0].textContent = "太平洋等时线"; svV[0].textContent = "每 1 小时一圈";
+          svL[1].textContent = "夏威夷耗时"; svV[1].textContent = "14.8 小时";
+          svL[2].textContent = "日本耗时"; svV[2].textContent = "22.3 小时";
+          svL[3].textContent = "预警缺失"; svV[3].textContent = "ZERO ALERT";
+          clipStage.innerHTML = `
+            <div class="arch-card" style="left:60px; top:38px; width:804px;">
+              <div class="arch-mast">NOAA TSUNAMI TRAVEL TIME MAP · VALDIVIA 1960</div>
+              <img src="${loadedImages.travel_map_1960}" style="width:100%; height:420px; object-fit:cover; border:2px solid #2B211A;" />
+              <div class="arch-cap">官方等时图实锤：整片太平洋毫无实时互报机制</div>
+            </div>`;
+        }
+
+        // 底部共享 04_anatomy 黄铜验潮仪滚筒纸带（全镜持续震荡！）
+        svgLayer.innerHTML = `
+          <g>
+            <rect x="34" y="576" width="856" height="156" fill="#FAF6EC" stroke="#2B211A" stroke-width="3"/>
+            <line x1="74" y1="656" x2="856" y2="656" stroke="#1B4965" stroke-opacity="0.35" stroke-dasharray="6,6"/>
+            <polyline points="${wPts.join(" ")}" fill="none" stroke="#C81E1E" stroke-width="3.5"/>
+            <circle cx="846" cy="${penY.toFixed(1)}" r="7" fill="#D4AF37" stroke="#2B211A" stroke-width="2.5"/>
+            <text x="52" y="606" fill="#1B4965" font-size="19" font-weight="900">04_ANATOMY // 1960 验潮仪红墨水实录纸带（剧烈震荡 48 小时）</text>
+          </g>`;
+
+      } else if (sh.shot_id === "S05_MODERN_CHAIN_ECHO") {
+        // 05_factory-skill + 07_tinycharts：太平洋海啸预警网 PTWS 与 DART 深海压力浮标拓扑
+        canvas.style.opacity = "0";
+        hdrClock.textContent = "TODAY // PTWS LIVE";
+        hdrCoords.textContent = "PACIFIC TSUNAMI WARNING SYSTEM";
+        const pulse = (tSec * 0.65) % 1.0;
+        const speedMin = Math.round(1320 - 1305 * easeOutExpo(clamp01(u / 0.45)));
+        svL[0].textContent = "现代防线体系"; svV[0].textContent = "PTWS 预警网";
+        svL[1].textContent = "核心传感器"; svV[1].textContent = "DART 海底浮标";
+        svL[2].textContent = "跨洋传输介质"; svV[2].textContent = "卫星毫秒中继";
+        svL[3].textContent = "预警时延压缩"; svV[3].textContent = `${speedMin} 分钟`;
+
+        const buoys = [[690, 560], [640, 460], [510, 340], [340, 260], [220, 310]];
+        const px = 710 + (185 - 710) * pulse;
+        const py = 570 + (260 - 570) * pulse - Math.sin(pulse * Math.PI) * 140;
+        const buoySvg = buoys.map(([bx, by], i) => {
+          const rp = ((tSec * 0.9 + i * 0.2) % 1.0);
+          return `
+            <circle cx="${bx}" cy="${by}" r="${(12 + rp * 34).toFixed(1)}" fill="none" stroke="#C81E1E" stroke-opacity="${(1 - rp).toFixed(2)}" stroke-width="2.5"/>
+            <circle cx="${bx}" cy="${by}" r="8" fill="#1B4965" stroke="#FAF7F0" stroke-width="2.5"/>
+            <text x="${bx - 28}" y="${by + 26}" fill="#1B4965" font-size="14" font-weight="900">DART-0${i + 1}</text>
+          `;
+        }).join("");
+
+        svgLayer.innerHTML = `
+          <g>
+            <rect x="20" y="42" width="884" height="696" fill="#F6F2E9" stroke="#1B4965" stroke-width="3"/>
+            <text x="48" y="88" fill="#1B4965" font-size="22" font-weight="900">05_FACTORY-SKILL // 环太平洋海啸多米诺预警与应急供应链</text>
+            <!-- 简化太平洋轮廓与海沟 -->
+            <path d="M 60,180 L 180,140 L 220,260 L 130,390 L 60,360 Z" fill="#D4BA94" stroke="#2B211A" stroke-width="2"/>
+            <path d="M 730,200 L 860,240 L 820,560 L 720,660 L 680,520 Z" fill="#D4BA94" stroke="#2B211A" stroke-width="2"/>
+            <path d="M 710,570 Q 430,270 185,260" fill="none" stroke="#1B4965" stroke-width="4" stroke-dasharray="10,8"/>
+            <path d="M 710,570 Q 560,370 460,380" fill="none" stroke="#C81E1E" stroke-width="3.5"/>
+            <!-- 卫星中继 -->
+            <polygon points="462,140 486,162 462,184 438,162" fill="#D4AF37" stroke="#2B211A" stroke-width="2.5"/>
+            <line x1="710" y1="570" x2="462" y2="162" stroke="#C81E1E" stroke-width="2" stroke-dasharray="5,5"/>
+            <line x1="462" y1="162" x2="185" y2="260" stroke="#1B4965" stroke-width="2.5" stroke-dasharray="5,5"/>
+            <line x1="462" y1="162" x2="460" y2="380" stroke="#1B4965" stroke-width="2.5" stroke-dasharray="5,5"/>
+            ${buoySvg}
+            <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="#C81E1E" stroke="#FAF7F0" stroke-width="3"/>
+            <!-- 关键节点标签 -->
+            <rect x="618" y="592" width="160" height="40" fill="#2B211A"/><text x="634" y="619" fill="#F3EFE6" font-size="18" font-weight="900">智利海沟震源</text>
+            <rect x="385" y="398" width="150" height="40" fill="#1B4965"/><text x="404" y="425" fill="#FDFBF7" font-size="18" font-weight="900">夏威夷 PTWC</text>
+            <rect x="76" y="214" width="140" height="40" fill="#C81E1E"/><text x="90" y="241" fill="#FDFBF7" font-size="18" font-weight="900">日本三陆警报</text>
+            <!-- 对比标牌 -->
+            <rect x="48" y="652" width="390" height="62" fill="#EFE7D6" stroke="#2B211A" stroke-width="2"/>
+            <text x="66" y="690" fill="#687278" font-size="21" font-weight="900">1960 盲区：22 小时零预警</text>
+            <rect x="466" y="652" width="406" height="62" fill="#C81E1E"/>
+            <text x="486" y="690" fill="#FDFBF7" font-size="21" font-weight="900">TODAY 防线：&lt; 15 分钟全洋警报</text>
+          </g>`;
+
+      } else {  // S06_DOSSIER_SEAL_CLOSURE
+        groupS06.visible = true;
+        const closeP = easeInOutCubic(clamp01(u / 0.42));
+        frontPivot.rotation.z = 2.65 * (1 - closeP);
+        const stampDrop = clamp01((u - 0.42) / 0.14);
+        const stampLift = clamp01((u - 0.60) / 0.14);
+        const slamY = 2.6 * (1 - easeOutExpo(stampDrop)) + 4.8 * easeOutExpo(stampLift);
+        stamperGroup.position.set(0.10 + 1.8 * easeOutExpo(stampLift), 0.20 + slamY, 0.92 - 1.2 * easeOutExpo(stampLift));
+        stamperGroup.visible = u > 0.34 && u < 0.76;
+        stampRedBadge.visible = u >= 0.56;
+
+        const impactShake = u >= 0.57 && u < 0.68 ? Math.sin(tSec * 65) * 0.12 * (1 - (u - 0.57) / 0.11) : 0;
+        camera.position.set(impactShake, 7.6 - 0.8 * closeP + impactShake, 4.6 + 1.4 * closeP);
+        camera.lookAt(0, -0.2, 0.2);
+
+        hdrClock.textContent = u >= 0.57 ? "ARCHIVED // FILE 004" : "SEALING DOSSIER...";
+        hdrCoords.textContent = "PACIFIC BASIN · COMPLETED";
+        svL[0].textContent = "卷宗状态"; svV[0].textContent = u >= 0.57 ? "已归档封存" : "正在合卷...";
+        svL[1].textContent = "档案编号"; svV[1].textContent = "FILE 004";
+        svL[2].textContent = "下期预告"; svV[2].textContent = "异常坐标 005";
+        svL[3].textContent = "完结印章"; svV[3].textContent = u >= 0.57 ? "【已归档】" : "SEAL";
+
+        if (u >= 0.57) {
+          svgLayer.innerHTML = `
+            <g>
+              <rect x="190" y="646" width="544" height="58" fill="#1A2228" stroke="#D4AF37" stroke-width="2.5"/>
+              <text x="228" y="683" fill="#F3EFE6" font-size="24" font-weight="900">关注《经纬卷宗》· 下期揭开下一枚异常坐标</text>
+            </g>`;
+        }
+      }
+
+      renderer.render(scene, camera);
+    };
+
+    // 预览交互控制
+    let playing = false;
+    let curMs = 0;
+    let lastTs = performance.now();
+    const scrubber = document.getElementById("scrubber");
+    scrubber.addEventListener("input", () => { playing = false; curMs = Number(scrubber.value); window.seekTo(curMs); });
+    document.getElementById("btn-play").addEventListener("click", () => { playing = !playing; lastTs = performance.now(); });
+    function loop(now) {
+      if (playing) {
+        curMs = (curMs + (now - lastTs)) % totalMs;
+        window.seekTo(curMs);
+      }
+      lastTs = now;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    window.seekTo(0);
+    window.__EP04_READY__ = true;
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "01_nyos_crater.jpg": {
+    "title": "File:Lake Nyos from Landsat, 2014.jpg",
+    "license": "Public domain",
+    "size": "720x480"
+  },
+  "02_nyos_1986_red.jpg": {
+    "title": "File:Lake Nyos 1986 001.jpg",
+    "license": "Public domain",
+    "size": "768x517"
+  },
+  "03_mist_valley.jpg": {
+    "title": "File:Мистический каньон реки Ходзь в тумане, Западный Кавказ.jpg",
+    "license": "CC BY 4.0",
+    "size": "4912x3264"
+  },
+  "04_valley_village.jpg": {
+    "title": "File:Boyo hills of Bamenda, Cameroon 02.jpg",
+    "license": "CC BY-SA 4.0",
+    "size": "3456x2304"
+  },
+  "05_degas_fountain.jpg": {
+    "title": "File:Lake nyos co2 vent (cropped).jpg",
+    "license": "Public domain",
+    "size": "1428x1040"
+  }
+}
