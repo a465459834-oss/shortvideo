@@ -1,0 +1,6 @@
+842:    function setShotFrame(shotIdx, progress01, elapsedSec) {
+847:      const p = Math.max(0, Math.min(1, progress01));
+1154:          setShotFrame(0, 0, 0);
+1164:      setShotFrame,
+1194:        const p = Math.min(1, elapsed / shot.duration_sec);
+1195:        setShotFrame(sIdx, p, elapsed);

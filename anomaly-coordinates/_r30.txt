@@ -1,0 +1,9 @@
+670:    this.size = o.size ?? 1
+689:    this.k = 2.4 / this.size
+890:    this.groundY = gy
+1418:    this.cam.position.y = lab.groundY
+1420:    plane.position.y = lab.groundY + 0.002; plane.scale.y = -1; plane.renderOrder = 1; plane.layers.set(LAYER_FX)
+1430:    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(W, W).rotateX(Math.PI / 2), this.hb); this.quad.frustumCulled = false; this.quad.position.y = lab.groundY + 0.01
+1490:    const gy = this.lab.groundY
+1528:    if (this.box.min.y < this.lab.groundY) { o.position.y += this.lab.groundY - this.box.min.y; if (this.v.y < 0) this.v.y *= -0.25; this.v.x *= 0.7; this.v.z *= 0.7; this.w.multiplyScalar(0.8) }
+1669:const CL = 2.65

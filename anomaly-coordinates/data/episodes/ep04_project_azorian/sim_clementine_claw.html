@@ -630,6 +630,17 @@ html,body { margin:0; height:100%; background:var(--paper); color:var(--ink); fo
   .lab-modes { left:16px; right:16px; bottom:16px }
   .lab-big { font-size:56px }
 }
+/* ---- 3D 锚点投影 HUD 指示牌（#hud-callouts）：45° 折线 + 暗黑半透明铭牌 ----
+   id 里带 "hud" 会被 01_shell/dark_cinema_override.css 的 [id*="hud"] 命中（!important
+   的 border-left + 背景），这里用 ID 选择器 + !important 反向压回透明容器。 */
+#hud-callouts { position:fixed; inset:0; z-index:60; pointer-events:none; background:none !important; border:0 !important; padding:0 !important }
+#hud-callouts svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+#hud-callouts .jw-co { position:absolute; padding:10px 18px 11px; border:1px solid #F59E0B; border-radius:4px; background:rgba(11,15,23,0.85); color:#F8FAFC; font-family:'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif; font-size:28px; font-weight:700; line-height:1.3; letter-spacing:0.5px; white-space:nowrap; box-shadow:0 12px 34px rgba(0,0,0,0.66); transform:translate(0,-50%); text-shadow:0 2px 12px rgba(0,0,0,0.92) }
+#hud-callouts .jw-co.left { transform:translate(-100%,-50%) }
+#hud-callouts .jw-co .k { display:block; font:700 15px/1.1 'JetBrains Mono','Consolas',monospace; letter-spacing:2.4px; color:#F59E0B; margin-bottom:6px }
+#hud-callouts .jw-co.alert { border-color:#C81E1E; background:rgba(24,6,8,0.9); color:#FFE4E4 }
+#hud-callouts .jw-co.alert .k { color:#FF6B6B }
+
 `
 
 const CURSOR_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 2 L3 19.5 L7.6 15.4 L10.6 22 L13.6 20.7 L10.7 14.3 L16.8 14.1 Z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>`
@@ -1046,6 +1057,97 @@ export class Lab {
       m.castShadow = x < 0.5
     }
   }
+  // ---------- 3D 锚点投影指示牌（#hud-callouts）
+  /**
+   * 3D 锚点 -> 2D 45° 折线指示牌。每帧在 _updateCallouts() 里用 vector.project(camera)
+   * 把模型局部坐标投影成屏幕像素，再从锚点拉一条 45° 折线接到暗黑铭牌上。
+   *   lab.callouts([{ anchor_id:'claw_fracture', text:'过载断裂', start:8.4, end:17.6, alert:true }],
+   *                { claw_fracture: [rigGroup, [1.0, 3.35, 1.6]] }, { ct: 18, sd: 18 })
+   * ct / sd = 页面 film 时钟终点（秒）与本场真实秒数：storyboard 里的 start_sec/end_sec
+   * 按"本场旁白时间"配，页面自己的 film 时钟只走到 ct，所以先按 sd/ct 换算再比较。
+   */
+  callouts(list = [], anchors = {}, o = {}) {
+    this._callAnchors = anchors
+    this._callCfg = { ct: Number(o.ct) || 0, sd: Number(o.sd) || 0 }
+    let box = document.getElementById('hud-callouts')
+    if (!box) {
+      box = document.createElement('div'); box.id = 'hud-callouts'; box.innerHTML = '<svg></svg>'
+      document.body.appendChild(box)
+    }
+    this._callBox = box
+    this._callSvg = box.querySelector('svg')
+    box.querySelectorAll('.jw-co').forEach((n) => n.remove())
+    this._callList = list.map((c, i) => {
+      const el = document.createElement('div')
+      el.className = 'jw-co' + (c.alert ? ' alert' : '')
+      el.innerHTML = (c.tag === false ? '' : `<span class="k">${c.tag || String(i + 1).padStart(2, '0')}</span>`) + c.text
+      el.style.opacity = '0'
+      box.appendChild(el)
+      return { ...c, el, w: 0, side: 'right' }
+    })
+    return this
+  }
+  _callClock(t) {
+    const { ct, sd } = this._callCfg || {}
+    return ct > 0 && sd > 0 ? (t * sd) / ct : t
+  }
+  _updateCallouts() {
+    const C = this._callList
+    if (!C) return
+    const W = innerWidth, H = innerHeight, svg = this._callSvg
+    const t = this._callClock(this._callT ?? this.time)
+    const M = 44, TOP = 268, BOT = 1060, DX = 86, GAP = 96
+    const live = []
+    for (const c of C) {
+      const a = c.anchor_id ? this._callAnchors[c.anchor_id] : c.anchor
+      if (!a) { c.el.style.opacity = '0'; continue }
+      const [obj, at] = a
+      obj.updateWorldMatrix(true, false)
+      const p = new THREE.Vector3(...at).applyMatrix4(obj.matrixWorld).project(this.camera)
+      // 到点淡入（0.42s）/ 提前淡出（0.34s）
+      const fade = clamp(Math.min((t - c.start) / 0.42, (c.end - t) / 0.34, 1))
+      if (fade <= 0.002 || p.z > 1) { c.el.style.opacity = '0'; continue }
+      if (!c.w) c.w = c.el.offsetWidth || 340
+      const x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H
+      live.push({ c, x, y, fade, side: x < W * 0.5 ? 'left' : 'right' })
+    }
+    // 同侧铭牌按投影高度排序后撑开，避免两块牌子叠在一起
+    for (const side of ['left', 'right']) {
+      const list = live.filter((i) => i.side === side).sort((a, b) => a.y - b.y)
+      let last = -1e9
+      for (const it of list) { it.py = clamp(Math.max(it.y, last + GAP), TOP, BOT); last = it.py }
+    }
+    let lines = ''
+    for (const it of live) {
+      const { c, x, y, fade, side } = it
+      const w = c.w || 340
+      // 铭牌横向落在画面内（左右各留 M），纵向夹在顶部 HUD 之下、中文字幕带之上。
+      // .jw-co.left 用 translate(-100%,-50%)，所以它的 style.left 就是铭牌"右边缘"。
+      const lead = side === 'right' ? x + DX : x - DX
+      let px, ex
+      if (side === 'right') { px = clamp(lead, M, W - M - w); ex = px }
+      else { ex = clamp(lead, M + w, W - M); px = ex }
+      const py = it.py ?? clamp(y, TOP, BOT)
+      c.el.className = 'jw-co' + (side === 'left' ? ' left' : '') + (c.alert ? ' alert' : '')
+      c.el.style.left = `${px.toFixed(1)}px`; c.el.style.top = `${py.toFixed(1)}px`; c.el.style.opacity = String(fade)
+      // 45° 折线：锚点 -> 斜线段 -> 铭牌边缘（ex, py）
+      const ey = py
+      const ddx = ex - x, ddy = ey - y
+      const steep = Math.abs(ddx) <= Math.abs(ddy)
+      const kx = steep ? ex : x + (Math.sign(ddx) || 1) * Math.abs(ddy)
+      const ky = steep ? y + (Math.sign(ddy) || 1) * Math.abs(ddx) : ey
+      const col = c.alert ? '#C81E1E' : '#F59E0B'
+      const pulse = c.alert ? 0.45 + 0.55 * Math.abs(Math.sin(t * 3.1)) : 1
+      if (c.alert) c.el.style.boxShadow = `0 0 ${(10 + 18 * pulse).toFixed(1)}px rgba(200,30,30,${(0.30 + 0.45 * pulse).toFixed(2)}), 0 12px 34px rgba(0,0,0,0.66)`
+      const a1 = (0.95 * fade).toFixed(3), a2 = (0.92 * fade).toFixed(3)
+      lines += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${col}" opacity="${a1}"/>`
+        + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="${col}" stroke-width="1.4" opacity="${(0.45 * fade * pulse).toFixed(3)}"/>`
+        + `<polyline points="${x.toFixed(1)},${y.toFixed(1)} ${kx.toFixed(1)},${ky.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="${a2}"/>`
+        + `<rect x="${(ex - 3.5).toFixed(1)}" y="${(ey - 3.5).toFixed(1)}" width="7" height="7" fill="${col}" opacity="${a2}"/>`
+    }
+    svg.innerHTML = lines
+  }
+
   _updateLabels() {
     const on = this.state.labels
     const W = innerWidth, H = innerHeight
@@ -1107,6 +1209,8 @@ export class Lab {
     this.composer.render(dt)
     this._updateLabels()
     this._updateScale()
+    this._updateCallouts()
+
   }
 
   /** start the loop (or film mode). Call after building the machine and registering controls. */
@@ -1238,6 +1342,8 @@ export class Lab {
     this._updateBeat(t)
     this._updateType(t)
     this._updateCursor(t)
+    this._callT = t // 3D 锚点指示牌按本场旁白秒数淡入淡出
+
     this.render(dt)
   }
   _updateBeat(t) {
@@ -1881,6 +1987,39 @@ lab.how(
   ['F_tension = (M_sub - F_buoy) * g + M_pipe * g', 'P_ambient = rho * g * depth ≈ 500 ATM']
 )
 
+// ---------------------------------------------------------------- 3D 锚点 HUD 指示牌
+// rigGroup 局部系（米）：钢管柱串沿 +y 上升，八只抱爪挂在 y≈3.95 的枢轴上，
+// 锚点都放在构件外侧 0.15~0.5m，投影点稳稳贴在部件轮廓上。
+const ANCHORS = {
+  claw_pipe_string: [rigGroup, [0.00, 8.70, 0.55]],
+  claw_hydraulic_jaws: [rigGroup, [1.00, 2.35, 1.95]],
+  claw_fracture: [rigGroup, [1.00, 3.35, 1.60]],
+}
+// 页面内置默认值（浏览器直接打开时也有标签）；正式渲染由
+// storyboard.json -> scene.callouts -> Playwright add_init_script 注入覆盖。
+const DEFAULT_CALLOUTS = [
+  { anchor_id: 'claw_pipe_string', start: 1.2, end: 7.6, text: '5,000米特种高强空心钢管' },
+  { anchor_id: 'claw_hydraulic_jaws', start: 4.2, end: 10.8, text: '“克莱门汀”巨型液压抱爪' },
+  { anchor_id: 'claw_fracture', start: 8.4, end: 17.6, text: '3,000米处 · 抱爪结构过载断裂', alert: true },
+]
+const SCENE_ID = q.get('scene') || 'S05_CLAW_FRACTURE'
+const injected = (window.__HUD_CALLOUTS_MAP || {})[SCENE_ID]
+lab.callouts(
+  (Array.isArray(injected) ? injected : DEFAULT_CALLOUTS).map((c) => ({
+    anchor_id: c.anchor_id,
+    text: c.text,
+    alert: !!c.alert,
+    // storyboard 用 start_sec / end_sec（本场旁白秒数）；内置默认值用 start / end
+    start: Number(c.start_sec ?? c.start ?? 0),
+    end: Number(c.end_sec ?? c.end ?? 1e9),
+    tag: c.tag,
+  })),
+  ANCHORS,
+  // ct = 页面 film 时钟终点，sd = 本场真实秒数（由 10_assemble 拼进 URL）
+  { ct: parseFloat(q.get('ct') || '0'), sd: parseFloat(q.get('sd') || '0') },
+)
+
+
 // Expose clean deterministic API for Playwright still capture & video recording
 window.setSimState = ({ phase = 0.65, broken = false, camPreset = 'hero', az, el, dist } = {}) => {
   lab._assembly = 0
@@ -1969,6 +2108,35 @@ window.stepDemoFrame = (sec, dt = 1 / 60) => {
   applySolver(phase, broken, aftDrop)
   lab.render(dt)
 }
+
+// ------------------------------------------------------------------ 10. 与旁白对齐的确定性 18s 长镜
+// 0–4s 抱爪下沉闭合 · 4–8.3s 上提两千米 · 8.3s 三根主力钢爪脆断 · 8.3–18s 后段坠回深渊。
+// 不走 lab.autoFilm 那套"拆机讲故事"的通用事件（explode/cut/xray），所以不会再出现穿模断面，
+// 也不再冒出 "Claude builds the machine" 之类的演示文案。
+{
+  const v = lab.view, K = (o) => ({ ...v, ...o })
+  lab.film('main', {
+    len: 18.0,
+    assemble: [0.0, 0.01], // 第 0 帧就是装配完成的整机
+    shots: [
+      { t: 0.0, ...K({ az: 48, el: 20, dist: 2.74, target: [0, 1.00, 0], fov: 34, frameX: 0 }) },
+      { t: 4.2, ...K({ az: 36, el: 16, dist: 2.52, target: [0, 0.70, 0], fov: 34, frameX: 0 }) },
+      { t: 8.1, ...K({ az: 26, el: 12, dist: 2.38, target: [0, 1.35, 0], fov: 33, frameX: 0 }) },
+      { t: 8.7, ...K({ az: 25, el: 12, dist: 2.40, target: [0, 1.10, 0], fov: 33, frameX: 0 }) },
+      { t: 11.8, ...K({ az: 31, el: 13, dist: 2.56, target: [0, 0.35, 0], fov: 34, frameX: 0 }) },
+      { t: 15.0, ...K({ az: 36, el: 15, dist: 2.68, target: [0, -0.10, 0], fov: 34, frameX: 0 }) },
+      { t: 18.0, ...K({ az: 40, el: 17, dist: 2.76, target: [0, -0.30, 0], fov: 34, frameX: 0 }) },
+    ],
+    events: [
+      // phase 0.04：钢爪张开贴住艇体（直接落值，保证第 0 帧就位）
+      { t: 0.0, do: (l) => { l.broken = false; l.brokenAt = -1; l.controls.phase.set(4) } },
+      { t: 0.50, slider: { id: 'phase', to: 44, dur: 3.90 } }, // 0.44：抱爪闭合并开始受力
+      { t: 4.40, slider: { id: 'phase', to: 94, dur: 3.70 } }, // 0.94：上提到 -3,000m
+      { t: 8.30, do: (l) => l.breakNow() },                     // 三爪过载脆断 -> 后段坠回深渊
+    ],
+  })
+}
+
 
 lab.start()
 if (q.has('phase')) {

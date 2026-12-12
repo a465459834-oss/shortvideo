@@ -1,0 +1,12 @@
+55://   studio      paper or night seamless, softbox environment, soft key shadow, contact shadow, GTAO, bloom, grade
+565:.lab-night { --paper:#0d0e10; --ink:#f1efe9; --mute:#8e8c86; --faint:#4a4945; --line:#2a2a2a }
+572:.lab-night .lab-prompt { background:rgba(255,255,255,0.05); color:#aaa79f }
+583:.lab-night .lab-title i { color:#a4a199 }
+592:.lab-night .lab-sub { color:#bdbab2 }
+613:.lab-night .lab-how .eq { color:#bdbab2 }
+660: *   theme: 'paper' | 'night',
+671:    this.theme = o.theme ?? 'paper'
+701:    if (this.theme === 'night') document.documentElement.classList.add('lab-night')
+1665:const NIGHT_THEME = ['dark', 'night'].includes((q.get('theme') || '').toLowerCase())
+1676:  // 暗黑换肤锁：?theme=dark|night 强制锁黑曜石遥测棚（《经纬卷宗》成片用），默认保持原纸媒棚拍
+1677:  theme: NIGHT_THEME ? 'night' : 'paper',

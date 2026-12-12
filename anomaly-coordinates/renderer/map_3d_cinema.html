@@ -44,6 +44,53 @@
       color: #fcd34d;
     }
 
+    /* 可选亮场模式（?tone=bright）：压低暗黑遮罩 + 提亮底图，专供需要看清海底地形等高线的
+       镜头（EP04 S02 太平洋坐标点放大）。默认关闭，其它集数画面完全不受影响。
+       选择器权重高于上面两条主题规则，所以 forensic_teal / desert_amber 主题下也生效。 */
+    #stage.tone-bright #map3d {
+      filter: brightness(1.06) contrast(1.09) saturate(1.05);
+    }
+
+    #stage.tone-bright.theme-forensic_teal #map3d {
+      filter: brightness(1.02) contrast(1.13) saturate(0.98) hue-rotate(4deg);
+    }
+
+    #stage.tone-bright .cinema-atmosphere {
+      background:
+        linear-gradient(180deg, rgba(4, 8, 16, 0.40) 0%, rgba(4, 8, 16, 0.10) 14%, transparent 32%, transparent 80%, rgba(4, 8, 16, 0.42) 100%),
+        radial-gradient(ellipse at 50% 48%, transparent 74%, rgba(4, 7, 13, 0.16) 100%);
+    }
+
+    /* 远洋战术网格（plan.tactical_grid = true 时由 bootstrap 打开）：
+       北太平洋 40°N / 180° 一带在 z≥7 的底图几乎是纯色，画面上没有任何几何参照，
+       坐标越放大越像"黑屏"。这层屏幕空间冷青经纬网 + 内框定位线负责把
+       "我在海图上盯着一个点"的空间感补回来。纯 CSS、无动画 —— 逐帧抓帧必须确定性，
+       任何 CSS animation 都会跟着墙钟走，导致同一 t 抓到不同帧。 */
+    .tac-grid {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: none;
+      pointer-events: none;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.09) 0 1px, transparent 1px 54px),
+        repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.09) 0 1px, transparent 1px 54px),
+        repeating-linear-gradient(0deg, rgba(125, 211, 252, 0.15) 0 1px, transparent 1px 270px),
+        repeating-linear-gradient(90deg, rgba(125, 211, 252, 0.15) 0 1px, transparent 1px 270px);
+      -webkit-mask-image: radial-gradient(ellipse 78% 64% at 50% 44%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 78% 64% at 50% 44%, #000 40%, transparent 100%);
+    }
+
+    #stage.tac-grid-on .tac-grid { display: block; }
+
+    .tac-grid::after {
+      content: "";
+      position: absolute;
+      inset: 6.5% 7.5%;
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      border-radius: 3px;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
@@ -293,7 +340,8 @@
     #telemetry-widget {
       position: absolute;
       left: 46px;
-      bottom: 404px;
+      /* 字幕带上移到 y≈1330~1440（bottom 24.5%）后，遥测仪整体再上移一档，保证零遮挡 */
+      bottom: 620px;
       width: 410px;
       z-index: 20;
       pointer-events: none;
@@ -393,6 +441,7 @@
     <div id="stage" class="aspect-9-16">
       <div id="map3d"></div>
       <div class="cinema-atmosphere"></div>
+      <div class="tac-grid"></div>
       <div id="callouts-layer"></div>
 
       <header id="minimal-hud">
@@ -565,6 +614,25 @@
       return pts[pts.length - 1];
     }
 
+    // 大圆航线近似：在经纬度空间做二次贝塞尔（控制点取两端中点并向北拱 bow 度），
+    // 用于 S07 的"高空地图飞线"。纯数学、无随机数 —— 逐帧抓帧结果完全确定。
+    function makeFlightArc(fromLonLat, toLonLat, steps = 72, bow = 0) {
+      const [lon0, lat0] = fromLonLat;
+      const [lon1, lat1] = toLonLat;
+      const cLon = (lon0 + lon1) / 2;
+      const cLat = (lat0 + lat1) / 2 + bow;
+      const coords = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        coords.push([
+          u * u * lon0 + 2 * u * t * cLon + t * t * lon1,
+          u * u * lat0 + 2 * u * t * cLat + t * t * lat1
+        ]);
+      }
+      return coords;
+    }
+
     // 绘制紧凑悬浮水深折线图（随每一帧实时平滑生长）
     function renderTelemetry(shotIdx, progress01, currentDepth) {
       const shots = engine.plan.shots;
@@ -703,25 +771,45 @@
         map.setPaintProperty("gas-plume-fill", "fill-opacity", 0.10 + 0.22 * progress01);
       }
 
-      // 3) 跨坐标连线（如 1984 莫农湖 -> 1986 尼奥斯湖火山带，或尼奥斯湖 -> 东非基伍湖 2200km 预警弧线）
+      // 3) 跨坐标连线：剧情跨区航线（老集数写 route_line），或 S07 的"高空地图飞线"
+      //    route_arc  = [起点, 终点]，由 makeFlightArc 现场生成弧线，route_bow 控制向北拱起的幅度
+      //    route_full = true 表示整条线一帧画满（第二镜跨洋锁定用，换镜时航线不会被从头重画）
+      //    route_head = true 表示沿线的琥珀色"机头"光点跟着推进（S07 用）
       const routeSrc = map.getSource("story-route");
+      const headSrc = map.getSource("story-route-head");
+      const arcPts = Array.isArray(shot.route_arc) && shot.route_arc.length >= 2
+        ? makeFlightArc(shot.route_arc[0], shot.route_arc[1], 72, Number(shot.route_bow || 0))
+        : null;
+      const routePts = (Array.isArray(shot.route_line) && shot.route_line.length >= 2)
+        ? shot.route_line
+        : arcPts;
       if (routeSrc) {
-        if (shot.route_line && shot.route_line.length >= 2) {
-          const pts = shot.route_line;
-          const drawP = Math.max(0.05, Math.min(1.0, progress01 * 1.15));
+        if (routePts) {
+          const drawP = shot.route_full ? 1.0 : Math.max(0.05, Math.min(1.0, progress01 * 1.15));
           const steps = 40;
           const sampled = [];
           const count = Math.max(2, Math.round(steps * drawP));
           for (let i = 0; i <= count; i++) {
-            sampled.push(samplePolyline(pts, (i / steps)));
+            sampled.push(samplePolyline(routePts, (i / steps)));
           }
           routeSrc.setData({
             type: "Feature",
             geometry: { type: "LineString", coordinates: sampled },
             properties: {}
           });
+          if (headSrc) {
+            const showHead = Boolean(shot.route_head);
+            headSrc.setData(showHead
+              ? {
+                type: "Feature",
+                geometry: { type: "Point", coordinates: sampled[sampled.length - 1] },
+                properties: {}
+              }
+              : { type: "FeatureCollection", features: [] });
+          }
         } else {
           routeSrc.setData({ type: "FeatureCollection", features: [] });
+          if (headSrc) headSrc.setData({ type: "FeatureCollection", features: [] });
         }
       }
 
@@ -743,6 +831,12 @@
           canalSrc.setData({ type: "FeatureCollection", features: [] });
         }
       }
+      // 4) SOSUS 三角定位连线呼吸：0.34~0.62 之间缓慢起伏，模拟声呐反复校位，
+      //    而不是一根死线（帧内用 elapsedSec 计算，逐帧抓帧仍完全确定）。
+      if (map.getLayer("sosus-link-core")) {
+        const breathe = 0.34 + 0.28 * (0.5 + 0.5 * Math.sin(elapsedSec * 1.8));
+        map.setPaintProperty("sosus-link-core", "line-opacity", Number(breathe.toFixed(3)));
+      }
     }
 
     function setShotFrame(shotIdx, progress01, elapsedSec) {
@@ -755,8 +849,13 @@
 
       const lon = lerp(shot.from.center[0], shot.to.center[0], e);
       const lat = lerp(shot.from.center[1], shot.to.center[1], e);
-      const zoom = lerp(shot.from.zoom, shot.to.zoom, e);
-      const pitch = lerp(shot.from.pitch, shot.to.pitch, e);
+      // 缩放 / 俯仰硬上限：北太平洋深海在 z≥8.5 的卫星底图几乎只剩纯色，再推近就是"黑屏"。
+      // plan.zoom_cap / shot.zoom_cap 给本集一个安全天花板（EP04 S02 = 8.2 / 62°），
+      // 即使分镜里写了 10.6 也不会推到底图已经没有像元的尺度。
+      const zCap = Number(shot.zoom_cap || engine.plan.zoom_cap || 22);
+      const pCap = Number(shot.pitch_cap || engine.plan.pitch_cap || 75);
+      const zoom = Math.min(lerp(shot.from.zoom, shot.to.zoom, e), zCap);
+      const pitch = Math.min(lerp(shot.from.pitch, shot.to.pitch, e), pCap);
       const bearing = lerp(shot.from.bearing, shot.to.bearing, e);
 
       engine.map.jumpTo({ center: [lon, lat], zoom, pitch, bearing });
@@ -924,19 +1023,19 @@
             paint: { "circle-radius": 5.5, "circle-color": "#ffffff", "circle-stroke-width": 2.5, "circle-stroke-color": cGlow }
           });
 
-          // 3D 漩涡/冲击扩散环
+          // 3D 漩涡/冲击扩散环（EP04 S01 深渊定位：朱砂红脉冲圈）
           map.addSource("vortex-rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
           map.addLayer({
             id: "vortex-ring-glow",
             type: "line",
             source: "vortex-rings",
-            paint: { "line-color": cGlow, "line-width": 10, "line-opacity": 0.28, "line-blur": 4 }
+            paint: { "line-color": "#C81E1E", "line-width": 16, "line-opacity": 0.30, "line-blur": 6 }
           });
           map.addLayer({
             id: "vortex-ring-line",
             type: "line",
             source: "vortex-rings",
-            paint: { "line-color": cRing, "line-width": 2.4, "line-opacity": 0.88 }
+            paint: { "line-color": "#FF4D4D", "line-width": 3.2, "line-opacity": 0.92 }
           });
 
           // 剧情跨区连线（如 1984 莫农湖 -> 1986 尼奥斯湖火山带 / 尼奥斯湖 -> 东非基伍湖预警航线）
@@ -953,6 +1052,103 @@
             source: "story-route",
             paint: { "line-color": "#fde047", "line-width": 3.4, "line-opacity": 0.94, "line-dasharray": [3, 2] }
           });
+
+          // 飞线机头（S07 珍珠港收尾）：琥珀色辉光 + 暖白核心，沿航线一路推进到落点，
+          // 落点后停在珍珠港坐标上，成为"锁定"的视觉锚。数据为空 = 完全不显示。
+          map.addSource("story-route-head", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "story-route-head-glow",
+            type: "circle",
+            source: "story-route-head",
+            paint: { "circle-radius": 26, "circle-color": "#f59e0b", "circle-opacity": 0.34, "circle-blur": 1 }
+          });
+          map.addLayer({
+            id: "story-route-head-core",
+            type: "circle",
+            source: "story-route-head",
+            paint: {
+              "circle-radius": 7,
+              "circle-color": "#fff7e0",
+              "circle-stroke-width": 2.6,
+              "circle-stroke-color": "#fbbf24"
+            }
+          });
+
+          // SOSUS 三角定位网（EP04 S02）：三座水下听音站 + 各自到目标点的虚线 + 水听距离圈。
+          // 所有站点都取在 180° 经线以东，避免 GeoJSON 在世界副本边界（-180°）被裁掉半个三角；
+          // 仅当 plan.sosus_net 存在时生成，其它集数（不同 plan json）完全不受影响。
+          const net = engine.plan.sosus_net;
+          if (net && net.target && Array.isArray(net.stations) && net.stations.length >= 2) {
+            map.addSource("sosus-link", {
+              type: "geojson",
+              data: {
+                type: "FeatureCollection",
+                features: net.stations.map((st) => ({
+                  type: "Feature",
+                  geometry: { type: "LineString", coordinates: [st.coords, net.target] },
+                  properties: {}
+                }))
+              }
+            });
+            map.addLayer({
+              id: "sosus-link-glow",
+              type: "line",
+              source: "sosus-link",
+              paint: { "line-color": cGlow, "line-width": 10, "line-opacity": 0.16, "line-blur": 6 }
+            });
+            map.addLayer({
+              id: "sosus-link-core",
+              type: "line",
+              source: "sosus-link",
+              paint: { "line-color": cRing, "line-width": 2.2, "line-opacity": 0.45, "line-dasharray": [6, 5] }
+            });
+
+            map.addSource("sosus-stations", {
+              type: "geojson",
+              data: {
+                type: "FeatureCollection",
+                features: net.stations.map((st) => ({
+                  type: "Feature",
+                  geometry: { type: "Point", coordinates: st.coords },
+                  properties: {}
+                }))
+              }
+            });
+            map.addLayer({
+              id: "sosus-station-glow",
+              type: "circle",
+              source: "sosus-stations",
+              paint: { "circle-radius": 20, "circle-color": cGlow, "circle-opacity": 0.22, "circle-blur": 0.9 }
+            });
+            map.addLayer({
+              id: "sosus-station-core",
+              type: "circle",
+              source: "sosus-stations",
+              paint: {
+                "circle-radius": 7,
+                "circle-color": "#050810",
+                "circle-stroke-width": 3,
+                "circle-stroke-color": cRing
+              }
+            });
+
+            // 水听距离圈：半径 = range_km，三圈交叠的地方正是可三角定位的海域
+            const sosusRings = net.stations
+              .filter((st) => Number(st.range_km) > 0)
+              .map((st) => makeGeoCircle(st.coords, Number(st.range_km) * 1000, 96));
+            if (sosusRings.length) {
+              map.addSource("sosus-rings", {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: sosusRings }
+              });
+              map.addLayer({
+                id: "sosus-rings",
+                type: "line",
+                source: "sosus-rings",
+                paint: { "line-color": cRing, "line-width": 1.4, "line-opacity": 0.28, "line-dasharray": [3, 7] }
+              });
+            }
+          }
 
           engine.mapReady = true;
           setShotFrame(0, 0, 0);
@@ -1013,6 +1209,8 @@
       engine.renderMode = params.get("render") === "1";
       if (engine.renderMode) document.body.classList.add("render-mode", "ui-hidden");
       setAspect(params.get("aspect") === "16:9" ? "16:9" : "9:16");
+      // tone=bright：压低暗黑遮罩/暗角并提亮底图，让海沟等高线在坐标放大时读得出来
+      if (params.get("tone") === "bright") $("stage").classList.add("tone-bright");
 
       const planUrl = params.get("plan");
       if (planUrl) {
@@ -1024,6 +1222,8 @@
         }
       }
       if (!engine.plan) engine.plan = FALLBACK_PLAN;
+      // 远洋战术网格：只有声明了 tactical_grid 的集数（EP04 S02 北太平洋）才打开这层冷青经纬网
+      if (engine.plan.tactical_grid) $("stage").classList.add("tac-grid-on");
 
       await initMapLibre();
 

@@ -1,0 +1,47 @@
+64:    /* 远洋战术网格（plan.tactical_grid = true 时由 bootstrap 打开）：
+162:    #callouts-layer {
+170:    .callout-anchor {
+179:    .callout-dot {
+191:    .callout-anchor.accent-amber .callout-dot {
+196:    .callout-anchor.accent-cyan .callout-dot {
+201:    .callout-anchor.accent-emerald .callout-dot {
+206:    .callout-stem {
+215:    .callout-anchor.accent-amber .callout-stem {
+219:    .callout-anchor.accent-cyan .callout-stem {
+223:    .callout-anchor.accent-emerald .callout-stem {
+227:    .callout-pill {
+242:    .callout-anchor.accent-amber .callout-pill { border-left-color: var(--amber); }
+243:    .callout-anchor.accent-cyan .callout-pill { border-left-color: var(--cyan); }
+244:    .callout-anchor.accent-emerald .callout-pill { border-left-color: var(--emerald); }
+246:    .callout-title {
+254:    .callout-sub {
+445:      <div id="callouts-layer"></div>
+516:          callouts: [
+533:      calloutNodes: []
+574:    function makeGeoCircle(centerLonLat, radiusMeters, steps = 48) {
+675:      const layer = $("callouts-layer");
+676:      const defs = shot.callouts || [];
+678:      if (engine.calloutNodes.length !== defs.length || engine.calloutShotId !== shot.id) {
+680:        engine.calloutNodes = defs.map((c) => {
+683:          el.className = `callout-anchor ${acc}`;
+685:            <div class="callout-dot"></div>
+686:            <div class="callout-stem"></div>
+687:            <div class="callout-pill">
+688:              <div class="callout-title">${c.title}</div>
+689:              <div class="callout-sub">${c.sub || ""}</div>
+695:        engine.calloutShotId = shot.id;
+699:      engine.calloutNodes.forEach(({ el, def }) => {
+704:        const pill = el.querySelector(".callout-pill");
+734:            features.push(makeGeoCircle(center, radius, 56));
+803:    function setShotFrame(shotIdx, progress01, elapsedSec) {
+866:                  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+875:                  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+1019:          // 仅当 plan.sosus_net 存在时生成，其它集数（不同 plan json）完全不受影响。
+1020:          const net = engine.plan.sosus_net;
+1078:              .map((st) => makeGeoCircle(st.coords, Number(st.range_km) * 1000, 96));
+1094:          setShotFrame(0, 0, 0);
+1104:      setShotFrame,
+1135:        setShotFrame(sIdx, p, elapsed);
+1148:      const params = new URLSearchParams(window.location.search);
+1165:      // 远洋战术网格：只有声明了 tactical_grid 的集数（EP04 S02 北太平洋）才打开这层冷青经纬网
+1166:      if (engine.plan.tactical_grid) $("stage").classList.add("tac-grid-on");

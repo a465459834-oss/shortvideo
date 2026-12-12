@@ -15,6 +15,10 @@
   html.clean-mode .lab-how,
   html.clean-mode .lab-cursor,
   html.clean-mode .lab-beat { display: none !important; }
+  /* 成片：隐掉页面自带的“Project 629A / K-129 · 5,000m”副标题块（它与注入的
+     HYDROSTATIC PRESSURE 顶部 HUD 撞字）；压力读数 .lab-big 保持可见 */
+  html.clean-mode .lab-side .lab-no,
+  html.clean-mode .lab-side .lab-title { display: none !important; }
   html.portrait-mode .lab-side {
     top: 248px !important; left: 56px !important; right: 56px !important;
     bottom: auto !important; width: auto !important;
@@ -631,6 +635,17 @@ html,body { margin:0; height:100%; background:var(--paper); color:var(--ink); fo
   .lab-modes { left:16px; right:16px; bottom:16px }
   .lab-big { font-size:56px }
 }
+/* ---- 3D 锚点投影 HUD 指示牌（#hud-callouts）：45° 折线 + 暗黑半透明铭牌 ----
+   id 里带 "hud" 会被 01_shell/dark_cinema_override.css 的 [id*="hud"] 命中（!important
+   的 border-left + 背景），这里用 ID 选择器 + !important 反向压回透明容器。 */
+#hud-callouts { position:fixed; inset:0; z-index:60; pointer-events:none; background:none !important; border:0 !important; padding:0 !important }
+#hud-callouts svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+#hud-callouts .jw-co { position:absolute; padding:10px 18px 11px; border:1px solid #F59E0B; border-radius:4px; background:rgba(11,15,23,0.85); color:#F8FAFC; font-family:'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif; font-size:28px; font-weight:700; line-height:1.3; letter-spacing:0.5px; white-space:nowrap; box-shadow:0 12px 34px rgba(0,0,0,0.66); transform:translate(0,-50%); text-shadow:0 2px 12px rgba(0,0,0,0.92) }
+#hud-callouts .jw-co.left { transform:translate(-100%,-50%) }
+#hud-callouts .jw-co .k { display:block; font:700 15px/1.1 'JetBrains Mono','Consolas',monospace; letter-spacing:2.4px; color:#F59E0B; margin-bottom:6px }
+#hud-callouts .jw-co.alert { border-color:#C81E1E; background:rgba(24,6,8,0.9); color:#FFE4E4 }
+#hud-callouts .jw-co.alert .k { color:#FF6B6B }
+
 `
 
 const CURSOR_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 2 L3 19.5 L7.6 15.4 L10.6 22 L13.6 20.7 L10.7 14.3 L16.8 14.1 Z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>`
@@ -1047,6 +1062,97 @@ export class Lab {
       m.castShadow = x < 0.5
     }
   }
+  // ---------- 3D 锚点投影指示牌（#hud-callouts）
+  /**
+   * 3D 锚点 -> 2D 45° 折线指示牌。每帧在 _updateCallouts() 里用 vector.project(camera)
+   * 把模型局部坐标投影成屏幕像素，再从锚点拉一条 45° 折线接到暗黑铭牌上。
+   *   lab.callouts([{ anchor_id:'k129_bow', text:'前段（38英尺）', start:0.8, end:7.2, alert:false }],
+   *                { k129_bow: [sub, [-1.35, 5.3, 1.35]] }, { ct: 8.5, sd: 14 })
+   * ct / sd = 页面 film 时钟终点（秒）与本场真实秒数：storyboard 里的 start_sec/end_sec
+   * 按"本场旁白时间"配，页面自己的 film 时钟只走到 ct，所以先按 sd/ct 换算再比较。
+   */
+  callouts(list = [], anchors = {}, o = {}) {
+    this._callAnchors = anchors
+    this._callCfg = { ct: Number(o.ct) || 0, sd: Number(o.sd) || 0 }
+    let box = document.getElementById('hud-callouts')
+    if (!box) {
+      box = document.createElement('div'); box.id = 'hud-callouts'; box.innerHTML = '<svg></svg>'
+      document.body.appendChild(box)
+    }
+    this._callBox = box
+    this._callSvg = box.querySelector('svg')
+    box.querySelectorAll('.jw-co').forEach((n) => n.remove())
+    this._callList = list.map((c, i) => {
+      const el = document.createElement('div')
+      el.className = 'jw-co' + (c.alert ? ' alert' : '')
+      el.innerHTML = (c.tag === false ? '' : `<span class="k">${c.tag || String(i + 1).padStart(2, '0')}</span>`) + c.text
+      el.style.opacity = '0'
+      box.appendChild(el)
+      return { ...c, el, w: 0, side: 'right' }
+    })
+    return this
+  }
+  _callClock(t) {
+    const { ct, sd } = this._callCfg || {}
+    return ct > 0 && sd > 0 ? (t * sd) / ct : t
+  }
+  _updateCallouts() {
+    const C = this._callList
+    if (!C) return
+    const W = innerWidth, H = innerHeight, svg = this._callSvg
+    const t = this._callClock(this._callT ?? this.time)
+    const M = 44, TOP = 268, BOT = 1060, DX = 86, GAP = 96
+    const live = []
+    for (const c of C) {
+      const a = c.anchor_id ? this._callAnchors[c.anchor_id] : c.anchor
+      if (!a) { c.el.style.opacity = '0'; continue }
+      const [obj, at] = a
+      obj.updateWorldMatrix(true, false)
+      const p = new THREE.Vector3(...at).applyMatrix4(obj.matrixWorld).project(this.camera)
+      // 到点淡入（0.42s）/ 提前淡出（0.34s）
+      const fade = clamp(Math.min((t - c.start) / 0.42, (c.end - t) / 0.34, 1))
+      if (fade <= 0.002 || p.z > 1) { c.el.style.opacity = '0'; continue }
+      if (!c.w) c.w = c.el.offsetWidth || 340
+      const x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H
+      live.push({ c, x, y, fade, side: x < W * 0.5 ? 'left' : 'right' })
+    }
+    // 同侧铭牌按投影高度排序后撑开，避免两块牌子叠在一起
+    for (const side of ['left', 'right']) {
+      const list = live.filter((i) => i.side === side).sort((a, b) => a.y - b.y)
+      let last = -1e9
+      for (const it of list) { it.py = clamp(Math.max(it.y, last + GAP), TOP, BOT); last = it.py }
+    }
+    let lines = ''
+    for (const it of live) {
+      const { c, x, y, fade, side } = it
+      const w = c.w || 340
+      // 铭牌横向落在画面内（左右各留 M），纵向夹在顶部 HUD 之下、中文字幕带之上。
+      // .jw-co.left 用 translate(-100%,-50%)，所以它的 style.left 就是铭牌"右边缘"。
+      const lead = side === 'right' ? x + DX : x - DX
+      let px, ex
+      if (side === 'right') { px = clamp(lead, M, W - M - w); ex = px }
+      else { ex = clamp(lead, M + w, W - M); px = ex }
+      const py = it.py ?? clamp(y, TOP, BOT)
+      c.el.className = 'jw-co' + (side === 'left' ? ' left' : '') + (c.alert ? ' alert' : '')
+      c.el.style.left = `${px.toFixed(1)}px`; c.el.style.top = `${py.toFixed(1)}px`; c.el.style.opacity = String(fade)
+      // 45° 折线：锚点 -> 斜线段 -> 铭牌边缘（ex, py）
+      const ey = py
+      const ddx = ex - x, ddy = ey - y
+      const steep = Math.abs(ddx) <= Math.abs(ddy)
+      const kx = steep ? ex : x + (Math.sign(ddx) || 1) * Math.abs(ddy)
+      const ky = steep ? y + (Math.sign(ddy) || 1) * Math.abs(ddx) : ey
+      const col = c.alert ? '#C81E1E' : '#F59E0B'
+      const pulse = c.alert ? 0.45 + 0.55 * Math.abs(Math.sin(t * 3.1)) : 1
+      if (c.alert) c.el.style.boxShadow = `0 0 ${(10 + 18 * pulse).toFixed(1)}px rgba(200,30,30,${(0.30 + 0.45 * pulse).toFixed(2)}), 0 12px 34px rgba(0,0,0,0.66)`
+      const a1 = (0.95 * fade).toFixed(3), a2 = (0.92 * fade).toFixed(3)
+      lines += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${col}" opacity="${a1}"/>`
+        + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="${col}" stroke-width="1.4" opacity="${(0.45 * fade * pulse).toFixed(3)}"/>`
+        + `<polyline points="${x.toFixed(1)},${y.toFixed(1)} ${kx.toFixed(1)},${ky.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="${a2}"/>`
+        + `<rect x="${(ex - 3.5).toFixed(1)}" y="${(ey - 3.5).toFixed(1)}" width="7" height="7" fill="${col}" opacity="${a2}"/>`
+    }
+    svg.innerHTML = lines
+  }
+
   _updateLabels() {
     const on = this.state.labels
     const W = innerWidth, H = innerHeight
@@ -1108,6 +1214,8 @@ export class Lab {
     this.composer.render(dt)
     this._updateLabels()
     this._updateScale()
+    this._updateCallouts()
+
   }
 
   /** start the loop (or film mode). Call after building the machine and registering controls. */
@@ -1239,6 +1347,8 @@ export class Lab {
     this._updateBeat(t)
     this._updateType(t)
     this._updateCursor(t)
+    this._callT = t // 3D 锚点指示牌按本场旁白秒数淡入淡出
+
     this.render(dt)
   }
   _updateBeat(t) {
@@ -1545,12 +1655,14 @@ export default LabKit
 </script>
 <!-- lab-kit:end -->
 <script type="module">
-const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, smoothstep } = window.LabKit
+const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, smoothstep, LAYER_FX } = window.LabKit
 
 const q = new URLSearchParams(location.search)
 if (q.has('clean')) document.documentElement.classList.add('clean-mode')
 const isPortrait = q.has('portrait') || window.innerHeight > window.innerWidth
 if (isPortrait) document.documentElement.classList.add('portrait-mode')
+// 暗黑换肤锁：成片固定 ?theme=dark，只有这一档才铺深海海沟环境（纸媒棚拍保持原样）
+const NIGHT_THEME = ['dark', 'night'].includes((q.get('theme') || '').toLowerCase())
 
 // ------------------------------------------------------------------ lab
 // Museum-grade quarter-cutaway of Project 629A (K-129) diesel-electric ballistic missile submarine
@@ -1561,7 +1673,10 @@ const lab = new Lab({
   title: 'Project 629A',
   sub: 'K-129 · 5,000m',
   size: 16.0,
-  theme: 'paper',
+  // 暗黑换肤锁：?theme=dark|night 强制锁黑曜石遥测棚（《经纬卷宗》成片用），默认保持原纸媒棚拍
+  theme: NIGHT_THEME ? 'night' : 'paper',
+  // 背景基色：深海沟底近黑偏蓝（#050B12），地板远景淡出与本底图接平，地平线不留缝
+  bg: NIGHT_THEME ? 0x050b12 : undefined,
   frame: isPortrait ? 'center-portrait' : 'left',
   view: isPortrait
     ? { az: 42, el: 16, dist: 3.00, target: [0.0, 2.95, 0], fov: 32, frameX: 0 }
@@ -1572,6 +1687,222 @@ const lab = new Lab({
 if (isPortrait) {
   const sEl = lab.$('.lab-side')
   if (sEl) sEl.style.display = ''
+}
+
+// ------------------------------------------------------------------ 0. 深海海沟环境（S03 背景精修）
+// 原版 S03 是一片"暗房"：纯黑底 + 一块纯色地板，潜艇剖面像浮在空中，水下感全靠旁白。
+// 这里按这台相机的真实取景算了一笔账（prompt 里 5 个分镜机位全部核过，见 _ridge_probe.py）：
+// 分镜 az 28°→66°、el 17°→22°、dist 2.85→3.12，换算成模型米就是
+// 相机水平半径 42.8~46.7 m、离地 16.8~20.8 m、到艇心斜距 45.6~49.9 m；
+// 纵向 fov=32° 而横向只有 ±9.16°，画面顶边 ≈ 地平线（+16°），也就是**画面上半部分全是远景地面**。
+// 所以要做出"5000 米海沟"，必须把地形摆在远景地面上，而不是挂在天上：
+//   ① 海沟岩壁环：r = 11 → 104 m 的单片环状网格（240×34），高度只看半径、不看方位
+//      （因为镜头一直在环内绕拍，方位相关的遮挡一换机位就穿帮）：
+//        r 11→40 m 压成 0.5→3 m 的缓滩（这一段离镜头最近，一起来就会糊满画面）；
+//        r 46→104 m 抬到 30 m 的远壁（斜距 90~150 m，投影正好挡死画面上沿的地平线）。
+//      高度沿角向做确定性正弦叠加（无随机数），片元着色器按高度画"等高线/等深线"分带。
+//   ② 三道顶部冷青探照光束（加法混合圆锥，顶端冲出画面上沿、底端埋到海床下 30~38 m，
+//      保证看不到锥体断口）。
+//   ③ 560 颗深海微粒（Points + 顶点着色器，缓慢上浮 + 轻微横漂，全由 l.time 驱动）。
+// 三者都标了 noAO / studio（或走 LAYER_FX），不进 GTAO 与接触阴影通道，
+// 前景潜艇剖面、3 枚导弹、中文标签的锐度与对比度一律不受影响。
+//
+// 单位约定（关键）：以下全部用"模型米"书写 —— 潜艇耐压壳半径 2.02 m、艇长 15.24 m。
+// 机位换算：view.dist=3.0 -> 世界 7.2 = 48 m；el=16° -> 相机离地 16.2 m。
+// 地形、光束、微粒因此全部挂在 envGroup（scale = lab.k = 0.15）下，单位与潜艇完全一致。
+const ENV_RNG = (() => { let s = 20250809; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })()
+
+if (NIGHT_THEME) {
+  // 环境组：组内一律按"模型米"建模，整体乘 lab.k(0.15) 后与潜艇同尺度（见文件头单位约定）
+  const envGroup = new THREE.Group()
+  envGroup.name = 'env-trench'
+  envGroup.scale.setScalar(lab.k)
+  envGroup.position.y = lab.groundY
+  lab.scene.add(envGroup)
+
+  const GY = 0                                // 组内本地地面 = 0（组本身已对齐 lab.groundY）
+  const R_IN = 11.0, R_OUT = 104.0            // 内缘避开潜艇（艇半长 7.62 m）；外缘 104 m 已在相机(≈46 m)之外
+  const RING_N = 240, RING_M = 34
+
+  // 径向振幅：近处整片压平，只让远处抬起来。原因是镜头就站在 r≈43~47 m 的环内绕拍，
+  // 任何"靠近镜头"的起伏都会糊满画面上；而画面上沿那条地平线，靠 r 46~104 m 的远壁去挡
+  // 就够了（那圈已经在镜头背后/远端 100 m 开外，投影角度天然够高）。
+  const ridgeAmp = (r) => {
+    const shelf = 0.5 + 2.5 * clamp((r - 14) / 26, 0, 1)          // r 14->40：0.5 -> 3.0 m 缓滩（近景只做纹理）
+    const wall = 30.0 * Math.pow(clamp((r - 46) / 50, 0, 1), 1.2)  // r 46->104：0 -> 30 m 远壁（挡地平线）
+    return shelf + wall
+  }
+
+  // 角向高度场：四层不同频率的正弦叠加（无随机数 -> 逐帧抓帧完全确定、每次重渲染都一模一样）
+  const ridgeH = (a, r) => {
+    const n = 0.72 + 0.30 * Math.sin(a * 2.0 + 0.7) + 0.15 * Math.sin(a * 5.0 - 1.3)
+      + 0.08 * Math.sin(a * 11.0 + 2.2) + 0.04 * Math.sin(a * 23.0 + 0.4)      // 0.15 .. 1.29
+    const grow = clamp((r - R_IN) / 1.6, 0, 1)   // 内缘贴地起坡，避免出现刀片状的边
+    return Math.max(0.05, n * ridgeAmp(r) * grow)
+  }
+
+  const ridgePos = []
+  const ridgeIdx = []
+  for (let j = 0; j <= RING_M; j++) {
+    const u = j / RING_M
+    const r = R_IN + (R_OUT - R_IN) * Math.pow(u, 0.85)
+    for (let i = 0; i <= RING_N; i++) {
+      const a = ((i % RING_N) / RING_N) * Math.PI * 2
+      ridgePos.push(Math.cos(a) * r, GY + ridgeH(a, r), Math.sin(a) * r)
+    }
+  }
+  const ROW = RING_N + 1
+  for (let j = 0; j < RING_M; j++) {
+    for (let i = 0; i < RING_N; i++) {
+      const a0 = j * ROW + i, b0 = a0 + 1, a1 = a0 + ROW, b1 = a1 + 1
+      ridgeIdx.push(a0, a1, b0, b0, a1, b1)
+    }
+  }
+  const ridgeGeo = new THREE.BufferGeometry()
+  ridgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(ridgePos, 3))
+  ridgeGeo.setIndex(ridgeIdx)
+  ridgeGeo.computeVertexNormals()
+
+  const ridgeMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uGy: { value: GY },
+      uNear: { value: 70.0 },                 // 远景衰减起点（m）：只有 70 m 外的沟壁才被水吸收
+      uFar: { value: 104.0 },                 // 远景衰减终点（m）：alpha 最多降到 50%，不留硬边也不塌
+      uBase: { value: new THREE.Color(0x071119) },  // 沟底岩壁：近黑深蓝
+      uCrest: { value: new THREE.Color(0x0f3441) }, // 脊线：暗青
+      uLine: { value: new THREE.Color(0x2b93b8) },  // 等深线：冷青
+    },
+    vertexShader: `
+      varying vec3 vW;                              // 组内本地坐标（单位 = 模型米）
+      void main() {
+        vW = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vW;
+      uniform float uGy, uNear, uFar;
+      uniform vec3 uBase, uCrest, uLine;
+      void main() {
+        float r = length(vW.xz);
+        float hn = clamp((vW.y - uGy) / 30.0, 0.0, 1.0);     // 0 = 沟底, 1 = 远壁顶（总高 30 m）
+        vec3 col = mix(uBase, uCrest, pow(hn, 1.35));
+
+        // 角向冲沟：沿圆周的明暗条纹，读作岩壁的竖向沟壑（没有它整面墙会像塑料布）
+        float ang = atan(vW.z, vW.x);
+        col *= 0.80 + 0.20 * sin(ang * 150.0 + sin(ang * 31.0) * 2.0);
+
+        // 等高线：每 ≈3.3 m 一条细线，只在远壁（r > 34 m）显线
+        // （近处缓滩保持干净，远景岩壁才有一张"海图等高线"的质感）
+        float f = fract((vW.y - uGy) * 0.30);
+        float line = 1.0 - smoothstep(0.0, 0.075, min(f, 1.0 - f));
+        float wall = smoothstep(34.0, 50.0, r);
+        col += uLine * line * wall * (0.35 + 0.65 * hn);
+
+        // 顶部冷水散射压亮脊顶一点点，让剪影有层次而不是一片死黑
+        col += uCrest * smoothstep(0.5, 1.0, hn) * 0.35;
+
+        // 淡出：只淡"贴地 3 m 以内的缓坡"（避免海床上出现一圈硬边）与 70 m 外的远景，
+        // 远景最多降到 50% 而不是归零 —— 画面上半区靠远壁撑住，不能一起淡掉。
+        float fade = smoothstep(0.03, 0.20, hn) * (1.0 - 0.50 * smoothstep(uNear, uFar, r));
+        gl_FragColor = vec4(col, fade * 0.97);
+      }`,
+    transparent: true,
+    depthWrite: true,
+    side: THREE.DoubleSide,
+  })
+  const trench = new THREE.Mesh(ridgeGeo, ridgeMat)
+  trench.userData.noAO = true
+  trench.userData.studio = true
+  trench.renderOrder = -1
+  envGroup.add(trench)
+
+  // ② 顶部冷青探照光束：三道从画面上方斜插下来的光锥，底部没入沟底黑水
+  //    位置按 5 个分镜机位（az 28°→66°、el 17°→22°、水平视野 ±9.16°）逐一投影核过：
+  //    整段 12 s 里三道光束的屏幕 u 都落在 -8.0 ~ +8.5 之内（不跑出左右画框）。
+  //    坐标单位为模型米。
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0x2c86a4,
+    transparent: true,
+    opacity: 0.045,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  })
+  // 底端统一埋到海床以下（投影落在画面下沿以外，避免看到光锥的断口）；顶端一律冲出画面上沿。
+  for (const [bx, bz, tilt, rTop, rBot, hgt, baseY] of [
+    [-17.3, -10.0, 0.16, 0.6, 3.6, 81.0, -30.0],   // 51 m 顶
+    [-14.9, -13.4, -0.12, 0.5, 3.0, 96.0, -38.0],  // 58 m 顶（离镜头最远，要埋得更深才出画）
+    [-11.8, -16.2, 0.06, 0.7, 4.2, 88.0, -34.0],   // 54 m 顶
+  ]) {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, hgt, 24, 1, true), beamMat)
+    beam.position.set(bx, baseY + hgt / 2, bz)
+    beam.rotation.z = tilt
+    beam.userData.noAO = true
+    beam.userData.studio = true
+    envGroup.add(beam)
+  }
+
+  // ③ 深海微粒（"海雪"）：560 颗，围绕主体缓慢上浮 + 轻微横漂（全部在沟底水面以上）
+  const SNOW_N = 560
+  const snowGeo = new THREE.BufferGeometry()
+  {
+    const pos = new Float32Array(SNOW_N * 3)
+    const aSize = new Float32Array(SNOW_N)
+    const aPhase = new Float32Array(SNOW_N)
+    for (let i = 0; i < SNOW_N; i++) {
+      const ang = ENV_RNG() * Math.PI * 2
+      const rr = 3.0 + ENV_RNG() * 24.0                    // 3~27 m：从艇体贴着岩壁铺到沟槽中段
+      pos[i * 3] = Math.cos(ang) * rr
+      pos[i * 3 + 1] = ENV_RNG() * 30.0                    // 0~30 m 高：填满画面上半区的岩壁前空间
+      pos[i * 3 + 2] = Math.sin(ang) * rr
+      aSize[i] = 0.9 + ENV_RNG() * 2.6
+      aPhase[i] = ENV_RNG() * 6.2832
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    snowGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1))
+    snowGeo.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1))
+  }
+  const snowMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uPx: { value: Math.min(2, lab.renderer.getPixelRatio() || 1) } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime, uPx;
+      varying float vA;
+      void main() {
+        vec3 p = position;
+        // 上浮 + 横漂全部由 uTime 驱动：seek(t) 逐帧推进，抓帧结果完全确定
+        p.y = mod(p.y + uTime * 0.16 + aPhase * 0.19, 30.0) + 0.4;
+        p.x += sin(uTime * 0.33 + aPhase) * 0.5;
+        p.z += cos(uTime * 0.27 + aPhase * 1.7) * 0.45;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(aSize * uPx * 30.0 / max(2.0, -mv.z), 0.8, 7.0);
+        vA = 0.30 + 0.22 * sin(uTime * 1.7 + aPhase * 2.3);
+      }`,
+    fragmentShader: `
+      varying float vA;
+      void main() {
+        vec2 q = gl_PointCoord - 0.5;
+        float a = 1.0 - smoothstep(0.04, 0.5, length(q));
+        gl_FragColor = vec4(vec3(0.40, 0.70, 0.84) * (0.55 + vA) * a, a * (0.26 + vA * 0.5));
+      }`,
+  })
+  const marineSnow = new THREE.Points(snowGeo, snowMat)
+  marineSnow.frustumCulled = false
+  marineSnow.layers.set(LAYER_FX)   // 与 Sparks 同层：不进 GTAO / 接触阴影通道
+  marineSnow.renderOrder = 2
+  envGroup.add(marineSnow)
+
+  // 唯一的时间源：微粒共用 l.time，保证重抓同一时间点画面完全一致
+  lab.onTick((dt, l) => {
+    snowMat.uniforms.uTime.value = l.time
+  })
 }
 
 // Submarine coordinate frame: axis along local +Y, mapped to world +X via rotation.z = -PI/2
@@ -1889,6 +2220,40 @@ L('533mm Torpedoes', [0.2, Y(2.4), 0.55], () => '2x Launch Tubes')
 L('Meshing Gears', [-0.7, Y(11.98), 0.5], () => `${fmt(sim.rpm)} rpm · 28:16`)
 L('Brass Screw', [0.0, Y(14.85), 0], () => `${fmt(sim.rpm * 16 / 28)} rpm`)
 
+// ---------------------------------------------------------------- 3D 锚点 HUD 指示牌
+// sub 局部坐标系：+y 指向艇艏（Y(s) = 7.6 - s），-x 是"上方"，+z 朝向镜头。
+// 剖面切掉的正是"世界 +z 与 +y 那个近上象限"，所以锚点都压在**近侧下半**壳板
+// （局部 x>0、z>0，r≈1.7~1.95）上 —— 投影点始终落在还没被切掉的实心金属上。
+const ANCHORS = {
+  k129_bow_section: [sub, [1.15, Y(3.20), 1.55]],
+  k129_fracture_band: [sub, [1.15, Y(9.70), 1.55]],
+  k129_aft_reactor: [sub, [1.05, Y(12.60), 1.35]],
+}
+// 页面内置默认值（浏览器直接打开时也有标签）；正式渲染由
+// storyboard.json -> scene.callouts -> Playwright add_init_script 注入覆盖。
+const DEFAULT_CALLOUTS = [
+  { anchor_id: 'k129_bow_section', start: 0.8, end: 7.2, text: '前段（38英尺）· 核弹头与密码机舱' },
+  { anchor_id: 'k129_fracture_band', start: 6.4, end: 11.0, text: '耐压壳体断裂带（水深 5,010米）' },
+  { anchor_id: 'k129_aft_reactor', start: 10.4, end: 13.8, text: '后段反应堆舱（未打捞部分）' },
+]
+const SCENE_ID = q.get('scene') || 'S03_K129_CUTAWAY'
+const injected = (window.__HUD_CALLOUTS_MAP || {})[SCENE_ID]
+lab.callouts(
+  (Array.isArray(injected) ? injected : DEFAULT_CALLOUTS).map((c) => ({
+    anchor_id: c.anchor_id,
+    text: c.text,
+    alert: !!c.alert,
+    // storyboard 用 start_sec / end_sec（本场旁白秒数）；内置默认值用 start / end
+    start: Number(c.start_sec ?? c.start ?? 0),
+    end: Number(c.end_sec ?? c.end ?? 1e9),
+    tag: c.tag,
+  })),
+  ANCHORS,
+  // ct = 页面 film 时钟终点，sd = 本场真实秒数（由 10_assemble 拼进 URL）
+  { ct: parseFloat(q.get('ct') || '0'), sd: parseFloat(q.get('sd') || '0') },
+)
+
+
 lab.onTick((dt, l) => {
   sim.depthTarget = depCtl.value
   sim.depth = approach(sim.depth, sim.depthTarget, 0.55, dt)
@@ -1957,7 +2322,7 @@ lab.breakIt({
     ],
     events: [
       { t: 0.05, slider: { id: 'depth', to: 1800, dur: 2.0 } },
-      { t: 1.80, set: { cut: 1, labels: 1 } },
+      { t: 1.80, set: { cut: 1 } }, // 不再开 lab 自带英文小标签：改由中文锚点指示牌讲解部位
       { t: 2.50, slider: { id: 'depth', to: 5000, dur: 4.5 } },
       { t: 8.60, set: { labels: 0 }, do: (l) => l.breakNow() },
     ],

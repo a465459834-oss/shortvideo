@@ -1,0 +1,14 @@
+314:    #      改 grade/veil 会自动让该镜重抓（见 _bg_signature 的 .bgkey 指纹）。
+376:def probe_duration_sec(path: Path) -> float:
+391:def allocate_final_video() -> Path:
+475:def ensure_bg_assets() -> dict:
+550:    指纹写到片段旁边的 <clip>.bgkey，比对不一致就强制重抓。
+568:    """片段旁的 .bgkey 与当前调色配置是否不一致（不一致 = 该镜必须重抓）。
+570:    老版本片段没有 .bgkey 文件，一律视为"不一致"，让第一轮渲染把旧色偏清掉。
+572:    key_file = clip.with_suffix(".bgkey")
+1329:        out_mp4.with_suffix(".bgkey").write_text(_bg_signature(setup), encoding="utf-8")
+1333:        out_mp4.with_suffix(".bgkey").unlink(missing_ok=True)
+1367:def clip_ok(path: Path, scene: dict, fps: int, setup: dict = None) -> bool:
+1373:    # .bgkey 指纹，就说明上一版是叠底片抓的 -> 必须重抓；重抓结束会顺手删掉这份陈旧指纹
+1375:    if setup is not None and not setup.get("bg_clip") and path.with_suffix(".bgkey").exists():
+1935:                # 调色/遮罩/混合模式写在脚本里，页面 mtime 不会变 —— 靠 .bgkey 指纹失效

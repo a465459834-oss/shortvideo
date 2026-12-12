@@ -1,0 +1,40 @@
+{
+  "ep_code": "ep04_project_azorian",
+  "title": "北太平洋 · 5,010 米深渊坐标",
+  "unit": "深渊定位",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "chart_label": "下潜深度",
+  "chart_unit": "m",
+  "chart_max": 5200.0,
+  "vortex_center": [-179.9, 40.0],
+  "shots": [
+    {
+      "id": "shot_01_pacific_abyss_dive",
+      "name": "高空俯冲直插 5,010 米深渊",
+      "duration_sec": 5.0,
+      "from": { "center": [-179.9, 29.2], "zoom": 1.9, "pitch": 12, "bearing": -26 },
+      "to": { "center": [-179.9, 40.0], "zoom": 5.6, "pitch": 48, "bearing": 6 },
+      "ease": "cubicInOut",
+      "hud_date": "1974.07",
+      "hud_loc": "北太平洋 · 40.00°N 179.90°W",
+      "depth_from": 0,
+      "depth_to": 5010,
+      "chart_stage": 1,
+      "show_vortex": true,
+      "vortex_center": [-179.9, 40.0],
+      "vortex_radius_m": 150000,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "callouts": [
+        {
+          "coords": [-179.86, 40.07],
+          "title": "5,010 M 深渊",
+          "sub": "40.00°N 179.90°W · 无光带",
+          "accent": "amber",
+          "appear_at": 0.42
+        }
+      ]
+    }
+  ]
+}

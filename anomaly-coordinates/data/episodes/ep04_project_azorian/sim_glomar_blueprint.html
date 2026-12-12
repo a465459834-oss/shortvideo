@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1">
+<title>GLOMAR EXPLORER // 工程蓝图 S04</title>
+<!-- 暗黑战术蓝图强制覆写（html/body 底色 + 青色网格底纹）；注意本页 class 名不得含
+     metric / readout / hud，否则会被该表 !important 命中成琥珀底块。 -->
+<link rel="stylesheet" href="../../../01_shell/dark_cinema_override.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1920px; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: #080A0F;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
+  }
+  /* 推镜层：整层 scale 1.00 -> 1.06，制造缓慢推进 */
+  #deck { position: absolute; inset: 0; transform-origin: 50% 42%; will-change: transform; }
+
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.11) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.11) 1px, transparent 1px);
+    background-size: 54px 54px;
+  }
+  .grid-fine {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.055) 1px, transparent 1px);
+    background-size: 13.5px 13.5px;
+  }
+  .glow-bl {
+    position: absolute; left: -260px; bottom: -180px; width: 1100px; height: 900px;
+    background: radial-gradient(circle at 40% 60%, rgba(56,189,248,0.16), transparent 62%);
+  }
+  .glow-ap {
+    position: absolute; right: -240px; top: -160px; width: 1000px; height: 900px;
+    background: radial-gradient(circle at 60% 40%, rgba(245,158,11,0.14), transparent 64%);
+  }
+  .vign {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 44%, transparent 44%, rgba(3,5,9,0.94) 100%);
+  }
+  /* 档案照片底纹：暖褐银盐 + 冷青暗角，压在线稿下面当“翻拍底片” */
+  .archive {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+    background:
+      radial-gradient(ellipse at 24% 16%, rgba(245,158,11,0.12), transparent 44%),
+      radial-gradient(ellipse at 78% 74%, rgba(56,189,248,0.09), transparent 48%),
+      linear-gradient(158deg, rgba(120,90,40,0.12), transparent 58%);
+    mix-blend-mode: screen;
+  }
+  .halftone {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.16; mix-blend-mode: overlay;
+    background-image: radial-gradient(rgba(245,158,11,0.6) 0.7px, transparent 0.9px);
+    background-size: 6px 6px;
+  }
+  .noise {
+    position: absolute; inset: -40px; pointer-events: none; opacity: 0.12; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+  }
+  /* 扫描线：竖直缓慢下扫，避免画面静止 */
+  .scan {
+    position: absolute; left: 0; width: 1080px; height: 220px;
+    background: linear-gradient(180deg, transparent, rgba(56,189,248,0.09) 62%, rgba(56,189,248,0.22));
+    border-bottom: 1px solid rgba(56,189,248,0.32);
+  }
+
+  .eyebrow {
+    position: absolute; left: 70px; top: 226px; right: 70px;
+    display: flex; align-items: baseline; gap: 16px;
+  }
+  .eyebrow .tag {
+    font: 700 22px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px;
+    color: #0B0F17; background: #F59E0B; padding: 8px 14px;
+  }
+  .eyebrow .txt {
+    font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #7DD3FC;
+  }
+  .rule {
+    position: absolute; left: 70px; right: 70px; top: 292px; height: 2px;
+    background: linear-gradient(90deg, #F59E0B, rgba(56,189,248,0.55) 42%, transparent);
+  }
+
+  .draft {
+    position: absolute; left: 60px; top: 292px; width: 960px; height: 290px;
+    opacity: 0.92;
+  }
+
+  .cards { position: absolute; left: 70px; top: 600px; width: 940px; }
+  .stat-card {
+    position: relative; height: 160px; margin-bottom: 12px;
+    background: linear-gradient(100deg, rgba(15,20,30,0.96), rgba(10,14,22,0.86));
+    border: 1px solid rgba(56,189,248,0.22);
+    border-radius: 4px;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05);
+    overflow: hidden; opacity: 0; transform: translateY(46px) scale(0.965);
+  }
+  .stat-card .bar {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    background: #38BDF8; transform-origin: top; transform: scaleY(0);
+  }
+  .stat-card.on { border-color: rgba(245,158,11,0.55); }
+  .stat-card.on .bar { background: #F59E0B; }
+  .stat-card .sheen {
+    position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(245,158,11,0.16) 46%, transparent 68%);
+    opacity: 0;
+  }
+  .stat-card .body { position: absolute; left: 40px; top: 20px; right: 36px; }
+  .stat-card .cn { font-size: 26px; font-weight: 700; color: #94A3B8; letter-spacing: 2px; }
+  .stat-card .num {
+    display: flex; align-items: baseline; gap: 14px; margin-top: 4px;
+    font-family: 'Consolas', 'JetBrains Mono', monospace;
+  }
+  .stat-card .num .v { font-size: 60px; font-weight: 800; line-height: 1; color: #F8FAFC; letter-spacing: -1px; }
+  .stat-card .num .u { font-size: 30px; font-weight: 700; color: #F59E0B; }
+  .stat-card .sub { margin-top: 6px; font-size: 20px; letter-spacing: 1px; color: #64748B; }
+  .stat-card .idx {
+    position: absolute; right: 34px; top: 22px; font: 700 18px/1 'Consolas', monospace;
+    color: rgba(56,189,248,0.55); letter-spacing: 2px;
+  }
+  .stat-card .hot {
+    position: absolute; right: 28px; bottom: 22px;
+    font: 800 18px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px;
+    color: #0B0F17; background: #F59E0B; padding: 6px 10px; opacity: 0;
+  }
+
+  .foot {
+    position: absolute; left: 70px; right: 70px; bottom: 168px;
+    display: flex; justify-content: space-between; align-items: center;
+    font: 600 20px/1 'Consolas', monospace; color: rgba(148,163,184,0.72); letter-spacing: 2px;
+  }
+  .foot .line { flex: 1; height: 1px; margin: 0 20px; background: rgba(56,189,248,0.28); }
+
+  /* 底部钢管柱串装配进度（填补下三分之一，避免 20 秒长镜下半场空框）
+     字幕带已下移到 y≈1330~1440（bottom 24.5%），这条页脚整体压到 1448 保持零遮挡 */
+  .tail { position: absolute; left: 70px; right: 70px; top: 1448px; }
+  .tail-row { display: flex; justify-content: space-between; font: 700 20px/1 'Consolas', monospace; letter-spacing: 2px; color: #7DD3FC; }
+  .tail-row .tv { color: #F59E0B; }
+  .tail-bar { height: 10px; margin: 10px 0 16px; background: rgba(56,189,248,0.14); border-radius: 5px; overflow: hidden; }
+  .tail-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #F59E0B); }
+
+  /* ── 实拍底片模式（?video=1）：本页叠在 Flow 格洛玛探索者号船体实拍上 ──────────
+     合成端 alpha = 截图亮度（纯黑=完全透明），所以这里只保留"数据层"：
+     工程蓝图线稿 / 指标卡 / 装配进度 / 页脚；暗角、噪点、翻拍底纹关掉。
+     ⚠ 卡片原底色 rgba(15,20,30,0.96) 会被 alpha 提取吃成几乎全透明 -> 提亮成钢蓝玻璃，
+     既保住卡片体积感，又不会把底层船体盖死；同时避免再出现 v3 的洋红色偏。 */
+  html.video-mode #stage { background: transparent !important; }
+  html.video-mode .vign,
+  html.video-mode .noise { display: none !important; }
+  html.video-mode .glow-ap { opacity: 0.34; }
+  html.video-mode .glow-bl { opacity: 0.55; }
+  html.video-mode .archive { opacity: 0.3; }
+  html.video-mode .halftone { opacity: 0.1; }
+  html.video-mode .grid { opacity: 0.72; }
+  html.video-mode .grid-fine { opacity: 0.5; }
+  html.video-mode .stat-card {
+    background: linear-gradient(100deg, rgba(52,68,90,0.62), rgba(32,44,60,0.44));
+    border-color: rgba(125,211,252,0.34);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.42);
+  }
+  html.video-mode .stat-card.on {
+    background: linear-gradient(100deg, rgba(64,76,88,0.62), rgba(40,48,58,0.44));
+    border-color: rgba(245,158,11,0.72);
+  }
+  html.video-mode .stat-card .cn { color: #C2D3E3; }
+  html.video-mode .stat-card .sub { color: #9CAEC1; }
+  html.video-mode .stat-card .idx { color: rgba(125,211,252,0.72); }
+  html.video-mode .stat-card .sheen { opacity: 0.55; }
+  html.video-mode .foot { color: rgba(160,175,192,0.86); }
+  html.video-mode .tail-row { color: #8FDCFB; }
+  html.video-mode .tail-bar { background: rgba(125,211,252,0.22); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="deck">
+    <div class="grid"></div>
+    <div class="grid-fine"></div>
+    <div class="glow-bl"></div>
+    <div class="glow-ap"></div>
+    <div class="archive"></div>
+    <div class="halftone"></div>
+    <div class="scan" id="scan"></div>
+
+    <div class="eyebrow">
+      <span class="tag">S04</span>
+      <span class="txt">ENGINEERING BLUEPRINT // GLOMAR EXPLORER · 1974</span>
+    </div>
+    <div class="rule"></div>
+
+    <!-- 船体侧视图（纯 SVG 线稿，零外部依赖） -->
+    <svg class="draft" viewBox="0 0 960 320" fill="none">
+      <g stroke="#38BDF8" stroke-width="1.6" stroke-linejoin="round" opacity="0.9">
+        <!-- 水线 -->
+        <path d="M10 262 H950" stroke-dasharray="7 9" opacity="0.45"/>
+        <!-- 左舷船体 -->
+        <path d="M40 176 H360 V232 Q360 252 338 252 H70 Q40 252 40 232 Z"/>
+        <!-- 右舷船体 -->
+        <path d="M600 176 H920 V232 Q920 252 890 252 H622 Q600 252 600 232 Z"/>
+        <!-- 月池（贯通船体的开槽） -->
+        <path d="M360 176 H600 V252 H360 Z" stroke-dasharray="6 8" opacity="0.75"/>
+        <!-- 上层建筑 -->
+        <path d="M150 176 V96 H250 V176"/>
+        <path d="M470 176 V60 H610 V176"/>
+        <path d="M470 96 H610 M470 136 H610"/>
+        <!-- 井架 -->
+        <path d="M512 60 L540 6 L568 60"/>
+        <path d="M526 60 L540 24 L554 60" opacity="0.6"/>
+        <!-- 上层建筑窗户带 -->
+        <path d="M162 118 H238 M162 142 H238" opacity="0.55" stroke-width="1.2"/>
+      </g>
+      <!-- 尺寸线 -->
+      <g stroke="#F59E0B" stroke-width="1.3" opacity="0.8">
+        <path d="M40 288 H920"/>
+        <path d="M40 280 V296 M920 280 V296"/>
+        <path d="M380 288 V280 M380 288 V296" opacity="0.6"/>
+      </g>
+      <g fill="#7DD3FC" font-family="Consolas, monospace" font-size="17" letter-spacing="2">
+        <text x="40" y="316">L.O.A. 175 M</text>
+        <text x="352" y="170" fill="#F59E0B">MOONPOOL 60 × 22 M</text>
+        <text x="700" y="152" opacity="0.8">DERRICK · 1,000 T</text>
+        <text x="150" y="88" opacity="0.8">BRIDGE</text>
+      </g>
+      <!-- 钢管柱串（275 节 × 18m） -->
+      <g stroke="#D4AF37" stroke-width="2" opacity="0.75">
+        <path d="M540 252 V318"/>
+      </g>
+      <g stroke="#D4AF37" stroke-width="1" opacity="0.55">
+        <path d="M524 258 H556 M524 272 H556 M524 286 H556 M524 300 H556"/>
+      </g>
+    </svg>
+
+    <div class="cards" id="cards">
+      <div class="stat-card" data-at="1.6">
+        <div class="bar"></div><div class="sheen"></div>
+        <div class="idx">01 / DISPLACEMENT</div>
+        <div class="body">
+          <div class="cn">排水量</div>
+          <div class="num"><span class="v" data-v="60000" data-dec="0">0</span><span class="u">吨</span></div>
+          <div class="sub">六万吨级 · 对外谎称深海锰结核采矿船</div>
+        </div>
+        <div class="hot">HUGHES MINING COVER</div>
+      </div>
+      <div class="stat-card" data-at="6.4">
+        <div class="bar"></div><div class="sheen"></div>
+        <div class="idx">02 / PIPE STRING</div>
+        <div class="body">
+          <div class="cn">特种钢管</div>
+          <div class="num"><span class="v" data-v="5000" data-dec="0">0</span><span class="u">米</span></div>
+          <div class="sub">275 节 × 18 米 · 逐节拧紧下放至海底</div>
+        </div>
+        <div class="hot">275 JOINTS</div>
+      </div>
+      <div class="stat-card" data-at="11.4">
+        <div class="bar"></div><div class="sheen"></div>
+        <div class="idx">03 / BUDGET</div>
+        <div class="body">
+          <div class="cn">造价</div>
+          <div class="num"><span class="v" data-v="3.5" data-dec="1">0.0</span><span class="u">亿美元</span></div>
+          <div class="sub">1974 年币值 · 冷战最昂贵的情报工程</div>
+        </div>
+        <div class="hot">CLASSIFIED</div>
+      </div>
+    </div>
+
+    <div class="tail">
+      <div class="tail-row"><span>PIPE STRING ASSEMBLY / 钢管柱串装配</span><span class="tv" id="tailPct">0 %</span></div>
+      <div class="tail-bar"><i id="tailFill"></i></div>
+      <div class="tail-row"><span>275 × 18 M = 4,950 M</span><span class="tv">MOONPOOL 60 × 22 M</span></div>
+    </div>
+
+    <div class="foot">
+      <span>SCALE 1:900</span><span class="line"></span><span>PROJECT AZORIAN · S04</span>
+    </div>
+    <div class="vign"></div>
+  </div>
+  <div class="noise" id="noise"></div>
+</div>
+
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (q.has('clean')) document.documentElement.classList.add('clean-mode');
+  // 实拍底片模式：只交出工程蓝图数据层，背景交给底层船体实拍（合成端 overlay + alpha=亮度）
+  if (q.get('video') === '1') document.documentElement.classList.add('video-mode');
+
+  const LEN = 20.0;                       // 本场时长（秒），与 storyboard 34.0->54.0 一致
+  const deck = document.getElementById('deck');
+  const scan = document.getElementById('scan');
+  const noise = document.getElementById('noise');
+  const cards = Array.from(document.querySelectorAll('.stat-card'));
+  const tailFill = document.getElementById('tailFill');
+  const tailPct = document.getElementById('tailPct');
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+
+  cards.forEach((card) => {
+    card._at = parseFloat(card.dataset.at || '0');
+    card._bar = card.querySelector('.bar');
+    card._sheen = card.querySelector('.sheen');
+    card._hot = card.querySelector('.hot');
+    card._v = card.querySelector('.v');
+    card._target = parseFloat(card._v.dataset.v);
+    card._dec = parseInt(card._v.dataset.dec || '0', 10);
+  });
+
+  function render(t) {
+    // 1) 缓慢推镜 1.000 -> 1.060（20 秒内无静止帧）
+    const push = 1 + 0.06 * clamp01(t / LEN);
+    deck.style.transform = `scale(${push.toFixed(4)}) translateY(${(-14 * clamp01(t / LEN)).toFixed(2)}px)`;
+
+    // 2) 扫描线循环下扫 + 胶片颗粒逐帧漂移（确定性，只随 t）
+    const cycle = 4.6;
+    const p = (t % cycle) / cycle;
+    scan.style.transform = `translateY(${(p * 1900 - 220).toFixed(1)}px)`;
+    noise.style.backgroundPosition = `${Math.round(t * 73) % 180}px ${Math.round(t * 41) % 180}px`;
+
+    // 2b) 底部钢管柱串装配进度（9s 起 11s 内从 0 推到 100%）
+    const prog = easeOut((t - 9.0) / 11.0);
+    tailFill.style.width = (100 * prog).toFixed(1) + '%';
+    tailPct.textContent = Math.round(100 * prog) + ' %';
+
+    // 3) 三张指标卡：依次弹出 -> 琥珀高亮 -> 数字滚动
+    cards.forEach((card, i) => {
+      const d = t - card._at;
+      const appear = easeOut(d / 0.55);
+      card.style.opacity = appear.toFixed(3);
+      card.style.transform = `translateY(${(46 * (1 - appear)).toFixed(2)}px) scale(${(0.965 + 0.035 * appear).toFixed(4)})`;
+      card._bar.style.transform = `scaleY(${easeOut(d / 0.7).toFixed(3)})`;
+
+      const count = easeOut((d - 0.15) / 1.1);
+      const val = card._target * count;
+      card._v.textContent = card._dec
+        ? val.toFixed(card._dec)
+        : Math.round(val).toLocaleString('en-US');
+
+      // 当前卡：琥珀描边 + 高光扫过 + 角标；已播完的卡回到青蓝待机态
+      const active = d > 0 && d < 4.2;
+      card.classList.toggle('on', active);
+      card._sheen.style.opacity = active ? (0.55 + 0.45 * Math.sin(clamp01(d / 4.2) * Math.PI)).toFixed(3) : '0';
+      card._hot.style.opacity = clamp01((d - 1.1) / 0.4).toFixed(3);
+    });
+  }
+
+  render(0);
+  window.__film = {
+    ready: true, len: LEN, ft: 0,
+    loaded: () => true,
+    seek(t) {
+      const v = Math.max(0, Math.min(Number(t) || 0, LEN - 1e-3));
+      this.ft = v;
+      render(v);
+      return v;
+    }
+  };
+})();
+</script>
+</body>
+</html>

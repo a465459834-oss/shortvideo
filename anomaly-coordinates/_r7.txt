@@ -1,0 +1,31 @@
+6:<title>Soviet K-129 Golf-II Submarine · Machine Skill</title>
+7:<meta name="description" content="Museum-grade quarter cutaway of the sunken 1968 Soviet Project 629A (K-129) ballistic missile submarine on a drydock cradle stand at 5,000 m hydrostatic test pressure.">
+18:  /* 成片：隐掉页面自带的“Project 629A / K-129 · 5,000m”副标题块（它与注入的
+61://   film        ?film=1&shot=name : deterministic clock, camera timeline, cursor, captions, window.__film
+328:   * Any winding works (it is made counter clockwise so faces point out), and corners sharper than
+656: * new Lab({
+1069:   *   lab.callouts([{ anchor_id:'k129_bow', text:'前段（38英尺）', start:0.8, end:7.2, alert:false }],
+1070:   *                { k129_bow: [sub, [-1.35, 5.3, 1.35]] }, { ct: 8.5, sd: 14 })
+1256:   * Film = shots (camera keys) + events (beats, modes, slider moves, cursor, break it).
+1257:   *   lab.film('main', { len: 28, shots: [{ t:0, az, el, dist, target, fov }...], events: [{ t, beat:['Bold.','grey.'], set:{explode:1}, slider:{id, to, dur}, cursor:{to:'slider:throttle'|[x,y], click:true}, do(lab){} }] })
+1268:      shots: [
+1340:    const S = F.shots
+1666:// Museum-grade quarter-cutaway of Project 629A (K-129) diesel-electric ballistic missile submarine
+1668:const lab = new Lab({
+1669:  prompt: 'Soviet Project 629A (K-129) ballistic missile submarine under 500-bar Pacific abyssal pressure',
+1672:  sub: 'K-129 · 5,000m',
+1695:lab.add(sub, { name: 'K-129 Assembly', count: 0 })
+1766:// Streamlined Conning Tower Sail housing the 3 vertical R-21 silos (cuts cleanly with shell!)
+1809:// ------------------------------------------------------------------ 3. 3 VERTICAL R-21 BALLISTIC MISSILE SILOS & WARHEADS
+1829:  // Complete R-21 Ballistic Missile standing inside launch tube (y = 0.25 .. 4.55)
+1848:lab.add(silos, { name: 'R-21 Missile Silos', parent: sub, explode: [-1.4, 0, 0], count: 16 })
+1997:L('R-21 SLBM Silos', [-3.4, Y(7.35), 0], () => '3x Nuclear SLBM')
+2008:  k129_bow_section: [sub, [1.15, Y(3.20), 1.55]],
+2009:  k129_fracture_band: [sub, [1.15, Y(9.70), 1.55]],
+2010:  k129_aft_reactor: [sub, [1.05, Y(12.60), 1.35]],
+2015:  { anchor_id: 'k129_bow_section', start: 0.8, end: 7.2, text: '前段（38英尺）· 核弹头与密码机舱' },
+2016:  { anchor_id: 'k129_fracture_band', start: 6.4, end: 11.0, text: '耐压壳体断裂带（水深 5,010米）' },
+2017:  { anchor_id: 'k129_aft_reactor', start: 10.4, end: 13.8, text: '后段反应堆舱（未打捞部分）' },
+2019:const SCENE_ID = q.get('scene') || 'S03_K129_CUTAWAY'
+2020:const injected = (window.__HUD_CALLOUTS_MAP || {})[SCENE_ID]
+2096:    shots: [

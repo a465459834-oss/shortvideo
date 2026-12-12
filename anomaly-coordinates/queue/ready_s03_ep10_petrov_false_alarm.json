@@ -1,0 +1,7 @@
+{
+  "ep_code": "s03_ep10_petrov_false_alarm",
+  "unit": "预警误报瞬间",
+  "title_zh": "1983 苏联核预警误报",
+  "data_dir": "anomaly-coordinates/data/episodes/s03_ep10_petrov_false_alarm",
+  "status": "READY_FOR_CODE"
+}

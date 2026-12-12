@@ -1,0 +1,21 @@
+95:  · 先 SRT -> ASS（显式 PlayResX/Y = 1080x1920），再 ass= 烧录。
+104:  · 一条字幕最多 2 行（srt_to_ass 里的 _chunk_cue）：超过 2 行就把该条按"行"切成多段
+111:  · 不要回退到 subtitles='*.srt':force_style：纯 SRT 会被 libass 按默认 384x288
+141:SUBTITLE_PATH = EP_DIR / "subtitles_v2.srt"
+1469:def _srt_time(stamp: str) -> float:
+1472:        raise ValueError(f"无法解析 SRT 时间戳: {stamp!r}")
+1486:    SRT 里一整句 60 个汉字会被铺成一行直接溢出 1080 画幅两端，所以这里自己断行：
+1554:    SRT 的每一条字幕都落在某一镜的时间窗里，而字幕底边是按镜排的：S01 剖面图的刻度行
+1574:def srt_to_ass(srt_path: Path, ass_path: Path, font_size: int = 52, margin_v: int = 470,
+1576:    """SRT -> 带显式画布尺寸的 ASS，保证字号/边距按 1080x1920 的真实像素落位。
+1578:    libass 解析纯 SRT 时用的是默认虚拟画布 384x288，FontSize 与 MarginV 都要乘 6.67
+1590:    raw = srt_path.read_text(encoding="utf-8-sig")
+1617:        raw_start, raw_end = _srt_time(left), _srt_time(right)
+1635:        raise RuntimeError(f"字幕文件没有解析出任何条目: {srt_path}")
+1637:        log(f"[SUBS] 超过 2 行的条目自动拆段：{source_cues} 条 SRT -> {cues} 条 ASS 事件")
+1860:def concat_and_burn_subs(clip_paths, fps: int, audio_plan: dict, subtitle_warp=None,
+1871:    cues = srt_to_ass(SUBTITLE_PATH, ass_path, font_size=52, margin_v=470,
+1872:                      warp=subtitle_warp, margin_fn=margin_fn)
+1923:    subtitle_warp = None
+1942:        subtitle_warp = make_time_warp(original_scenes, scenes, OUTRO_TEXT_WINDOW_SEC)
+2028:    out = concat_and_burn_subs(clip_paths, fps, audio_plan, subtitle_warp, dip_times,

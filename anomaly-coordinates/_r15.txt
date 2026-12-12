@@ -1,0 +1,12 @@
+21:    #stage.theme-forensic_teal {
+26:    #stage.theme-forensic_teal #map3d {
+30:    #stage.theme-forensic_teal .hud-coords {
+34:    #stage.theme-desert_amber {
+39:    #stage.theme-desert_amber #map3d {
+43:    #stage.theme-desert_amber .hud-coords {
+49:       选择器权重高于上面两条主题规则，所以 forensic_teal / desert_amber 主题下也生效。 */
+54:    #stage.tone-bright.theme-forensic_teal #map3d {
+671:      const isDesert = engine.plan.theme === "desert_amber";
+930:          const isDesert = engine.plan.theme === "desert_amber";
+931:          if (isTeal) $("stage").classList.add("theme-forensic_teal");
+932:          if (isDesert) $("stage").classList.add("theme-desert_amber");

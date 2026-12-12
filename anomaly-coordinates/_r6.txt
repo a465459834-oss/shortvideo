@@ -1,0 +1,61 @@
+25:    background: transparent !important; pointer-events: none;
+61://   film        ?film=1&shot=name : deterministic clock, camera timeline, cursor, captions, window.__film
+96:export function table(xs, ys, x) {
+102:export function rk4(f, t, y, h) {
+108:export function fmt(v, digits = 0) {
+113:export function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 } }
+115:export function blackbody(T) {
+125:function canvasTex(size, draw, { repeat = [1, 1], color = false } = {}) {
+134:function tex(kind) {
+167:export function setCaps(style, color) { CAPS.style = style; if (color) CAPS.red = col(color) }
+174:function capPatch(m, capColor, capRough = 0.38, capMetal = null) {
+273:function col(c) { return Array.isArray(c) ? new THREE.Color(c[0], c[1], c[2]) : new THREE.Color(c) }
+276:export function mat(o) {
+304:export function heatGlow(m, T0 = 900) {
+519:function neutral(c) {
+530:function untonemap(target, exposure = 1) {
+537:function studioEnvironment(renderer, theme) {
+566:html,body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:var(--sans); overflow:hidden; -webkit-font-smoothing:antialiased }
+571:.lab-prompt { position:absolute; left:4.2vw; top:4.2vh; max-width:58vw; padding:0.85em 1.2em; background:rgba(0,0,0,0.035); border-radius:3px; font-size:clamp(12px,1.02vw,19px); color:#55534f; line-height:1.35; letter-spacing:-0.005em }
+572:.lab-night .lab-prompt { background:rgba(255,255,255,0.05); color:#aaa79f }
+574:.lab-prompt .caret { display:inline-block; width:0.08em; height:1.05em; background:var(--ink); vertical-align:-0.18em; margin-left:1px; animation:labblink 1s steps(1) infinite }
+577:.lab-pills span::before { content:''; display:inline-block; width:0.5em; height:0.5em; border-radius:50%; background:var(--ink); margin-right:0.45em; vertical-align:0.08em }
+578:.lab-pills span.off { color:var(--faint) } .lab-pills span.off::before { background:none; box-shadow:inset 0 0 0 1px var(--faint) }
+588:.lab-bar { position:relative; height:clamp(4px,0.42vh,7px); background:var(--line); margin:0.2em 0 0.9em }
+589:.lab-bar > div { position:absolute; left:0; top:0; bottom:0; background:var(--ink); transition:none }
+590:.lab-bar.bad > div { background:var(--accent) }
+596:.lab-ctl input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2.6em; background:transparent; margin:0; cursor:pointer }
+597:.lab-ctl input[type=range]::-webkit-slider-runnable-track { height:0.62em; background:linear-gradient(to right,var(--ink) 0 var(--p,0%),var(--line) var(--p,0%) 100%); border-radius:0.31em }
+598:.lab-ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:2.3em; height:2.3em; border-radius:50%; background:#fff; margin-top:-0.84em; box-shadow:0 1px 2px rgba(0,0,0,0.18),0 4px 14px rgba(0,0,0,0.12),inset 0 0 0 1px rgba(0,0,0,0.06) }
+599:.lab-ctl input[type=range]::-moz-range-track { height:0.62em; background:var(--line); border-radius:0.31em } .lab-ctl input[type=range]::-moz-range-progress { height:0.62em; background:var(--ink); border-radius:0.31em }
+600:.lab-ctl input[type=range]::-moz-range-thumb { width:2.3em; height:2.3em; border-radius:50%; background:#fff; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.18),0 4px 14px rgba(0,0,0,0.12) }
+603:.lab-modes button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:0.5em 1.05em; cursor:pointer; transition:background .2s, color .2s, border-color .2s }
+605:.lab-modes button.act { background:var(--ink); color:var(--paper); border-color:var(--ink) }
+606:.lab-modes button.brk { color:var(--accent); border-color:rgba(228,87,46,0.35) } .lab-modes button.brk.act { background:var(--accent); color:#fff; border-color:var(--accent) }
+615:.lab-scale div { height:1px; background:var(--mute); margin-top:0.35em; position:relative } .lab-scale div::before,.lab-scale div::after { content:''; position:absolute; top:-3px; width:1px; height:7px; background:var(--mute) } .lab-scale div::after { right:0 }
+624:.lab-flash { position:absolute; inset:0; background:var(--accent); opacity:0; mix-blend-mode:multiply }
+641:#hud-callouts { position:fixed; inset:0; z-index:60; pointer-events:none; background:none !important; border:0 !important; padding:0 !important }
+643:#hud-callouts .jw-co { position:absolute; padding:10px 18px 11px; border:1px solid #F59E0B; border-radius:4px; background:rgba(11,15,23,0.85); color:#F8FAFC; font-family:'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif; font-size:28px; font-weight:700; line-height:1.3; letter-spacing:0.5px; white-space:nowrap; box-shadow:0 12px 34px rgba(0,0,0,0.66); transform:translate(0,-50%); text-shadow:0 2px 12px rgba(0,0,0,0.92) }
+646:#hud-callouts .jw-co.alert { border-color:#C81E1E; background:rgba(24,6,8,0.9); color:#FFE4E4 }
+707:      <div class="lab-labels"><svg></svg></div>
+708:      <div class="lab-prompt"><b>/machine</b> <span class="txt"></span><span class="caret" style="display:none"></span></div>
+709:      <div class="lab-pills">${(o.pills ?? ['three.js', 'Physics', 'Film']).map((p) => `<span>${p}</span>`).join('')}</div>
+710:      <div class="lab-side">
+711:        <div class="lab-no">No. ${String(o.no ?? 1).padStart(2, '0')}</div>
+712:        <div class="lab-title">${o.title ?? 'Machine'}<i>${o.sub ?? ''}</i></div>
+713:        <div class="lab-metric"></div>
+714:        <div class="lab-ctls"></div>
+716:      <div class="lab-scale"><span></span><div></div></div>
+717:      <div class="lab-modes on"></div>
+718:      <details class="lab-how on"><summary>How it is computed</summary><div class="body"></div></details>
+719:      <div class="lab-beat"><span class="n"></span><div><b></b> <span></span></div></div>
+720:      <div class="lab-flash"></div>
+721:      <div class="lab-cursor">${CURSOR_SVG}</div>`
+738:    this.metricEl.innerHTML = `<div class="lbl">${o.label} · <b class="st"></b></div><div class="lab-big"><span class="v">0</span><i>${o.unit ?? ''}</i></div><div class="lab-bar"><div></div></div><div class="lab-sub"></div>`
+755:    wrap.innerHTML = `<div class="row"><span>${o.label}</span><b></b></div><input type="range" min="${o.min}" max="${o.max}" step="${o.step ?? (o.max - o.min) / 1000}" value="${o.value}"><div class="ends"><span>${o.ends?.[0] ?? ''}</span><span>${o.ends?.[1] ?? ''}</span></div>`
+769:    this.$('.lab-how .body').innerHTML = `<div>${html}</div>${eqs.map((e) => `<div class="eq">${e}</div>`).join('')}`
+878:    this.scene.background = bg.clone()
+1310:    window.__film = {
+1441:    const bg = sc.background, ov = sc.overrideMaterial
+1443:    sc.background = null; sc.overrideMaterial = this.depthMat
+1449:    sc.background = bg

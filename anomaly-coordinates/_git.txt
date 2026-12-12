@@ -1,0 +1,26 @@
+ M anomaly-coordinates/03_episodes/ep04_project_azorian/storyboard.json
+ M anomaly-coordinates/03_episodes/ep04_project_azorian/subtitles_v2.srt
+ M anomaly-coordinates/data/episodes/ep04_project_azorian/sim_clementine_claw.html
+ M anomaly-coordinates/data/episodes/ep04_project_azorian/sim_k129_museum.html
+ M anomaly-coordinates/data/episodes/ep04_project_azorian/storyboard_option_a_2min.md
+ M anomaly-coordinates/renderer/map_3d_cinema.html
+ M anomaly-coordinates/renderer/map_deduction_v2.html
+ M anomaly-coordinates/scripts/10_assemble_ep04_azorian.py
+?? anomaly-coordinates/03_episodes/ep04_project_azorian/audio/
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/_assets_preview.jpg
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/_burial_candidates.jpg
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/_earth_plates_preview.jpg
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/ep04_recap_episode.json
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/pacific_abyss_plan.json
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/pacific_k129_plan.json
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/pearl_harbor_outro_plan.json
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/qa_azorian_final_9frames.png
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/qa_gimbal_museum_proof.png
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/render_gimbal_museum.py
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/sim_abyss_profile.html
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/sim_azorian_dossier.html
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/sim_claw_load_chart.html
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/sim_glomar_blueprint.html
+?? anomaly-coordinates/data/episodes/ep04_project_azorian/subtitles_azorian.srt
+?? anomaly-coordinates/scripts/render_ep04_azorian_earth.py
+?? anomaly-coordinates/scripts/seasons_master_seeds.py

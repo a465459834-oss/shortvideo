@@ -1,0 +1,1082 @@
+2:<html lang="en">
+4:<meta charset="utf-8">
+5:<meta name="viewport" content="width=device-width, initial-scale=1">
+7:<meta name="description" content="Museum-grade quarter cutaway of the sunken 1968 Soviet Project 629A (K-129) ballistic missile submarine on a drydock cradle stand at 5,000 m hydrostatic test pressure.">
+8:<link rel="preconnect" href="https://fonts.googleapis.com">
+9:<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+10:<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+38:<script type="importmap">
+44:  <link rel="stylesheet" href="../../../01_shell/dark_cinema_override.css">
+48:<script type="module">
+50:// One ES module. Paste it verbatim into the first <script type="module"> of a page
+61://   film        ?film=1&shot=name : deterministic clock, camera timeline, cursor, captions, window.__film
+78:export const LAYER_FX = 1 // transparent effects: kept out of the AO and contact shadow passes
+82:export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+83:export const lerp = (a, b, t) => a + (b - a) * t
+84:export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+85:export const ease = {
+86:  lin: (t) => t,
+87:  io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+88:  in: (t) => t * t * t,
+89:  out: (t) => 1 - Math.pow(1 - t, 3),
+90:  expo: (t) => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t),
+91:  back: (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2) },
+94:export const approach = (v, target, tau, dt) => target + (v - target) * Math.exp(-dt / Math.max(1e-6, tau))
+97:  if (x <= xs[0]) return ys[0]
+98:  for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return lerp(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1]))
+101:/** one RK4 step of dy/dt = f(t, y) for an array state */
+103:  const add = (a, b, k) => a.map((v, i) => v + b[i] * k)
+104:  const k1 = f(t, y), k2 = f(t + h / 2, add(y, k1, h / 2)), k3 = f(t + h / 2, add(y, k2, h / 2)), k4 = f(t + h, add(y, k3, h))
+105:  return y.map((v, i) => v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]))
+107:/** number formatting with thin grouping: fmt(144712) = "144,712", fmt(3.14159, 2) = "3.14" */
+108:export function fmt(v, digits = 0) {
+113:export function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 } }
+116:  const t = clamp(T, 800, 12000) / 100
+118:  if (t <= 66) { r = 255; g = 99.47 * Math.log(t) - 161.12; b = t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04 }
+119:  else { r = 329.7 * Math.pow(t - 60, -0.1332); g = 288.12 * Math.pow(t - 60, -0.0755); b = 255 }
+125:function canvasTex(size, draw, { repeat = [1, 1], color = false } = {}) {
+126:  const c = document.createElement('canvas'); c.width = c.height = size
+127:  const g = c.getContext('2d'); draw(g, size)
+128:  const t = new THREE.CanvasTexture(c)
+129:  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); t.anisotropy = 8
+130:  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
+133:const TEX = {}
+136:  const R = rng(kind.length * 977)
+137:  const S = 512
+138:  const make = {
+140:    turned: (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y++) { const v = 112 + R() * 40 + Math.sin(y * 0.9) * 10; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, S, 1) } },
+142:    brushed: (g) => { g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { const v = 90 + R() * 80; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(R() * S, R() * S, 30 + R() * 220, 1) } },
+144:    cast: (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); for (let i = 0; i < 380; i++) { const v = 100 + R() * 60, r = 6 + R() * 40; const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v},${v},${v},0.25)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.save(); g.translate(R() * S, R() * S); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore() } const d = g.getImageData(0, 0, S, S); for (let i = 0; i < d.data.length; i += 4) { const n = (R() - 0.5) * 26; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n } g.putImageData(d, 0, 0) },
+146:    carbon: (g) => { const n = 16, w = S / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const on = ((i + j) >> 1) % 2 === 0; const gr = on ? g.createLinearGradient(i * w, 0, i * w + w, 0) : g.createLinearGradient(0, j * w, 0, j * w + w); gr.addColorStop(0, '#0d0e10'); gr.addColorStop(0.5, on ? '#3a3d42' : '#2a2c30'); gr.addColorStop(1, '#0d0e10'); g.fillStyle = gr; g.fillRect(i * w, j * w, w, w) } },
+148:    knurl: (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.strokeStyle = '#fff'; g.lineWidth = 6; for (let i = -S; i < 2 * S; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke() } },
+150:    smudge: (g) => { g.fillStyle = '#4a4a4a'; g.fillRect(0, 0, S, S); for (let i = 0; i < 90; i++) { const r = 10 + R() * 60, v = 70 + R() * 50; const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${v},${v},${v},0.3)`); gr.addColorStop(1, 'rgba(74,74,74,0)'); g.save(); g.translate(R() * S, R() * S); g.scale(1, 0.4 + R()); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore() } },
+152:  TEX[kind] = canvasTex(S, make, { color: kind === 'carbon' })
+158:const CUT = {
+164:const ALL_MATS = new Set()
+166:const CAPS = { style: 'red', red: new THREE.Color(0.56, 0.085, 0.045) }
+167:export function setCaps(style, color) { CAPS.style = style; if (color) CAPS.red = col(color) }
+174:function capPatch(m, capColor, capRough = 0.38, capMetal = null) {
+175:  m.userData.capColor = new THREE.Color(capColor)
+176:  const uCap = { value: m.userData.capColor }
+177:  const uCapR = { value: capRough }
+178:  const uCapM = { value: capMetal ?? m.metalness }
+179:  m.onBeforeCompile = (sh) => {
+180:    sh.uniforms.uCutA = CUT.a; sh.uniforms.uCutB = CUT.b; sh.uniforms.uCutProj = CUT.proj; sh.uniforms.uHatch = CUT.hatch
+181:    sh.uniforms.uCapColor = uCap; sh.uniforms.uCapRough = uCapR; sh.uniforms.uCapMetal = uCapM
+182:    sh.vertexShader = sh.vertexShader
+185:      { vec4 lw = vec4(transformed, 1.0);
+187:        lw = instanceMatrix * lw;
+189:        vLabW = (modelMatrix * lw).xyz; }`)
+190:    sh.fragmentShader = sh.fragmentShader
+196:        float dn = dot(P.xyz, rd), d0 = dot(P.xyz, ro) + P.w;
+197:        if (abs(dn) < 1e-8) { if (d0 >= 0.0) { t0 = 1.0; t1 = 0.0; } return; }
+198:        float th = -d0 / dn;
+199:        if (dn > 0.0) { if (th < t1) { t1 = th; id = k; } } else t0 = max(t0, th);
+204:      bool labCap = false; vec3 labHit = vLabW; vec3 labN = uCutA.xyz;
+206:        labCap = true;
+207:        vec3 ro = cameraPosition, toF = vLabW - ro; float tf = length(toF); vec3 rd = toF / max(tf, 1e-6);
+208:        float t0 = 0.0, t1 = 1e9; int id = -1;
+210:        if (id == 1) labN = uCutB.xyz;
+211:        else if (id < 0) labN = abs(dot(uCutA.xyz, vLabW) + uCutA.w) < abs(dot(uCutB.xyz, vLabW) + uCutB.w) ? uCutA.xyz : uCutB.xyz;
+212:        labHit = vLabW - labN * (dot(labN, vLabW) + (id == 1 ? uCutB.w : uCutA.w));
+216:        float hs = dot(labHit, vec3(0.7071, 0.7071, 0.0)) / uHatch;
+217:        float hl = smoothstep(0.0, 0.08, abs(fract(hs) - 0.5) - 0.42);
+218:        diffuseColor.rgb = uCapColor * (0.94 + 0.06 * hl);
+220:      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (labCap) roughnessFactor = uCapRough;')
+221:      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (labCap) metalnessFactor = uCapMetal;')
+223:      if (labCap) { vec3 nw = normalize(-labN); normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); if (dot(normal, normalize(vViewPosition)) > 0.0) normal = -normal; }`)
+226:  m.customProgramCacheKey = () => 'labcap' + (m.userData.extraKey || '')
+227:  m.side = THREE.DoubleSide
+228:  m.shadowSide = THREE.FrontSide
+229:  m.clippingPlanes = LAB_PLANES
+230:  m.clipIntersection = true
+231:  m.clipShadows = true
+235:const LAB_PLANES = [new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e5), new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e5)]
+244:export const MAT = {
+245:  steel: (o) => mat({ color: [0.56, 0.57, 0.58], metalness: 1, roughness: 0.3, finish: 'turned', ...o }),
+246:  steelDark: (o) => mat({ color: [0.24, 0.245, 0.25], metalness: 1, roughness: 0.42, finish: 'cast', ...o }),
+247:  stainless: (o) => mat({ color: [0.67, 0.66, 0.64], metalness: 1, roughness: 0.2, finish: 'brushed', ...o }),
+248:  chrome: (o) => mat({ color: [0.78, 0.79, 0.8], metalness: 1, roughness: 0.06, finish: null, ...o }),
+249:  aluminium: (o) => mat({ color: [0.88, 0.89, 0.9], metalness: 1, roughness: 0.38, finish: 'cast', ...o }),
+250:  aluminiumMachined: (o) => mat({ color: [0.9, 0.9, 0.91], metalness: 1, roughness: 0.22, finish: 'turned', ...o }),
+251:  anodised: (o) => mat({ color: o?.color ?? [0.08, 0.09, 0.1], metalness: 0.85, roughness: 0.34, finish: 'cast', clearcoat: 0.2, ...o }),
+252:  titanium: (o) => mat({ color: [0.54, 0.5, 0.45], metalness: 1, roughness: 0.32, finish: 'brushed', ...o }),
+253:  inconel: (o) => mat({ color: [0.47, 0.44, 0.41], metalness: 1, roughness: 0.42, finish: 'cast', ...o }),
+254:  copper: (o) => mat({ color: [0.95, 0.64, 0.54], metalness: 1, roughness: 0.28, finish: 'turned', ...o }),
+255:  brass: (o) => mat({ color: [0.91, 0.78, 0.42], metalness: 1, roughness: 0.24, finish: 'turned', ...o }),
+256:  gold: (o) => mat({ color: [1.0, 0.77, 0.34], metalness: 1, roughness: 0.18, finish: 'brushed', ...o }),
+257:  bluedSteel: (o) => mat({ color: [0.08, 0.16, 0.5], metalness: 1, roughness: 0.16, finish: null, ...o }),
+258:  castIron: (o) => mat({ color: [0.3, 0.3, 0.3], metalness: 0.9, roughness: 0.62, finish: 'cast', ...o }),
+259:  paint: (o) => mat({ color: o?.color ?? [0.8, 0.8, 0.8], metalness: 0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2, finish: 'smudge', ...o }),
+260:  satin: (o) => mat({ color: o?.color ?? [0.04, 0.04, 0.045], metalness: 0, roughness: 0.55, finish: 'cast', ...o }),
+261:  plastic: (o) => mat({ color: o?.color ?? [0.05, 0.05, 0.055], metalness: 0, roughness: 0.42, finish: 'cast', ...o }),
+262:  rubber: (o) => mat({ color: [0.025, 0.025, 0.027], metalness: 0, roughness: 0.82, finish: 'cast', ...o }),
+263:  ceramic: (o) => mat({ color: [0.82, 0.8, 0.76], metalness: 0, roughness: 0.5, finish: 'cast', ...o }),
+264:  carbon: (o) => mat({ color: [1, 1, 1], map: tex('carbon'), metalness: 0.2, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.05, finish: null, rep: [6, 6], ...o }),
+265:  glass: (o) => mat({ color: [1, 1, 1], metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.004, ior: 1.5, transparent: true, finish: null, noCap: true, ...o }),
+266:  sapphire: (o) => mat({ color: [0.96, 0.97, 1], metalness: 0, roughness: 0.0, transmission: 1, thickness: 0.002, ior: 1.77, transparent: true, finish: null, noCap: true, ...o }),
+267:  ruby: (o) => mat({ color: [0.9, 0.08, 0.15], metalness: 0, roughness: 0.05, transmission: 0.6, thickness: 0.001, ior: 1.77, finish: null, ...o }),
+268:  enamel: (o) => mat({ color: [0.93, 0.92, 0.88], metalness: 0, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03, finish: null, ...o }),
+269:  fluid: (o) => mat({ color: o?.color ?? [0.3, 0.12, 0.05], metalness: 0, roughness: 0.08, clearcoat: 1, finish: null, ...o }),
+270:  glow: (o) => mat({ color: [0, 0, 0], emissive: o?.emissive ?? [1, 0.5, 0.15], emissiveIntensity: o?.emissiveIntensity ?? 4, metalness: 0, roughness: 1, finish: null, ...o }),
+277:  const { finish, rep, cap, noCap, capRough, color, emissive, ...rest } = o
+278:  const m = new THREE.MeshPhysicalMaterial({ ...rest })
+279:  m.color = col(color ?? [0.8, 0.8, 0.8])
+280:  if (emissive !== undefined) m.emissive = col(emissive)
+282:    const t = tex(finish).clone(); t.needsUpdate = true
+283:    t.repeat.set(...(rep ?? (finish === 'turned' ? [1, 24] : finish === 'brushed' ? [2, 6] : [3, 3])))
+284:    m.roughnessMap = t
+285:    if (finish === 'knurl') { m.bumpMap = t; m.bumpScale = 0.6 }
+287:  m.envMapIntensity = rest.envMapIntensity ?? 1
+289:    m.side = THREE.FrontSide
+290:    m.clippingPlanes = LAB_PLANES; m.clipIntersection = true; m.clipShadows = true
+295:  const metalCap = m.metalness > 0.5 ? m.color.clone().lerp(new THREE.Color(0.8, 0.8, 0.8), 0.35) : m.color.clone().multiplyScalar(0.9)
+296:  const capC = cap !== undefined ? col(cap) : CAPS.style === 'metal' ? metalCap : CAPS.red.clone()
+297:  return capPatch(m, capC, capRough ?? (CAPS.style === 'metal' ? 0.36 : 0.55), CAPS.style === 'metal' && m.metalness > 0.5 ? 1 : 0)
+302: * Use for nozzles, turbine blades, brake discs: m.userData.heat.value = kelvin
+304:export function heatGlow(m, T0 = 900) {
+305:  const uT = { value: T0 }
+306:  m.userData.heat = uT
+307:  m.userData.extraKey = 'heat'
+308:  m.userData.extraShader = (sh) => {
+309:    sh.uniforms.uHeatT = uT
+310:    sh.fragmentShader = sh.fragmentShader
+313:      { float T = uHeatT; float k = smoothstep(750.0, 1600.0, T);
+314:        float t = clamp(T, 800.0, 6000.0) / 100.0;
+315:        vec3 bb = vec3(1.0, clamp((99.47 * log(t) - 161.12) / 255.0, 0.0, 1.0), t <= 19.0 ? 0.0 : clamp((138.52 * log(t - 10.0) - 305.04) / 255.0, 0.0, 1.0));
+316:        bb = pow(bb, vec3(2.2));
+317:        if (!labCap) totalEmissiveRadiance += bb * k * k * 6.0; }`)
+319:  m.needsUpdate = true
+325:export const GEO = {
+331:  lathe(pts, seg = 96, { crease = 32, phi0 = 0, phiLen = Math.PI * 2 } = {}) {
+332:    let p = pts.map(([r, y]) => new THREE.Vector2(Math.max(0, r), y))
+334:    let area = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; area += a.x * b.y - b.x * a.y }
+338:    const cosT = Math.cos(THREE.MathUtils.degToRad(crease)), n0 = p.length
+339:    const isCrease = (i) => { const a = p[(i - 1 + n0) % n0], b = p[i], c = p[(i + 1) % n0]; return b.clone().sub(a).normalize().dot(c.clone().sub(b).normalize()) < cosT }
+340:    let s0 = 0; for (let i = 0; i < n0; i++) if (isCrease(i)) { s0 = i; break }
+341:    p = [...p.slice(s0), ...p.slice(0, s0)]
+342:    const out = [p[0].clone()]
+343:    for (let i = 1; i < n0; i++) { out.push(p[i].clone()); if (isCrease(i)) out.push(p[i].clone()) }
+345:    const g = new THREE.LatheGeometry(out, seg, phi0, phiLen)
+347:    if (phiLen >= Math.PI * 2 - 1e-6) {
+349:      const n = g.attributes.normal, P = out.length
+350:      for (let j = 0; j < P; j++) { const a = j, b = seg * P + j; const v = new THREE.Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z) }
+358:  shell(pts, t, seg = 96, inward = true) {
+359:    const out = pts.map((p) => new THREE.Vector2(p[0], p[1]))
+360:    const inn = out.map((p, i) => {
+361:      const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)]
+362:      const tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1
+363:      const nx = ty / l, ny = -tx / l // outward normal for a profile running in +y
+364:      const s = inward ? -1 : 1
+367:    return GEO.lathe([...out.map((v) => [v.x, v.y]), ...inn.reverse().map((v) => [v.x, v.y])], seg)
+370:  tube(rOut, rIn, h, seg = 96, y0 = -h / 2) {
+374:  disc(r, h, ch = Math.min(r, h) * 0.08, seg = 96, rIn = 0) {
+377:  rbox(w, h, d, r = Math.min(w, h, d) * 0.08, s = 4) { return new RoundedBoxGeometry(w, h, d, s, r) },
+379:  gear({ teeth = 24, module = 0.002, width = 0.008, bore = 0, helix = 0, rim = 0, spokes = 0 } = {}) {
+380:    const rp = (teeth * module) / 2, ra = rp + module, rf = rp - 1.25 * module
+381:    const da = (Math.PI * 2) / teeth, steps = 6
+383:    const hw = (r) => da * lerp(0.31, 0.13, Math.pow(clamp((r - rf) / (ra - rf)), 0.85))
+384:    const pts = []
+385:    for (let i = 0; i < teeth; i++) {
+386:      const c = (i + 0.5) * da
+388:      for (let k = 0; k <= steps; k++) { const r = lerp(rf, ra, k / steps); pts.push([r, c - hw(r)]) }
+389:      for (let k = 1; k < 3; k++) pts.push([ra, c - hw(ra) + (2 * hw(ra) * k) / 3])
+390:      for (let k = steps; k >= 0; k--) { const r = lerp(rf, ra, k / steps); pts.push([r, c + hw(r)]) }
+392:    const sh = new THREE.Shape()
+393:    pts.forEach(([r, a], k) => { const x = r * Math.cos(a), y = r * Math.sin(a); k ? sh.lineTo(x, y) : sh.moveTo(x, y) })
+395:    if (bore > 0) { const h = new THREE.Path(); h.absarc(0, 0, bore, 0, Math.PI * 2, true); sh.holes.push(h) }
+397:      const ri = rf - rim, rh = Math.max(bore * 1.9, rp * 0.28)
+398:      for (let s = 0; s < spokes; s++) {
+399:        const w = 0.22 * (rp / Math.max(ri, 1e-6))
+400:        const a0 = (s / spokes) * Math.PI * 2 + w, a1 = ((s + 1) / spokes) * Math.PI * 2 - w
+401:        const h = new THREE.Path(); h.absarc(0, 0, ri, a0, a1, false); h.absarc(0, 0, rh, a1 - w * 0.4, a0 + w * 0.4, true); h.closePath(); sh.holes.push(h)
+404:    const g = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: true, bevelThickness: module * 0.15, bevelSize: module * 0.12, bevelSegments: 2, curveSegments: 24, steps: helix ? 6 : 1 })
+407:      const p = g.attributes.position
+408:      for (let i = 0; i < p.count; i++) { const z = p.getZ(i), a = (z / width) * helix, x = p.getX(i), y = p.getY(i); p.setXY(i, x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)) }
+411:    g.userData.pitchRadius = rp
+418:  blade({ r0 = 0.1, r1 = 0.5, chord = 0.08, thick = 0.08, camber = 0.06, twist = 0.6, pitch = 0.4, sweep = 0, nS = 14, nC = 16, lean = 0 } = {}) {
+419:    const c0 = Array.isArray(chord) ? chord[0] : chord, c1 = Array.isArray(chord) ? chord[1] : chord
+420:    const pos = [], idx = []
+421:    const ring = nC * 2
+422:    for (let s = 0; s <= nS; s++) {
+423:      const u = s / nS, r = lerp(r0, r1, u), c = lerp(c0, c1, u), ang = pitch + twist * (u - 0.5) * -1
+424:      const tk = Array.isArray(thick) ? lerp(thick[0], thick[1], u) : thick, cb = Array.isArray(camber) ? lerp(camber[0], camber[1], u) : camber
+425:      for (let k = 0; k < ring; k++) {
+426:        const top = k < nC, j = top ? k : ring - 1 - k, x = j / (nC - 1) // 0 leading .. 1 trailing
+427:        const th = 5 * tk * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4)
+428:        const yc = 4 * cb * x * (1 - x)
+429:        const yy = (yc + (top ? th : -th)) * c, xx = (x - 0.35) * c
+430:        // rotate the section by the blade angle in the chord plane (z = axial, x = tangential)
+431:        const z = xx * Math.cos(ang) - yy * Math.sin(ang) + sweep * u * u
+432:        const tx = xx * Math.sin(ang) + yy * Math.cos(ang) + lean * u * u
+436:    for (let s = 0; s < nS; s++) for (let k = 0; k < ring; k++) {
+437:      const a = s * ring + k, b = s * ring + ((k + 1) % ring), c = a + ring, d = b + ring
+441:    const cap = (s, flip) => { const base = s * ring, cIdx = pos.length / 3; let cx = 0, cy = 0, cz = 0; for (let k = 0; k < ring; k++) { cx += pos[(base + k) * 3]; cy += pos[(base + k) * 3 + 1]; cz += pos[(base + k) * 3 + 2] } pos.push(cx / ring, cy / ring, cz / ring); for (let k = 0; k < ring; k++) { const a = base + k, b = base + ((k + 1) % ring); flip ? idx.push(cIdx, b, a) : idx.push(cIdx, a, b) } }
+443:    const g = new THREE.BufferGeometry()
+447:    const uv = []; for (let i = 0; i < pos.length / 3; i++) uv.push((i % ring) / ring, Math.floor(i / ring) / nS)
+452:   * a bladed row: n blades around an axis. axis 'z' = blades radial in XY, chord along Z.
+453:   * axis 'y' = blades radial in XZ, chord along Y (an engine built along Y). Same options as blade().
+455:  rotor({ count = 24, axis = 'y', phase = 0, ...b } = {}) {
+456:    const one = GEO.blade(b)
+457:    if (axis === 'y') one.applyMatrix4(new THREE.Matrix4().set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1))
+458:    if (axis === 'x') one.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1))
+459:    return count === 1 ? one : GEO.ring(one, count, axis, phase)
+461:  /** volume (m3) and centroid of a closed mesh: for real masses (m = rho V) and inertias */
+463:    const p = geo.attributes.position, idx = geo.index ? geo.index.array : null, n = idx ? idx.length : p.count
+464:    let V = 0; const c = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3()
+465:    for (let i = 0; i < n; i += 3) {
+466:      const i0 = idx ? idx[i] : i, i1 = idx ? idx[i + 1] : i + 1, i2 = idx ? idx[i + 2] : i + 2
+468:      const v = a.dot(b.clone().cross(d)) / 6; V += v
+474:  ring(geo, n, axis = 'z', phase = 0) {
+475:    const out = []
+476:    for (let i = 0; i < n; i++) { const g = geo.clone(); const m = new THREE.Matrix4(); const a = phase + (i / n) * Math.PI * 2; axis === 'y' ? m.makeRotationY(a) : axis === 'x' ? m.makeRotationX(a) : m.makeRotationZ(a); g.applyMatrix4(m); out.push(g) }
+479:  merge(list) { return BGU.mergeGeometries(list.map((g) => g.index ? g.toNonIndexed() : g)) },
+481:  pipe(points, r, { seg = 64, radial = 16, tension = 0.5 } = {}) {
+482:    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', tension)
+483:    const g = new THREE.TubeGeometry(curve, seg, r, radial, false)
+485:    const caps = []
+487:      const c = new THREE.CircleGeometry(r, radial)
+488:      const tan = curve.getTangentAt(t).multiplyScalar(s)
+493:    const m = GEO.merge([g, ...caps]); m.userData.curve = curve
+497:  bolts(n, R, size, h, { y = 0, socket = false, phase = 0 } = {}) {
+498:    const one = socket ? GEO.lathe([[0, 0], [size, 0], [size, h * 0.9], [size * 0.92, h], [size * 0.45, h], [size * 0.45, h * 0.55], [0, h * 0.55]], 24) : new THREE.CylinderGeometry(size, size, h, 6).translate(0, h / 2, 0)
+499:    const out = []
+500:    for (let i = 0; i < n; i++) { const a = phase + (i / n) * Math.PI * 2; out.push(one.clone().translate(R * Math.cos(a), y, R * Math.sin(a))) }
+504:  spring(R, wire, turns, len, seg = 400) {
+505:    const pts = []
+506:    for (let i = 0; i <= seg; i++) { const t = i / seg, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(R * Math.cos(a), t * len, R * Math.sin(a))) }
+510:  extrude(shape, depth, bevel = depth * 0.06) {
+511:    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 32 })
+520:  const s0 = 0.8 - 0.04, d = 0.15
+521:  const x = Math.min(c[0], c[1], c[2]), off = x < 0.08 ? x - 6.25 * x * x : 0.04
+522:  let r = c.map((v) => v - off)
+523:  const peak = Math.max(...r)
+525:  const d1 = 1 - s0, np = 1 - (d1 * d1) / (peak + d1 - s0)
+526:  r = r.map((v) => v * (np / peak))
+527:  const g = 1 - 1 / (d * (peak - np) + 1)
+528:  return r.map((v) => v * (1 - g) + np * g)
+530:function untonemap(target, exposure = 1) {
+531:  // find the linear colour that comes out of the tone mapper as the target (so canvas paper == CSS paper)
+532:  let x = [target.r, target.g, target.b]
+533:  for (let it = 0; it < 60; it++) { const y = neutral(x.map((v) => v * exposure)); x = x.map((v, i) => Math.max(0, v + (target.toArray()[i] - y[i]) * 0.9)) }
+539:  const paper = theme === 'paper'
+540:  const s = new THREE.Scene()
+541:  const room = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: paper ? 0x9c9a95 : 0x0a0b0d, side: THREE.BackSide }))
+543:  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshBasicMaterial({ color: paper ? 0xd8d6d0 : 0x141517 }))
+544:  floor.rotation.x = -Math.PI / 2; floor.position.y = -2; s.add(floor)
+545:  const box = (w, h, x, y, z, k, tint = [1, 1, 1]) => {
+546:    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...tint).multiplyScalar(k), side: THREE.DoubleSide }))
+556:  const pm = new THREE.PMREMGenerator(renderer)
+557:  const rt = pm.fromScene(s, 0.02)
+562:const CSS = `
+596:.lab-ctl input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2.6em; background:transparent; margin:0; cursor:pointer }
+597:.lab-ctl input[type=range]::-webkit-slider-runnable-track { height:0.62em; background:linear-gradient(to right,var(--ink) 0 var(--p,0%),var(--line) var(--p,0%) 100%); border-radius:0.31em }
+598:.lab-ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:2.3em; height:2.3em; border-radius:50%; background:#fff; margin-top:-0.84em; box-shadow:0 1px 2px rgba(0,0,0,0.18),0 4px 14px rgba(0,0,0,0.12),inset 0 0 0 1px rgba(0,0,0,0.06) }
+599:.lab-ctl input[type=range]::-moz-range-track { height:0.62em; background:var(--line); border-radius:0.31em } .lab-ctl input[type=range]::-moz-range-progress { height:0.62em; background:var(--ink); border-radius:0.31em }
+600:.lab-ctl input[type=range]::-moz-range-thumb { width:2.3em; height:2.3em; border-radius:50%; background:#fff; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.18),0 4px 14px rgba(0,0,0,0.12) }
+627:.lab-film .lab-modes button:not([data-k=break]) { display:none }
+639:   id 里带 "hud" 会被 01_shell/dark_cinema_override.css 的 [id*="hud"] 命中（!important
+651:const CURSOR_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 2 L3 19.5 L7.6 15.4 L10.6 22 L13.6 20.7 L10.7 14.3 L16.8 14.1 Z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>`
+668:  constructor(o = {}) {
+669:    this.o = o
+670:    this.size = o.size ?? 1
+671:    this.theme = o.theme ?? 'paper'
+672:    this.q = new URLSearchParams(location.search)
+673:    this.filmMode = this.q.has('film')
+674:    this.embed = this.q.has('embed')
+675:    this.time = 0
+676:    this.timeScale = 1
+677:    this.parts = []
+678:    this.labels = []
+679:    this.tickers = []
+680:    this.ghosts = []
+681:    this.state = { explode: 0, cut: 0, xray: 0, slow: 0, labels: 0, broken: 0 }
+682:    this.target = { explode: 0, cut: 0, xray: 0, slow: 0, labels: 0 }
+683:    this.broken = false
+684:    this.brokenAt = -1
+685:    this.metrics = {}
+686:    this.controls = {}
+687:    this.loading = 0
+689:    this.k = 2.4 / this.size
+693:    this.sparks = new Sparks(this)
+694:    this.debris = []
+695:    window.__lab = this
+700:    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st)
+701:    if (this.theme === 'night') document.documentElement.classList.add('lab-night')
+704:    const o = this.o
+705:    const ui = document.createElement('div'); ui.className = 'lab-ui'
+706:    ui.innerHTML = `
+707:      <div class="lab-labels"><svg></svg></div>
+708:      <div class="lab-prompt"><b>/machine</b> <span class="txt"></span><span class="caret" style="display:none"></span></div>
+709:      <div class="lab-pills">${(o.pills ?? ['three.js', 'Physics', 'Film']).map((p) => `<span>${p}</span>`).join('')}</div>
+710:      <div class="lab-side">
+711:        <div class="lab-no">No. ${String(o.no ?? 1).padStart(2, '0')}</div>
+712:        <div class="lab-title">${o.title ?? 'Machine'}<i>${o.sub ?? ''}</i></div>
+713:        <div class="lab-metric"></div>
+714:        <div class="lab-ctls"></div>
+716:      <div class="lab-scale"><span></span><div></div></div>
+717:      <div class="lab-modes on"></div>
+718:      <details class="lab-how on"><summary>How it is computed</summary><div class="body"></div></details>
+719:      <div class="lab-beat"><span class="n"></span><div><b></b> <span></span></div></div>
+720:      <div class="lab-flash"></div>
+721:      <div class="lab-cursor">${CURSOR_SVG}</div>`
+723:    this.ui = ui
+724:    this.$ = (s) => ui.querySelector(s)
+725:    this.$('.lab-prompt .txt').textContent = o.prompt ?? ''
+726:    if (this.embed && !this.filmMode) for (const s of ['.lab-modes', '.lab-how', '.lab-scale']) this.$(s).style.display = 'none'
+727:    if (o.frame === 'center') this.$('.lab-side').style.display = 'none'
+729:    this.metricEl = this.$('.lab-metric')
+737:    this.heroO = { digits: 0, ...o }
+738:    this.metricEl.innerHTML = `<div class="lbl">${o.label} · <b class="st"></b></div><div class="lab-big"><span class="v">0</span><i>${o.unit ?? ''}</i></div><div class="lab-bar"><div></div></div><div class="lab-sub"></div>`
+739:    this._hv = this.metricEl.querySelector('.v'); this._hs = this.metricEl.querySelector('.st'); this._hb = this.metricEl.querySelector('.lab-bar'); this._hsub = this.metricEl.querySelector('.lab-sub')
+741:  setHero(v, { state, sub, bad = false } = {}) {
+742:    const h = this.heroO; if (!h) return
+743:    if (this._building) { this._heroPending = [v, { state, sub, bad }]; return }
+744:    this.heroValue = v
+745:    this._hv.textContent = fmt(v, h.digits)
+746:    if (state !== undefined) this._hs.textContent = state
+747:    if (sub !== undefined) this._hsub.innerHTML = sub
+748:    this._hb.firstElementChild.style.width = `${clamp(v / h.max) * 100}%`
+754:    const wrap = document.createElement('div'); wrap.className = 'lab-ctl on'
+755:    wrap.innerHTML = `<div class="row"><span>${o.label}</span><b></b></div><input type="range" min="${o.min}" max="${o.max}" step="${o.step ?? (o.max - o.min) / 1000}" value="${o.value}"><div class="ends"><span>${o.ends?.[0] ?? ''}</span><span>${o.ends?.[1] ?? ''}</span></div>`
+757:    const inp = wrap.querySelector('input'), out = wrap.querySelector('b')
+758:    const c = { el: inp, wrap, value: o.value, o }
+759:    const show = () => { out.textContent = (o.fmt ? o.fmt(c.value) : fmt(c.value, o.digits ?? 0)) + (o.unit ? ` ${o.unit}` : ''); inp.style.setProperty('--p', `${((c.value - o.min) / (o.max - o.min)) * 100}%`) }
+760:    c.set = (v) => { c.value = clamp(v, o.min, o.max); inp.value = c.value; show(); o.onInput?.(c.value) }
+761:    inp.addEventListener('input', () => { c.value = Number(inp.value); show(); o.onInput?.(c.value) })
+763:    this.controls[o.id] = c
+768:  how(html, eqs = []) {
+769:    this.$('.lab-how .body').innerHTML = `<div>${html}</div>${eqs.map((e) => `<div class="eq">${e}</div>`).join('')}`
+774:    const m = this.$('.lab-modes')
+775:    const defs = [['run', 'Pause', 'Space'], ['explode', 'Explode', 'E'], ['cut', 'Cut away', 'C'], ['xray', 'X-ray', 'X'], ['slow', 'Slow', 'S'], ['labels', 'Labels', 'L']]
+777:    m.innerHTML = defs.map(([k, t, key]) => `<button data-k="${k}" class="${k === 'break' ? 'brk' : ''}">${t}<kbd>${key}</kbd></button>`).join('')
+778:    m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.toggle(b.dataset.k) })
+779:    addEventListener('keydown', (e) => {
+780:      if (e.target.tagName === 'INPUT' && e.key !== ' ') return
+781:      const k = { ' ': 'run', e: 'explode', c: 'cut', x: 'xray', s: 'slow', l: 'labels', b: 'break' }[e.key.toLowerCase()]
+786:    if (k === 'run') { this.paused = on ?? !this.paused; this._syncButtons(); return }
+787:    if (k === 'break') { if (on ?? !this.broken) this.breakNow(); else this.resetBreak(); this._syncButtons(); return }
+788:    this.target[k] = (on ?? this.target[k] < 0.5) ? 1 : 0
+793:      const k = b.dataset.k
+794:      b.classList.toggle('act', k === 'run' ? !!this.paused : k === 'break' ? this.broken : this.target[k] > 0.5)
+795:      if (k === 'run') b.firstChild.textContent = this.paused ? 'Run' : 'Pause'
+800:  breakIt(o) { this._break = o }
+801:  breakNow() { if (this.broken) return; this.broken = true; this.brokenAt = this.time; this._break?.run?.(this); this._flash = 1 }
+802:  resetBreak() { this.broken = false; this.brokenAt = -1; for (const d of this.debris) d.restore(); this.debris = []; this._break?.reset?.(this) }
+806:    const ss = Number(this.q.get('ss') || 1)
+807:    const r = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: this.filmMode })
+810:    r.toneMapping = THREE.NoToneMapping // OutputPass applies it
+811:    r.toneMappingExposure = this.o.exposure ?? 1
+812:    r.shadowMap.enabled = true
+813:    r.shadowMap.type = THREE.VSMShadowMap
+814:    r.localClippingEnabled = true
+815:    r.domElement.id = 'lab-gl'
+816:    r.domElement.tabIndex = 0
+818:    this.renderer = r
+819:    this.scene = new THREE.Scene()
+820:    const v = this.o.view ?? {}
+821:    this.camera = new THREE.PerspectiveCamera(v.fov ?? 30, innerWidth / innerHeight, 0.02, 400)
+823:    this.root = new THREE.Group(); this.root.scale.setScalar(this.k); this.scene.add(this.root)
+824:    this.machine = new THREE.Group(); this.root.add(this.machine)
+825:    this.fx = new THREE.Group(); this.root.add(this.fx)
+826:    this.controlsOrbit = new OrbitControls(this.camera, r.domElement)
+827:    this.controlsOrbit.enableDamping = true; this.controlsOrbit.dampingFactor = 0.07
+828:    this.controlsOrbit.minDistance = 0.6; this.controlsOrbit.maxDistance = 30
+829:    this.controlsOrbit.maxPolarAngle = Math.PI * 0.495
+830:    this.controlsOrbit.addEventListener('start', () => { this._userAt = performance.now() })
+833:    const size = r.getDrawingBufferSize(new THREE.Vector2())
+834:    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 })
+835:    const comp = new EffectComposer(r, rt)
+837:    const ao = new GTAOPass(this.scene, this.camera, size.x, size.y)
+838:    ao.blendIntensity = this.theme === 'paper' ? 0.85 : 1
+842:    const aoRender = ao.render.bind(ao)
+843:    ao.render = (...a) => { this.camera.layers.disable(LAYER_FX); const hidden = []; this.scene.traverse((m) => { if (m.isMesh && m.visible && m.userData.noAO) { m.visible = false; hidden.push(m) } }); aoRender(...a); for (const m of hidden) m.visible = true; this.camera.layers.enable(LAYER_FX) }
+844:    if (ao.normalMaterial) { ao.normalMaterial.clippingPlanes = LAB_PLANES; ao.normalMaterial.clipIntersection = true; ao.normalMaterial.side = THREE.DoubleSide }
+846:    this.ao = ao
+847:    const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), this.theme === 'paper' ? 0.22 : 0.42, 0.55, this.theme === 'paper' ? 1.6 : 1.0)
+848:    comp.addPass(bloom); this.bloom = bloom
+849:    const out = new OutputPass(); comp.addPass(out)
+850:    r.toneMapping = THREE.NeutralToneMapping
+851:    const grade = new ShaderPass({
+852:      uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: this.theme === 'paper' ? 0.1 : 0.32 }, uGrain: { value: this.theme === 'paper' ? 0.012 : 0.02 }, uSat: { value: this.o.saturation ?? 1.06 }, uRes: { value: new THREE.Vector2(size.x, size.y) } },
+853:      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+856:        void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+857:          float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat);
+858:          vec2 q = vUv - 0.5; q.x *= uRes.x / uRes.y; c *= 1.0 - uVig * smoothstep(0.35, 1.25, length(q));
+859:          c += (h(vUv * uRes + fract(uTime) * 91.7) - 0.5) * uGrain;
+860:          gl_FragColor = vec4(c, 1.0); }`,
+862:    comp.addPass(grade); this.grade = grade
+863:    this.composer = comp
+864:    addEventListener('resize', () => this._resize())
+867:    const w = innerWidth, h = innerHeight
+868:    this.camera.aspect = w / h; this.camera.updateProjectionMatrix()
+870:    const s = this.renderer.getDrawingBufferSize(new THREE.Vector2())
+875:    const paper = this.theme === 'paper'
+876:    const bg = untonemap(new THREE.Color(this.o.bg ?? (paper ? 0xf3f2ee : 0x0d0e10)).convertSRGBToLinear(), this.o.exposure ?? 1)
+877:    this.bgColor = bg
+878:    this.scene.background = bg.clone()
+879:    this.scene.environment = studioEnvironment(this.renderer, this.theme)
+880:    this.scene.environmentIntensity = this.o.envIntensity ?? (paper ? 0.82 : 0.9)
+883:      new RGBELoader().load(`https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/${this.o.hdri}_1k.hdr`, (t) => {
+884:        t.mapping = THREE.EquirectangularReflectionMapping
+885:        const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); this.loading--
+886:      }, undefined, () => { this.loading-- })
+889:    const gy = (this.o.ground ?? 0) * this.k
+890:    this.groundY = gy
+891:    const fm = new THREE.MeshStandardMaterial({ color: paper ? 0xf0efea : 0x121315, roughness: paper ? 0.92 : 0.55, metalness: 0, envMapIntensity: paper ? 0.25 : 0.6 })
+892:    fm.onBeforeCompile = (sh) => {
+893:      sh.uniforms.uBg = { value: bg }
+894:      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW;').replace('#include <project_vertex>', '#include <project_vertex>\nvFW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+895:      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBg; varying vec3 vFW;')
+896:        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat fr = smoothstep(4.5, 16.0, length(vFW.xz)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, fr);')
+898:    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 96), fm)
+899:    floor.rotation.x = -Math.PI / 2; floor.position.y = gy; floor.receiveShadow = true; floor.userData.studio = true
+900:    this.scene.add(floor); this.floor = floor
+902:    const key = new THREE.DirectionalLight(0xfff3e6, paper ? 2.4 : 2.6)
+903:    key.position.set(-3.2, 6.5, 4.2); key.castShadow = true
+904:    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 7; key.shadow.blurSamples = 16
+905:    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02
+906:    const sc = key.shadow.camera; sc.left = -3.2; sc.right = 3.2; sc.top = 3.2; sc.bottom = -3.2; sc.near = 0.5; sc.far = 20
+907:    this.scene.add(key, key.target); this.key = key
+908:    const rim = new THREE.DirectionalLight(0xdbe8ff, paper ? 0.9 : 1.8); rim.position.set(4, 3, -5); this.scene.add(rim)
+909:    const fill = new THREE.HemisphereLight(0xffffff, paper ? 0xd9d5cc : 0x202020, paper ? 0.2 : 0.15); this.scene.add(fill)
+910:    this._contact = new ContactShadow(this, paper ? 0.7 : 0.85)
+914:    this.view = { az: 35, el: 14, dist: 2.2, target: [0, 0, 0], fov: 30, frameX: this.o.frame === 'center' ? 0 : -0.16, ...this.o.view, ...v }
+918:    const t = new THREE.Vector3(...v.target).multiplyScalar(this.k)
+919:    const d = v.dist * 2.4
+920:    const az = THREE.MathUtils.degToRad(v.az), el = THREE.MathUtils.degToRad(v.el)
+921:    this.camera.fov = v.fov ?? 30
+933:   *   lab.add(obj, { name, parent, explode:[dx,dy,dz] (metres), delay:0..1, xray:'shell', label:'Fan', at:[x,y,z], value:()=>'1,240 rpm' })
+935:  add(obj, o = {}) {
+937:    obj.traverse((m) => { if (m.isMesh) { m.castShadow = o.shadow !== false; m.receiveShadow = true } })
+938:    const p = { obj, name: o.name ?? obj.name, base: obj.position.clone(), off: new THREE.Vector3(...(o.explode ?? [0, 0, 0])), delay: o.delay ?? ((this.parts.length * 0.618) % 1) * 0.3, count: o.count, xray: o.xray, intro: o.intro, order: this.parts.length }
+941:    if (o.xray === 'shell') obj.traverse((m) => { if (m.isMesh) this.ghosts.push(m) })
+945:  mesh(geo, material, o = {}) {
+946:    const m = new THREE.Mesh(geo, material)
+950:    if (o.add === false) return m
+954:  place(obj, x, y, z) { const p = this.parts.find((q) => q.obj === obj); if (p) p.base.set(x, y, z); else obj.position.set(x, y, z) }
+956:  /** a pinned label with a leader line: lab.label(obj, 'HP turbine', { at:[x,y,z] in obj frame, value:()=>'1,712 K' }) */
+957:  label(obj, text, o = {}) {
+958:    const el = document.createElement('div'); el.className = 'lab-lab'; el.innerHTML = `${text}<small></small>`
+960:    const L = { obj, at: new THREE.Vector3(...(o.at ?? [0, 0, 0])), el, small: el.querySelector('small'), value: o.value, side: o.side }
+968:  flow(o) { const f = new Flow(this, o); return f }
+971:  shed(obj, v = [0, 2, 0], w = [3, 1, 2]) { const d = new Debris(this, obj, v, w); this.debris.push(d); return d }
+975:    const s = this.state, tg = this.target
+976:    const rate = (k, tau) => { s[k] = approach(s[k], tg[k], tau, dt) ; if (Math.abs(s[k] - tg[k]) < 1e-4) s[k] = tg[k] }
+978:    this.timeScale = lerp(1, 0.08, s.slow)
+979:    const sdt = this.paused ? 0 : dt * this.timeScale
+980:    this.time += sdt
+981:    this.sdt = sdt
+984:    const e = s.explode, A = this._assembly ?? 0
+986:      const ee = ease.io(clamp((e * 1.35) - p.delay * 0.35))
+987:      const ai = A > 0 ? ease.out(clamp((1 - A) * 1.6 - (p.order / Math.max(1, this.parts.length)) * 0.6)) : 1
+988:      const far = p.intro ? new THREE.Vector3(...p.intro) : p.off.clone().normalize().multiplyScalar(this.size * 1.6).add(new THREE.Vector3(0, this.size * 0.9, 0))
+990:      p.obj.visible = ai > 0.001 || A === 0
+997:    this._flash = Math.max(0, (this._flash ?? 0) - dt * 2.2)
+998:    this.$('.lab-flash').style.opacity = String(this._flash * 0.18)
+1000:  /** total physical parts: each registered part counts its meshes, or the count it was given (a blade ring = 24) */
+1001:  partCount() { return this.parts.reduce((n, p) => n + (p.count ?? (() => { let k = 0; p.obj.traverse((m) => { if (m.isMesh && !m.userData.ghost && m.layers.mask & 1) k++ }); return Math.max(1, k) })()), 0) }
+1004:    const building = A > 0.0005
+1006:      const N = this._pc ?? (this._pc = this.partCount())
+1007:      let n = 0, cur = this.parts[0]?.name ?? ''
+1008:      for (const p of this.parts) { const ai = ease.out(clamp((1 - A) * 1.6 - (p.order / Math.max(1, this.parts.length)) * 0.6)); const c = p.count ?? 1; if (ai > 0.92) { n += p._c ?? (p._c = p.count ?? (() => { let k = 0; p.obj.traverse((m) => { if (m.isMesh && m.layers.mask & 1) k++ }); return Math.max(1, k) })()); cur = p.name || cur } void c }
+1009:      if (!this._building) { this._building = true; this._saveHero = this.metricEl.innerHTML }
+1010:      this._hs.textContent = cur
+1011:      this.metricEl.querySelector('.lbl').firstChild.textContent = 'Building · '
+1012:      this._hv.textContent = fmt(n)
+1013:      this.metricEl.querySelector('.lab-big i').textContent = `of ${fmt(N)} parts`
+1014:      this._hb.firstElementChild.style.width = `${(n / N) * 100}%`
+1016:      this._hsub.textContent = `${fmt(this.tris ?? 0)} triangles · ${this.matCount ?? 0} materials`
+1018:      this._building = false
+1019:      this.metricEl.querySelector('.lbl').firstChild.textContent = `${this.heroO.label} · `
+1020:      this.metricEl.querySelector('.lab-big i').textContent = this.heroO.unit ?? ''
+1025:    const c = this.o.cut ?? {}
+1026:    const a = new THREE.Vector3(...(c.a ?? [0, 0, 1])).normalize(), b = new THREE.Vector3(...(c.b ?? c.a ?? [0, 0, 1])).normalize()
+1027:    const ctr = new THREE.Vector3(...(c.center ?? [0, 0, 0]))
+1028:    const sweep = this.size * (c.reach ?? 0.8) * (1 - ease.io(this.state.cut)) + (c.offset ?? 0)
+1031:    const M = this.machine.matrixWorld, N = new THREE.Matrix3().getNormalMatrix(M)
+1032:    const mk = (dir, plane, U) => {
+1033:      if (this.state.cut <= 0.0005) { plane.set(new THREE.Vector3(0, 0, -1), 1e5); U.value.set(0, 0, -1, 1e5); return }
+1034:      const n = dir.clone().negate(), p0 = ctr.clone().addScaledVector(dir, sweep)
+1035:      const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, p0).applyMatrix4(M, N)
+1039:    CUT.hatch.value = 0.006 * this.k * this.size * 0.25
+1042:    const x = this.state.xray
+1045:        const g = new THREE.Mesh(m.geometry, GHOST.clone()); g.layers.set(LAYER_FX); g.renderOrder = 5
+1046:        g.userData.edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 28), new THREE.LineBasicMaterial({ color: this.theme === 'paper' ? 0x2a3442 : 0xbcd4ff, transparent: true, opacity: 0, depthWrite: false }))
+1048:        m.add(g, g.userData.edges); m.userData.ghost = g
+1049:        const mats = Array.isArray(m.material) ? m.material : [m.material]
+1050:        m.userData.solidMats = mats
+1052:      const g = m.userData.ghost
+1053:      g.visible = x > 0.002; g.userData.edges.visible = x > 0.002
+1054:      g.material.uniforms.uA.value = x; g.material.uniforms.uPaper.value = this.theme === 'paper' ? 1 : 0
+1055:      g.userData.edges.material.opacity = x * (this.theme === 'paper' ? 0.35 : 0.3)
+1057:        const want = x > 0.002
+1058:        if (sm.transparent !== want && !sm.userData.wasTransparent) { sm.transparent = want; sm.depthWrite = !want; sm.needsUpdate = true }
+1059:        if (sm.transmission === 0 || sm.transmission === undefined) sm.opacity = 1 - x
+1061:      m.userData.noAO = x > 0.5
+1062:      m.castShadow = x < 0.5
+1071:   * ct / sd = 页面 film 时钟终点（秒）与本场真实秒数：storyboard 里的 start_sec/end_sec
+1074:  callouts(list = [], anchors = {}, o = {}) {
+1075:    this._callAnchors = anchors
+1076:    this._callCfg = { ct: Number(o.ct) || 0, sd: Number(o.sd) || 0 }
+1077:    let box = document.getElementById('hud-callouts')
+1079:      box = document.createElement('div'); box.id = 'hud-callouts'; box.innerHTML = '<svg></svg>'
+1082:    this._callBox = box
+1083:    this._callSvg = box.querySelector('svg')
+1084:    box.querySelectorAll('.jw-co').forEach((n) => n.remove())
+1085:    this._callList = list.map((c, i) => {
+1086:      const el = document.createElement('div')
+1087:      el.className = 'jw-co' + (c.alert ? ' alert' : '')
+1088:      el.innerHTML = (c.tag === false ? '' : `<span class="k">${c.tag || String(i + 1).padStart(2, '0')}</span>`) + c.text
+1089:      el.style.opacity = '0'
+1096:    const { ct, sd } = this._callCfg || {}
+1100:    const C = this._callList
+1102:    const W = innerWidth, H = innerHeight, svg = this._callSvg
+1103:    const t = this._callClock(this._callT ?? this.time)
+1104:    const M = 44, TOP = 268, BOT = 1060, DX = 86, GAP = 96
+1105:    const live = []
+1107:      const a = c.anchor_id ? this._callAnchors[c.anchor_id] : c.anchor
+1108:      if (!a) { c.el.style.opacity = '0'; continue }
+1109:      const [obj, at] = a
+1111:      const p = new THREE.Vector3(...at).applyMatrix4(obj.matrixWorld).project(this.camera)
+1113:      const fade = clamp(Math.min((t - c.start) / 0.42, (c.end - t) / 0.34, 1))
+1114:      if (fade <= 0.002 || p.z > 1) { c.el.style.opacity = '0'; continue }
+1115:      if (!c.w) c.w = c.el.offsetWidth || 340
+1116:      const x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H
+1121:      const list = live.filter((i) => i.side === side).sort((a, b) => a.y - b.y)
+1122:      let last = -1e9
+1123:      for (const it of list) { it.py = clamp(Math.max(it.y, last + GAP), TOP, BOT); last = it.py }
+1125:    let lines = ''
+1127:      const { c, x, y, fade, side } = it
+1128:      const w = c.w || 340
+1131:      const lead = side === 'right' ? x + DX : x - DX
+1133:      if (side === 'right') { px = clamp(lead, M, W - M - w); ex = px }
+1134:      else { ex = clamp(lead, M + w, W - M); px = ex }
+1135:      const py = it.py ?? clamp(y, TOP, BOT)
+1136:      c.el.className = 'jw-co' + (side === 'left' ? ' left' : '') + (c.alert ? ' alert' : '')
+1137:      c.el.style.left = `${px.toFixed(1)}px`; c.el.style.top = `${py.toFixed(1)}px`; c.el.style.opacity = String(fade)
+1139:      const ey = py
+1140:      const ddx = ex - x, ddy = ey - y
+1141:      const steep = Math.abs(ddx) <= Math.abs(ddy)
+1142:      const kx = steep ? ex : x + (Math.sign(ddx) || 1) * Math.abs(ddy)
+1143:      const ky = steep ? y + (Math.sign(ddy) || 1) * Math.abs(ddx) : ey
+1144:      const col = c.alert ? '#C81E1E' : '#F59E0B'
+1145:      const pulse = c.alert ? 0.45 + 0.55 * Math.abs(Math.sin(t * 3.1)) : 1
+1146:      if (c.alert) c.el.style.boxShadow = `0 0 ${(10 + 18 * pulse).toFixed(1)}px rgba(200,30,30,${(0.30 + 0.45 * pulse).toFixed(2)}), 0 12px 34px rgba(0,0,0,0.66)`
+1147:      const a1 = (0.95 * fade).toFixed(3), a2 = (0.92 * fade).toFixed(3)
+1148:      lines += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${col}" opacity="${a1}"/>`
+1149:        + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="${col}" stroke-width="1.4" opacity="${(0.45 * fade * pulse).toFixed(3)}"/>`
+1150:        + `<polyline points="${x.toFixed(1)},${y.toFixed(1)} ${kx.toFixed(1)},${ky.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="${a2}"/>`
+1151:        + `<rect x="${(ex - 3.5).toFixed(1)}" y="${(ey - 3.5).toFixed(1)}" width="7" height="7" fill="${col}" opacity="${a2}"/>`
+1153:    svg.innerHTML = lines
+1157:    const on = this.state.labels
+1158:    const W = innerWidth, H = innerHeight
+1159:    const svg = this.$('.lab-labels svg')
+1160:    let lines = ''
+1161:    const ctr = new THREE.Vector3().setFromMatrixPosition(this.machine.matrixWorld).project(this.camera)
+1162:    const items = []
+1164:      const p = L.at.clone(); L.obj.updateWorldMatrix(true, false); p.applyMatrix4(L.obj.matrixWorld)
+1165:      const s = p.project(this.camera)
+1166:      const vis = on > 0.01 && s.z < 1 && L.obj.visible !== false
+1167:      if (!vis) { L.el.style.opacity = '0'; continue }
+1168:      const x = (s.x * 0.5 + 0.5) * W, y = (-s.y * 0.5 + 0.5) * H
+1169:      const side = L.side ?? (s.x < ctr.x ? 'left' : 'right')
+1174:      const list = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y)
+1175:      const gap = Math.max(34, H * 0.045)
+1176:      let last = -1e9
+1177:      for (const it of list) { it.ly = Math.max(it.y, last + gap); last = it.ly }
+1178:      const xs = side === 'left' ? Math.min(...list.map((i) => i.x)) - W * 0.06 : Math.max(...list.map((i) => i.x)) + W * 0.06
+1179:      for (const it of list) it.lx = clamp(xs, W * 0.05, W * 0.7)
+1182:      const { L, x, y, lx, ly, side } = it
+1183:      L.el.className = 'lab-lab' + (side === 'left' ? ' left' : '')
+1184:      L.el.style.left = `${lx + (side === 'left' ? -8 : 8)}px`; L.el.style.top = `${ly}px`; L.el.style.opacity = String(on)
+1185:      if (L.value) L.small.textContent = L.value()
+1186:      const ink = this.theme === 'paper' ? '20,20,20' : '240,238,232'
+1187:      lines += `<path d="M${x.toFixed(1)},${y.toFixed(1)} L${(lx + (side === 'left' ? 12 : -12)).toFixed(1)},${ly.toFixed(1)} L${lx.toFixed(1)},${ly.toFixed(1)}" stroke="rgba(${ink},${(0.55 * on).toFixed(3)})" stroke-width="1" fill="none"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="rgba(${ink},${on.toFixed(3)})" stroke="${this.theme === 'paper' ? '#fff' : '#000'}" stroke-width="1.2"/>`
+1189:    svg.innerHTML = lines
+1192:    const el = this.$('.lab-scale'); if (el.style.display === 'none') return
+1194:    const d = this.camera.position.distanceTo(this.controlsOrbit.target)
+1195:    const pxPerUnit = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * d)
+1196:    const pxPerM = pxPerUnit * this.k
+1197:    const nice = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]
+1198:    let L = nice[0]; for (const n of nice) if (n * pxPerM <= 140) L = n
+1199:    el.querySelector('div').style.width = `${(L * pxPerM).toFixed(1)}px`
+1200:    el.querySelector('span').textContent = L >= 1 ? `${L} m` : L >= 0.01 ? `${Math.round(L * 100)} cm` : `${Math.round(L * 1000)} mm`
+1206:      const idle = performance.now() - (this._userAt ?? -1e9) > 9000
+1207:      if (idle && this.o.autoOrbit !== false && !this._cam) { this.controlsOrbit.autoRotate = true; this.controlsOrbit.autoRotateSpeed = 0.35 } else this.controlsOrbit.autoRotate = false
+1213:    this.grade.uniforms.uTime.value = this.time
+1226:    const box = new THREE.Box3().setFromObject(this.machine)
+1227:    const sz = box.getSize(new THREE.Vector3()).length() * 0.65
+1228:    const sc = this.key.shadow.camera; sc.left = -sz; sc.right = sz; sc.top = sz; sc.bottom = -sz; sc.updateProjectionMatrix()
+1229:    this.key.target.position.copy(box.getCenter(new THREE.Vector3()))
+1230:    this.key.position.copy(this.key.target.position).add(new THREE.Vector3(-3.2, 6.5, 4.2))
+1232:    let tris = 0; const mats = new Set()
+1233:    this.machine.traverse((m) => { if (m.isMesh) { const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x)) } })
+1234:    this.tris = Math.round(tris); this.matCount = mats.size
+1237:    this._assembly = 1
+1238:    const t0 = performance.now(); let last = t0
+1239:    const loop = (now) => {
+1240:      const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now)
+1241:      if (this._assembly > 0) this._assembly = Math.max(0, 1 - (now - t0 - 500) / 2600)
+1248:    const el = this.$('.lab-prompt .txt'), full = this.o.prompt ?? ''
+1249:    const t0 = performance.now()
+1250:    const step = () => { const k = clamp((performance.now() - t0) / (sec * 1000)); el.textContent = full.slice(0, Math.round(full.length * k)); if (k < 1) requestAnimationFrame(step) }
+1256:   * Film = shots (camera keys) + events (beats, modes, slider moves, cursor, break it).
+1260:  film(name, f) { (this.films ??= {})[name] = f; return this }
+1261:  autoFilm(o = {}) {
+1262:    const v = this.view, sl = Object.keys(this.controls)[0]
+1263:    const c = sl ? this.controls[sl] : null
+1264:    const T = (dz) => ({ ...v, ...dz })
+1265:    const f = {
+1291:          { t: 22.4, cursor: { click: true }, do: (lab) => lab.breakNow() },
+1293:          { t: 26.2, do: (lab) => lab.resetBreak(), slider: c ? { id: sl, to: c.o.value, dur: 0.01 } : null, set: o.breakCut ? { cut: 0 } : undefined },
+1300:    const shot = this.q.get('shot') || 'main'
+1302:    const F = this.films[shot] ?? this.films.main
+1303:    this.F = F
+1304:    this.ft = 0
+1305:    this._fired = new Set()
+1307:    const init = { slider: Object.fromEntries(Object.entries(this.controls).map(([k, c]) => [k, c.value])) }
+1308:    this._filmInit = init
+1309:    this.$('.lab-prompt .txt').textContent = this.o.prompt ?? ''
+1310:    window.__film = {
+1313:      loaded: () => this.loading <= 0 && document.fonts.status === 'loaded',
+1314:      start: () => { this.ft = 0; this.render(0) },
+1315:      step: (dt) => this._filmStep(dt),
+1316:      seek: (t) => { while (this.ft < t - 1e-6) this._filmStep(Math.min(1 / 30, t - this.ft)) },
+1320:    const F = this.F
+1321:    this.ft += dt
+1322:    const t = this.ft
+1324:    if (F.assemble) { const [a0, a1] = F.assemble; this._assembly = t < a0 ? 1 : clamp(1 - (t - a0) / (a1 - a0)) } else this._assembly = 0
+1326:    F.events.forEach((e, i) => {
+1327:      if (t >= e.t && !this._fired.has(i)) {
+1329:        if (e.set) for (const [k, v] of Object.entries(e.set)) this.target[k] = v
+1330:        if (e.snap) for (const [k, v] of Object.entries(e.snap)) { this.target[k] = v; this.state[k] = v }
+1331:        if (e.slider) this._sl = { ...e.slider, t0: t, from: this.controls[e.slider.id].value }
+1332:        if (e.beat) this._beat = { n: e.beat[0], a: e.beat[1], b: e.beat[2], t0: t }
+1333:        if (e.type) this._type = { t0: t + e.type[0], dur: e.type[1] }
+1338:    if (this._sl) { const s = this._sl, k = s.dur > 0 ? ease.io(clamp((t - s.t0) / s.dur)) : 1; this.controls[s.id].set(lerp(s.from, s.to, k)); if (k >= 1) this._sl = null }
+1340:    const S = F.shots
+1341:    let i = 0; while (i < S.length - 2 && t > S[i + 1].t) i++
+1342:    const A = S[i], B = S[Math.min(i + 1, S.length - 1)]
+1343:    const k = B.t > A.t ? (B.ease ? ease[B.ease] : ease.io)(clamp((t - A.t) / (B.t - A.t))) : 1
+1344:    const mix = (x, y) => Array.isArray(x) ? x.map((q, j) => lerp(q, y[j], k)) : lerp(x, y, k)
+1345:    const v = {}; for (const key of ['az', 'el', 'dist', 'fov', 'frameX']) v[key] = mix(A[key] ?? this.view[key], B[key] ?? this.view[key]); v.target = mix(A.target ?? this.view.target, B.target ?? this.view.target)
+1350:    this._callT = t // 3D 锚点指示牌按本场旁白秒数淡入淡出
+1355:    const el = this.$('.lab-beat'), b = this._beat
+1356:    if (!b) { el.style.opacity = '0'; return }
+1357:    el.querySelector('.n').textContent = b.n; el.querySelector('b').textContent = b.a; el.querySelector(':scope > div > span').textContent = b.b
+1358:    const k = clamp((t - b.t0) / 0.45)
+1359:    el.style.opacity = String(ease.out(k)); el.style.transform = `translateY(${(1 - ease.out(k)) * 10}px)`
+1362:    const el = this.$('.lab-prompt .txt'), full = this.o.prompt ?? '', caret = this.$('.lab-prompt .caret')
+1364:    const k = clamp((t - this._type.t0) / this._type.dur)
+1365:    el.textContent = full.slice(0, Math.round(full.length * k)); caret.style.display = k < 1 || t - this._type.t0 < this._type.dur + 0.6 ? 'inline-block' : 'none'
+1366:    caret.style.animation = 'none'; caret.style.opacity = (Math.floor(t * 2) % 2 === 0 || k < 1) ? '1' : '0'
+1370:    const [kind, id, frac] = spec.split(':')
+1371:    if (kind === 'slider') { const r = this.controls[id].el.getBoundingClientRect(); const f = Number(frac ?? 0.5); const th = r.height * 0.88; return { x: r.left + th / 2 + (r.width - th) * f + 2, y: r.top + r.height / 2 + 4 } }
+1372:    if (kind === 'button') { const b = this.ui.querySelector(`.lab-modes button[data-k="${id}"]`); const r = b.getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.6 } }
+1373:    if (kind === 'part') { const p = this.parts.find((q) => q.name === id); const w = new THREE.Vector3().setFromMatrixPosition(p.obj.matrixWorld).project(this.camera); return { x: (w.x * 0.5 + 0.5) * innerWidth, y: (-w.y * 0.5 + 0.5) * innerHeight } }
+1377:    const cur = this._cur ?? (this._cur = { x: innerWidth * 0.62, y: innerHeight * 0.78, a: 0, click: -1 })
+1378:    if (c.hide) { cur.hideAt = t; return }
+1379:    if (c.click) { cur.click = t; if (c.to) Object.assign(cur, { from: { x: cur.x, y: cur.y }, to: c.to, t0: t, dur: c.dur ?? 0.8 }); return }
+1380:    cur.hideAt = undefined
+1381:    if (cur.a === 0) { const p = this._cursorPos(c.to); cur.x = p.x + innerWidth * 0.06; cur.y = p.y + innerHeight * 0.12 }
+1385:    const el = this.$('.lab-cursor'), c = this._cur
+1386:    if (!c) { el.style.opacity = '0'; return }
+1387:    if (c.to) { const p = this._cursorPos(c.to); const k = ease.io(clamp((t - c.t0) / c.dur)); c.x = lerp(c.from.x, p.x, k); c.y = lerp(c.from.y, p.y, k) }
+1388:    const target = c.hideAt !== undefined && t > c.hideAt ? 0 : 1
+1389:    c.a = target ? Math.min(1, c.a + 0.12) : Math.max(0, c.a - 0.08)
+1390:    const press = c.click >= 0 && t - c.click < 0.25 ? 0.82 : 1
+1391:    el.style.opacity = String(c.a); el.style.transform = `translate(${c.x}px, ${c.y}px) scale(${press})`
+1397:const GHOST = new THREE.ShaderMaterial({
+1400:  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+1402:    void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+1403:      vec3 c = mix(vec3(0.55, 0.75, 1.0), vec3(0.16, 0.22, 0.3), uPaper);
+1404:      gl_FragColor = vec4(c, (0.05 + 0.5 * f) * uA * mix(1.0, 0.7, uPaper)); }`,
+1412:    this.lab = lab
+1413:    const S = 512, W = 7
+1414:    this.rt = new THREE.WebGLRenderTarget(S, S); this.rt.texture.generateMipmaps = false
+1415:    this.rtB = new THREE.WebGLRenderTarget(S, S); this.rtB.texture.generateMipmaps = false
+1416:    this.cam = new THREE.OrthographicCamera(-W / 2, W / 2, W / 2, -W / 2, 0, 2.4)
+1417:    this.cam.rotation.x = Math.PI / 2
+1418:    this.cam.position.y = lab.groundY
+1419:    const plane = new THREE.Mesh(new THREE.PlaneGeometry(W, W).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.rt.texture, transparent: true, opacity, depthWrite: false, toneMapped: false, color: lab.theme === 'paper' ? 0x3a3530 : 0x000000 }))
+1420:    plane.position.y = lab.groundY + 0.002; plane.scale.y = -1; plane.renderOrder = 1; plane.layers.set(LAYER_FX)
+1421:    plane.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor.a *= sampledDiffuseColor.a;') }
+1423:    this.plane = plane
+1424:    this.depthMat = new THREE.MeshDepthMaterial()
+1425:    this.depthMat.onBeforeCompile = (sh) => { sh.uniforms.darkness = { value: 2.2 }; sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', 'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );') }
+1426:    this.depthMat.depthTest = false; this.depthMat.depthWrite = false
+1427:    this.depthMat.clippingPlanes = LAB_PLANES; this.depthMat.clipIntersection = true
+1428:    this.hb = new THREE.ShaderMaterial(HorizontalBlurShader); this.hb.depthTest = false
+1429:    this.vb = new THREE.ShaderMaterial(VerticalBlurShader); this.vb.depthTest = false
+1430:    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(W, W).rotateX(Math.PI / 2), this.hb); this.quad.frustumCulled = false; this.quad.position.y = lab.groundY + 0.01
+1433:    const r = this.lab.renderer
+1434:    this.quad.material = this.hb; this.hb.uniforms.tDiffuse.value = this.rt.texture; this.hb.uniforms.h.value = amount / 256
+1436:    this.quad.material = this.vb; this.vb.uniforms.tDiffuse.value = this.rtB.texture; this.vb.uniforms.v.value = amount / 256
+1440:    const lab = this.lab, r = lab.renderer, sc = lab.scene
+1441:    const bg = sc.background, ov = sc.overrideMaterial
+1442:    const hide = []; sc.traverse((o) => { if ((o.userData.studio || o === this.plane) && o.visible) { o.visible = false; hide.push(o) } })
+1443:    sc.background = null; sc.overrideMaterial = this.depthMat
+1444:    const cc = r.getClearAlpha(); r.setClearAlpha(0)
+1446:    sc.overrideMaterial = ov
+1449:    sc.background = bg
+1450:    for (const o of hide) o.visible = true
+1457:  constructor(lab, max = 1600) {
+1458:    this.lab = lab; this.max = max; this.n = 0
+1459:    this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3); this.life = new Float32Array(max); this.age = new Float32Array(max)
+1460:    const g = new THREE.BufferGeometry()
+1464:    const m = new THREE.ShaderMaterial({
+1468:        void main(){ vK = aK; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * uPx / -mv.z * (0.4 + aK); }`,
+1469:      fragmentShader: `varying float vK; void main(){ vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(q)); vec3 c = mix(vec3(1.0, 0.25, 0.04), vec3(1.0, 0.85, 0.5), vK); gl_FragColor = vec4(c * 4.0 * a * vK, 1.0); }`,
+1471:    this.pts = new THREE.Points(g, m); this.pts.frustumCulled = false; this.pts.layers.set(LAYER_FX)
+1473:    this.R = rng(7)
+1476:  emit(pos, n = 80, s = 3, dir = null) {
+1477:    const R = this.R
+1478:    for (let i = 0; i < n; i++) {
+1479:      const j = this.n++ % this.max
+1481:      const d = new THREE.Vector3(R() - 0.5, R() - 0.2, R() - 0.5).normalize()
+1483:      const sp = s * (0.3 + R())
+1485:      this.life[j] = 0.4 + R() * 1.1; this.age[j] = 0
+1489:    const g = this.pts.geometry, P = g.attributes.position.array, K = g.attributes.aK.array
+1490:    const gy = this.lab.groundY
+1491:    for (let j = 0; j < this.max; j++) {
+1492:      if (this.life[j] <= 0) { K[j] = 0; continue }
+1493:      this.age[j] += dt
+1494:      if (this.age[j] > this.life[j]) { this.life[j] = 0; K[j] = 0; continue }
+1495:      this.v[j * 3 + 1] -= 9.8 * 0.5 * dt
+1496:      for (let a = 0; a < 3; a++) this.p[j * 3 + a] += this.v[j * 3 + a] * dt
+1497:      if (this.p[j * 3 + 1] < gy) { this.p[j * 3 + 1] = gy; this.v[j * 3 + 1] *= -0.35; this.v[j * 3] *= 0.6; this.v[j * 3 + 2] *= 0.6 }
+1498:      P[j * 3] = this.p[j * 3]; P[j * 3 + 1] = this.p[j * 3 + 1]; P[j * 3 + 2] = this.p[j * 3 + 2]
+1499:      K[j] = 1 - this.age[j] / this.life[j]
+1501:    this.pts.material.uniforms.uPx.value = innerHeight * this.lab.renderer.getPixelRatio()
+1502:    g.attributes.position.needsUpdate = true; g.attributes.aK.needsUpdate = true
+1510:    this.lab = lab; this.obj = obj
+1511:    this.parent = obj.parent; this.saved = { p: obj.position.clone(), q: obj.quaternion.clone() }
+1514:    const M = obj.matrixWorld.clone()
+1517:    const k = lab.k
+1518:    this.v = new THREE.Vector3(...v).multiplyScalar(k); this.w = new THREE.Vector3(...w)
+1519:    this.box = new THREE.Box3()
+1522:    if (dt <= 0) return
+1523:    const o = this.obj
+1524:    this.v.y -= 9.81 * this.lab.k * dt
+1526:    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.w.x * dt, this.w.y * dt, this.w.z * dt)); o.quaternion.premultiply(q)
+1528:    if (this.box.min.y < this.lab.groundY) { o.position.y += this.lab.groundY - this.box.min.y; if (this.v.y < 0) this.v.y *= -0.25; this.v.x *= 0.7; this.v.z *= 0.7; this.w.multiplyScalar(0.8) }
+1540:   *            color: (pathIndex, u) => [r,g,b], speed: 0.3 (path lengths per second), parent })
+1544:    this.lab = lab; this.o = o
+1545:    this.curves = o.paths.map((p) => p.isCurve ? p : new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))))
+1547:    const S = 256
+1548:    this.lut = this.curves.map((c) => { const a = new Float32Array((S + 1) * 3); const v = new THREE.Vector3(); for (let i = 0; i <= S; i++) { c.getPointAt(i / S, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z } return a })
+1549:    this.S = S
+1550:    const lens = this.curves.map((c) => c.getLength())
+1551:    const n = o.count ?? 500; this.n = n
+1552:    this.seg = o.segments ?? 8
+1553:    this.len = o.length ?? 0.07
+1554:    const R = rng(o.seed ?? 3)
+1555:    this.pi = new Uint16Array(n); this.u = new Float32Array(n); this.sp = new Float32Array(n)
+1556:    const tot = lens.reduce((x, y) => x + y, 0)
+1557:    for (let i = 0; i < n; i++) {
+1558:      let r = R() * tot, k = 0; while (r > lens[k] && k < lens.length - 1) { r -= lens[k]; k++ }
+1559:      this.pi[i] = k; this.u[i] = R(); this.sp[i] = 0.85 + R() * 0.3
+1561:    this.speed = o.speed ?? 0.3
+1562:    this.colorFn = o.color ?? (() => [0.3, 0.55, 1])
+1563:    const V = n * this.seg * 2
+1564:    const g = new THREE.BufferGeometry()
+1567:    const paper = lab.theme === 'paper'
+1568:    const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: paper ? THREE.NormalBlending : THREE.AdditiveBlending, toneMapped: false })
+1569:    this.lines = new THREE.LineSegments(g, m); this.lines.frustumCulled = false; this.lines.layers.set(LAYER_FX); this.lines.renderOrder = 3
+1571:    this.opacity = 1
+1572:    lab.onTick((dt) => this.update(dt))
+1574:  _at(k, u, out, o) { const L = this.lut[k], f = clamp(u) * this.S, i = Math.min(this.S - 1, Math.floor(f)), t = f - i; for (let a = 0; a < 3; a++) out[o + a] = L[i * 3 + a] + (L[i * 3 + 3 + a] - L[i * 3 + a]) * t }
+1576:    const g = this.lines.geometry, P = g.attributes.position.array, C = g.attributes.color.array
+1577:    const seg = this.seg, op = this.opacity
+1578:    this.lines.visible = op > 0.003
+1580:    let v = 0
+1581:    for (let i = 0; i < this.n; i++) {
+1582:      const k = this.pi[i]
+1583:      this.u[i] = (this.u[i] + dt * this.speed * this.sp[i] * (this.o.perPath ? this.o.perPath[k] ?? 1 : 1)) % 1
+1584:      const head = this.u[i]
+1585:      const c = this.colorFn(k, head)
+1586:      const life = smoothstep(0, 0.08, head) * smoothstep(1, 0.9, head)
+1587:      for (let j = 0; j < seg; j++) {
+1588:        const u0 = head - (this.len * j) / seg, u1 = head - (this.len * (j + 1)) / seg
+1590:        const a0 = (1 - j / seg) * life * op, a1 = (1 - (j + 1) / seg) * life * op
+1592:        v += 2
+1595:    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true
+1604:   *   p.power = 0..1 (throttle), p.shocks = spacing in exit diameters, p.hot = 0..1
+1607:    this.lab = lab
+1608:    const R = o.radius, L = o.length
+1609:    const geo = new THREE.CylinderGeometry(1, 1, 1, 64, 64, true).translate(0, -0.5, 0)
+1610:    this.u = { uT: { value: 0 }, uP: { value: 1 }, uShock: { value: o.shocks ?? 1.4 }, uKind: { value: o.color === 'jet' ? 1 : 0 }, uR: { value: R }, uL: { value: L }, uPaper: { value: lab.theme === 'paper' ? 1 : 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uSpread: { value: o.spread ?? 1 } }
+1611:    const m = new THREE.ShaderMaterial({
+1612:      uniforms: this.u, transparent: true, depthWrite: false, blending: lab.theme === 'paper' ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide,
+1614:        void main(){ vec3 p = position; float y = -p.y; // 0 at exit, 1 at the tail
+1615:          float r = uR * (1.0 + y * (0.35 + 1.4 * y) * mix(0.6, 1.0, uP) * uSpread) ; p.xz *= r; p.y = -y * uL * mix(0.35, 1.0, uP);
+1616:          vP = vec3(p.x / uR, y, p.z / uR); vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * vec3(p.x, 0.0, p.z)); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+1619:        float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+1621:        void main(){ float y = vP.y; float f = abs(dot(normalize(vN), normalize(vV)));
+1622:          float core = pow(f, 1.6);
+1623:          float turb = n3(vec3(vP.x * 3.0, y * 9.0 - uT * 14.0, vP.z * 3.0)) * 0.6 + n3(vec3(vP.x * 7.0, y * 22.0 - uT * 30.0, vP.z * 7.0)) * 0.4;
+1624:          float diam = 0.5 + 0.5 * cos(y * 6.2831 * uShock * 2.2);
+1625:          float shock = pow(diam, 6.0) * smoothstep(0.75, 0.05, y) * core;
+1626:          float fade = smoothstep(1.0, 0.25, y) * smoothstep(0.0, 0.02, y);
+1627:          vec3 a = uKind > 0.5 ? vec3(0.55, 0.65, 1.0) : vec3(0.35, 0.45, 1.0);
+1628:          vec3 b = uKind > 0.5 ? vec3(1.0, 0.55, 0.25) : vec3(1.0, 0.45, 0.2);
+1629:          vec3 c = mix(a, b, smoothstep(0.05, 0.6, y)) * (0.35 + 0.9 * turb) * core * fade;
+1630:          c += vec3(1.0, 0.85, 0.65) * shock * 2.4 * (uKind > 0.5 ? 0.2 : 1.0);
+1631:          c *= uP * uTint;
+1633:          float al = clamp(max(c.r, max(c.g, c.b)) * 0.9, 0.0, 0.92);
+1634:          gl_FragColor = uPaper > 0.5 ? vec4(c * 1.8 / max(al, 0.12), al) : vec4(c, 1.0); }`,
+1636:    const mesh = new THREE.Mesh(geo, m); mesh.layers.set(LAYER_FX); mesh.renderOrder = 4; mesh.frustumCulled = false
+1637:    const grp = new THREE.Group(); grp.add(mesh)
+1639:    const dir = { '-y': [0, 0, 0], '+y': [Math.PI, 0, 0], '+x': [0, 0, Math.PI / 2], '-x': [0, 0, -Math.PI / 2], '+z': [-Math.PI / 2, 0, 0], '-z': [Math.PI / 2, 0, 0] }[o.dir ?? '-y']
+1642:    this.group = grp; this.mesh = mesh
+1643:    this.power = 1
+1644:    lab.onTick((dt) => { this.u.uT.value += dt; this.u.uP.value = this.power; mesh.visible = this.power > 0.01 })
+1646:  set shocks(v) { this.u.uShock.value = v }
+1651:const LabKit = { THREE, Lab, MAT, mat, setCaps, GEO, heatGlow, blackbody, clamp, lerp, smoothstep, ease, approach, table, rk4, fmt, rng, LAYER_FX }
+1652:if (typeof window !== 'undefined') window.LabKit = LabKit
+1657:<script type="module">
+1658:const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, smoothstep, LAYER_FX } = window.LabKit
+1660:const q = new URLSearchParams(location.search)
+1662:const isPortrait = q.has('portrait') || window.innerHeight > window.innerWidth
+1664:// 暗黑换肤锁：成片固定 ?theme=dark，只有这一档才铺深海海沟环境（纸媒棚拍保持原样）
+1665:const NIGHT_THEME = ['dark', 'night'].includes((q.get('theme') || '').toLowerCase())
+1669:const CL = 2.65
+1670:const lab = new Lab({
+1676:  // 暗黑换肤锁：?theme=dark|night 强制锁黑曜石遥测棚（《经纬卷宗》成片用），默认保持原纸媒棚拍
+1688:  const sEl = lab.$('.lab-side')
+1689:  if (sEl) sEl.style.display = ''
+1694:// 这里按这台相机的真实取景算了一笔账：portrait 取景 el≈16°、fov=32°，画面顶边正好落在
+1697://   ① 海沟岩壁环：r = 9.5 → 36 m 的环状地形网格，高度沿角向做确定性正弦叠加
+1704:const ENV_RNG = (() => { let s = 20250809; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })()
+1707:  const GY = lab.groundY                      // 地面高度（本页 = 0），地形从这里起坡
+1708:  const R_IN = 9.5, R_OUT = 36.0              // 内缘避开潜艇（艇半长 7.6 m），外缘压到地板边缘以内
+1709:  const RING_N = 240, RING_M = 16
+1712:  const ridgeH = (a, u) => {
+1713:    const n1 = Math.sin(a * 2.0 + 0.7)
+1714:    const n2 = Math.sin(a * 5.0 - 1.3)
+1715:    const n3 = Math.sin(a * 11.0 + 2.2)
+1716:    const n4 = Math.sin(a * 23.0 + 0.4)
+1717:    const base = 0.55 + 0.34 * n1 + 0.20 * n2 + 0.11 * n3 + 0.05 * n4   // ≈ 0.0 .. 1.25
+1718:    const grow = Math.min(1, u / 0.16)                                 // 内缘贴地起坡，避免刀片边
+1722:  const ridgePos = []
+1723:  const ridgeIdx = []
+1724:  for (let j = 0; j <= RING_M; j++) {
+1725:    const u = j / RING_M
+1726:    const r = R_IN + (R_OUT - R_IN) * Math.pow(u, 0.85)
+1727:    for (let i = 0; i <= RING_N; i++) {
+1728:      const a = ((i % RING_N) / RING_N) * Math.PI * 2
+1732:  const ROW = RING_N + 1
+1733:  for (let j = 0; j < RING_M; j++) {
+1734:    for (let i = 0; i < RING_N; i++) {
+1735:      const a0 = j * ROW + i, b0 = a0 + 1, a1 = a0 + ROW, b1 = a1 + 1
+1739:  const ridgeGeo = new THREE.BufferGeometry()
+1744:  const ridgeMat = new THREE.ShaderMaterial({
+1756:        vec4 wp = modelMatrix * vec4(position, 1.0);
+1757:        vW = wp.xyz;
+1758:        gl_Position = projectionMatrix * viewMatrix * wp;
+1766:        float r = length(vW.xz);
+1767:        float h = clamp((vW.y - uGy) / 4.2, 0.0, 1.0);       // 0 = 沟底, 1 = 脊顶
+1768:        vec3 col = mix(uBase, uCrest, pow(h, 1.7));
+1771:        float ang = atan(vW.z, vW.x);
+1772:        col *= 0.78 + 0.22 * sin(ang * 210.0 + sin(ang * 37.0) * 2.0);
+1776:        float f = fract((vW.y - uGy) * 1.32);
+1777:        float line = 1.0 - smoothstep(0.0, 0.085, min(f, 1.0 - f));
+1778:        float wall = smoothstep(9.0, 14.0, r);
+1779:        col += uLine * line * wall * (0.30 + 0.70 * h);
+1782:        col += uCrest * smoothstep(0.55, 1.0, h) * 0.30;
+1785:        float fade = (1.0 - smoothstep(uNear, uFar, r)) * smoothstep(0.0, 0.85, h + 0.12);
+1786:        gl_FragColor = vec4(col, fade * 0.96);
+1792:  const trench = new THREE.Mesh(ridgeGeo, ridgeMat)
+1793:  trench.userData.noAO = true
+1794:  trench.userData.studio = true
+1795:  trench.renderOrder = -1
+1800:  const beamMat = new THREE.MeshBasicMaterial({
+1814:    const beam = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, hgt, 24, 1, true), beamMat)
+1816:    beam.rotation.z = tilt
+1817:    beam.userData.noAO = true
+1818:    beam.userData.studio = true
+1823:  const SNOW_N = 560
+1824:  const snowGeo = new THREE.BufferGeometry()
+1826:    const pos = new Float32Array(SNOW_N * 3)
+1827:    const aSize = new Float32Array(SNOW_N)
+1828:    const aPhase = new Float32Array(SNOW_N)
+1829:    for (let i = 0; i < SNOW_N; i++) {
+1830:      const ang = ENV_RNG() * Math.PI * 2
+1831:      const rr = 3.0 + ENV_RNG() * 10.0
+1832:      pos[i * 3] = Math.cos(ang) * rr
+1833:      pos[i * 3 + 1] = ENV_RNG() * 16.0
+1834:      pos[i * 3 + 2] = Math.sin(ang) * rr
+1835:      aSize[i] = 0.9 + ENV_RNG() * 2.6
+1836:      aPhase[i] = ENV_RNG() * 6.2832
+1842:  const snowMat = new THREE.ShaderMaterial({
+1853:        vec3 p = position;
+1855:        p.y = mod(p.y + uTime * 0.16 + aPhase * 0.19, 16.0) + 0.25;
+1856:        p.x += sin(uTime * 0.33 + aPhase) * 0.5;
+1857:        p.z += cos(uTime * 0.27 + aPhase * 1.7) * 0.45;
+1858:        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+1859:        gl_Position = projectionMatrix * mv;
+1860:        gl_PointSize = clamp(aSize * uPx * 30.0 / max(2.0, -mv.z), 0.8, 7.0);
+1861:        vA = 0.30 + 0.22 * sin(uTime * 1.7 + aPhase * 2.3);
+1866:        vec2 q = gl_PointCoord - 0.5;
+1867:        float a = 1.0 - smoothstep(0.04, 0.5, length(q));
+1868:        gl_FragColor = vec4(vec3(0.40, 0.70, 0.84) * (0.55 + vA) * a, a * (0.26 + vA * 0.5));
+1871:  const marineSnow = new THREE.Points(snowGeo, snowMat)
+1872:  marineSnow.frustumCulled = false
+1874:  marineSnow.renderOrder = 2
+1878:  lab.onTick((dt, l) => {
+1879:    snowMat.uniforms.uTime.value = l.time
+1883:// Submarine coordinate frame: axis along local +Y, mapped to world +X via rotation.z = -PI/2
+1884:// NOTE: rotation.z = -PI/2 maps local (+x, +y, +z) -> world (+y, -x, +z) -> wait:
+1885:// Check explicitly: rotZ(-PI/2): x' = y, y' = -x, z' = z!
+1886:// So local -x is UP (+Y world), local +x is DOWN (-Y world), local +y is world +X (Bow at s=0), local +z is world +Z!
+1887:const sub = new THREE.Group()
+1888:sub.rotation.z = -Math.PI / 2
+1892:const BOW_Y = 7.6
+1893:const Y = (s) => BOW_Y - s
+1894:const P = (pts) => pts.map(([r, s]) => [r, Y(s)])
+1897:const hullPaint = MAT.paint({ color: [0.16, 0.19, 0.23], roughness: 0.36, clearcoat: 0.65, finish: 'smudge' })
+1898:const hullTrim = MAT.satin({ color: [0.08, 0.09, 0.11], roughness: 0.52 })
+1899:const sailPaint = MAT.paint({ color: [0.14, 0.17, 0.21], roughness: 0.38, clearcoat: 0.55, finish: 'smudge' })
+1900:const sonarBrass = MAT.brass({ roughness: 0.24 })
+1901:const pHullSteel = MAT.steelDark({ color: [0.32, 0.34, 0.36], roughness: 0.44 })
+1902:const ribTi = MAT.titanium({ roughness: 0.28 })
+1903:const bulkheadSteel = MAT.stainless({ roughness: 0.26 })
+1904:const missileAl = MAT.aluminiumMachined({ roughness: 0.18 })
+1905:const warheadRed = MAT.paint({ color: [0.68, 0.15, 0.12], roughness: 0.34, clearcoat: 0.5 })
+1906:const missileSilo = MAT.titanium({ color: [0.58, 0.54, 0.48], roughness: 0.30 })
+1907:const copperPipe = MAT.copper({ roughness: 0.26 })
+1908:const shaftSteel = MAT.steel({ roughness: 0.20 })
+1909:const pinChrome = MAT.chrome({ roughness: 0.12 })
+1910:const gearSteel = MAT.steel({ color: [0.64, 0.65, 0.66], roughness: 0.22 })
+1911:const motorIron = MAT.castIron({ color: [0.24, 0.26, 0.28] })
+1912:const standPaint = MAT.paint({ color: [0.09, 0.095, 0.105], roughness: 0.48, clearcoat: 0.32 })
+1913:const rubber = MAT.rubber()
+1917:const outerProf = [
+1922:const outerInnerWall = [
+1928:const outerHullGroup = new THREE.Group()
+1932:const bowBand = new THREE.Mesh(GEO.lathe(P([
+1937:const rAtS = (s) => {
+1938:  for (let i = 1; i < outerProf.length; i++) {
+1939:    if (s <= outerProf[i][1]) return lerp(outerProf[i - 1][0], outerProf[i][0], (s - outerProf[i - 1][1]) / Math.max(1e-4, outerProf[i][1] - outerProf[i - 1][1]))
+1944:  const r = rAtS(sx)
+1949:  const bp = new THREE.Mesh(GEO.rbox(0.14, 1.15, 0.95, 0.03), hullTrim)
+1951:  bp.rotation.x = sz * -0.10
+1954:const sternV = new THREE.Mesh(GEO.rbox(2.55, 0.95, 0.14, 0.03), hullTrim)
+1957:const sternH = new THREE.Mesh(GEO.rbox(0.14, 0.95, 2.55, 0.03), hullTrim)
+1962:const sailShape = new THREE.Shape()
+1968:const sailGeo = GEO.extrude(sailShape, 1.26, 0.06) // extruded along +Z (hull width), Y is sail length along bow-stern, X is height!
+1970:const sailMesh = new THREE.Mesh(sailGeo, sailPaint)
+1971:sailMesh.rotation.z = Math.PI
+1978:const pHull = new THREE.Group()
+1982:for (let i = 0; i < 13; i++) {
+1983:  const s = 2.4 + i * 0.78
+1984:  const rOut = s < 10.6 ? 1.59 : lerp(1.59, 1.38, (s - 10.6) / 2.2)
+1985:  const ring = new THREE.Mesh(GEO.tube(rOut, rOut - 0.14, 0.12, 64, Y(s) - 0.06), ribTi)
+1990:  const rb = bs < 10.6 ? 1.58 : 1.44
+1991:  const bh = new THREE.Mesh(GEO.disc(rb, 0.14, 0.02, 64), bulkheadSteel)
+1992:  bh.position.y = Y(bs)
+1995:  const coam = new THREE.Mesh(GEO.disc(0.56, 0.19, 0.02, 36), sonarBrass)
+1998:  const blt = new THREE.Mesh(GEO.bolts(12, 0.46, 0.032, 0.04, { y: 0.095 }), pinChrome)
+2005:const silos = new THREE.Group()
+2006:const siloS = [6.05, 7.35, 8.65]
+2007:for (let i = 0; i < siloS.length; i++) {
+2008:  const sy = Y(siloS[i])
+2009:  const sg = new THREE.Group()
+2011:  sg.rotation.z = Math.PI / 2
+2012:  sg.position.set(1.25, sy, 0) // base sits at keel inside pressure hull, extends upward through sail to x=-3.65!
+2013:  // Wait: rotZ(+PI/2) sends +Y -> -X! So y=0..4.9 extends from local x=+1.25 to x=-3.65 (world CL-1.25 to CL+3.65)!
+2024:  // Complete R-21 Ballistic Missile standing inside launch tube (y = 0.25 .. 4.55)
+2025:  const mProf = [
+2046:const torpBay = new THREE.Group()
+2048:  // Torpedo launch tube + cradle rails seated at s = 1.6..3.4
+2049:  const tg = new THREE.Group()
+2055:  const tp = [[0, 1.05], [0.16, 1.0], [0.25, 0.78], [0.26, -0.75], [0.18, -1.02], [0.08, -1.12], [0, -1.12]]
+2064:const engBay = new THREE.Group()
+2065:// Main diesel-electric motor stator housing (s = 10.0..11.8)
+2066:const motorProf = [[0.25, 10.1], [0.78, 10.1], [0.92, 10.25], [0.92, 11.45], [0.78, 11.6], [0.25, 11.6]]
+2068:for (let fi = 0; fi < 6; fi++) {
+2074:// Real meshing helical reduction gears (exact pitch radius distance: rp1 + rp2 = 0.304 + 0.532 = 0.836m)
+2075:const GEAR_MOD = 0.038
+2076:const gearPinionGeo = GEO.gear({ teeth: 16, module: GEAR_MOD, width: 0.26, bore: 0.11, helix: 0.24, spokes: 4, rim: 0.06 })
+2077:const gearBullGeo = GEO.gear({ teeth: 28, module: GEAR_MOD, width: 0.26, bore: 0.14, helix: -0.24, spokes: 6, rim: 0.09 })
+2081:const pinionMesh = new THREE.Mesh(gearPinionGeo, sonarBrass)
+2085:const bullGearMesh = new THREE.Mesh(gearBullGeo, gearSteel)
+2087:bullGearMesh.rotation.y = Math.PI / 28 // half-tooth phase mesh alignment!
+2090:// Propeller shaft running from reduction gear to stern cone (s = 10.0..15.3)
+2091:const propShaft = new THREE.Group()
+2093:// 5-blade naval brass screw outside stern (s = 15.18)
+2094:const screw = new THREE.Mesh(GEO.rotor({
+2097:screw.position.y = Y(15.22)
+2107:// ------------------------------------------------------------------ 6. GROUNDED DRYDOCK CRADLE STAND (y = 0 floor!)
+2108:const stand = new THREE.Group()
+2109:const beam = (len, w, h) => GEO.rbox(len, h, w, 0.025)
+2111:  const rail = new THREE.Mesh(beam(11.8, 0.24, 0.28), standPaint)
+2115:    const wh = new THREE.Mesh(GEO.disc(0.14, 0.11, 0.015, 32), rubber)
+2116:    wh.rotation.x = Math.PI / 2
+2119:    const hub = new THREE.Mesh(GEO.disc(0.06, 0.13, 0.01, 24), pinChrome)
+2120:    hub.rotation.x = Math.PI / 2
+2126:  const cross = new THREE.Mesh(beam(0.22, 3.3, 0.24), standPaint)
+2130:const addYoke = (wx, R, w) => {
+2131:  const g = GEO.lathe([[R, -w / 2], [R + 0.16, -w / 2], [R + 0.16, w / 2], [R, w / 2]], 96, { phi0: Math.PI * 1.18, phiLen: Math.PI * 0.64 })
+2132:  const m = new THREE.Mesh(g, standPaint)
+2133:  m.rotation.z = Math.PI / 2
+2136:  const a = Math.PI * 0.32
+2137:  const postH = CL - (R + 0.08) * Math.cos(a) - 0.38
+2139:    const post = new THREE.Mesh(GEO.rbox(0.22, postH, 0.22, 0.02), standPaint)
+2142:    const pin = new THREE.Mesh(GEO.disc(0.075, 0.30, 0.01, 24), pinChrome)
+2143:    pin.rotation.z = Math.PI / 2
+2153:const flowPaths = []
+2154:const F_R = (() => { let s = 23; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })()
+2155:for (let i = 0; i < 64; i++) {
+2156:  const a = F_R() * Math.PI * 2
+2157:  const off = 0.24 + 0.85 * F_R()
+2158:  const pts = []
+2160:    const r = (s < 0 || s > 15.24 ? 0.55 : rAtS(s)) + off
+2165:const abyssFlow = lab.flow({
+2167:  color: () => [0.16, 0.44, 0.88], seed: 7
+2170:// ------------------------------------------------------------------ 8. REAL HYDROSTATIC SOLVER (0m -> 5,000m = 503 BAR)
+2171:const RHO_SEA = 1025
+2172:const GRAV = 9.81
+2173:const sim = {
+2183:const depCtl = lab.slider({ id: 'depth', label: 'Submersion Depth', min: 0, max: 5000, value: 0, unit: 'm', ends: ['Surface', '5,000m'] })
+2186:  'P_hyd = rho_sea * g * depth / 1e5  (bar)',
+2187:  'sigma_hoop = P_hyd * R_hull / t_wall  (MPa)',
+2188:  'Gear Ratio = 28 : 16  (meshed 1.75:1 reduction)'
+2191:const L = (t, at, val) => lab.label(sub, t, { at, value: val })
+2192:L('R-21 SLBM Silos', [-3.4, Y(7.35), 0], () => '3x Nuclear SLBM')
+2193:L('HY-80 Ribs', [-1.5, Y(4.4), 0.7], () => `${fmt((sim.depth * 0.1005 * 1.68 / 0.11) / 10, 0)} MPa hoop`)
+2194:L('533mm Torpedoes', [0.2, Y(2.4), 0.55], () => '2x Launch Tubes')
+2195:L('Meshing Gears', [-0.7, Y(11.98), 0.5], () => `${fmt(sim.rpm)} rpm · 28:16`)
+2196:L('Brass Screw', [0.0, Y(14.85), 0], () => `${fmt(sim.rpm * 16 / 28)} rpm`)
+2199:// sub 局部坐标系：+y 指向艇艏（Y(s) = 7.6 - s），-x 是"上方"，+z 朝向镜头。
+2202:const ANCHORS = {
+2209:const DEFAULT_CALLOUTS = [
+2214:const SCENE_ID = q.get('scene') || 'S03_K129_CUTAWAY'
+2215:const injected = (window.__HUD_CALLOUTS_MAP || {})[SCENE_ID]
+2217:  (Array.isArray(injected) ? injected : DEFAULT_CALLOUTS).map((c) => ({
+2227:  // ct = 页面 film 时钟终点，sd = 本场真实秒数（由 10_assemble 拼进 URL）
+2232:lab.onTick((dt, l) => {
+2233:  sim.depthTarget = depCtl.value
+2234:  sim.depth = approach(sim.depth, sim.depthTarget, 0.55, dt)
+2235:  const pBar = (RHO_SEA * GRAV * sim.depth) / 1e5
+2236:  const hoopMPa = (pBar * 0.1) * (1.68 / 0.11)
+2239:  const wShaft = (sim.rpm / 60) * Math.PI * 2 * 0.35
+2240:  sim.propA += wShaft * dt
+2241:  propShaft.rotation.y = sim.propA
+2242:  bullGearMesh.rotation.y = sim.propA + Math.PI / 28
+2243:  pinionMesh.rotation.y = -(sim.propA * (28 / 16))
+2246:  abyssFlow.speed = 0.16 + 0.08 * (1.0 - sim.depth / 5000)
+2247:  abyssFlow.opacity = 0.62 * Math.max(l.state.cut, l.state.xray)
+2251:    const t = l.time
+2256:  while (sim.sparkQ.length && sim.sparkQ[0].t <= l.time) {
+2257:    const pt = sim.sparkQ.shift()
+2261:  const stateTxt = sim.overpressured
+2264:  const subTxt = sim.overpressured
+2265:    ? `<span class="bad">503 bar · ${fmt(hoopMPa, 0)} MPa hull yield · internal rupture</span>`
+2273:    sim.overpressured = true
+2274:    for (let k = 0; k < 44; k++) {
+2275:      const a = k * 0.55
+2282:  reset() { sim.overpressured = false; sim.sparkQ = [] },
+2287:  const v = lab.view, K = (o) => ({ ...v, ...o })
+2302:      { t: 8.60, set: { labels: 0 }, do: (l) => l.breakNow() },

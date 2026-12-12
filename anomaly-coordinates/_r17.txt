@@ -1,0 +1,28 @@
+78:export const LAYER_FX = 1 // transparent effects: kept out of the AO and contact shadow passes
+822:    this.camera.layers.enable(LAYER_FX)
+843:    ao.render = (...a) => { this.camera.layers.disable(LAYER_FX); const hidden = []; this.scene.traverse((m) => { if (m.isMesh && m.visible && m.userData.noAO) { m.visible = false; hidden.push(m) } }); aoRender(...a); for (const m of hidden) m.visible = true; this.camera.layers.enable(LAYER_FX) }
+1045:        const g = new THREE.Mesh(m.geometry, GHOST.clone()); g.layers.set(LAYER_FX); g.renderOrder = 5
+1047:        g.userData.edges.layers.set(LAYER_FX)
+1420:    plane.position.y = lab.groundY + 0.002; plane.scale.y = -1; plane.renderOrder = 1; plane.layers.set(LAYER_FX)
+1422:    lab.scene.add(plane, this.cam)
+1440:    const lab = this.lab, r = lab.renderer, sc = lab.scene
+1471:    this.pts = new THREE.Points(g, m); this.pts.frustumCulled = false; this.pts.layers.set(LAYER_FX)
+1472:    lab.scene.add(this.pts)
+1515:    lab.scene.attach(obj)
+1569:    this.lines = new THREE.LineSegments(g, m); this.lines.frustumCulled = false; this.lines.layers.set(LAYER_FX); this.lines.renderOrder = 3
+1572:    lab.onTick((dt) => this.update(dt))
+1636:    const mesh = new THREE.Mesh(geo, m); mesh.layers.set(LAYER_FX); mesh.renderOrder = 4; mesh.frustumCulled = false
+1644:    lab.onTick((dt) => { this.u.uT.value += dt; this.u.uP.value = this.power; mesh.visible = this.power > 0.01 })
+1651:const LabKit = { THREE, Lab, MAT, mat, setCaps, GEO, heatGlow, blackbody, clamp, lerp, smoothstep, ease, approach, table, rk4, fmt, rng, LAYER_FX }
+1658:const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, smoothstep, LAYER_FX } = window.LabKit
+1665:const NIGHT_THEME = ['dark', 'night'].includes((q.get('theme') || '').toLowerCase())
+1677:  theme: NIGHT_THEME ? 'night' : 'paper',
+1679:  bg: NIGHT_THEME ? 0x050b12 : undefined,
+1699:// 三者都标了 noAO / studio（或走 LAYER_FX），不进 GTAO 与接触阴影通道，
+1703:if (NIGHT_THEME) {
+1774:  lab.scene.add(trench)
+1796:    lab.scene.add(beam)
+1850:  marineSnow.layers.set(LAYER_FX)   // 与 Sparks 同层：不进 GTAO / 接触阴影通道
+1852:  lab.scene.add(marineSnow)
+1855:  lab.onTick((dt, l) => {
+2210:lab.onTick((dt, l) => {

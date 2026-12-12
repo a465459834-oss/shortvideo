@@ -1,0 +1,23 @@
+178 BG_REVERSE_FPS = 24          # reverse 滤镜要把整段塞进内存，按素材原生 24fps 处理
+186     "S01_HOOK_CLAW": "01_b01_claw_hook.wav",
+208 RENDER_LOG = PROJ / f"_render_log{BUILD_SUFFIX}.txt"
+254     #      build_bg_clip 自动算出 pts_scale = 本场时长 / 素材原长 ≈ 2.7x 慢放，并用
+259     "S01_HOOK_CLAW": {
+272             # 不写 speed：单向慢放倍率由 build_bg_clip 按"本场时长 / 素材原长"实时算，
+359     "S01_HOOK_CLAW",
+378 FFMPEG = ffmpeg_exe()
+389         with RENDER_LOG.open("a", encoding="utf-8") as fh:
+600 def build_bg_clip(cfg: dict, duration: float, tag: str) -> Path:
+1297     bg_clip = setup.get("bg_clip")
+1302     if bg_clip:
+1329         cmd += ["-i", str(bg_clip), "-filter_complex", graph, "-map", "[vout]"]
+1398     if bg_clip:
+1446     if setup is not None and not setup.get("bg_clip") and path.with_suffix(".bgkey").exists():
+1896     if RENDER_LOG.exists():
+1897         RENDER_LOG.unlink()
+1987             bg_clip = None
+1993                     bg_clip = build_bg_clip(
+1995                     setup = {**setup, "bg": bg_cfg, "bg_clip": bg_clip}
+2000             if (clip.exists() and bg_clip is not None
+2001                     and bg_clip.stat().st_mtime > clip.stat().st_mtime + 1e-6):
+2005             elif bg_clip is not None and _bg_key_changed(clip, setup):

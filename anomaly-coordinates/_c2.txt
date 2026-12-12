@@ -1,0 +1,17 @@
+56       [0:v] format=rgb24 -> colorlevels(rimin/gimin/bimin=BG_KNEE) 把页面纯黑底压成 0
+57             -> format=rgba -> colorchannelmixer(ar/ag/ab = 亮度权重 × BG_UI_ALPHA_GAIN, aa=0)
+180 BG_KNEE = 0.045              # 页面纯黑底(<4.5% 亮度)压成 0 —— overlay 下 alpha=亮度, 0 = 透明
+181 BG_VEIL_COLOR = "0x0B0F17"   # 暗黑渐变遮罩底色（与暗黑电影调色板一致）
+184 BG_UI_ALPHA_GAIN = 1.5
+521 def _bg_grade_chain(grade: dict) -> str:
+567 def _bg_signature(setup: dict) -> str:
+579         "alpha_gain": BG_UI_ALPHA_GAIN,
+584         "knee": BG_KNEE,
+585         "veil_color": BG_VEIL_COLOR,
+1322         #   [0:v] 页面 UI：没有 alpha 通道，所以先把 <BG_KNEE 的暗部压成纯 0（吃掉页面黑色底
+1324         #         ar/ag/ab = Rec.709 亮度权重 × BG_UI_ALPHA_GAIN）。得到
+1334         a_r = 0.2126 * BG_UI_ALPHA_GAIN
+1335         a_g = 0.7152 * BG_UI_ALPHA_GAIN
+1336         a_b = 0.0722 * BG_UI_ALPHA_GAIN
+1339             f"colorlevels=rimin={BG_KNEE}:gimin={BG_KNEE}:bimin={BG_KNEE}[uik];"
+1343             f"drawbox=x=0:y=0:w=iw:h=ih:color={BG_VEIL_COLOR}@{veil:.2f}:t=fill,"

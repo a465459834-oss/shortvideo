@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "ep_code": "ep04_project_azorian",
+    "title": "EP.05 下期绝密档案 · 1943 肉馅行动",
+    "subtitle": "他手里的公文包，改写了整场战争的走向",
+    "unit": "下期预告 · 1943",
+    "basemap": "satellite_dark",
+    "chart_type": "none"
+  },
+  "nodes": [
+    {
+      "act": "1943 · 下期绝密档案",
+      "date": "1943.04.30",
+      "location": "西班牙韦尔瓦海岸 · 37°11'N 7°20'W",
+      "coords": [37.18, -7.33],
+      "zoom": 7,
+      "tag": "NEXT FILE // OPERATION MINCEMEAT",
+      "title": "EP.05 下期绝密档案 // 1943 肉馅行动",
+      "desc": "一具无人认领的军官尸体被冲上西班牙海岸，他手里的公文包，改写了整场战争的走向。",
+      "metric": "下期坐标 37°11'N 7°20'W · 整卷档案待解封",
+      "duration": 9000
+    }
+  ]
+}

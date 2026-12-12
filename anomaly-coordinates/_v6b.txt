@@ -1,0 +1,17 @@
+audio_mix.wav
+audio_plan.json
+bg
+concat.txt
+ep04_subs.ass
+raw_concat.mp4
+S01_HOOK_CLAW.bgkey
+S01_HOOK_CLAW.mp4
+S02_SOSUS_MAP.mp4
+S03_K129_CUTAWAY.mp4
+S04_GIMBAL_ENGINEERING.mp4
+S05_CLAW_FRACTURE.bgkey
+S05_CLAW_FRACTURE.mp4
+S06_GLOMAR_RESPONSE.bgkey
+S06_GLOMAR_RESPONSE.mp4
+S07_SERIES_OUTRO.mp4
+video_subbed.mp4

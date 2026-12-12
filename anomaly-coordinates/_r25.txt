@@ -1,0 +1,20 @@
+619:    function makeFlightArc(fromLonLat, toLonLat, steps = 72, bow = 0) {
+775:      //    route_arc  = [起点, 终点]，由 makeFlightArc 现场生成弧线，route_bow 控制向北拱起的幅度
+776:      //    route_full = true 表示整条线一帧画满（第二镜跨洋锁定用，换镜时航线不会被从头重画）
+777:      //    route_head = true 表示沿线的琥珀色"机头"光点跟着推进（S07 用）
+778:      const routeSrc = map.getSource("story-route");
+779:      const headSrc = map.getSource("story-route-head");
+780:      const arcPts = Array.isArray(shot.route_arc) && shot.route_arc.length >= 2
+781:        ? makeFlightArc(shot.route_arc[0], shot.route_arc[1], 72, Number(shot.route_bow || 0))
+788:          const drawP = shot.route_full ? 1.0 : Math.max(0.05, Math.min(1.0, progress01 * 1.15));
+801:            const showHead = Boolean(shot.route_head);
+1042:          map.addSource("story-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+1044:            id: "story-route-glow",
+1046:            source: "story-route",
+1050:            id: "story-route-line",
+1052:            source: "story-route",
+1058:          map.addSource("story-route-head", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+1060:            id: "story-route-head-glow",
+1062:            source: "story-route-head",
+1066:            id: "story-route-head-core",
+1068:            source: "story-route-head",

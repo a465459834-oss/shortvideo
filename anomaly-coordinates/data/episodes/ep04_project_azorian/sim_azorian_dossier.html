@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1">
+<title>DECLASSIFIED // 格洛马回应 S06</title>
+<!-- 历史档案卡片：纯 DOM/CSS 合成，零 WebGL 依赖；确定性时钟 window.__film.seek(t) -->
+<link rel="stylesheet" href="../../../01_shell/dark_cinema_override.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1920px; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #07090E;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
+  }
+  #deck { position: absolute; inset: 0; transform-origin: 50% 44%; }
+  .paper {
+    position: absolute; inset: 0; opacity: 0.6;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(245,158,11,0.045) 0 1px, transparent 1px 4px),
+      linear-gradient(90deg, rgba(56,189,248,0.05) 1px, transparent 1px);
+    background-size: 100% 4px, 90px 100%;
+  }
+  .glow-a {
+    position: absolute; left: -200px; top: -140px; width: 900px; height: 780px;
+    background: radial-gradient(circle at 50% 50%, rgba(245,158,11,0.15), transparent 66%);
+  }
+  .glow-b {
+    position: absolute; right: -240px; bottom: -160px; width: 900px; height: 820px;
+    background: radial-gradient(circle at 50% 50%, rgba(56,189,248,0.12), transparent 66%);
+  }
+  .vign {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 42%, transparent 46%, rgba(2,3,6,0.95) 100%);
+  }
+  /* 档案照片底纹：银盐暖褐 + 冷青暗角，作为卡片下方的“翻拍底片” */
+  .archive {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+    background:
+      radial-gradient(ellipse at 22% 14%, rgba(245,158,11,0.13), transparent 46%),
+      radial-gradient(ellipse at 80% 80%, rgba(56,189,248,0.1), transparent 50%),
+      linear-gradient(162deg, rgba(110,84,42,0.12), transparent 60%);
+    mix-blend-mode: screen;
+  }
+  .halftone {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.15; mix-blend-mode: overlay;
+    background-image: radial-gradient(rgba(245,158,11,0.6) 0.7px, transparent 0.9px);
+    background-size: 6px 6px;
+  }
+  .sweep {
+    position: absolute; left: 0; width: 1080px; height: 260px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(245,158,11,0.07) 66%, rgba(245,158,11,0.17));
+    border-bottom: 1px solid rgba(245,158,11,0.28);
+  }
+  .noise {
+    position: absolute; inset: -40px; pointer-events: none; opacity: 0.12; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+  }
+  .eyebrow { position: absolute; left: 70px; right: 70px; top: 226px; display: flex; align-items: baseline; gap: 16px; }
+  .eyebrow .tag { font: 700 22px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px; color: #0B0F17; background: #F59E0B; padding: 8px 14px; }
+  .eyebrow .txt { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #7DD3FC; }
+  .rule { position: absolute; left: 70px; right: 70px; top: 292px; height: 2px;
+          background: linear-gradient(90deg, #F59E0B, rgba(56,189,248,0.5) 44%, transparent); }
+
+  .card {
+    position: absolute; left: 70px; top: 336px; width: 940px;
+    background: linear-gradient(168deg, rgba(14,20,30,0.97), rgba(8,11,17,0.95));
+    border: 1px solid rgba(245,158,11,0.3);
+    box-shadow: 0 26px 70px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.05);
+    padding: 0 0 26px;
+  }
+  .card .scanbar {
+    position: absolute; left: 0; top: 0; height: 3px; width: 100%;
+    background: linear-gradient(90deg, transparent, rgba(245,158,11,0.9), transparent);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 26px 34px 20px; border-bottom: 1px solid rgba(148,163,184,0.18);
+  }
+  .card-head .code { font: 700 21px/1 'Consolas', monospace; color: #94A3B8; letter-spacing: 2px; }
+  .card-head .code b { color: #F59E0B; }
+  .secret {
+    font: 800 26px/1 'Microsoft YaHei', sans-serif; letter-spacing: 5px;
+    color: #E03A3A; border: 3px solid rgba(200,30,30,0.8); padding: 8px 14px;
+    transform: rotate(-6deg);
+  }
+  .sec-label {
+    padding: 24px 34px 6px; font: 700 20px/1 'Consolas', monospace;
+    letter-spacing: 3px; color: #B9A96F;
+  }
+  .row {
+    display: flex; align-items: center; gap: 20px;
+    padding: 18px 34px; opacity: 0; transform: translateX(-26px);
+  }
+  .row .idx {
+    width: 34px; height: 34px; flex: none; border: 1px solid rgba(245,158,11,0.6);
+    color: #F59E0B; font: 700 17px/32px 'Consolas', monospace; text-align: center;
+  }
+  .row .big {
+    font: 800 44px/1 'Consolas', 'Microsoft YaHei', monospace; color: #F8FAFC; letter-spacing: 1px;
+  }
+  .row .big em { font-style: normal; font-size: 26px; color: #F59E0B; margin-left: 8px; letter-spacing: 2px; }
+  .row .desc { font-size: 23px; color: #94A3B8; letter-spacing: 1px; margin-top: 8px; }
+
+  .quote-wrap { position: relative; margin: 10px 34px 0; padding: 26px 30px 24px;
+                border-left: 4px solid rgba(56,189,248,0.6); background: rgba(56,189,248,0.06); }
+  .quote-wrap .mark-line { position: absolute; left: 0; right: 0; height: 1px; background: rgba(56,189,248,0.16); }
+  .qt {
+    position: relative; z-index: 2; font: 800 46px/1.5 'Microsoft YaHei', sans-serif;
+    color: #F8FAFC; letter-spacing: 2px;
+  }
+  /* 荧光笔批注：用行内背景横扫（随文本自动断行），比绝对定位色块稳 */
+  .qt .hl {
+    background-image: linear-gradient(90deg, rgba(245,158,11,0.46), rgba(245,158,11,0.24));
+    background-repeat: no-repeat;
+    background-size: 0% 74%;
+    background-position: left 66%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .qsrc { position: relative; z-index: 2; margin-top: 18px; font: 600 20px/1 'Consolas', monospace;
+          letter-spacing: 2px; color: #7DD3FC; }
+
+  .card-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 26px 34px 0; padding-top: 18px; border-top: 1px dashed rgba(148,163,184,0.24);
+    font: 600 19px/1 'Consolas', monospace; color: rgba(148,163,184,0.78); letter-spacing: 2px;
+  }
+  .notes { margin: 20px 34px 0; padding-top: 16px; border-top: 1px solid rgba(56,189,248,0.16); opacity: 0; }
+  .notes .nl { font: 700 19px/1 'Consolas', monospace; letter-spacing: 3px; color: #B9A96F; }
+  .notes .nt { margin-top: 10px; font-size: 21px; line-height: 1.48; color: #8C99AB; letter-spacing: 1px; }
+  .clip {
+    position: absolute; left: 70px; top: 1190px; width: 940px; display: flex; align-items: center; gap: 16px;
+    font: 700 21px/1 'Consolas', monospace; letter-spacing: 2px; color: rgba(148,163,184,0.8);
+    opacity: 0;
+  }
+  .clip .dot { width: 12px; height: 12px; background: #C81E1E; border-radius: 50%; }
+  .clip .ln { flex: 1; height: 1px; background: rgba(245,158,11,0.25); }
+
+  /* ── 实拍底片模式（?video=1）：本页叠在 Flow 解密档案胶片实拍上 ────────────────
+     合成端 alpha = 截图亮度（纯黑=完全透明），所以只保留"档案卡片"这一层数据：
+     清单行 / 格洛马回应引文 / 备注 / 曝光条；暗角、噪点、翻拍底纹全部关掉。
+     ⚠ v3 洋红复盘：.glow-a 琥珀 + .glow-b 青 + .archive(mix-blend-mode:screen) 再经
+     blend=screen 逐通道相加，R/B 同时冲顶 -> 整屏品红。v4 改 overlay(alpha=亮度)，
+     卡片底色提亮成"半透明档案纸"，既有体积感又不会把底片盖死。 */
+  html.video-mode #stage { background: transparent !important; }
+  html.video-mode .vign,
+  html.video-mode .noise { display: none !important; }
+  html.video-mode .archive { opacity: 0.3; }
+  html.video-mode .halftone { opacity: 0.1; }
+  html.video-mode .glow-a { opacity: 0.5; }
+  html.video-mode .glow-b { opacity: 0.5; }
+  html.video-mode .card {
+    background: linear-gradient(168deg, rgba(56,66,80,0.60), rgba(34,42,54,0.46));
+    border-color: rgba(245,158,11,0.44);
+    box-shadow: 0 20px 54px rgba(0,0,0,0.46);
+  }
+  html.video-mode .card-head .code { color: #A9B8C8; }
+  html.video-mode .sec-label { color: #C9B87C; }
+  html.video-mode .row .desc { color: #A7B6C7; }
+  html.video-mode .quote-wrap { background: rgba(56,189,248,0.10); }
+  html.video-mode .card-foot { color: rgba(170,184,200,0.86); }
+  html.video-mode .notes .nl { color: #C9B87C; }
+  html.video-mode .notes .nt { color: #A6B3C4; }
+  html.video-mode .clip { color: rgba(170,184,200,0.86); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="deck">
+    <div class="paper"></div>
+    <div class="glow-a"></div>
+    <div class="glow-b"></div>
+    <div class="archive"></div>
+    <div class="halftone"></div>
+    <div class="sweep" id="sweep"></div>
+    <div class="vign"></div>
+
+    <div class="eyebrow">
+      <span class="tag">S06</span>
+      <span class="txt">DECLASSIFIED ARCHIVE // 1975 · 洛杉矶时报曝光</span>
+    </div>
+    <div class="rule"></div>
+
+    <div class="card" id="card">
+      <div class="scanbar" id="scanbar"></div>
+      <div class="card-head">
+        <div class="code">CIA // PROJECT AZORIAN · FILE <b>C-0514</b></div>
+        <div class="secret">TOP SECRET</div>
+      </div>
+
+      <div class="sec-label">打捞成果 / RECOVERY MANIFEST</div>
+
+      <div class="row" data-at="-0.6">
+        <div class="idx">01</div>
+        <div>
+          <div class="big">38<em>英尺</em> · 潜艇前段</div>
+          <div class="desc">仅捞起艇艏段 · 艇身其余部分坠回 5,000 米深渊</div>
+        </div>
+      </div>
+      <div class="row" data-at="2.2">
+        <div class="idx">02</div>
+        <div>
+          <div class="big">6<em>名艇员</em> · 苏联军礼海葬</div>
+          <div class="desc">1974.09 · 甲板摄影记录 · 六具遗体裹帆布沉入太平洋</div>
+        </div>
+      </div>
+
+      <div class="sec-label">格洛马回应 / GLOMAR RESPONSE</div>
+
+      <div class="quote-wrap" id="quoteWrap">
+        <div class="mark-line" style="top:0"></div>
+        <div class="mark-line" style="bottom:0"></div>
+        <div class="qt" id="qt"><span class="hl" id="hl">“我们既不能证实，也不能否认。”</span></div>
+        <div class="qsrc">NEITHER CONFIRM NOR DENY · CIA · 1975</div>
+      </div>
+
+      <div class="card-foot">
+        <span>FILE NO. C-0514</span>
+        <span>STATUS: PARTIALLY DECLASSIFIED 2010</span>
+      </div>
+
+      <div class="notes" id="notes">
+        <div class="nl">档案备注 / ANALYST NOTE</div>
+        <div class="nt">· 后三分之二艇身（含 3 枚 R-21 与全套密码本）仍留在 5,010 米海底，此后半个世纪无人再取。</div>
+      </div>
+    </div>
+
+    <div class="clip" id="clip">
+      <span class="dot"></span><span>1975.02.07 · LOS ANGELES TIMES EXPOSE</span><span class="ln"></span>
+    </div>
+  </div>
+  <div class="noise" id="noise"></div>
+</div>
+
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (q.has('clean')) document.documentElement.classList.add('clean-mode');
+  // 实拍底片模式：只交出档案卡片数据层，背景交给底层档案胶片实拍（overlay + alpha=亮度）
+  if (q.get('video') === '1') document.documentElement.classList.add('video-mode');
+
+  const LEN = 14.0;                        // 本场 14.0s，与 clock ("film", 0.0, 14.0) 对齐
+  const deck = document.getElementById('deck');
+  const scanbar = document.getElementById('scanbar');
+  const sweep = document.getElementById('sweep');
+  const noise = document.getElementById('noise');
+  const quoteWrap = document.getElementById('quoteWrap');
+  const hl = document.getElementById('hl');
+  const notes = document.getElementById('notes');
+  const clip = document.getElementById('clip');
+  const rows = Array.from(document.querySelectorAll('.row'));
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+
+  rows.forEach((r) => { r._at = parseFloat(r.dataset.at || '0'); });
+
+  const T_QUOTE = 4.3, T_MARK0 = 5.9, T_MARK1 = 7.3, T_NOTES = 8.2, T_CLIP = -0.6;
+
+  function render(t) {
+    // 1) 缓慢推镜 1.000 -> 1.060（14 秒无静止帧）
+    const k = clamp01(t / LEN);
+    deck.style.transform = `scale(${(1 + 0.06 * k).toFixed(4)}) translateY(${(-10 * k).toFixed(1)}px)`;
+
+    // 2) 卡片顶部扫描条呼吸 + 档案纸扫描带 + 胶片颗粒漂移
+    scanbar.style.opacity = (0.55 + 0.45 * Math.sin(t * 2.4)).toFixed(3);
+    sweep.style.transform = `translateY(${(((t % 5.6) / 5.6) * 2140 - 260).toFixed(1)}px)`;
+    noise.style.backgroundPosition = `${Math.round(t * 73) % 180}px ${Math.round(t * 41) % 180}px`;
+
+    // 3) 两条档案条目依次滑入
+    rows.forEach((r) => {
+      const a = easeOut((t - r._at) / 0.6);
+      r.style.opacity = a.toFixed(3);
+      r.style.transform = `translateX(${(-26 * (1 - a)).toFixed(1)}px)`;
+    });
+
+    // 4) 引文块入场 + 荧光笔批注横扫（背景宽度 0% -> 100%）
+    const qa = easeOut((t - T_QUOTE) / 0.7);
+    quoteWrap.style.opacity = qa.toFixed(3);
+    quoteWrap.style.transform = `translateY(${(22 * (1 - qa)).toFixed(1)}px)`;
+    const mark = easeInOut((t - T_MARK0) / (T_MARK1 - T_MARK0));
+    hl.style.backgroundSize = `${(100 * mark).toFixed(1)}% 74%`;
+
+    // 5) 档案备注入场
+    const na = easeOut((t - T_NOTES) / 0.7);
+    notes.style.opacity = na.toFixed(3);
+    notes.style.transform = `translateY(${(16 * (1 - na)).toFixed(1)}px)`;
+
+    // 6) 洛杉矶时报曝光条
+    const ca = easeOut((t - T_CLIP) / 0.6);
+    clip.style.opacity = ca.toFixed(3);
+    clip.style.transform = `translateY(${(18 * (1 - ca)).toFixed(1)}px)`;
+  }
+
+  render(0);
+  window.__film = {
+    ready: true, len: LEN, ft: 0,
+    loaded: () => true,
+    seek(t) {
+      const v = Math.max(0, Math.min(Number(t) || 0, LEN - 1e-3));
+      this.ft = v;
+      render(v);
+      return v;
+    }
+  };
+})();
+</script>
+</body>
+</html>

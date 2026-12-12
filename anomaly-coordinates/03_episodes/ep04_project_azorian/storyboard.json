@@ -9,72 +9,122 @@
     {
       "id": "S01_HOOK_CLAW",
       "start": 0.0,
-      "end": 5.0,
+      "end": 12.1,
       "type": "html_capture",
-      "source": "data/episodes/ep04_project_azorian/sim_clementine_claw.html",
-      "hud_top": "NORTH PACIFIC // DEPTH -5,010M",
-      "hud_sub": "PROJECT AZORIAN // 1974",
+      "source": "data/episodes/ep04_project_azorian/sim_abyss_profile.html",
+      "hud_top": "GLOMAR EXPLORER // MOONPOOL 0M → 5,010M",
+      "hud_sub": "PROJECT AZORIAN // 1974 · SAN DIEGO",
+      "hide_hud": true,
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+22%",
+      "pitch": "-4Hz",
       "text": "1974年，美国中情局在太平洋中心造了一台5公里长的深海抓娃娃机，准备从5000米海底盲偷一艘苏联核潜艇——结果捞到一半，爪子断了。"
     },
     {
       "id": "S02_SOSUS_MAP",
-      "start": 5.0,
-      "end": 20.0,
+      "start": 12.1,
+      "end": 25.6,
       "type": "html_capture",
       "source": "renderer/map_3d_cinema.html",
       "hud_top": "1968.03.08 // K-129 GOLF-II SUBMARINE",
       "hud_sub": "COORDINATES: 40°06'N 179°57'W // SOSUS LOCK",
+      "hide_hud": true,
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+22%",
+      "pitch": "-3Hz",
       "text": "六年前，苏联K-129号弹道导弹潜艇在这里神秘沉没。苏联海军搜遍半个太平洋一无所获，美国却凭水下声呐网捕捉到两声沉闷的内爆声，锁定了它的精确坐标。"
     },
     {
       "id": "S03_K129_CUTAWAY",
-      "start": 20.0,
-      "end": 34.0,
+      "start": 25.6,
+      "end": 38.1,
       "type": "html_capture",
       "source": "data/episodes/ep04_project_azorian/sim_k129_museum.html",
       "hud_top": "HYDROSTATIC PRESSURE: 503 BAR",
       "hud_sub": "TARGET: 3x R-21 NUCLEAR MISSILES & CODEBOOKS",
-      "text": "看进这艘G级潜艇的耐压壳内部：围壳里藏着三枚带核弹头的弹道导弹，指挥舱里还有全套最高机密密码本。只要捞上来，苏联核潜艇底牌将被彻底看穿。"
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+22%",
+      "pitch": "-3Hz",
+      "callouts": [
+        {
+          "anchor_id": "k129_bow_section",
+          "start_sec": 0.8,
+          "end_sec": 7.2,
+          "text": "前段（38英尺）· 核弹头与密码机舱",
+          "alert": false
+        },
+        {
+          "anchor_id": "k129_fracture_band",
+          "start_sec": 6.4,
+          "end_sec": 11.0,
+          "text": "耐压壳体断裂带（水深 5,010米）",
+          "alert": false
+        },
+        {
+          "anchor_id": "k129_aft_reactor",
+          "start_sec": 10.4,
+          "end_sec": 13.8,
+          "text": "后段反应堆舱（未打捞部分）",
+          "alert": false
+        }
+      ],
+
+      "text": "看进这艘G级潜艇的耐压壳内部：围壳里藏着三枚带核弹头的弹道导弹，指挥舱里还有全套最高机密密码本。只要捞上来，苏联核潜艇底牌将被彻底看穿。",
+      "force_tts": true
     },
     {
       "id": "S04_GIMBAL_ENGINEERING",
-      "start": 34.0,
-      "end": 54.0,
+      "start": 38.1,
+      "end": 58.2,
       "type": "html_capture",
-      "source": "data/episodes/ep04_project_azorian/iso_moonpool_gimbal.html",
-      "hud_top": "GLOMAR EXPLORER // 61,800 TONS",
-      "hud_sub": "HEAVE GIMBAL + 275x18M STEEL PIPE STRING",
+      "source": "data/episodes/ep04_project_azorian/sim_glomar_blueprint.html",
+      "hud_top": "GLOMAR EXPLORER // 60,000 T DISPLACEMENT",
+      "hud_sub": "HEAVE GIMBAL + 275 x 18M STEEL PIPE STRING",
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+24%",
+      "pitch": "-2Hz",
       "text": "中情局找来首富霍华德·休斯打掩护，对外宣称开采深海锰矿，秘密建造六万吨级格洛玛探索者号，并用隐身大驳船在水下将八爪巨爪装进船底月池。甲板千吨绞车把275根特种钢管逐节拧紧，配合万向节云台抵消海浪，硬生生向海底延伸五公里。"
     },
     {
       "id": "S05_CLAW_FRACTURE",
-      "start": 54.0,
-      "end": 72.0,
+      "start": 58.2,
+      "end": 71.1,
       "type": "html_capture",
-      "source": "data/episodes/ep04_project_azorian/sim_clementine_claw.html",
+      "source": "data/episodes/ep04_project_azorian/sim_claw_load_chart.html",
       "hud_top": "CRITICAL LOAD: 3,000 TONS // -3,000M",
       "hud_sub": "ALERT: 3 HIGH-TENSILE CLAWS FRACTURED",
-      "text": "八只高强钢爪精准死死抱住潜艇！然而上提两千米后，极端水压与金属疲劳叠加——三根主力钢爪当场脆断，后三分之二截艇身连同核导弹一头栽回无底深渊！"
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+24%",
+      "pitch": "-2Hz",
+      "text": "八只高强钢爪精准死死抱住潜艇！然而上提两千米后，极端水压与金属疲劳叠加——三根主力钢爪当场脆断，后三分之二节艇身连同核导弹一头栽回无底深渊！"
     },
     {
       "id": "S06_GLOMAR_RESPONSE",
-      "start": 72.0,
-      "end": 86.0,
+      "start": 71.1,
+      "end": 85.4,
       "type": "html_capture",
-      "source": "data/episodes/ep04_project_azorian/sim_k129_museum.html",
+      "source": "data/episodes/ep04_project_azorian/sim_azorian_dossier.html",
       "hud_top": "RECOVERED: 38 FT BOW // 1975 LA TIMES EXPOSE",
       "hud_sub": "GLOMAR RESPONSE: NEITHER CONFIRM NOR DENY",
-      "text": "美军依然秘密捞起38英尺潜艇前段，并为六名遇难艇员按苏联军礼举行海葬。半年后《洛杉矶时报》曝光此事，中情局甩出著名的格洛马回应：我们既不能证实，也不能否认。"
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+22%",
+      "pitch": "-4Hz",
+      "text": "美军依然秘密捞起38英尺潜艇前段，并为六名遇难艇员按苏联军礼举行海葬。半年后《洛杉矶时报》曝光此事，中情局甩出著名的格洛马回应：我们既不能证实，也不能否认。",
+      "force_tts": true
     },
     {
       "id": "S07_SERIES_OUTRO",
-      "start": 86.0,
+      "start": 85.4,
       "end": 95.0,
       "type": "html_capture",
-      "source": "renderer/map_deduction_v2.html",
+      "source": "renderer/map_3d_cinema.html",
       "hud_top": "经纬卷宗 // 时空多米诺 EP.04",
-      "hud_sub": "NEXT COORDINATE LOCKING...",
-      "text": "一串精确到秒的声呐坐标，撬动了冷战最疯狂的深海工程。关注经纬卷宗，下一期我们看另一个改写地理的致命坐标。"
+      "hud_sub": "ARCHIVE SEALED // PEARL HARBOR 1974",
+      "voice": "zh-CN-YunjianNeural",
+      "rate": "+20%",
+      "pitch": "-4Hz",
+      "text": "最终，打捞上来的潜艇前段被秘密运往夏威夷绝密基地封存，冷战深海最疯狂的窃密行动就此落幕。关注经纬卷宗，我们下期见。",
+      "force_tts": true
     }
   ]
 }

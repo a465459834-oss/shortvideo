@@ -1,0 +1,123 @@
+{
+  "ep_code": "ep04_project_azorian",
+  "title": "1968 K-129 太平洋沉没坐标",
+  "unit": "声呐锁定",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "chart_label": "下潜深度",
+  "chart_unit": "m",
+  "chart_max": 5200.0,
+  "zoom_cap": 8.2,
+  "pitch_cap": 62,
+  "tactical_grid": true,
+  "sosus_net": {
+    "target": [-179.95, 40.06],
+    "stations": [
+      { "name": "SOSUS-A", "coords": [-179.25, 40.72], "range_km": 30 },
+      { "name": "SOSUS-B", "coords": [-179.15, 39.42], "range_km": 34 },
+      { "name": "SOSUS-C", "coords": [-178.35, 40.10], "range_km": 44 }
+    ]
+  },
+  "shots": [
+    {
+      "id": "shot_01_pacific_dive",
+      "name": "高空俯冲进入北太平洋",
+      "duration_sec": 4.0,
+      "from": { "center": [-179.95, 31.8], "zoom": 2.2, "pitch": 18, "bearing": -28 },
+      "to": { "center": [-179.95, 39.4], "zoom": 5.4, "pitch": 46, "bearing": 8 },
+      "ease": "sineInOut",
+      "hud_date": "1968.03.08 12:00",
+      "hud_loc": "北太平洋 · 夏威夷西北 2,000 海里",
+      "depth_from": 0,
+      "depth_to": 0,
+      "chart_stage": 0,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "callouts": [
+        {
+          "coords": [-179.95, 40.1],
+          "title": "K-129 · GOLF-II",
+          "sub": "苏联弹道导弹潜艇 · 98 名艇员",
+          "accent": "amber",
+          "appear_at": 0.55
+        }
+      ]
+    },
+    {
+      "id": "shot_02_sosus_lock",
+      "name": "SOSUS 声呐网锁定坐标",
+      "duration_sec": 4.0,
+      "from": { "center": [-179.95, 39.4], "zoom": 5.4, "pitch": 46, "bearing": 8 },
+      "to": { "center": [-179.95, 40.06], "zoom": 7.4, "pitch": 57, "bearing": -6 },
+      "ease": "cubicInOut",
+      "hud_date": "1968.03.11 04:20",
+      "hud_loc": "SOSUS 水下声呐阵列 · 双内爆信号",
+      "depth_from": 0,
+      "depth_to": 5010,
+      "chart_stage": 1,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "callouts": [
+        {
+          "coords": [-179.94, 40.1],
+          "title": "两声内爆",
+          "sub": "耐压壳在 5,010 m 崩塌",
+          "accent": "cyan",
+          "appear_at": 0.35
+        }
+      ]
+    },
+    {
+      "id": "shot_03_target_load",
+      "name": "残骸区推进：三枚 R-21",
+      "duration_sec": 3.5,
+      "from": { "center": [-179.95, 40.06], "zoom": 7.4, "pitch": 57, "bearing": -6 },
+      "to": { "center": [-179.9, 40.1], "zoom": 8.2, "pitch": 60, "bearing": 14 },
+      "ease": "cubicInOut",
+      "hud_date": "1968.03.11 04:20",
+      "hud_loc": "残骸区 · 艇身断成两截",
+      "depth_from": 5010,
+      "depth_to": 5010,
+      "chart_stage": 2,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "callouts": [
+        {
+          "coords": [-179.9, 40.12],
+          "title": "TARGET: 3x R-21",
+          "sub": "核弹头 + 全套密码本",
+          "accent": "amber",
+          "appear_at": 0.3
+        }
+      ]
+    },
+    {
+      "id": "shot_04_cover_story",
+      "name": "拉回：休斯矿业掩护故事",
+      "duration_sec": 3.5,
+      "from": { "center": [-179.9, 40.1], "zoom": 8.2, "pitch": 60, "bearing": 14 },
+      "to": { "center": [-179.95, 38.0], "zoom": 3.2, "pitch": 24, "bearing": -18 },
+      "ease": "sineInOut",
+      "hud_date": "1974.07.08 06:00",
+      "hud_loc": "对外宣称：深海锰结核开采",
+      "depth_from": 5010,
+      "depth_to": 0,
+      "chart_stage": 3,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "callouts": [
+        {
+          "coords": [-179.95, 40.1],
+          "title": "PROJECT AZORIAN",
+          "sub": "1974 · 六万吨级打捞船进场",
+          "accent": "amber",
+          "appear_at": 0.45
+        }
+      ]
+    }
+  ]
+}

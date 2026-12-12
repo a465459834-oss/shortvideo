@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1">
+<title>ABYSS PROFILE // 5,010M 深渊剖面 S01</title>
+<!-- 确定性时钟：window.__film.seek(t)，与 scripts/10_assemble_ep04_azorian.py 的 ("film",0,12) 对齐 -->
+<link rel="stylesheet" href="../../../01_shell/dark_cinema_override.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1920px; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 112%, rgba(20, 82, 112, 0.34), transparent 62%),
+      linear-gradient(180deg, #071521 0%, #050D16 32%, #02060C 100%);
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
+  }
+  #deck { position: absolute; inset: 0; transform-origin: 50% 46%; }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.055) 1px, transparent 1px);
+    background-size: 54px 54px;
+  }
+  .grid-fine {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.024) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.024) 1px, transparent 1px);
+    background-size: 13.5px 13.5px;
+  }
+  .shaft {
+    position: absolute; left: 0; top: 0; width: 1080px; height: 760px;
+    background: linear-gradient(180deg, rgba(56,189,248,0.10), transparent 78%);
+  }
+  .deepglow {
+    position: absolute; left: -180px; bottom: -240px; width: 1440px; height: 1100px;
+    background: radial-gradient(ellipse at 50% 62%, rgba(56,189,248,0.13), transparent 66%);
+  }
+  .sea-line {
+    position: absolute; left: 70px; right: 70px; top: 366px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(125,211,252,0.7), rgba(125,211,252,0.18));
+    box-shadow: 0 0 18px rgba(56,189,248,0.35);
+  }
+  .sea-line::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -18px; height: 18px;
+    background: repeating-linear-gradient(90deg, transparent 0 26px, rgba(125,211,252,0.16) 26px 28px);
+    clip-path: polygon(0 100%, 6% 40%, 12% 100%, 18% 20%, 24% 100%, 30% 55%, 36% 100%, 42% 30%, 48% 100%, 54% 60%, 60% 100%, 66% 25%, 72% 100%, 78% 50%, 84% 100%, 90% 35%, 96% 100%);
+  }
+  .sea-label {
+    position: absolute; left: 70px; top: 336px;
+    font: 700 20px/1 'Consolas', 'JetBrains Mono', monospace;
+    color: #7DD3FC; letter-spacing: 4px;
+  }
+  .masthead { position: absolute; left: 70px; right: 70px; top: 220px; }
+  .eyebrow { display: flex; align-items: center; gap: 16px; }
+  .tag {
+    font: 800 21px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px;
+    color: #071018; background: #F59E0B; padding: 9px 14px;
+  }
+  .series { font-size: 21px; font-weight: 700; color: #9FB3C8; letter-spacing: 3px; }
+  h1 {
+    margin: 20px 0 0; font: 800 56px/1 'Microsoft YaHei', sans-serif;
+    color: #F3EAD3; letter-spacing: 1px; text-shadow: 0 8px 30px rgba(0,0,0,0.85);
+  }
+  h1 span { font-size: 27px; color: #7DD3FC; letter-spacing: 4px; }
+  .meta { margin-top: 14px; font: 600 20px/1.4 'Consolas', monospace; color: #7C8798; letter-spacing: 2px; }
+  .depth-big { position: absolute; right: 70px; top: 424px; width: 420px; text-align: right; }
+  .depth-big .k { font: 700 19px/1 'Microsoft YaHei', sans-serif; color: #7C8798; letter-spacing: 3px; }
+  .depth-big .n {
+    margin-top: 12px; font: 800 158px/0.84 'Consolas', 'JetBrains Mono', monospace;
+    color: #F3EAD3; letter-spacing: -7px; text-shadow: 0 14px 44px rgba(0,0,0,0.9);
+  }
+  .depth-big .n small { font-size: 38px; color: #F59E0B; letter-spacing: 2px; margin-left: 10px; }
+  .depth-big .bar { margin: 18px 0 0 auto; width: 360px; height: 5px; background: rgba(148,163,184,0.18); }
+  .depth-big .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #F59E0B); box-shadow: 0 0 14px rgba(245,158,11,0.5); }
+  .depth-big .sub { margin-top: 14px; font: 800 22px/1 'Consolas', monospace; color: #38BDF8; letter-spacing: 4px; }
+  .depth-big .sub.lock { color: #FF6B6B; }
+  .telemetry { position: absolute; right: 70px; top: 754px; width: 360px; }
+  .telemetry .row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 15px 0; border-top: 1px solid rgba(125,211,252,0.16);
+  }
+  .telemetry .k { font: 700 18px/1 'Microsoft YaHei', sans-serif; color: #7C8798; letter-spacing: 2px; }
+  .telemetry .v { font: 700 22px/1 'Consolas', monospace; color: #DCE7F2; letter-spacing: 1px; }
+  .telemetry .v b { color: #F59E0B; font-size: 30px; }
+  .lock {
+    position: absolute; right: 70px; top: 1112px; width: 360px; text-align: right;
+    padding: 18px 20px; border-right: 5px solid #C81E1E;
+    background: linear-gradient(90deg, transparent, rgba(40,8,10,0.82));
+    opacity: 0;
+  }
+  .lock .t { font: 800 34px/1 'Microsoft YaHei', sans-serif; color: #FF6B6B; letter-spacing: 5px; }
+  .lock .s { margin-top: 10px; font: 700 19px/1.4 'Consolas', monospace; color: #D9A7A7; letter-spacing: 1px; }
+  .profile { position: absolute; left: 70px; top: 384px; width: 940px; height: 1010px; }
+  .profile svg { width: 940px; height: 1010px; display: block; overflow: visible; }
+  .tick { stroke: rgba(125,211,252,0.26); stroke-width: 1; }
+  .tick-major { stroke: rgba(245,158,11,0.55); stroke-width: 1.4; }
+  .tick-label { fill: #7C8798; font: 600 19px 'Consolas', monospace; letter-spacing: 1px; }
+  .zone { fill: #5E7186; font: 700 18px 'Microsoft YaHei', sans-serif; letter-spacing: 2px; }
+  .zone.deep { fill: #7DD3FC; }
+  .ruler { stroke: rgba(125,211,252,0.42); stroke-width: 2; }
+  .marker-line { stroke: #F59E0B; stroke-width: 2.4; filter: drop-shadow(0 0 8px rgba(245,158,11,0.6)); }
+  .marker-dot { fill: #FFF3D6; }
+  .marker-tag { fill: #F59E0B; font: 800 22px 'Consolas', monospace; letter-spacing: 1px; }
+  .contact-label { fill: #7DD3FC; font: 800 21px 'Microsoft YaHei', sans-serif; letter-spacing: 3px; opacity: 0; }
+  .lock-line { stroke: #C81E1E; stroke-width: 1.5; stroke-dasharray: 7 9; opacity: 0; }
+  .ring { fill: none; stroke: #38BDF8; stroke-width: 1.6; opacity: 0; }
+  .pulse-ring { fill: none; stroke: #7DD3FC; stroke-width: 2.2; opacity: 0; }
+  .pulse-tag { fill: #7DD3FC; font: 800 20px 'Consolas', monospace; letter-spacing: 3px; opacity: 0; }
+  /* 成片字幕带下沉到 bottom:14%（底边 y≈1651）后，时间轴整体上提 58px：
+     节点块收在 y≈1478~1576，与字幕带（y≈1600~1651）留出 24px 净空，单行字幕零遮挡。 */
+  .timeline { position: absolute; left: 70px; right: 70px; top: 1478px; }
+  .tl-top { display: flex; justify-content: space-between; font: 700 18px 'Consolas', monospace; color: #7C8798; letter-spacing: 3px; }
+  .tl-line { position: relative; margin-top: 18px; height: 2px; background: rgba(148,163,184,0.18); }
+  .tl-line i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #F59E0B); }
+  .tl-nodes { display: flex; justify-content: space-between; margin-top: 16px; }
+  .tl-nodes div { width: 200px; }
+  .tl-nodes b { display: block; font: 800 21px 'Consolas', monospace; color: #DCE7F2; letter-spacing: 1px; }
+  .tl-nodes small { display: block; margin-top: 6px; font: 600 17px 'Microsoft YaHei', sans-serif; color: #6F8194; letter-spacing: 1px; }
+  .foot {
+    position: absolute; left: 70px; right: 70px; bottom: 106px; display: flex; align-items: center;
+    font: 600 19px 'Consolas', monospace; color: rgba(124,135,152,0.85); letter-spacing: 2px;
+  }
+  .foot .line { flex: 1; height: 1px; margin: 0 18px; background: rgba(125,211,252,0.2); }
+  .vign {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 44%, transparent 48%, rgba(2,5,10,0.9) 100%);
+  }
+  .scanlines {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: screen;
+    background: repeating-linear-gradient(0deg, rgba(125,211,252,0.055) 0 1px, transparent 1px 4px);
+  }
+  .noise {
+    position: absolute; inset: -40px; pointer-events: none; opacity: 0.13; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+  }
+
+  /* ── 实拍底片模式（?video=1）：本页从"独立海报"降级成叠在 Flow 深海机械爪实拍
+        视频上的半透明悬浮 HUD 浮层 ────────────────────────────────────────────
+     合成端把截图亮度搬进 alpha 通道（纯黑=完全透明），所以这里只保留数据层：
+     垂直深度标尺 / 刻度 / 0→5,010 M 计数 / 遥测 / TARGET LOCK / 任务时间轴 /
+     海平面线。整屏装饰（网格、光柱、深海底色、暗角、扫描线、噪点）全部关闭，
+     让机械爪画面当主角；关闭暗色阴影类 text-shadow 无意义（会被当成透明）。 */
+  html.video-mode #stage { background: transparent !important; }
+  html.video-mode .grid,
+  html.video-mode .grid-fine,
+  html.video-mode .shaft,
+  html.video-mode .deepglow,
+  html.video-mode .vign,
+  html.video-mode .scanlines,
+  html.video-mode .noise { display: none !important; }
+  /* SVG 里的深度渐变底片（940×890 半透明青色块）在实拍上会糊成一层雾 */
+  html.video-mode .profile svg > rect { opacity: 0; }
+  /* 刻度/分区标签在实拍画面上要更硬一点：提亮 + 加粗，别被亮部吃掉 */
+  html.video-mode .tick { stroke: rgba(125,211,252,0.46); stroke-width: 1.2; }
+  html.video-mode .tick-major { stroke: rgba(245,158,11,0.82); stroke-width: 1.6; }
+  html.video-mode .tick-label { fill: #A8BCCD; }
+  html.video-mode .zone { fill: #93A9BE; }
+  html.video-mode .zone.deep { fill: #8FDCFB; }
+  html.video-mode .ruler { stroke: rgba(125,211,252,0.58); }
+  html.video-mode .telemetry .row { border-top-color: rgba(125,211,252,0.28); }
+  html.video-mode .telemetry .k { color: #93A7BC; }
+  html.video-mode .depth-big .k { color: #93A7BC; }
+  /* TARGET LOCK 框：原底色 rgba(40,8,10,0.82) 太暗，会被 alpha 提取吃成透明；
+     提亮成半透明朱砂玻璃，既保住"锁定指示框"的存在感，又不会盖死画面。 */
+  html.video-mode .lock {
+    background: linear-gradient(90deg, rgba(126,24,30,0.12), rgba(152,32,38,0.56));
+    border-right-color: #FF4D4D;
+  }
+  html.video-mode .lock .s { color: #F0BDBD; }
+  html.video-mode .tl-nodes small { color: #8A9CAF; }
+  html.video-mode .foot { color: rgba(150,164,180,0.9); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="deck">
+    <div class="grid"></div>
+    <div class="grid-fine"></div>
+    <div class="shaft"></div>
+    <div class="deepglow"></div>
+    <div class="sea-line"></div>
+    <div class="sea-label">SEA LEVEL / 0 M</div>
+
+    <div class="masthead">
+      <div class="eyebrow"><span class="tag">S01</span><span class="series">经纬卷宗 · 时空多米诺 EP.04</span></div>
+      <h1>ABYSS PROFILE<span> / 深渊垂直剖面</span></h1>
+    </div>
+
+    <div class="depth-big">
+      <div class="k">CURRENT DEPTH / 当前深度</div>
+      <div class="n"><span id="depthNum">0</span><small>M</small></div>
+      <div class="bar"><i id="depthBar"></i></div>
+      <div class="sub" id="depthState">DESCENDING // 下潜中</div>
+    </div>
+
+    <div class="profile">
+      <svg viewBox="0 0 940 1010" fill="none">
+        <defs>
+          <linearGradient id="depthGrad" x1="0" y1="40" x2="0" y2="930" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#38BDF8" stop-opacity="0.18"/>
+            <stop offset="0.55" stop-color="#0E4A66" stop-opacity="0.08"/>
+            <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="soft" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="6" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect x="0" y="40" width="940" height="890" fill="url(#depthGrad)" opacity="0.55"/>
+        <line class="ruler" x1="220" y1="40" x2="220" y2="930"/>
+        <g id="ticks"></g>
+        <g id="zones">
+          <text class="zone" x="0" y="70">海面 / SURFACE</text>
+          <text class="zone" x="0" y="250">暮光带 / TWILIGHT</text>
+          <text class="zone" x="0" y="430">午夜带 / MIDNIGHT</text>
+          <text class="zone" x="0" y="610">无光带 / APHOTIC</text>
+          <text class="zone" x="0" y="790">深渊带 / ABYSSAL</text>
+          <text class="zone deep" x="0" y="952">超深渊带 / HADAL</text>
+        </g>
+
+        <line class="lock-line" id="lockLine" x1="220" y1="930" x2="560" y2="905"/>
+        <g id="rings" transform="translate(560,905)">
+          <circle class="ring" id="r1" cx="0" cy="0" r="0"/>
+          <circle class="ring" id="r2" cx="0" cy="0" r="0"/>
+          <circle class="ring" id="r3" cx="0" cy="0" r="0"/>
+        </g>
+        <!-- 两声内爆：1968 年 SOSUS 记录到的两次闷响 -->
+        <g id="pulses" transform="translate(560,905)">
+          <circle class="pulse-ring" id="q1" cx="0" cy="0" r="0"/>
+          <circle class="pulse-ring" id="q2" cx="0" cy="0" r="0"/>
+          <circle class="pulse-ring" id="q3" cx="0" cy="0" r="0"/>
+        </g>
+        <!-- 成片右移：右缘对齐上方 CURRENT DEPTH 大数字列（SVG x=940 -> 屏幕 x=1010，
+             与 .depth-big 的 right:70 同一条竖线），不再压住左侧「超深渊带 / HADAL」刻度行。
+             脉冲只在 4.6s / 8.4s 出现，此时 TARGET LOCK 卡片（10.5s 锁定后才显形）还没出现，
+             两者不会同框，所以这里可以安全地占用右侧竖列。 -->
+        <text class="pulse-tag" id="pulseTag" x="940" y="800" text-anchor="end">IMPLOSION // 内爆声</text>
+        <g id="contact" transform="translate(560,905) rotate(-7)" opacity="0">
+          <path d="M-210 0 Q-150 -30 -60 -32 L-8 -24 L-2 20 L-72 26 Q-160 24 -210 0 Z"
+                fill="#0A1A26" stroke="#38BDF8" stroke-width="2" opacity="0.92"/>
+          <path d="M40 0 Q110 -28 200 -22 Q248 -14 270 2 Q236 24 160 26 L52 20 Z"
+                fill="#0A1A26" stroke="#38BDF8" stroke-width="2" opacity="0.92"/>
+          <path d="M-6 -22 L24 18" stroke="#C81E1E" stroke-width="2" opacity="0.85"/>
+          <circle cx="140" cy="2" r="5" fill="#C81E1E"/>
+        </g>
+        <text class="contact-label" id="contactLabel" x="360" y="838" text-anchor="middle">K-129 // GOLF-II</text>
+
+        <g id="marker">
+          <line class="marker-line" id="markerLine" x1="190" y1="40" x2="250" y2="40"/>
+          <circle class="marker-dot" id="markerDot" cx="220" cy="40" r="7"/>
+          <text class="marker-tag" id="markerTag" x="320" y="48">0 M</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="telemetry">
+      <div class="row"><span class="k">HYDROSTATIC</span><span class="v"><b id="pressure">0</b> BAR</span></div>
+      <div class="row"><span class="k">WATER TEMP</span><span class="v">2.4 °C</span></div>
+      <div class="row"><span class="k">SONAR ARRAY</span><span class="v">SOSUS / PASSIVE</span></div>
+      <div class="row"><span class="k">CONTACT</span><span class="v" id="contactState">SEARCHING</span></div>
+    </div>
+
+    <div class="lock" id="lock">
+      <div class="t">TARGET LOCK</div>
+      <div class="s">K-129 · GOLF-II SSB · 5,010 M</div>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-top"><span>MISSION TIMELINE</span><span>1968 → 1974</span></div>
+      <div class="tl-line"><i id="tlFill"></i></div>
+      <div class="tl-nodes">
+        <div><b>1968.03</b><small>K-129 沉没</small></div>
+        <div><b>1968.08</b><small>SOSUS 定位</small></div>
+        <div><b>1974.07</b><small>Glomar 出航</small></div>
+        <div><b>1974.08</b><small>5,010M 抓取</small></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>NORTH PACIFIC · 40°06′N 179°57′W</span><span class="line"></span><span>DEPTH 5,010 M · PRESSURE 503 BAR</span>
+    </div>
+
+    <div class="vign"></div>
+    <div class="scanlines" id="scanlines"></div>
+  </div>
+  <div class="noise" id="noise"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  // 实拍底片模式：?video=1 时本页只交出 HUD 数据层（网格/光柱/暗角由 html.video-mode 关掉），
+  // 由合成端 overlay(alpha=亮度) 叠到深海机械爪实拍视频上，见 scripts/10_assemble_ep04_azorian.py
+  if (new URLSearchParams(location.search).get('video') === '1') {
+    document.documentElement.classList.add('video-mode');
+  }
+  const LEN = 12.0, DMAX = 5010;
+  const Y0 = 40, Y1 = 930, X = 220;
+  const py = (d) => Y0 + (d / DMAX) * (Y1 - Y0);
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+
+  // 深度刻度：0-5,000 每 250m 一条，每 1,000m 一条主刻度
+  const ticks = $('ticks');
+  const NS = 'http://www.w3.org/2000/svg';
+  for (let d = 0; d <= 5000; d += 250) {
+    const y = py(d).toFixed(1);
+    const major = d % 1000 === 0;
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', major ? '206' : '212');
+    line.setAttribute('x2', '250');
+    line.setAttribute('y1', y);
+    line.setAttribute('y2', y);
+    line.setAttribute('class', major ? 'tick-major' : 'tick');
+    ticks.appendChild(line);
+    if (major) {
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('x', '266');
+      label.setAttribute('y', (Number(y) + 7).toFixed(1));
+      label.setAttribute('class', 'tick-label');
+      label.textContent = d === 0 ? '0' : (d / 1000).toFixed(0) + 'K';
+      ticks.appendChild(label);
+    }
+  }
+
+  const deck = $('deck'), depthNum = $('depthNum'), depthBar = $('depthBar');
+  const depthState = $('depthState'), pressure = $('pressure'), contactState = $('contactState');
+  const markerLine = $('markerLine'), markerDot = $('markerDot'), markerTag = $('markerTag');
+  const contact = $('contact'), contactLabel = $('contactLabel'), lockLine = $('lockLine'), lock = $('lock');
+  const rings = [$('r1'), $('r2'), $('r3')];
+  const pulseRings = [$('q1'), $('q2'), $('q3')], pulseTag = $('pulseTag');
+  const tlFill = $('tlFill'), scanlines = $('scanlines'), noise = $('noise');
+
+  const T0 = 0.7, T1 = 10.6;  // 10.6s 抵达 5,010m，余下 1.4s 锁定目标
+  const PULSES = [4.6, 8.4];  // 两声沉闷内爆，各持续 1.8s
+  function render(t) {
+    const tt = clamp01(t / LEN);
+    deck.style.transform = `scale(${(1 + 0.06 * tt).toFixed(4)})`;
+    scanlines.style.backgroundPositionY = `${((t * 18) % 4).toFixed(2)}px`;
+    noise.style.backgroundPosition = `${Math.round(t * 73) % 180}px ${Math.round(t * 41) % 180}px`;
+
+    const p = easeInOut(clamp01((t - T0) / (T1 - T0)));
+    const depth = DMAX * p;
+    const y = py(depth);
+    markerLine.setAttribute('y1', y.toFixed(1));
+    markerLine.setAttribute('y2', y.toFixed(1));
+    markerDot.setAttribute('cy', y.toFixed(1));
+    markerDot.setAttribute('r', (7 + 1.6 * Math.sin(t * 5.2)).toFixed(2));
+    markerTag.setAttribute('y', (y + 8).toFixed(1));
+    markerTag.textContent = `${Math.round(depth).toLocaleString('en-US')} M`;
+
+    depthNum.textContent = Math.round(depth).toLocaleString('en-US');
+    depthBar.style.width = `${(p * 100).toFixed(2)}%`;
+    pressure.textContent = Math.round(depth * 0.1004);
+
+    const locked = p >= 0.985;
+    depthState.textContent = locked ? 'TARGET LOCK // 目标锁定' : 'DESCENDING // 下潜中';
+    depthState.classList.toggle('lock', locked);
+    contactState.textContent = locked ? 'K-129 // 5,010M' : 'SEARCHING';
+
+    contact.setAttribute('opacity', locked ? '0.95' : '0');
+    contactLabel.style.opacity = locked ? '1' : '0';
+    lock.style.opacity = locked ? '1' : '0';
+    lockLine.style.opacity = locked ? '0.85' : '0';
+
+    rings.forEach((el, i) => {
+      if (!locked) { el.setAttribute('opacity', '0'); return; }
+      const f = ((t * 0.58 + i / 3) % 1);
+      el.setAttribute('r', (16 + 120 * f).toFixed(1));
+      el.setAttribute('opacity', (0.6 * (1 - f)).toFixed(3));
+    });
+
+    // 两声内爆脉冲：从 5,010m 残骸位置向外扩散，锁定后交给 lock rings
+    let pulse = -1, age = 0;
+    for (let i = 0; i < PULSES.length; i += 1) {
+      const d = t - PULSES[i];
+      if (d >= 0 && d < 1.8) { pulse = i; age = d; }
+    }
+    if (pulse >= 0 && !locked) {
+      const f = age / 1.8;
+      pulseRings.forEach((el, i) => {
+        const g = Math.min(1, f + i * 0.1);
+        el.setAttribute('r', (20 + 300 * g).toFixed(1));
+        el.setAttribute('opacity', (0.55 * (1 - g)).toFixed(3));
+      });
+      pulseTag.textContent = `IMPLOSION 0${pulse + 1} // 内爆声`;
+      pulseTag.style.opacity = (0.9 * (1 - f)).toFixed(3);
+    } else {
+      pulseRings.forEach((el) => el.setAttribute('opacity', '0'));
+      pulseTag.style.opacity = '0';
+    }
+
+    tlFill.style.width = `${(p * 100).toFixed(2)}%`;
+  }
+
+  render(0);
+  window.__film = {
+    ready: true, len: LEN, ft: 0,
+    loaded: () => true,
+    seek(t) {
+      const v = Math.max(0, Math.min(Number(t) || 0, LEN - 1e-3));
+      this.ft = v;
+      render(v);
+      return v;
+    }
+  };
+  // 07_tinycharts 契约：毫秒时间轴
+  window.seekTo = (ms) => window.__film.seek((Number(ms) || 0) / 1000);
+})();
+</script>
+</body>
+</html>

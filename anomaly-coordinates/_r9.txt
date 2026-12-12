@@ -1,0 +1,20 @@
+15:  · map_deduction_v2.html                            -> window.__MAP_ENGINE__.goTo(i) + waitTilesReady()
+25:    的 sha1；分镜里给某场标 "force_tts": true 则强制重合成该场（S07 追加预告词就是这条路），
+329:        "kind": "deduction",
+331:        "query": {"data": (DATA_DIR / "ep04_recap_episode.json"), "aspect": "9:16", "record": "1"},
+766:        # 手工录音优先；但分镜标了 force_tts 就无视手录音与缓存，强制重合成这一镜
+768:        force_tts = bool(scene.get("force_tts"))
+769:        voice_path = None if force_tts else _manual_voice(scene, idx, manifest)
+771:        if force_tts:
+772:            log(f"[TTS] {sid} force_tts=1 -> 跳过手录音/缓存，强制重合成")
+783:            reuse = (not force_tts) and cached.exists() and cached.stat().st_size > 8192
+810:        if voice_path is None and force_tts:
+812:                f"{sid} 标了 force_tts 但重新合成失败。为避免用旧文案的配音继续渲染，先中止；"
+1039:def scene_url(scene: dict, setup: dict) -> str:
+1067:async def prepare_page(page, scene: dict, setup: dict) -> dict:
+1111:        if not shots[0]["id"].startswith("shot_01_pacific"):
+1112:            raise RuntimeError(f"plan 未生效，当前首镜 = {shots[0]['id']}（应为 shot_01_pacific_dive）")
+1121:    if kind == "deduction":
+1132:        log(f"  deduction episode OK: {state['totalNodes']} nodes / {acc:.1f}s")
+1140:async def step_frame(page, setup: dict, info: dict, local_t: float):
+1175:    if kind == "deduction":

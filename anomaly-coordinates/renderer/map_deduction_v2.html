@@ -270,7 +270,8 @@
       position: absolute;
       left: 48px;
       right: 136px;
-      bottom: 392px;
+      /* 字幕带在 y≈1330~1440（bottom 24.5%），事件卡整体上移，保证零遮挡 */
+      bottom: 640px;
       z-index: 20;
       background: var(--bg-card);
       border: 1px solid var(--border-card);

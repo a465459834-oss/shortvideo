@@ -1,0 +1,27 @@
+lines 2131
+52 +  · 每段底片在七镜里只出现一次，且 S01/S05 走"单向极慢速一镜到底"（mode=oneshot）：
+264 +    #      底片走"单向极慢速一镜到底"（mode=oneshot）：素材原长约 4s、本场旁白约 11s，
+285 +            "file": "glomar_ship_bg.mp4", "mode": "oneshot", "tail": 0.6,
+320 +    #      底片“深海机械爪”同样走单向极慢速一镜到底（mode=oneshot，倍率自动 = 本场时长 /
+327 +            "file": "abyss_claw_bg.mp4", "mode": "oneshot", "tail": 0.6,
+590 +        "mode": bgcfg.get("mode"),          # oneshot -> pingpong 之类的节奏变更也必须重抓
+614 +    cfg["mode"]   oneshot   = 单向极慢速一镜到底（S01 船体 / S05 机械爪）：素材只播一遍、
+617 +    cfg["speed"]  （仅 pingpong/crossfade 用）播放速度（0.75 = 放慢；setpts=PTS/speed 拉长 PTS）
+620 +    cfg["tail"]   oneshot 的尾垫秒数（默认 0.6）：比本场时长多一点点，末帧才不会被
+631 +    #    一次 setpts 把整段拉到刚好的长度 —— 没有 reverse、没有 concat、没有 stream_loop，
+633 +    if mode == "oneshot":
+637 +        span = float(duration) + float(cfg.get("tail") or 0.6)
+638 +        scale = max(1.0, min(8.0, span / src_len))
+646 +        # 足以把 setpts 拉稀疏的帧接成顺滑慢动作，1080x1920 全片也不会太慢；
+650 +             "-vf", (f"setpts=PTS/{scale:.4f},minterpolate=fps={BG_REVERSE_FPS}:mi_mode=blend,"
+653 +             "-t", f"{span:.3f}",
+670 +    # 1) 慢放 + 规整成 1080x1920 / 24fps：setpts 拉长 PTS，fps 过滤器重采样补帧。
+676 +             "-vf", (f"setpts=PTS/{speed:.4f},fps={BG_REVERSE_FPS},"
+1088 +        <span style="font:800 150px/0.85 'Consolas','JetBrains Mono',monospace; color:#F59E0B; letter-spacing:-4px; text-shadow:0 12px 38px rgba(0,0,0,0.92);">${poster.num}</span>
+1089 +        <span style="font:800 50px/1 'Microsoft YaHei',sans-serif; color:#F8FAFC; letter-spacing:5px; padding-bottom:14px; text-shadow:0 6px 24px rgba(0,0,0,0.92);">${poster.unit}</span>
+1624 +    out, cursor, span = [], float(t0), max(0.0, float(t1) - float(t0))
+1630 +            nxt = cursor + span * share
+1643 +    spans = []
+1648 +            spans.append((float(scene["start"]), float(scene["end"]), int(margin)))
+1651 +        for a, b, margin in spans:
+1798 +            f"atrim=0:{total:.3f},asetpts=PTS-STARTPTS,"

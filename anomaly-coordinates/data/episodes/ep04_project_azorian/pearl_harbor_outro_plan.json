@@ -1,0 +1,73 @@
+{
+  "ep_code": "ep04_project_azorian",
+  "title": "1974 亚速尔计划 · 战利品封存航线",
+  "unit": "绝密封存",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "desert_amber",
+  "chart_label": "封存航程",
+  "chart_unit": "nm",
+  "chart_max": 2400.0,
+  "hide_hud": true,
+  "zoom_cap": 9.0,
+  "pitch_cap": 66,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_pacific_launch",
+      "name": "从 K-129 打捞坐标拉起",
+      "duration_sec": 5.6,
+      "from": { "center": [-179.93, 40.07], "zoom": 7.0, "pitch": 46, "bearing": -14 },
+      "to": { "center": [-168.9, 30.6], "zoom": 3.6, "pitch": 24, "bearing": 8 },
+      "ease": "sineInOut",
+      "hud_date": "1974.08.09 04:00",
+      "hud_loc": "北太平洋 · K-129 打捞作业区",
+      "depth_from": 5010,
+      "depth_to": 0,
+      "chart_stage": 3,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "route_arc": [[-179.93, 40.07], [-157.95, 21.35]],
+      "route_bow": 6.5,
+      "route_head": true,
+      "callouts": [
+        {
+          "coords": [-179.93, 40.07],
+          "title": "SALVAGE SITE",
+          "sub": "K-129 · 40.07°N 179.93°W",
+          "accent": "cyan",
+          "appear_at": 0.02
+        }
+      ]
+    },
+    {
+      "id": "shot_02_pearl_lock",
+      "name": "跨洋飞线：锁定珍珠港绝密基地",
+      "duration_sec": 3.6,
+      "from": { "center": [-168.9, 30.6], "zoom": 3.6, "pitch": 24, "bearing": 8 },
+      "to": { "center": [-158.75, 22.15], "zoom": 7.8, "pitch": 56, "bearing": 22 },
+      "ease": "cubicInOut",
+      "hud_date": "1974.08.12 22:40",
+      "hud_loc": "夏威夷 · 珍珠港绝密海军基地",
+      "depth_from": 0,
+      "depth_to": 0,
+      "chart_stage": 4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "route_arc": [[-179.93, 40.07], [-157.95, 21.35]],
+      "route_bow": 6.5,
+      "route_full": true,
+      "route_head": true,
+      "callouts": [
+        {
+          "coords": [-157.95, 21.35],
+          "title": "CLASSIFIED ARCHIVE",
+          "sub": "PEARL HARBOR · 21.35°N 157.95°W",
+          "accent": "amber",
+          "appear_at": 0.42
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+661: *   view: { az: 35, el: 14, dist: 2.2, target: [0, 0, 0], fov: 30 },   // dist in multiples of size
+914:    this.view = { az: 35, el: 14, dist: 2.2, target: [0, 0, 0], fov: 30, frameX: this.o.frame === 'center' ? 0 : -0.16, ...this.o.view, ...v }
+919:    const d = v.dist * 2.4
+924:    this.camera.position.set(t.x + d * Math.cos(el) * Math.sin(az), t.y + d * Math.sin(el), t.z + d * Math.cos(el) * Math.cos(az))
+1194:    const d = this.camera.position.distanceTo(this.controlsOrbit.target)
+1269:        { t: 0, ...T({ az: v.az - 28, el: v.el + 6, dist: v.dist * 1.08 }) },
+1270:        { t: 4.5, ...T({ az: v.az - 8, dist: v.dist * 1.0 }) },
+1271:        { t: 10, ...T({ az: v.az + 6, el: v.el + 2, dist: v.dist * 0.94 }) },
+1272:        { t: 15, ...T({ az: v.az + 18, el: v.el + 8, dist: v.dist * 0.9 }) },
+1273:        { t: 20, ...T({ az: v.az + 30, el: v.el + 12, dist: v.dist * 1.04 }) },
+1274:        { t: 24.5, ...T({ az: v.az + 8, el: v.el + 4, dist: v.dist * 1.0 }) },
+1275:        { t: 28, ...T({ az: v.az - 28, el: v.el + 6, dist: v.dist * 1.08 }) },
+1418:    this.cam.position.y = lab.groundY
+1682:    ? { az: 42, el: 16, dist: 3.00, target: [0.0, 2.95, 0], fov: 32, frameX: 0 }
+1683:    : { az: 38, el: 14, dist: 1.55, target: [0.0, 2.35, 0], fov: 30 },
+1870:const BOW_Y = 7.6
+1871:const Y = (s) => BOW_Y - s
+2270:      { t: 0.0,  ...K({ az: v.az - 14, el: v.el + 5, dist: v.dist * 1.04 }) },
+2271:      { t: 2.4,  ...K({ az: v.az - 2,  el: v.el + 1, dist: v.dist * 0.99 }) },
+2272:      { t: 5.5,  ...K({ az: v.az + 10, el: v.el + 4, dist: v.dist * 0.95, target: [0.1, 2.85, 0] }) },
+2273:      { t: 8.8,  ...K({ az: v.az + 18, el: v.el + 5, dist: v.dist * 0.96, target: [-0.3, 2.80, 0] }) },
+2274:      { t: 12.0, ...K({ az: v.az + 24, el: v.el + 6, dist: v.dist * 0.98, target: [-0.1, 2.85, 0] }) },

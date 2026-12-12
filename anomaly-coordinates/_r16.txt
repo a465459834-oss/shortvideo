@@ -1,0 +1,3 @@
+863:      if (engine.plan.hide_hud) {
+1079:          // 仅当 plan.sosus_net 存在时生成，其它集数（不同 plan json）完全不受影响。
+1080:          const net = engine.plan.sosus_net;

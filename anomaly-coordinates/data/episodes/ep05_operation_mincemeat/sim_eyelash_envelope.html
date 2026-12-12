@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP05 - S04 Forensic Video + Engineering HUD Overlay</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #05070b;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e6dfd3;
+      user-select: none;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+    }
+    /* 底层电影级实拍视频层 */
+    .bg-video {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .bg-video.active {
+      opacity: 1;
+    }
+    /* 顶部与底部暗角渐变（保证 HUD 文字与底部字幕高对比度可读） */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(5, 7, 11, 0.85) 0%, rgba(5, 7, 11, 0.25) 22%, rgba(5, 7, 11, 0.0) 45%, rgba(5, 7, 11, 0.0) 68%, rgba(5, 7, 11, 0.88) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* 顶部安全区 HUD (Y: 6% - 15%) */
+    #hud-top {
+      position: absolute;
+      top: 105px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-top: 2px solid rgba(212, 175, 55, 0.78);
+      padding-top: 18px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-tag {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 21px;
+      letter-spacing: 3px;
+      color: #d4af37;
+      margin-bottom: 8px;
+    }
+    .hud-title {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #f5efe6;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.95);
+    }
+    .hud-meta {
+      text-align: right;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 20px;
+      line-height: 1.55;
+      color: #b0bac5;
+    }
+    .hud-meta span {
+      color: #e8c366;
+      font-weight: 700;
+    }
+    /* 工程标注矢量层 */
+    #hud-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      pointer-events: none;
+      z-index: 8;
+    }
+    /* 信息卡片 */
+    .callout-card {
+      position: absolute;
+      width: 440px;
+      background: rgba(8, 12, 18, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.6);
+      border-left: 5px solid #d4af37;
+      padding: 18px 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .callout-card.alert {
+      border-color: rgba(235, 77, 75, 0.82);
+      border-left-color: #eb4d4b;
+    }
+    .callout-code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      color: #d4af37;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .callout-card.alert .callout-code {
+      color: #ff6b6b;
+    }
+    .callout-name {
+      font-size: 27px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .callout-desc {
+      font-size: 20px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+    /* 底部安全区上方状态条 (Y: 1365px，绝不侵入底部 1500px+ 字幕安全区) */
+    #micro-status {
+      position: absolute;
+      top: 1365px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 880px;
+      background: rgba(8, 12, 18, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .status-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      color: #9aa5b4;
+    }
+    .status-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      font-weight: 800;
+      color: #2ecc71;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- 实拍底片 1：海捞信封全貌推进 (video_2.mp4 -> archival_v2/01_soaked_envelope.mp4) -->
+    <video id="vid-envelope" class="bg-video active" src="./archival_v2/01_soaked_envelope.mp4" muted playsinline preload="auto"></video>
+    <!-- 实拍底片 2：封舌夹层睫毛极端微距 (video_1.mp4 -> archival_v2/02_eyelash_macro.mp4) -->
+    <video id="vid-eyelash" class="bg-video" src="./archival_v2/02_eyelash_macro.mp4" muted playsinline preload="auto"></video>
+
+    <div id="vignette"></div>
+
+    <!-- 工程标注引线与微距刻度 SVG -->
+    <svg id="hud-svg" viewBox="0 0 1080 1920">
+      <!-- 阶段 1：火漆印章锁定引线 -->
+      <g id="seal-callout-svg" opacity="0">
+        <polyline fill="none" stroke="#d4af37" stroke-width="2.5" points="510,940 310,640 310,515" />
+        <circle cx="510" cy="940" r="6" fill="#d4af37" />
+        <circle id="seal-ring" cx="510" cy="940" r="24" fill="none" stroke="#d4af37" stroke-width="2" stroke-dasharray="6 4" />
+      </g>
+
+      <!-- 阶段 2：睫毛微距锁定与 0.5mm 游标卡尺 -->
+      <g id="lash-callout-svg" opacity="0">
+        <!-- 指向画面中心横跨纸缝的睫毛根部 -->
+        <polyline fill="none" stroke="#ff5252" stroke-width="2.6" points="455,890 680,630 680,520" />
+        <circle cx="455" cy="890" r="6" fill="#ff5252" />
+        <circle id="lash-ring" cx="455" cy="890" r="20" fill="none" stroke="#ff5252" stroke-width="2" />
+
+        <!-- 睫毛两侧精密测量标尺线 -->
+        <line x1="330" y1="810" x2="330" y2="1120" stroke="rgba(255, 82, 82, 0.7)" stroke-width="1.5" stroke-dasharray="4 4" />
+        <line x1="320" y1="810" x2="340" y2="810" stroke="#ff5252" stroke-width="2" />
+        <line x1="320" y1="1120" x2="340" y2="1120" stroke="#ff5252" stroke-width="2" />
+        <text x="308" y="970" fill="#ff6b6b" font-family="JetBrains Mono, monospace" font-size="18" font-weight="bold" text-anchor="end">0.50 mm</text>
+
+        <!-- 光学微光扫描带 -->
+        <rect id="scan-bar" x="240" y="760" width="600" height="4" fill="rgba(46, 204, 113, 0.75)" opacity="0" />
+      </g>
+    </svg>
+
+    <!-- 顶部 HUD -->
+    <div id="hud-top">
+      <div>
+        <div class="hud-tag">EXHIBIT 04 // FORENSIC EVIDENCE</div>
+        <div class="hud-title" id="phase-title">海捞绝密信封实物检验</div>
+      </div>
+      <div class="hud-meta">
+        COORD: <span>37.18°N, 07.33°W</span><br />
+        SPECIMEN: <span>ROYAL NAVY SEAL</span><br />
+        OPTICS: <span id="hud-scale">1.0x MACRO PUSH</span>
+      </div>
+    </div>
+
+    <!-- 卡片 1：火漆与海水浸泡信封 -->
+    <div class="callout-card" id="card-envelope" style="top: 300px; left: 64px;">
+      <div class="callout-code">EXHIBIT A // ADMIRALTY WAX SEAL</div>
+      <div class="callout-name">海水浸泡后的皇家海军信封</div>
+      <div class="callout-desc">牛皮纸保留韦尔瓦近岸盐水浸渍水痕，皇家海军船锚火漆完整封存，诱使德军特工暗中蒸汽拆信。</div>
+    </div>
+
+    <!-- 卡片 2：封舌夹层防拆睫毛 -->
+    <div class="callout-card alert" id="card-eyelash" style="top: 300px; right: 64px;">
+      <div class="callout-code">CRITICAL TRAP // 0.5MM EYELASH</div>
+      <div class="callout-name">封舌夹层里的“防拆睫毛”</div>
+      <div class="callout-desc">粗纤维封舌与信纸折痕之间暗藏单根人体睫毛：若被蒸汽偷拆重封，睫毛必然偏移或脱落。</div>
+    </div>
+
+    <!-- 底部安全区上方状态条 -->
+    <div id="micro-status">
+      <div class="status-label">FORENSIC VERDICT // 折痕睫毛位移检测</div>
+      <div class="status-value" id="drift-readout">0.00 mm [TRAP ARMED / 睫毛完整未动]</div>
+    </div>
+  </div>
+
+  <script>
+    const vidEnvelope = document.getElementById("vid-envelope");
+    const vidEyelash = document.getElementById("vid-eyelash");
+    const phaseTitle = document.getElementById("phase-title");
+    const hudScale = document.getElementById("hud-scale");
+    const cardEnvelope = document.getElementById("card-envelope");
+    const cardEyelash = document.getElementById("card-eyelash");
+    const microStatus = document.getElementById("micro-status");
+    const driftReadout = document.getElementById("drift-readout");
+
+    const sealSvg = document.getElementById("seal-callout-svg");
+    const sealRing = document.getElementById("seal-ring");
+    const lashSvg = document.getElementById("lash-callout-svg");
+    const lashRing = document.getElementById("lash-ring");
+    const scanBar = document.getElementById("scan-bar");
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function setCardState(el, opacity, offsetY = 0) {
+      el.style.opacity = opacity.toFixed(3);
+      el.style.transform = `translateY(${offsetY.toFixed(1)}px)`;
+    }
+
+    /**
+     * 总时长 16.0 秒（完美匹配两段 8 秒实拍视频，也可按需调整剪切点）
+     * 0.0s - 8.0s  : 播放 01_soaked_envelope.mp4（海捞信封与船锚火漆推进）
+     * 8.0s - 16.0s : 切入 02_eyelash_macro.mp4（百微镜头切入封舌夹层睫毛）
+     */
+    function renderFrame(t) {
+      const isPhase2 = t >= 8.0;
+
+      if (!isPhase2) {
+        vidEnvelope.classList.add("active");
+        vidEyelash.classList.remove("active");
+        if (Math.abs(vidEnvelope.currentTime - t) > 0.08) {
+          vidEnvelope.currentTime = clamp(t, 0, 7.95);
+        }
+
+        phaseTitle.textContent = "海捞绝密信封实物检验";
+        hudScale.textContent = "1.0x MACRO PUSH";
+
+        const c1Alpha = clamp(t / 0.8, 0, 1) * (1 - clamp((t - 7.1) / 0.7, 0, 1));
+        setCardState(cardEnvelope, c1Alpha, (1 - c1Alpha) * 14);
+        setCardState(cardEyelash, 0, 14);
+
+        sealSvg.setAttribute("opacity", c1Alpha.toFixed(3));
+        sealRing.setAttribute("r", (22 + Math.sin(t * 5) * 4).toFixed(1));
+        lashSvg.setAttribute("opacity", "0");
+        microStatus.style.opacity = "0";
+      } else {
+        const localT = t - 8.0;
+        vidEnvelope.classList.remove("active");
+        vidEyelash.classList.add("active");
+        if (Math.abs(vidEyelash.currentTime - localT) > 0.08) {
+          vidEyelash.currentTime = clamp(localT, 0, 7.95);
+        }
+
+        phaseTitle.textContent = "核心陷阱：0.5mm 防拆睫毛";
+        hudScale.textContent = "100mm MACRO LENS";
+
+        const c2Alpha = clamp(localT / 0.8, 0, 1);
+        setCardState(cardEnvelope, 0, 14);
+        setCardState(cardEyelash, c2Alpha, (1 - c2Alpha) * 14);
+
+        sealSvg.setAttribute("opacity", "0");
+        lashSvg.setAttribute("opacity", c2Alpha.toFixed(3));
+        lashRing.setAttribute("r", (18 + Math.sin(localT * 6) * 4).toFixed(1));
+
+        // 2.0s - 6.5s 光学扫描线自上而下扫过睫毛
+        const pScan = clamp((localT - 1.5) / 4.5, 0, 1);
+        if (pScan > 0 && pScan < 1) {
+          scanBar.setAttribute("opacity", "0.85");
+          scanBar.setAttribute("y", (760 + pScan * 380).toFixed(1));
+        } else {
+          scanBar.setAttribute("opacity", "0");
+        }
+
+        microStatus.style.opacity = clamp((localT - 0.6) / 0.8, 0, 1).toFixed(3);
+        driftReadout.textContent = pScan > 0.85
+          ? "0.00 mm [VERIFIED BY ABWEHR / 德军确信未拆]"
+          : "0.00 mm [TRAP ARMED / 睫毛完整未动]";
+      }
+    }
+
+    // 确定性录制接口（供 Playwright / FFmpeg 逐帧渲染调用）
+    let manualMode = false;
+    window.setSimTime = function (seconds) {
+      manualMode = true;
+      vidEnvelope.pause();
+      vidEyelash.pause();
+      renderFrame(seconds);
+    };
+
+    // 浏览器实时预览循环
+    let startTs = null;
+    function loop(ts) {
+      if (manualMode) return;
+      if (!startTs) {
+        startTs = ts;
+        vidEnvelope.play().catch(() => {});
+        vidEyelash.play().catch(() => {});
+      }
+      const elapsed = ((ts - startTs) / 1000) % 16.0;
+      renderFrame(elapsed);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

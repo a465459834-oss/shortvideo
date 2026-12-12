@@ -1,0 +1,21 @@
+132:from urllib.parse import urlencode
+262:        "query": {"film": "1"},
+285:        "query": {
+295:        "kind": "lab", "clock": ("film", 0.0, 8.5), "query": {"film": "1"},
+305:        "kind": "lab", "clock": ("film", 0.0, 20.0), "query": {"film": "1"},
+314:        "kind": "lab", "clock": ("film", 0.0, 13.0), "query": {"film": "1"},
+331:        "kind": "lab", "clock": ("film", 0.0, 14.0), "query": {"film": "1"},
+349:        "query": {
+1100:def scene_url(scene: dict, setup: dict) -> str:
+1103:    query = {"clean": "1", "theme": "dark"}
+1104:    query.update(setup.get("query") or {})
+1106:        query["scene"] = scene["id"]
+1111:            query["ct"] = clock[2]
+1112:            query["sd"] = round(float(scene["end"]) - float(scene["start"]), 3)
+1119:        query["video"] = "1"
+1122:    for key, value in query.items():
+1126:    return f"{src.as_uri()}?{urlencode(pairs)}"
+1131:    url = scene_url(scene, setup)
+1132:    log(f"  goto {kind}: {url}")
+1133:    await page.goto(url, wait_until="domcontentloaded", timeout=120000)
+1174:        plan_path = (setup.get("query") or {}).get("plan")

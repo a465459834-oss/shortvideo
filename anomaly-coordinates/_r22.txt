@@ -1,0 +1,6 @@
+8:        —— 见 build_audio_timeline 与 OUTRO_TEXT_WINDOW_SEC。）
+166:OUTRO_TEXT_WINDOW_SEC = 9.0
+1018:def make_time_warp(old_scenes: list, new_scenes: list, outro_window=None):
+1022:    “S07 持续 OUTRO_TEXT_WINDOW_SEC 秒”写的（固定文案，方便反复改写），而实际
+1942:        subtitle_warp = make_time_warp(original_scenes, scenes, OUTRO_TEXT_WINDOW_SEC)
+1944:            f"（片尾按 {OUTRO_TEXT_WINDOW_SEC:.1f}s 文案窗口线性拉到实际时长）")

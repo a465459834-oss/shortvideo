@@ -1,0 +1,6 @@
+61://   film        ?film=1&shot=name : deterministic clock, camera timeline, cursor, captions, window.__film
+1257:   *   lab.film('main', { len: 28, shots: [{ t:0, az, el, dist, target, fov }...], events: [{ t, beat:['Bold.','grey.'], set:{explode:1}, slider:{id, to, dur}, cursor:{to:'slider:throttle'|[x,y], click:true}, do(lab){} }] })
+1266:      len: 28,
+1310:    window.__film = {
+1312:      len: F.len,
+2267:    len: 12.0,

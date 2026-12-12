@@ -1,0 +1,3 @@
+701:    if (this.theme === 'night') document.documentElement.classList.add('lab-night')
+876:    const bg = untonemap(new THREE.Color(this.o.bg ?? (paper ? 0xf3f2ee : 0x0d0e10)).convertSRGBToLinear(), this.o.exposure ?? 1)
+877:    this.bgColor = bg

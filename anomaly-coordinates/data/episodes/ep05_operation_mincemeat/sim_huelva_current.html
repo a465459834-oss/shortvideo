@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP05 - S05 Huelva Current & HMS Seraph Drop Simulation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #040811;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e6dfd3; user-select: none;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+    #hud-top {
+      position: absolute; top: 105px; left: 64px; right: 64px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-top: 2px solid rgba(212, 175, 55, 0.78); padding-top: 18px;
+      pointer-events: none; z-index: 10;
+    }
+    .hud-tag {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 21px; letter-spacing: 3px; color: #d4af37; margin-bottom: 8px;
+    }
+    .hud-title {
+      font-size: 44px; font-weight: 800; letter-spacing: 2px; color: #f5efe6;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.95);
+    }
+    .hud-meta {
+      text-align: right; font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 20px; line-height: 1.55; color: #9aa5b4;
+    }
+    .hud-meta span { color: #38bdf8; font-weight: 700; }
+    .callout-card {
+      position: absolute; width: 430px;
+      background: rgba(6, 12, 24, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-left: 5px solid #38bdf8;
+      padding: 18px 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+      opacity: 0; pointer-events: none; z-index: 10;
+    }
+    .callout-card.gold {
+      border-color: rgba(212, 175, 55, 0.75);
+      border-left-color: #d4af37;
+    }
+    .callout-code {
+      font-family: "JetBrains Mono", monospace; font-size: 18px;
+      color: #38bdf8; letter-spacing: 1.5px; margin-bottom: 6px;
+    }
+    .callout-card.gold .callout-code { color: #d4af37; }
+    .callout-name { font-size: 27px; font-weight: 700; color: #ffffff; margin-bottom: 6px; }
+    .callout-desc { font-size: 20px; line-height: 1.48; color: #cbd5e1; }
+    #hydro-status {
+      position: absolute; top: 1365px; left: 50%; transform: translateX(-50%);
+      width: 880px; background: rgba(6, 12, 24, 0.90);
+      border: 1px solid rgba(56, 189, 248, 0.52);
+      padding: 18px 28px; display: flex; justify-content: space-between; align-items: center;
+      opacity: 0; pointer-events: none; z-index: 10;
+    }
+    .status-label { font-family: "JetBrains Mono", monospace; font-size: 21px; color: #9aa5b4; }
+    .status-value { font-family: "JetBrains Mono", monospace; font-size: 24px; font-weight: 800; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="ocean" width="1080" height="1920"></canvas>
+    <div id="hud-top">
+      <div>
+        <div class="hud-tag">EXHIBIT 05 // HYDROGRAPHIC DRIFT</div>
+        <div class="hud-title" id="phase-title">韦尔瓦外海 1.6km 精确投放</div>
+      </div>
+      <div class="hud-meta">
+        DROP: <span>37.18°N, 07.33°W</span><br />
+        VESSEL: <span>HMS SERAPH (P219)</span><br />
+        TIDE: <span id="hud-tide">04:30 HRS // FLOOD</span>
+      </div>
+    </div>
+
+    <div class="callout-card" id="card-drop" style="top: 300px; left: 64px;">
+      <div class="callout-code">04:30 AM // 30 APRIL 1943</div>
+      <div class="callout-name">距岸 1.6 公里水下释放</div>
+      <div class="callout-desc">英军潜艇“炽天使号”趁夜色浮出，卡死潮汐窗口将少校遗体推入近岸流场：再远 500 米便会漂向大西洋深海。</div>
+    </div>
+
+    <div class="callout-card gold" id="card-spy" style="top: 300px; right: 64px;">
+      <div class="callout-code">TARGET ZONE // PORT OF HUELVA</div>
+      <div class="callout-name">向岸洋流锁定德国情报站</div>
+      <div class="callout-desc">东南向近岸流以 1.4 节推着遗体直奔韦尔瓦海滩——当地驻扎着全西班牙最活跃的德国阿勃维尔特工。</div>
+    </div>
+
+    <div id="hydro-status">
+      <div class="status-label">DRIFT TRAJECTORY // 距韦尔瓦海滩距离</div>
+      <div class="status-value" id="dist-readout">1.60 KM [ONSHORE CURRENT / 向岸漂移]</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("ocean");
+    const ctx = canvas.getContext("2d");
+    const cardDrop = document.getElementById("card-drop");
+    const cardSpy = document.getElementById("card-spy");
+    const hydroStatus = document.getElementById("hydro-status");
+    const distReadout = document.getElementById("dist-readout");
+    const hudTide = document.getElementById("hud-tide");
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    // 确定性洋流流线粒子
+    const particles = Array.from({ length: 140 }, (_, i) => ({
+      seed: i * 17.31,
+      x: (i * 97) % 1080,
+      y: 350 + ((i * 151) % 1150),
+      speed: 0.7 + (i % 5) * 0.22,
+      len: 36 + (i % 4) * 18
+    }));
+
+    // 韦尔瓦海岸线多边形（右上与右侧为西班牙陆地）
+    const coastPoints = [
+      [520, 220], [560, 340], [630, 440], [685, 520],
+      [750, 610], [835, 700], [910, 820], [985, 960],
+      [1040, 1140], [1080, 1320], [1080, 220]
+    ];
+
+    function setCard(el, op, dy = 0) {
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = `translateY(${dy.toFixed(1)}px)`;
+    }
+
+    function renderFrame(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+
+      // 1. 深海测深底色渐变
+      const seaGrad = ctx.createRadialGradient(340, 1050, 80, 460, 960, 1100);
+      seaGrad.addColorStop(0, "#0b2239");
+      seaGrad.addColorStop(0.55, "#061324");
+      seaGrad.addColorStop(1, "#030710");
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // 2. 等深线（Bathymetry Contours）
+      ctx.save();
+      [160, 300, 460, 640].forEach((offset, idx) => {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.18 - idx * 0.03})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        coastPoints.slice(0, -1).forEach(([px, py], i) => {
+          const x = px - offset;
+          const y = py + offset * 0.38;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 3. 经纬度刻度网格
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let gx = 120; gx < 1080; gx += 180) {
+        ctx.beginPath(); ctx.moveTo(gx, 240); ctx.lineTo(gx, 1480); ctx.stroke();
+      }
+      for (let gy = 320; gy < 1480; gy += 180) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1080, gy); ctx.stroke();
+      }
+
+      // 4. 动态洋流向量场（向东北方海岸推送）
+      ctx.save();
+      particles.forEach((p) => {
+        const travel = (t * 85 * p.speed + p.seed * 12) % 900;
+        const px = ((p.x + travel * 0.78) % 960);
+        const py = ((p.y - travel * 0.56 + 1500) % 1150) + 320;
+        if (px > 760 && py < 780) return; // 避开陆地内部
+
+        const grad = ctx.createLinearGradient(px - p.len * 0.78, py + p.len * 0.56, px, py);
+        grad.addColorStop(0, "rgba(56, 189, 248, 0)");
+        grad.addColorStop(1, "rgba(56, 189, 248, 0.42)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(px - p.len * 0.78, py + p.len * 0.56);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 5. 西班牙韦尔瓦陆地板块（暗金等高线地形）
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = "#141820";
+      ctx.beginPath();
+      coastPoints.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      coastPoints.slice(0, -1).forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+
+      // 陆地文字标注（避开卡片区域）
+      ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
+      ctx.font = "bold 24px monospace";
+      ctx.fillText("SPAIN // HUELVA COAST", 720, 620);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.65)";
+      ctx.font = "18px monospace";
+      ctx.fillText("NEUTRAL TERRITORY (PRO-AXIS)", 720, 650);
+      ctx.restore();
+
+      // 6. 漂移路径计算：投放点 (320, 1080) -> 韦尔瓦海滩登陆点 (845, 715)
+      const dropX = 320, dropY = 1080;
+      const landX = 845, landY = 715;
+      const pDrift = easeInOutCubic(clamp((t - 2.5) / 11.5, 0, 1));
+      const curX = lerp(dropX, landX, pDrift);
+      const curY = lerp(dropY, landY, pDrift) - Math.sin(pDrift * Math.PI) * 55;
+
+      // 危险外海流向对比虚线（提示再远 500m 就会被卷入大西洋）
+      ctx.save();
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(dropX - 75, dropY + 55);
+      ctx.quadraticCurveTo(180, 1180, 110, 1340);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(248, 113, 113, 0.85)";
+      ctx.font = "bold 18px monospace";
+      ctx.fillText("ATLANTIC DRIFT (+500m = LOST)", 85, 1370);
+      ctx.restore();
+
+      // 1.6km 精确距岸测距标尺
+      ctx.save();
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dropX, dropY);
+      ctx.lineTo(landX, landY);
+      ctx.stroke();
+
+      // 发光实际漂移轨迹弧线
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      const steps = 40;
+      for (let i = 0; i <= steps * pDrift; i++) {
+        const u = i / steps;
+        const tx = lerp(dropX, landX, u);
+        const ty = lerp(dropY, landY, u) - Math.sin(u * Math.PI) * 55;
+        if (i === 0) ctx.moveTo(tx, ty);
+        else ctx.lineTo(tx, ty);
+      }
+      ctx.stroke();
+
+      // 潜艇投放点 HMS Seraph 标记
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(dropX, dropY, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(dropX, dropY, 22 + Math.sin(t * 4) * 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("HMS SERAPH DROP [1.6 KM]", dropX - 110, dropY + 46);
+
+      // 德国情报站目标点（韦尔瓦海滩）
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(landX, landY, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.7)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(landX, landY, 24 + Math.cos(t * 5) * 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("ABWEHR AGENT ZONE", landX - 60, landY - 26);
+
+      // 移动中的“少校载体”信标
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.arc(curX, curY, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. 卡片与底部状态栏动态更新
+      const c1 = clamp(t / 0.8, 0, 1) * (1 - clamp((t - 8.2) / 0.8, 0, 1));
+      const c2 = clamp((t - 8.6) / 0.8, 0, 1);
+      setCard(cardDrop, c1, (1 - c1) * 14);
+      setCard(cardSpy, c2, (1 - c2) * 14);
+      hydroStatus.style.opacity = clamp((t - 1.0) / 0.8, 0, 1).toFixed(3);
+
+      const remKm = (1.60 * (1 - pDrift)).toFixed(2);
+      distReadout.textContent = pDrift > 0.96
+        ? "0.00 KM [RECOVERED BY FISHERMAN / 渔民捞起]"
+        : `${remKm} KM [ONSHORE CURRENT / 向岸漂移]`;
+      hudTide.textContent = pDrift > 0.96 ? "09:30 HRS // LANDFALL" : "04:30 HRS // FLOOD";
+    }
+
+    let manualMode = false;
+    window.setSimTime = function (seconds) {
+      manualMode = true;
+      renderFrame(seconds);
+    };
+
+    let startTs = null;
+    function loop(ts) {
+      if (manualMode) return;
+      if (!startTs) startTs = ts;
+      renderFrame(((ts - startTs) / 1000) % 18.0);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

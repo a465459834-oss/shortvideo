@@ -1,0 +1,10 @@
+COMPILE_RC=0 
+total 2078
+2071 '                               old_scenes=original_scenes)'
+2072 '    log(f"[SUCCESS] 成片已输出：{out}")'
+2073 '    return 0'
+2074 ''
+2075 ''
+2076 'if __name__ == "__main__":'
+2077 '    raise SystemExit(asyncio.run(main()))'
+2078 ''

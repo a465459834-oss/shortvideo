@@ -1,0 +1,15 @@
+44:  · 每段底片在七镜里只出现一次，且 S01/S05 走"单向极慢速一镜到底"（mode=oneshot）：
+253:    #      底片走"单向极慢速一镜到底"（mode=oneshot）：素材原长约 4s、本场旁白约 11s，
+255:    #      minterpolate=fps=24:mi_mode=blend 补帧 —— 格洛玛号从第 0 秒到最后一秒只朝一个
+274:            "file": "glomar_ship_bg.mp4", "mode": "oneshot", "tail": 0.6,
+309:    #      底片“深海机械爪”同样走单向极慢速一镜到底（mode=oneshot，倍率自动 = 本场时长 /
+316:            "file": "abyss_claw_bg.mp4", "mode": "oneshot", "tail": 0.6,
+566:def _bg_signature(setup: dict) -> str:
+579:        "mode": bgcfg.get("mode"),          # oneshot -> pingpong 之类的节奏变更也必须重抓
+600:def build_bg_clip(cfg: dict, duration: float, tag: str) -> Path:
+603:    cfg["mode"]   oneshot   = 单向极慢速一镜到底（S01 船体 / S05 机械爪）：素材只播一遍、
+605:                              再用 minterpolate 补帧成连续慢动作。
+609:    cfg["tail"]   oneshot 的尾垫秒数（默认 0.6）：比本场时长多一点点，末帧才不会被
+622:    if mode == "oneshot":
+634:        # minterpolate=fps=24:mi_mode=blend：blend 只做加权混合（不做运动估计），
+639:             "-vf", (f"setpts=PTS/{scale:.4f},minterpolate=fps={BG_REVERSE_FPS}:mi_mode=blend,"

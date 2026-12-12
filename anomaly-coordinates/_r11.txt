@@ -1,0 +1,6 @@
+227:    .callout-pill {
+242:    .callout-anchor.accent-amber .callout-pill { border-left-color: var(--amber); }
+243:    .callout-anchor.accent-cyan .callout-pill { border-left-color: var(--cyan); }
+244:    .callout-anchor.accent-emerald .callout-pill { border-left-color: var(--emerald); }
+706:            <div class="callout-pill">
+723:        const pill = el.querySelector(".callout-pill");

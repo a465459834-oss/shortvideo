@@ -1,0 +1,11 @@
+top keys: ['episode_id', 'series', 'title', 'target_duration_sec', 'resolution', 'fps', 'scenes']
+
+list key: scenes len: 7
+  item keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'hide_hud', 'voice', 'rate', 'pitch', 'text']
+  - S01_HOOK_CLAW | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'hide_hud', 'voice', 'rate', 'pitch', 'text']
+  - S02_SOSUS_MAP | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'hide_hud', 'voice', 'rate', 'pitch', 'text']
+  - S03_K129_CUTAWAY | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'voice', 'rate', 'pitch', 'callouts', 'text', 'force_tts']
+  - S04_GIMBAL_ENGINEERING | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'voice', 'rate', 'pitch', 'text']
+  - S05_CLAW_FRACTURE | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'voice', 'rate', 'pitch', 'text']
+  - S06_GLOMAR_RESPONSE | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'voice', 'rate', 'pitch', 'text', 'force_tts']
+  - S07_SERIES_OUTRO | keys: ['id', 'start', 'end', 'type', 'source', 'hud_top', 'hud_sub', 'voice', 'rate', 'pitch', 'text', 'force_tts']

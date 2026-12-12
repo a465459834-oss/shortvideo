@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1">
+<title>CLAW LOAD CURVE // 钢缆载荷曲线 S05</title>
+<!-- 07_tinycharts V8 Reskin Lock：黑曜石 #08090D / 拉丝琥珀金 #D4AF37 / 徕卡朱砂 #C81E1E
+     时间轴锁：window.seekTo(ms)（毫秒，skills/07_tinycharts 契约）+ window.__film.seek(s) -->
+<link rel="stylesheet" href="../../../01_shell/dark_cinema_override.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1920px; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #08090D;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
+  }
+  #deck { position: absolute; inset: 0; transform-origin: 50% 46%; }
+  .grain {
+    position: absolute; inset: 0; opacity: 0.5;
+    background-image:
+      linear-gradient(rgba(212,175,55,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,175,55,0.055) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .glow-a {
+    position: absolute; left: -220px; top: 240px; width: 900px; height: 900px;
+    background: radial-gradient(circle at 50% 50%, rgba(212,175,55,0.13), transparent 66%);
+  }
+  .glow-r {
+    position: absolute; right: -280px; bottom: 220px; width: 900px; height: 900px;
+    background: radial-gradient(circle at 50% 50%, rgba(200,30,30,0.16), transparent 66%);
+  }
+  .vign {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 44%, transparent 46%, rgba(2,3,6,0.95) 100%);
+  }
+  .sweep {
+    position: absolute; left: 0; width: 1080px; height: 240px;
+    background: linear-gradient(180deg, transparent, rgba(212,175,55,0.06) 66%, rgba(212,175,55,0.18));
+    border-bottom: 1px solid rgba(212,175,55,0.26);
+  }
+  .scanlines {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(212,175,55,0.05) 0 1px, transparent 1px 4px);
+    opacity: 0.55; mix-blend-mode: screen;
+  }
+  .noise {
+    position: absolute; inset: -40px; pointer-events: none; opacity: 0.13; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+  }
+  .head { position: absolute; left: 70px; right: 70px; top: 226px; display: flex; align-items: baseline; gap: 16px; }
+  .head .tag { font: 700 22px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px; color: #08090D; background: #D4AF37; padding: 8px 14px; }
+  .head .txt { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #D9C48A; }
+  .rule { position: absolute; left: 70px; right: 70px; top: 292px; height: 2px;
+          background: linear-gradient(90deg, #D4AF37, rgba(212,175,55,0.35) 46%, transparent); }
+
+  /* 顶部双读数（不使用 readout/metric 类名，避免被覆写表命中） */
+  .gauges { position: absolute; left: 70px; right: 70px; top: 330px; display: flex; gap: 24px; }
+  .gauge {
+    flex: 1; background: rgba(12,14,20,0.92); border: 1px solid rgba(212,175,55,0.26);
+    border-radius: 3px; padding: 22px 26px 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .gauge .k { font-size: 20px; letter-spacing: 3px; color: #7C8798; }
+  .gauge .n { margin-top: 10px; font: 800 62px/1 'Consolas', 'JetBrains Mono', monospace; color: #F3EAD3; letter-spacing: -1px; }
+  .gauge .n small { font-size: 26px; color: #D4AF37; margin-left: 8px; letter-spacing: 1px; }
+  .gauge.alarm { border-color: rgba(200,30,30,0.62); }
+  .gauge.alarm .n { color: #FF6B6B; }
+
+  .chart { position: absolute; left: 0; top: 470px; width: 1080px; height: 900px; }
+  .axis { stroke: rgba(212,175,55,0.34); stroke-width: 1.4; }
+  .tick { stroke: rgba(212,175,55,0.16); stroke-width: 1; stroke-dasharray: 4 8; }
+  .tick-label { fill: #7C8798; font: 600 19px/1 'Consolas', monospace; letter-spacing: 1px; }
+  .axis-name { fill: #B9A96F; font: 700 22px/1 'Microsoft YaHei', sans-serif; letter-spacing: 3px; }
+  .curve { fill: none; stroke: url(#gGold); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round;
+           filter: url(#soft); }
+  .curve-fail { fill: none; stroke: #C81E1E; stroke-width: 5; stroke-dasharray: 13 11; stroke-linecap: round; }
+  .lead { fill: #FFF6DC; filter: url(#soft); }
+  .node { fill: #C81E1E; stroke: #FF8A8A; stroke-width: 2.5; }
+  .pulse { fill: none; stroke: #C81E1E; stroke-width: 2; }
+  .node-tag { fill: #FF6B6B; font: 800 24px/1 'Microsoft YaHei', sans-serif; letter-spacing: 2px; }
+
+  .alert {
+    position: absolute; left: 70px; right: 70px; top: 1480px;
+    border: 1px solid rgba(200,30,30,0.55); border-left: 7px solid #C81E1E;
+    background: linear-gradient(100deg, rgba(40,8,10,0.95), rgba(14,10,12,0.9));
+    padding: 26px 30px; opacity: 0;
+  }
+  .alert .t1 { font: 800 40px/1.2 'Microsoft YaHei', sans-serif; color: #FF6B6B; letter-spacing: 2px; }
+  .alert .t2 { margin-top: 12px; font-size: 24px; letter-spacing: 1px; color: #C9A9A9; }
+  .stamp {
+    position: absolute; right: 58px; top: 1640px; transform: rotate(-9deg);
+    border: 4px solid rgba(200,30,30,0.85); color: #E03A3A; padding: 10px 18px;
+    font: 800 30px/1 'Microsoft YaHei', sans-serif; letter-spacing: 4px; opacity: 0;
+  }
+  .foot {
+    position: absolute; left: 70px; right: 70px; bottom: 150px; display: flex; align-items: center;
+    font: 600 20px/1 'Consolas', monospace; color: rgba(124,135,152,0.8); letter-spacing: 2px;
+  }
+  .foot .line { flex: 1; height: 1px; margin: 0 20px; background: rgba(212,175,55,0.24); }
+
+  /* ── 实拍底片模式（?video=1）：本页叠在 Flow 深海机械爪实拍上 ──────────────────
+     合成端 alpha = 截图亮度（纯黑=完全透明），所以这里只保留数据层：
+     深度/载荷双读数、钢缆载荷曲线、断裂告警、朱砂印章、页脚。
+     ⚠ v3 洋红复盘：本页底色是冷青蓝的机械爪画面 + 朱砂辉光 .glow-r，再经 blend=screen
+     逐通道相加，R/B 同时冲顶 -> 整屏品红。v4 换成 overlay(alpha=亮度) 后不再相加，
+     这里只需关暗角/噪点，并把暗色读数卡提亮成"半透明琥珀玻璃"，保证 alpha 提取后可见。 */
+  html.video-mode #stage { background: transparent !important; }
+  html.video-mode .vign,
+  html.video-mode .noise { display: none !important; }
+  html.video-mode .glow-r { opacity: 0.30; }
+  html.video-mode .glow-a { opacity: 0.60; }
+  html.video-mode .grain { opacity: 0.62; }
+  html.video-mode .scanlines { opacity: 0.32; }
+  html.video-mode .gauge {
+    background: rgba(44,54,66,0.62);
+    border-color: rgba(212,175,55,0.40);
+  }
+  html.video-mode .gauge .k { color: #A6B4C4; }
+  html.video-mode .gauge.alarm { border-color: rgba(214,60,60,0.8); }
+  html.video-mode .alert {
+    background: linear-gradient(100deg, rgba(104,22,26,0.72), rgba(60,30,34,0.55));
+    border-color: rgba(214,60,60,0.72);
+  }
+  html.video-mode .alert .t2 { color: #E4BEBE; }
+  html.video-mode .axis { stroke: rgba(212,175,55,0.5); }
+  html.video-mode .tick { stroke: rgba(212,175,55,0.28); }
+  html.video-mode .tick-label { fill: #9CAABC; }
+  html.video-mode .foot { color: rgba(160,172,190,0.86); }
+  html.video-mode .stamp { border-color: rgba(224,58,58,0.95); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="deck">
+    <div class="grain"></div>
+    <div class="glow-a"></div>
+    <div class="glow-r"></div>
+    <div class="vign"></div>
+    <div class="sweep" id="sweep"></div>
+
+    <div class="head">
+      <span class="tag">S05</span>
+      <span class="txt">CABLE LOAD CURVE // 钢缆载荷响应</span>
+    </div>
+    <div class="rule"></div>
+
+    <div class="gauges">
+      <div class="gauge">
+        <div class="k">下潜深度 / DEPTH</div>
+        <div class="n"><span id="gDepth">0</span><small>m</small></div>
+      </div>
+      <div class="gauge" id="gLoadBox">
+        <div class="k">钢缆载荷 / LOAD</div>
+        <div class="n"><span id="gLoad">0</span><small>t</small></div>
+      </div>
+    </div>
+
+    <svg class="chart" viewBox="0 0 1080 900" fill="none">
+      <defs>
+        <linearGradient id="gGold" x1="0" y1="900" x2="900" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#8A6A18"/>
+          <stop offset="0.55" stop-color="#D4AF37"/>
+          <stop offset="1" stop-color="#FFF0BF"/>
+        </linearGradient>
+        <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="7" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <g id="grid"></g>
+      <path class="axis" d="M140 70 V838 H960"/>
+      <g id="ticks"></g>
+      <text class="axis-name" x="520" y="893" text-anchor="middle">下潜深度 / DEPTH (m)</text>
+      <text class="axis-name" x="64" y="454" text-anchor="middle" transform="rotate(-90 64 454)">钢缆载荷 / LOAD (t)</text>
+
+      <path class="curve-fail" id="failPath" d=""/>
+      <path class="curve" id="okPath" d=""/>
+      <circle class="lead" id="lead" r="11"/>
+      <circle class="lead" id="leadHalo" r="24" opacity="0.22"/>
+
+      <g id="nodeGroup" opacity="0">
+        <circle class="pulse" id="p1" cx="0" cy="0" r="0"/>
+        <circle class="pulse" id="p2" cx="0" cy="0" r="0"/>
+        <circle class="node" id="nodeDot" cx="0" cy="0" r="12"/>
+        <text class="node-tag" id="nodeTag" x="0" y="0">3,000 M · 3,000 T 临界断裂</text>
+      </g>
+    </svg>
+
+    <div class="alert" id="alert">
+      <div class="t1">三根主力钢爪当场脆断</div>
+      <div class="t2">载荷瞬间归零 · 后三分之二艇身连同核导弹坠回 5,000 米深渊</div>
+    </div>
+    <div class="stamp" id="stamp">3 / 8 CLAWS FRACTURED</div>
+
+    <div class="foot">
+      <span>PROJECT AZORIAN · 1974.08</span><span class="line"></span><span>LOAD 3,000 T @ 3,000 M</span>
+    </div>
+    <div class="scanlines" id="scanlines"></div>
+  </div>
+  <div class="noise" id="noise"></div>
+</div>
+
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (q.has('clean')) document.documentElement.classList.add('clean-mode');
+  // 实拍底片模式：只交出载荷曲线数据层，背景交给底层深海机械爪实拍（overlay + alpha=亮度）
+  if (q.get('video') === '1') document.documentElement.classList.add('video-mode');
+
+  const LEN = 13.0;                       // 与 storyboard S05 58.2->71.1 一致（≈12.9s）
+  const DMAX = 5000, LMAX = 4000;         // 坐标上限：深度 5000m / 载荷 4000t
+  // 注意 Y0+30 必须落在 viewBox 高度（900）以内，否则 X 轴刻度会被裁掉
+  const X0 = 140, X1 = 960, Y0 = 838, Y1 = 70;
+
+  const px = (d) => X0 + (d / DMAX) * (X1 - X0);
+  const py = (v) => Y0 - (v / LMAX) * (Y0 - Y1);
+
+  // 打捞成功段：载荷随深度非线性飙升，3,000 m 处顶到 3,000 t 临界值
+  const OK = [[0, 180], [500, 430], [1000, 790], [1500, 1180], [2000, 1610], [2500, 2120], [3000, 3000]];
+  // 断裂段：三爪脆断后载荷断崖归零，艇身坠落
+  const FAIL = [[3000, 3000], [3250, 1250], [3600, 900], [4100, 780], [4600, 720], [5000, 700]];
+
+  const $ = (id) => document.getElementById(id);
+  const okPath = $('okPath'), failPath = $('failPath'), lead = $('lead'), leadHalo = $('leadHalo');
+  const nodeGroup = $('nodeGroup'), nodeDot = $('nodeDot'), nodeTag = $('nodeTag');
+  const p1 = $('p1'), p2 = $('p2');
+  const gDepth = $('gDepth'), gLoad = $('gLoad'), gLoadBox = $('gLoadBox');
+  const alertBox = $('alert'), stamp = $('stamp'), deck = $('deck');
+  const sweep = $('sweep'), scanlines = $('scanlines'), noise = $('noise');
+
+  // 网格 + 刻度（一次性生成）
+  let gridSvg = '', tickSvg = '';
+  for (let d = 1000; d <= DMAX; d += 1000) {
+    gridSvg += `<line class="tick" x1="${px(d)}" y1="${Y1}" x2="${px(d)}" y2="${Y0}"/>`;
+    tickSvg += `<text class="tick-label" x="${px(d)}" y="${Y0 + 30}" text-anchor="middle">${d}</text>`;
+  }
+  for (let v = 1000; v <= LMAX; v += 1000) {
+    gridSvg += `<line class="tick" x1="${X0}" y1="${py(v)}" x2="${X1}" y2="${py(v)}"/>`;
+    tickSvg += `<text class="tick-label" x="${X0 - 18}" y="${py(v) + 7}" text-anchor="end">${v}</text>`;
+  }
+  gridSvg += `<line class="tick" x1="${X0}" y1="${py(3000)}" x2="${X1}" y2="${py(3000)}" stroke="rgba(200,30,30,0.5)"/>`;
+  tickSvg += `<text class="tick-label" x="${X0 - 18}" y="${py(3000) + 7}" text-anchor="end" fill="#FF6B6B">3000</text>`;
+  $('grid').innerHTML = gridSvg;
+  $('ticks').innerHTML = tickSvg;
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+
+  function interp(arr, d) {
+    if (d <= arr[0][0]) return arr[0][1];
+    for (let i = 1; i < arr.length; i++) {
+      if (d <= arr[i][0]) {
+        const a = arr[i - 1], b = arr[i];
+        return a[1] + (b[1] - a[1]) * ((d - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return arr[arr.length - 1][1];
+  }
+
+  function pathUpTo(arr, d) {
+    let s = `M${px(arr[0][0]).toFixed(1)},${py(arr[0][1]).toFixed(1)}`;
+    for (let i = 1; i < arr.length; i++) {
+      const di = arr[i][0], vi = arr[i][1];
+      if (d >= di) {
+        s += ` L${px(di).toFixed(1)},${py(vi).toFixed(1)}`;
+      } else {
+        const a = arr[i - 1];
+        const v = a[1] + (vi - a[1]) * ((d - a[0]) / (di - a[0]));
+        return s + ` L${px(d).toFixed(1)},${py(v).toFixed(1)}`;
+      }
+    }
+    return s;
+  }
+
+  const T_START = 0.6, T_END = 12.6, T_BREAK = 10.4;
+
+  function render(t) {
+    // 缓慢推镜 + 多层网格/扫描线，避免 13 秒长镜头完全静止
+    const k = clamp01(t / LEN);
+    deck.style.transform = `scale(${(1 + 0.06 * k).toFixed(4)})`;
+    sweep.style.transform = `translateY(${(((t % 5.2) / 5.2) * 2140 - 260).toFixed(1)}px)`;
+    scanlines.style.backgroundPositionY = `${((t * 18) % 4).toFixed(2)}px`;
+    noise.style.backgroundPosition = `${Math.round(t * 73) % 180}px ${Math.round(t * 41) % 180}px`;
+
+    const broken = t >= T_BREAK;
+    let depth, reached, load;
+    if (!broken) {
+      // 成功段：从 0 稳步下潜到 3,000 m 临界点，载荷同步冲顶
+      const r = easeInOut(clamp01((t - T_START) / (T_BREAK - T_START)));
+      depth = 3000 * r;
+      reached = depth;
+      load = interp(OK, reached);
+      failPath.setAttribute('d', '');
+    } else {
+      // 断裂段：三爪脆断，载荷断崖式坠落，艇身继续坠向 5,000 m
+      const r = easeInOut(clamp01((t - T_BREAK) / (T_END - T_BREAK)));
+      depth = 3000 + (DMAX - 3000) * r;
+      reached = 3000;
+      load = interp(FAIL, depth);
+      failPath.setAttribute('d', pathUpTo(FAIL, depth));
+    }
+    okPath.setAttribute('d', pathUpTo(OK, reached));
+
+    const lx = px(reached), ly = py(load);
+    [lead, leadHalo].forEach((el) => {
+      el.setAttribute('cx', lx.toFixed(1));
+      el.setAttribute('cy', ly.toFixed(1));
+    });
+
+    gDepth.textContent = Math.round(depth / 10) * 10;
+    gLoad.textContent = Math.round(load).toLocaleString('en-US');
+
+    gLoadBox.classList.toggle('alarm', broken);
+
+    // 断裂节点 + 双层脉冲圈
+    nodeGroup.setAttribute('opacity', broken ? '1' : '0');
+    if (broken) {
+      const nx = px(3000), ny = py(3000);
+      nodeDot.setAttribute('cx', nx); nodeDot.setAttribute('cy', ny);
+      nodeTag.setAttribute('x', nx - 232); nodeTag.setAttribute('y', ny - 46);
+      const ph = ((t - T_BREAK) % 1.6) / 1.6;
+      [[p1, ph], [p2, (ph + 0.5) % 1]].forEach((pair) => {
+        const el = pair[0], f = pair[1];
+        el.setAttribute('cx', nx); el.setAttribute('cy', ny);
+        el.setAttribute('r', (14 + 64 * f).toFixed(1));
+        el.setAttribute('opacity', (0.6 * (1 - f)).toFixed(3));
+      });
+    }
+
+    // 警报条 + 印章（断裂后 0.45s / 0.9s 入场）
+    const a = clamp01((t - T_BREAK - 0.45) / 0.5);
+    alertBox.style.opacity = a.toFixed(3);
+    alertBox.style.transform = `translateY(${(26 * (1 - a)).toFixed(1)}px)`;
+    const b = clamp01((t - T_BREAK - 0.9) / 0.45);
+    stamp.style.opacity = b.toFixed(3);
+    stamp.style.transform = `rotate(-9deg) scale(${(1.5 - 0.5 * b).toFixed(3)})`;
+  }
+
+  render(0);
+  window.__film = {
+    ready: true, len: LEN, ft: 0,
+    loaded: () => true,
+    seek(t) {
+      const v = Math.max(0, Math.min(Number(t) || 0, LEN - 1e-3));
+      this.ft = v;
+      render(v);
+      return v;
+    }
+  };
+  // 07_tinycharts 契约：毫秒时间轴
+  window.seekTo = (ms) => window.__film.seek((Number(ms) || 0) / 1000);
+})();
+</script>
+</body>
+</html>

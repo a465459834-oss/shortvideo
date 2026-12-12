@@ -1,0 +1,16 @@
+8         —— 见 build_audio_timeline 与 OUTRO_TEXT_WINDOW_SEC。）
+116   JW_FRAME_LIMIT=3 python scripts/10_assemble_ep04_azorian.py   # 每场只抓 3 帧（探针）
+137 PROJ = ROOT.parent                                     # shortvideo
+139 DATA_DIR = ROOT / "data" / "episodes" / "ep04_project_azorian"
+163 OUTRO_SCENE_ID = "S07_SERIES_OUTRO"
+166 OUTRO_TEXT_WINDOW_SEC = 9.0
+170 OUTRO_TAIL_HOLD = 0.6
+177 BG_DIRNAME = "bg"            # BUILD_DIR/bg 下的中间片段（单向慢放 / 往返 / 交叉淡化）
+178 BG_REVERSE_FPS = 24          # reverse 滤镜要把整段塞进内存，按素材原生 24fps 处理
+195     "S07_SERIES_OUTRO": "",
+198 BUILD_SUFFIX = os.environ.get("JW_BUILD_SUFFIX", "")
+199 BUILD_DIR = ROOT / "output" / f"ep04_azorian_build{BUILD_SUFFIX}"
+200 OUTPUT_DIR = ROOT / "output"
+207 PROBE_DIR = PROJ / "_qa_ep04" / "probe"
+208 RENDER_LOG = PROJ / f"_render_log{BUILD_SUFFIX}.txt"
+210 FRAME_LIMIT = int(os.environ.get("JW_FRAME_LIMIT", "0"))   # 0 = 全片

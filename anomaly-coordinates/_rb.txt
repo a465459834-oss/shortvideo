@@ -1,0 +1,9 @@
+=== S01_HOOK_CLAW src=glomar_ship_bg.mp4 4.01s  本场 11.31s
+[18:07:26] [BG] 旧底片 S01_HOOK_CLAW_one_x2.97.mp4 只有 1.33s < 需求 11.91s -> 重建
+[18:07:29] [BG] S01_HOOK_CLAW 单向一镜到底：glomar_ship_bg.mp4 原长 4.01s x2.97 慢放 -> S01_HOOK_CLAW_one_x2.97.mp4（11.88s / 本场 11.31s）
+    -> S01_HOOK_CLAW_one_x2.97.mp4  11.88s  (需求 11.91s)
+    luma=[30.4, 31.4, 32.2, 34.4, 37.7]
+=== S05_CLAW_FRACTURE src=abyss_claw_bg.mp4 4.01s  本场 12.24s
+[18:07:35] [BG] S05_CLAW_FRACTURE 单向一镜到底：abyss_claw_bg.mp4 原长 4.01s x3.20 慢放 -> S05_CLAW_FRACTURE_one_x3.20.mp4（12.80s / 本场 12.24s）
+    -> S05_CLAW_FRACTURE_one_x3.20.mp4  12.80s  (需求 12.84s)
+    luma=[44.4, 44.7, 45.7, 44.8, 41.9]

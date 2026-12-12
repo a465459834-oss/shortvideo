@@ -1,0 +1,18 @@
+7:        —— 见 build_audio_timeline 与 OUTRO_TEXT_WINDOW_SEC。）
+158:OUTRO_SCENE_ID = "S07_SERIES_OUTRO"
+161:OUTRO_TEXT_WINDOW_SEC = 9.0
+187:    "S07_SERIES_OUTRO": "10_b10_outro_ep05.wav",
+239:SCENE_SETUP = {
+261:            "file": "glomar_ship_bg.mp4", "speed": 0.7, "mode": "pingpong",
+318:            "file": "cia_dossier_bg.mp4", "speed": 0.75, "mode": "pingpong",
+328:    "S07_SERIES_OUTRO": {
+344:    "S07_SERIES_OUTRO",
+577:def build_bg_clip(cfg: dict, duration: float, tag: str) -> Path:
+581:    cfg["mode"]   pingpong  = 正向 + 反向拼成一段，首尾同帧 -> 循环无缝（S01 船体 / S06 档案）
+588:    mode = str(cfg.get("mode") or "pingpong")
+961:    “S07 持续 OUTRO_TEXT_WINDOW_SEC 秒”写的（固定文案，方便反复改写），而实际
+1485:    SCENE_SETUP 里给 S01 单独写了 sub_margin_v=269（bottom:14%，底边 y≈1651）。
+1489:        setup = SCENE_SETUP.get(scene.get("id")) or {}
+1871:        subtitle_warp = make_time_warp(original_scenes, scenes, OUTRO_TEXT_WINDOW_SEC)
+1873:            f"（片尾按 {OUTRO_TEXT_WINDOW_SEC:.1f}s 文案窗口线性拉到实际时长）")
+1909:            setup = SCENE_SETUP.get(scene["id"])

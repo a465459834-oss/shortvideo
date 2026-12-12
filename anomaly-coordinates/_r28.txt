@@ -1,0 +1,7 @@
+418:  blade({ r0 = 0.1, r1 = 0.5, chord = 0.08, thick = 0.08, camber = 0.06, twist = 0.6, pitch = 0.4, sweep = 0, nS = 14, nC = 16, lean = 0 } = {}) {
+431:        const z = xx * Math.cos(ang) - yy * Math.sin(ang) + sweep * u * u
+888:    // seamless floor: same colour as the backdrop far away, takes shadows and contact shadow near the machine
+900:    this.scene.add(floor); this.floor = floor
+1028:    const sweep = this.size * (c.reach ?? 0.8) * (1 - ease.io(this.state.cut)) + (c.offset ?? 0)
+1034:      const n = dir.clone().negate(), p0 = ctr.clone().addScaledVector(dir, sweep)
+2073:  count: 5, axis: 'y', r0: 0.16, r1: 0.92, chord: [0.22, 0.34], thick: [0.09, 0.03], camber: [0.07, 0.03], twist: -0.5, pitch: 0.62, sweep: -0.08, nS: 12, nC: 12

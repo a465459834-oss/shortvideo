@@ -1,0 +1,10 @@
+scripts\10_assemble_ep04_azorian.py | 6 | （片尾 S07 不再有下期预告卡，改用一镜琥珀色地图飞线：K-129 打捞坐标 -> 珍珠港封存地，
+scripts\10_assemble_ep04_azorian.py | 18 | （EP04 已不再使用：预告卡整段删除）
+scripts\10_assemble_ep04_azorian.py | 28 | 的 sha1；分镜里给某场标 "force_tts": true 则强制重合成该场（S07 追加预告词就是这条路），
+scripts\10_assemble_ep04_azorian.py | 162 | # 片尾预告会把总长顶出 95s：这里给“片尾自然时长”一个上限，超出就只警告不截断
+scripts\10_assemble_ep04_azorian.py | 192 | # S07 旧片尾（1943 肉馅行动预告）录音已随预告卡一起作废：文案改成珍珠港封存收尾后，
+scripts\10_assemble_ep04_azorian.py | 339 | # S07：彻底删掉 EP.05 预告卡（连同回顾列表 / 下期剧透），回到"经典地图飞线收尾"——
+scripts\10_assemble_ep04_azorian.py | 929 | #     片尾（S07）不参与“压进目标时长”：EP.05 预告是新内容，按自然语速播完，
+scripts\10_assemble_ep04_azorian.py | 973 | log(f"[VOICE] {outro_row['id']} 片尾预告按自然语速铺开：{speech:.2f}s 语音 "
+scripts\10_assemble_ep04_azorian.py | 979 | log(f"[INFO] 成片总长 {cursor:.2f}s（基准 {total_target:.2f}s）：S07 追加下期预告，"
+scripts\10_assemble_ep04_azorian.py | 1021 | outro_window：片尾字幕窗口。S07 追加 EP.05 预告后，字幕文件里的片尾段是按

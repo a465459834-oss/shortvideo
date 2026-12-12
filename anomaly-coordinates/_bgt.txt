@@ -1,0 +1,9 @@
+ffmpeg: D:\vscode\gemini project\shortvideo\tools\ffmpeg\ffmpeg.exe True
+--- src header ---
+    Duration: 00:00:04.01, start: 0.000000, bitrate: 5452 kb/s
+    Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, smpte170m/bt709/iec61966-2-1, progressive), 1080x1920, 5287 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 140 kb/s (default)
+--- PTS/2.9697 --- rc=0 last_time=00:00:01.33
+    frame=   80 fps=0.0 q=-0.0 Lsize=N/A time=00:00:01.33 bitrate=N/A speed=7.43x elapsed=0:00:00.17
+--- PTS*2.9697 --- rc=0 last_time=00:00:11.88
+    frame=  713 fps=0.0 q=-0.0 Lsize=N/A time=00:00:11.88 bitrate=N/A speed=61.3x elapsed=0:00:00.19
