@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 S07 Domino Arc Demo — Thailand 2011</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #040914; font-family: "Microsoft YaHei", sans-serif;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #scene-layer {
+      position: absolute; inset: 0; width: 1080px; height: 1920px;
+      will-change: filter;
+    }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(106% 86% at 50% 48%, transparent 52%, rgba(2, 6, 14, 0.62) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.72) 0%, rgba(3, 9, 20, 0.08) 26%, rgba(3, 9, 20, 0.06) 72%, rgba(3, 9, 20, 0.84) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #top-log {
+      position: absolute; top: 112px; left: 0; right: 0; z-index: 14;
+      text-align: center;
+      font: 600 20px/1 Consolas, "JetBrains Mono", monospace;
+      letter-spacing: 5px;
+      color: rgba(148, 163, 184, 0.78);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+    #brand-layer {
+      position: absolute; inset: 0; z-index: 30; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0;
+    }
+    .brand-line {
+      width: 440px; height: 1.5px;
+      background: linear-gradient(90deg, rgba(212,175,55,0) 0%, rgba(212,175,55,0.72) 50%, rgba(212,175,55,0) 100%);
+    }
+    .brand-title {
+      margin: 26px 0;
+      font: 900 72px/1.1 "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+      letter-spacing: 14px;
+      padding-left: 14px;
+      color: #d4af37;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 0 22px rgba(212, 175, 55, 0.28);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="scene-layer">
+      <div id="map"></div>
+      <div id="vignette"></div>
+      <canvas id="hud" width="1080" height="1920"></canvas>
+      <div id="top-log">ARCHIVE LOG // EP.07 · THAILAND</div>
+    </div>
+    <div id="brand-layer">
+      <div class="brand-line"></div>
+      <div class="brand-title">时空多米诺</div>
+      <div class="brand-line"></div>
+    </div>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN   = Number(qs.get("len"))   || 4.50;
+    const T_BRAND    = Number(qs.get("brand")) || 3.30;
+
+    const sceneLayer = document.getElementById("scene-layer");
+    const brandLayer = document.getElementById("brand-layer");
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic   = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOutCubic = (t) => {
+      t = clamp(t, 0, 1);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+    const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+
+    // 起点：南乔治亚岛 (-36.5, -54.2)；终点：泰国大城府工业园 (100.56, 14.35)
+    const ORIGIN = [-36.5, -54.2];
+    const TARGET = [100.56, 14.35];
+
+    // 球面大圆插值（真实跨洲际航线，自然横跨南大西洋、非洲与印度洋）
+    function toVec(lon, lat) {
+      const rl = lon * Math.PI / 180;
+      const rp = lat * Math.PI / 180;
+      return [Math.cos(rp) * Math.cos(rl), Math.cos(rp) * Math.sin(rl), Math.sin(rp)];
+    }
+    function fromVec(v) {
+      const lat = Math.asin(clamp(v[2], -1, 1)) * 180 / Math.PI;
+      const lon = Math.atan2(v[1], v[0]) * 180 / Math.PI;
+      return [lon, lat];
+    }
+    const V0 = toVec(ORIGIN[0], ORIGIN[1]);
+    const V1 = toVec(TARGET[0], TARGET[1]);
+    const OMEGA = Math.acos(clamp(V0[0]*V1[0] + V0[1]*V1[1] + V0[2]*V1[2], -1, 1));
+    const SIN_O = Math.sin(OMEGA);
+
+    function slerpGeo(u) {
+      u = clamp(u, 0, 1);
+      const a = Math.sin((1 - u) * OMEGA) / SIN_O;
+      const b = Math.sin(u * OMEGA) / SIN_O;
+      return fromVec([
+        a * V0[0] + b * V1[0],
+        a * V0[1] + b * V1[1],
+        a * V0[2] + b * V1[2],
+      ]);
+    }
+
+    const ARC_SAMPLES = 96;
+    const GEO_PTS = [];
+    for (let i = 0; i <= ARC_SAMPLES; i++) {
+      GEO_PTS.push(slerpGeo(i / ARC_SAMPLES));
+    }
+
+    const map = new maplibregl.Map({
+      container: "map",
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat",
+          type: "raster",
+          source: "sat",
+          paint: {
+            "raster-brightness-min": 0.06,
+            "raster-brightness-max": 0.96,
+            "raster-saturation": 0.04,
+            "raster-contrast": 0.18
+          }
+        }]
+      },
+      center: [-40.0, -54.0],
+      zoom: 2.85,
+      pitch: 14,
+      bearing: 0
+    });
+
+    function getCamera(t) {
+      // 0.0s - 0.5s: 承接 S06 南大西洋海图视角，迅速拉升至洲际高空俯瞰（亚非欧+印度洋）
+      // 0.5s - 1.8s: 弹道弧线飞越非洲与印度洋，镜头平滑跟进至东南亚，让泰国稳稳落在画面中偏左（x≈330px），为右侧无边框标签留足干净海洋空间
+      // 1.8s - 3.3s: 落点后极轻微推进定格
+      if (t <= 0.5) {
+        const k = easeOutCubic(t / 0.5);
+        return {
+          center: [lerp(-40.0, 26.0, k), lerp(-54.0, -14.0, k)],
+          zoom:   lerp(2.85, 1.55, k),
+          pitch:  lerp(14, 6, k),
+          bearing: 0
+        };
+      } else if (t <= 1.8) {
+        const k = easeInOutCubic((t - 0.5) / 1.3);
+        return {
+          center: [lerp(26.0, 130.0, k), lerp(-14.0, 11.5, k)],
+          zoom:   lerp(1.55, 2.38, k),
+          pitch:  lerp(6, 10, k),
+          bearing: 0
+        };
+      } else {
+        const k = easeOutCubic((t - 1.8) / 1.5);
+        return {
+          center: [lerp(130.0, 131.5, k), lerp(11.5, 12.2, k)],
+          zoom:   lerp(2.38, 2.50, k),
+          pitch:  lerp(10, 12, k),
+          bearing: 0
+        };
+      }
+    }
+
+    function drawFrame(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+
+      // 1.2s 干净品牌落版 (t = 3.3s -> 4.5s)
+      const brandFade = clamp((t - T_BRAND) / 0.22, 0, 1);
+      const dimP = easeInOutCubic(brandFade);
+      if (dimP > 0.001) {
+        const bright = lerp(1.0, 0.12, dimP);
+        const blurPx = lerp(0.0, 4.2, dimP);
+        sceneLayer.style.filter = `brightness(${bright.toFixed(3)}) blur(${blurPx.toFixed(2)}px)`;
+        brandLayer.style.opacity = easeOutCubic(clamp((t - (T_BRAND + 0.05)) / 0.22, 0, 1)).toFixed(3);
+      } else {
+        sceneLayer.style.filter = "none";
+        brandLayer.style.opacity = "0";
+      }
+
+      // 起点南乔治亚微弱脉冲 + 洲际地理锚点（让观众一眼看清跨洲路径）
+      const pOrig = map.project(ORIGIN);
+      const origA = clamp(1 - (t - 1.2) / 0.6, 0, 1);
+      if (origA > 0.01 && pOrig.x > -100 && pOrig.x < 1180) {
+        ctx.save();
+        ctx.globalAlpha = origA * 0.92;
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(pOrig.x, pOrig.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pOrig.x, pOrig.y, 16 + (t * 28) % 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.shadowColor = "rgba(2, 6, 14, 0.95)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "rgba(254, 240, 138, 0.9)";
+        ctx.font = "800 22px " + SANS;
+        ctx.fillText("南乔治亚岛", pOrig.x + 18, pOrig.y + 7);
+        ctx.restore();
+      }
+
+      // 淡雅洲际地名水印（非洲 / 印度洋 / 东南亚）
+      const geoHints = [
+        { lon: 22,  lat: 6,   name: "非洲",   t0: 0.25, t1: 1.55 },
+        { lon: 74,  lat: -14, name: "印度洋", t0: 0.55, t1: 2.30 },
+        { lon: 102, lat: 24,  name: "中国南部", t0: 1.30, t1: 3.25 },
+      ];
+      for (const g of geoHints) {
+        const fin  = clamp((t - g.t0) / 0.28, 0, 1);
+        const fout = clamp((g.t1 - t) / 0.35, 0, 1);
+        const ga = Math.min(fin, fout) * 0.52;
+        if (ga <= 0.01) continue;
+        const pg = map.project([g.lon, g.lat]);
+        if (pg.x < 40 || pg.x > 1040 || pg.y < 180 || pg.y > 1600) continue;
+        ctx.save();
+        ctx.globalAlpha = ga;
+        ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(2, 6, 14, 0.95)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "700 22px " + SANS;
+        ctx.fillText(g.name, pg.x, pg.y);
+        ctx.restore();
+      }
+
+      // 0.5s - 1.8s: 高亮度琥珀金“多米诺弹道弧线”
+      if (t >= 0.48) {
+        const flightP = easeInOutCubic((t - 0.50) / 1.30);
+        const maxIdx = Math.max(1, Math.floor(flightP * ARC_SAMPLES));
+        const liftMax = 155; // 高空抛物线拱起高度（像素）
+
+        // 先投影所有采样点（地表投影 + 高空拱起弹道）
+        const groundPts = [];
+        const arcPts = [];
+        for (let i = 0; i <= maxIdx; i++) {
+          const u = i / ARC_SAMPLES;
+          const p = map.project(GEO_PTS[i]);
+          groundPts.push([p.x, p.y]);
+          const arch = Math.sin(Math.PI * u) * liftMax;
+          arcPts.push([p.x, p.y - arch]);
+        }
+        // 补齐精确尖端插值
+        if (flightP > 0 && flightP < 1) {
+          const exactGeo = slerpGeo(flightP);
+          const pe = map.project(exactGeo);
+          groundPts.push([pe.x, pe.y]);
+          arcPts.push([pe.x, pe.y - Math.sin(Math.PI * flightP) * liftMax]);
+        }
+
+        // 尾迹衰减：落点后略微柔和保留
+        const arcAlpha = t <= 1.8 ? 1.0 : lerp(1.0, 0.72, clamp((t - 1.8) / 0.8, 0, 1));
+
+        // 1) 地表阴影基准线（增强立体高空感）
+        ctx.save();
+        ctx.globalAlpha = arcAlpha * 0.28;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        for (let i = 0; i < groundPts.length; i++) {
+          if (i === 0) ctx.moveTo(groundPts[i][0], groundPts[i][1]);
+          else ctx.lineTo(groundPts[i][0], groundPts[i][1]);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2) 外层琥珀金光晕
+        const pHead = arcPts[arcPts.length - 1];
+        const pTail = arcPts[0];
+        const gradOuter = ctx.createLinearGradient(pTail[0], pTail[1], pHead[0], pHead[1]);
+        gradOuter.addColorStop(0.0, "rgba(245, 158, 11, 0.06)");
+        gradOuter.addColorStop(0.45, "rgba(251, 191, 36, 0.34)");
+        gradOuter.addColorStop(1.0, "rgba(254, 240, 138, 0.65)");
+
+        ctx.save();
+        ctx.globalAlpha = arcAlpha;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = gradOuter;
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        for (let i = 0; i < arcPts.length; i++) {
+          if (i === 0) ctx.moveTo(arcPts[i][0], arcPts[i][1]);
+          else ctx.lineTo(arcPts[i][0], arcPts[i][1]);
+        }
+        ctx.stroke();
+
+        // 3) 中层高饱和琥珀金主线
+        const gradCore = ctx.createLinearGradient(pTail[0], pTail[1], pHead[0], pHead[1]);
+        gradCore.addColorStop(0.0, "rgba(217, 119, 6, 0.18)");
+        gradCore.addColorStop(0.55, "rgba(251, 191, 36, 0.92)");
+        gradCore.addColorStop(1.0, "#fef08a");
+
+        ctx.strokeStyle = gradCore;
+        ctx.lineWidth = 5.2;
+        ctx.beginPath();
+        for (let i = 0; i < arcPts.length; i++) {
+          if (i === 0) ctx.moveTo(arcPts[i][0], arcPts[i][1]);
+          else ctx.lineTo(arcPts[i][0], arcPts[i][1]);
+        }
+        ctx.stroke();
+
+        // 4) 核心高光白丝
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        const hiStart = Math.max(0, Math.floor(arcPts.length * 0.55));
+        for (let i = hiStart; i < arcPts.length; i++) {
+          if (i === hiStart) ctx.moveTo(arcPts[i][0], arcPts[i][1]);
+          else ctx.lineTo(arcPts[i][0], arcPts[i][1]);
+        }
+        ctx.stroke();
+
+        // 5) 飞行中的彗星弹头光点
+        if (t <= 1.86) {
+          const glow = ctx.createRadialGradient(pHead[0], pHead[1], 1, pHead[0], pHead[1], 34);
+          glow.addColorStop(0, "rgba(255, 255, 255, 1)");
+          glow.addColorStop(0.28, "rgba(254, 240, 138, 0.92)");
+          glow.addColorStop(0.6, "rgba(245, 158, 11, 0.35)");
+          glow.addColorStop(1, "rgba(245, 158, 11, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(pHead[0], pHead[1], 34, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 1.8s 落点瞬间：三圈青金色雷达水波纹脉冲 + 右侧无边框高对比视觉标签
+      if (t >= 1.78) {
+        const dt = t - 1.80;
+        const pTgt = map.project(TARGET);
+
+        ctx.save();
+        // 瞬时冲击高光
+        if (dt >= 0 && dt < 0.35) {
+          const flashA = 1 - dt / 0.35;
+          const flR = 24 + easeOutQuart(dt / 0.35) * 95;
+          const fg = ctx.createRadialGradient(pTgt.x, pTgt.y, 2, pTgt.x, pTgt.y, flR);
+          fg.addColorStop(0, `rgba(255, 255, 255, ${(flashA * 0.95).toFixed(3)})`);
+          fg.addColorStop(0.4, `rgba(251, 191, 36, ${(flashA * 0.55).toFixed(3)})`);
+          fg.addColorStop(1, "rgba(56, 189, 248, 0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, flR, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 三圈青金色雷达水波纹脉冲（错开相位持续扩散）
+        const rings = [
+          { delay: 0.00, color: "rgba(56, 189, 248, ", maxR: 132, lw: 3.2 },
+          { delay: 0.16, color: "rgba(251, 191, 36, ", maxR: 112, lw: 2.6 },
+          { delay: 0.32, color: "rgba(103, 232, 249, ", maxR: 92,  lw: 2.0 },
+        ];
+        for (const r of rings) {
+          const rt = dt - r.delay;
+          if (rt < 0) continue;
+          const cyc = (rt % 1.25) / 1.25;
+          const rad = 14 + easeOutCubic(cyc) * r.maxR;
+          const al  = (1 - cyc) * 0.92;
+          ctx.strokeStyle = r.color + al.toFixed(3) + ")";
+          ctx.lineWidth = r.lw;
+          ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, rad, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // 常驻精密十字准星 + 核心双色点
+        const lockA = clamp((dt + 0.02) / 0.18, 0, 1);
+        ctx.globalAlpha = lockA;
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 20, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pTgt.x - 30, pTgt.y); ctx.lineTo(pTgt.x - 13, pTgt.y);
+        ctx.moveTo(pTgt.x + 13, pTgt.y); ctx.lineTo(pTgt.x + 30, pTgt.y);
+        ctx.moveTo(pTgt.x, pTgt.y - 30); ctx.lineTo(pTgt.x, pTgt.y - 13);
+        ctx.moveTo(pTgt.x, pTgt.y + 13); ctx.lineTo(pTgt.x, pTgt.y + 30);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        // 右侧无边框高对比视觉标签（全靠视觉抓取，零厚重黑框）
+        const lblP = easeOutQuart(clamp((dt - 0.04) / 0.28, 0, 1));
+        if (lblP > 0.01) {
+          const lx = pTgt.x + 54 + (1 - lblP) * 24;
+          const ly = pTgt.y - 46;
+
+          ctx.save();
+          ctx.globalAlpha = lblP;
+
+          // 极细青金引线（从准星右侧连至文字左侧竖线）
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.82)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pTgt.x + 26, pTgt.y);
+          ctx.lineTo(lx - 14, pTgt.y);
+          ctx.stroke();
+
+          // 左侧纤细朱砂-琥珀渐变竖条（无边框纯编辑风锚点）
+          const barG = ctx.createLinearGradient(0, ly - 16, 0, ly + 132);
+          barG.addColorStop(0, "#ef4444");
+          barG.addColorStop(0.5, "#f8fafc");
+          barG.addColorStop(1, "#fbbf24");
+          ctx.fillStyle = barG;
+          ctx.fillRect(lx - 14, ly - 16, 4, 150);
+
+          ctx.textAlign = "left";
+          ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 3;
+
+          // 上行红字（国家与地区，直观易懂）
+          ctx.fillStyle = "#f87171";
+          ctx.font = "800 23px " + SANS;
+          ctx.fillText("NEXT FILE // 2011.10 · 泰国 · 东南亚", lx + 4, ly + 6);
+
+          // 中行高亮白字
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 36px " + SANS;
+          ctx.fillText("大城府工业园 · 季风洪灾", lx + 4, ly + 54);
+
+          // 下行琥珀金大字
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "900 34px " + SANS;
+          ctx.fillText("一场洪水，如何让全球硬盘", lx + 4, ly + 102);
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 38px " + SANS;
+          ctx.fillText("一夜暴涨 200%？", lx + 4, ly + 148);
+
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      const deadline = Date.now() + (ms || 10000);
+      function tick() {
+        if ((map.loaded() && map.areTilesLoaded()) || Date.now() >= deadline) return resolve(true);
+        setTimeout(tick, 120);
+      }
+      tick();
+    });
+    window.__SEEK__ = (t) => {
+      const cam = getCamera(t);
+      map.jumpTo(cam);
+      drawFrame(t);
+    };
+
+    map.on("load", () => {
+      window.__SEEK__(0);
+      window.__READY__ = true;
+    });
+
+    if (!qs.get("render")) {
+      let t0 = null;
+      function loop(ts) {
+        if (!t0) t0 = ts;
+        const t = ((ts - t0) / 1000) % PAGE_LEN;
+        if (window.__READY__) window.__SEEK__(t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>

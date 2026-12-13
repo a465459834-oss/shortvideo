@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 v3 - S02 Deadzone Coordinates (Audio-Cue Driven)</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #071426; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    /* 四周微弱暗角 Vignette，提升沙盘景深同时保留深海海沟亮度 */
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(108% 88% at 50% 48%, transparent 56%, rgba(2, 7, 16, 0.56) 100%),
+        linear-gradient(180deg, rgba(4,12,26,0.58) 0%, rgba(4,12,26,0.02) 22%, rgba(4,12,26,0.02) 72%, rgba(4,12,26,0.74) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #header {
+      position: absolute; top: 112px; left: 56px; right: 56px; z-index: 12;
+      border-top: 2px solid rgba(212, 175, 55, 0.85); padding-top: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .h-kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #f59e0b; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+    .h-title { margin-top: 8px; font: 800 38px/1.15 "Microsoft YaHei", sans-serif; color: #f8fafc; text-shadow: 0 4px 20px rgba(0,0,0,0.95); }
+    .h-meta { text-align: right; font: 700 20px/1.55 Consolas, monospace; color: #cbd5e1; text-shadow: 0 2px 12px rgba(0,0,0,0.95); }
+    .h-meta b { color: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="header">
+      <div>
+        <div class="h-kicker">COORDINATE AUDIT // DEAD ZONE</div>
+        <div class="h-title">南纬 68.6° · 人类航海史最绝望坐标</div>
+      </div>
+      <div class="h-meta">ORIGIN: <b>68.63°S, 52.45°W</b><br/>TEMP: <b style="color:#7dd3fc;">-35°C</b></div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 19.4;
+    const T_SG     = Number(qs.get("t_sg")) || (PAGE_LEN * 0.44);
+    const T_GALE   = Number(qs.get("t_gale")) || (PAGE_LEN * 0.74);
+
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    const SINK = [-52.45, -68.63];
+    const SG   = [-36.60, -54.40];
+
+    const map = new maplibregl.Map({
+      container: "map",
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.08, "raster-brightness-max": 1.0, "raster-saturation": 0.06, "raster-contrast": 0.16 }
+        }]
+      },
+      center: [-46.0, -61.8], zoom: 3.15, pitch: 24, bearing: -4
+    });
+
+    function drawEditorialMetric(anchorX, anchorY, tx, ty, bigText, subText, accent, align = "left", alpha = 1) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(anchorX, anchorY); ctx.lineTo(tx, ty + 16); ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.arc(tx, ty + 16, 4, 0, Math.PI * 2); ctx.fill();
+
+      const lx = align === "right" ? tx - 16 : tx + 16;
+      ctx.textAlign = align;
+      ctx.textBaseline = "alphabetic";
+      ctx.shadowColor = "rgba(2, 6, 14, 0.96)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 3;
+
+      ctx.fillStyle = accent;
+      ctx.font = "900 48px " + MONO + ", " + SANS;
+      ctx.fillText(bigText, lx, ty + 10);
+
+      if (subText) {
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "800 24px " + SANS;
+        ctx.fillText(subText, lx, ty + 44);
+      }
+      ctx.restore();
+    }
+
+    function drawOverlay(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      // 1) t=0.3s 锁定沉船原点
+      const aOrig = clamp((t - 0.15) / 0.25, 0, 1);
+      // 2) 念到“南乔治亚岛”射出琥珀测距线并亮出 1,900 KM
+      const sgP   = clamp((t - T_SG) / 1.1, 0, 1);
+      const aSG   = clamp((t - T_SG) / 0.35, 0, 1);
+      // 3) 念到“狂暴的西风带”扫出红色斜纹警戒带与 救援抵达概率：0%
+      const aGale = clamp((t - T_GALE) / 0.45, 0, 1);
+      const galeSweep = clamp((t - T_GALE) / 0.65, 0, 1);
+
+      const pSink = map.project(SINK);
+      const pSG = map.project(SG);
+
+      // 红色斜纹西风带警戒带（念到“狂暴的西风带”时横向扫出）
+      if (aGale > 0.01) {
+        const bandTop = map.project([-45, -56.4]).y;
+        const bandBot = map.project([-45, -62.0]).y;
+        const bandH = Math.max(48, bandBot - bandTop);
+        const sweepW = 1080 * galeSweep;
+        ctx.save();
+        ctx.globalAlpha = aGale;
+        ctx.beginPath(); ctx.rect(0, bandTop, sweepW, bandH); ctx.clip();
+        ctx.fillStyle = "rgba(220, 38, 38, 0.16)";
+        ctx.fillRect(0, bandTop, 1080, bandH);
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.22)";
+        ctx.lineWidth = 2;
+        const offset = (t * 48) % 36;
+        for (let x = -bandH - 36; x < 1080 + bandH; x += 36) {
+          ctx.beginPath();
+          ctx.moveTo(x + offset, bandTop);
+          ctx.lineTo(x + offset - bandH * 0.7, bandBot);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalAlpha = aGale;
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(0, bandTop); ctx.lineTo(sweepW, bandTop);
+        ctx.moveTo(0, bandBot); ctx.lineTo(sweepW, bandBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowColor = "rgba(2, 6, 14, 0.96)";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "800 21px " + MONO + ", " + SANS;
+        ctx.fillText("DRAKE & SCOTIA GALE BELT // 狂暴西风带阻隔", 46, bandTop + 34);
+        ctx.restore();
+      }
+
+      // 琥珀色测距线（念到“南乔治亚岛”时从沉船射向南乔治亚）
+      if (sgP > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = aSG;
+        const curX = lerp(pSink.x, pSG.x, sgP);
+        const curY = lerp(pSink.y, pSG.y, sgP);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
+        ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(pSink.x, pSink.y); ctx.lineTo(curX, curY); ctx.stroke();
+
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 4.6;
+        ctx.setLineDash([16, 10]);
+        ctx.beginPath(); ctx.moveTo(pSink.x, pSink.y); ctx.lineTo(curX, curY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(pSG.x, pSG.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.80)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(pSG.x, pSG.y, 22 + Math.sin(t * 4) * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        drawEditorialMetric(pSG.x, pSG.y, pSG.x + 12, pSG.y - 115, "SOUTH GEORGIA", "最近捕鲸站 · 唯一文明前哨", "#38bdf8", "left", aSG);
+        const midX = (pSink.x + pSG.x) * 0.5;
+        const midY = (pSink.y + pSG.y) * 0.5;
+        const subDist = aGale > 0.05 ? "直线距离 · 救援抵达概率：0%" : "直线距离";
+        drawEditorialMetric(midX, midY, midX + 52, midY - 12, "1,900 KM", subDist, "#fbbf24", "left", aSG);
+      }
+
+      // 沉船原点雷达脉冲圈 + 下移 18px 彻底避开红圈遮挡“3”字
+      ctx.save();
+      ctx.globalAlpha = aOrig;
+      for (let i = 0; i < 3; i++) {
+        const ph = ((t * 0.55) + i / 3) % 1;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(1 - ph) * 0.88})`;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(pSink.x, pSink.y, 10 + ph * 56, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(pSink.x, pSink.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(pSink.x, pSink.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#f87171";
+      ctx.font = "900 34px " + MONO;
+      ctx.fillText("68.63°S, 52.45°W", pSink.x, pSink.y + 102);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 26px " + SANS;
+      ctx.fillText("仅剩 3 艘 7 米木艇 // -35°C · 无无线电", pSink.x, pSink.y + 140);
+      ctx.restore();
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      if (map.areTilesLoaded()) { resolve(true); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; map.off("idle", fin); resolve(true); };
+      map.on("idle", fin);
+      setTimeout(fin, ms || 3500);
+    });
+
+    window.setSimTime = function (seconds) {
+      const t = clamp(Number(seconds) || 0, 0, PAGE_LEN);
+      const u = easeInOut(t / PAGE_LEN);
+      map.jumpTo({
+        center: [lerp(-46.5, -44.2, u), lerp(-62.5, -60.8, u)],
+        zoom: lerp(3.12, 3.42, u),
+        pitch: lerp(22, 30, u),
+        bearing: lerp(-4, 3, u)
+      });
+      drawOverlay(t);
+    };
+
+    map.on("load", async () => {
+      await window.__WAIT_TILES__(4500);
+      window.setSimTime(0);
+      window.__SIM_READY__ = true;
+    });
+  </script>
+</body>
+</html>

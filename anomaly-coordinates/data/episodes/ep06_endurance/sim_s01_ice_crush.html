@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 - S01 Ice Trap (Endurance Crushed)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #04070d;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e8e2d6; user-select: none;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    .plate {
+      position: absolute; inset: 0; width: 1080px; height: 1920px;
+      object-fit: cover; opacity: 1;
+      transform-origin: 50% 52%;
+      will-change: transform, filter;
+    }
+    #grade {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        radial-gradient(120% 90% at 50% 42%, rgba(12, 34, 58, 0.08) 0%, rgba(4, 10, 22, 0.48) 72%, rgba(2, 5, 11, 0.78) 100%),
+        linear-gradient(180deg, rgba(6, 20, 38, 0.34) 0%, rgba(6, 18, 34, 0.05) 36%, rgba(3, 8, 16, 0.44) 82%, rgba(2, 4, 9, 0.76) 100%);
+    }
+    /* t=3.4s 切换声呐冷蓝滤镜层 */
+    #sonar-grade {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+      background:
+        radial-gradient(88% 68% at 50% 52%, rgba(14, 116, 144, 0.22) 0%, rgba(6, 40, 76, 0.48) 62%, rgba(2, 12, 28, 0.80) 100%),
+        repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.045) 0px, rgba(56, 189, 248, 0.045) 1px, transparent 1px, transparent 5px);
+    }
+    #scrim {
+      position: absolute; left: 0; right: 0; top: 1200px; height: 720px; z-index: 4;
+      background: linear-gradient(to bottom,
+        rgba(2, 5, 10, 0) 0%, rgba(2, 5, 10, 0.36) 46%,
+        rgba(1, 3, 8, 0.74) 78%, rgba(1, 2, 6, 0.88) 100%);
+      pointer-events: none;
+    }
+    #topline {
+      position: absolute; top: 108px; left: 64px; right: 64px; z-index: 8;
+      border-top: 2px solid rgba(212, 175, 55, 0.78); padding-top: 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .tag {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 22px; font-weight: 700; letter-spacing: 3px; color: #d4af37;
+    }
+    .title-cn {
+      margin-top: 10px; color: #f2ece1; font-size: 34px; font-weight: 800; letter-spacing: 2px;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.88);
+    }
+    .meta {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 21px; line-height: 1.55; color: #b6c4d4; text-align: right;
+    }
+    .meta b { color: #38bdf8; font-weight: 800; }
+    .stamp {
+      position: absolute; z-index: 9; opacity: 0;
+      border: 5px double rgba(239, 68, 68, 0.94);
+      color: #f87171; padding: 12px 26px;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-weight: 800; letter-spacing: 3.5px;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.60);
+      background: rgba(24, 5, 6, 0.36);
+      box-shadow: inset 0 0 28px rgba(239, 68, 68, 0.22), 0 12px 38px rgba(0, 0, 0, 0.70);
+      transform-origin: 50% 50%;
+    }
+    #stamp-lost { top: 1120px; left: 50%; margin-left: -310px; width: 620px; text-align: center; font-size: 30px; }
+    #roll {
+      position: absolute; left: 64px; bottom: 92px; z-index: 8;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 19px; letter-spacing: 2.4px; color: rgba(180, 194, 210, 0.72);
+    }
+    #roll b { color: rgba(232, 195, 102, 0.9); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <video id="vid-ship" class="plate" src="./archival_v1/00_endurance_crushed_slow60.mp4"
+           muted playsinline preload="auto"></video>
+    <div id="grade"></div>
+    <div id="sonar-grade"></div>
+    <div id="scrim"></div>
+
+    <div id="topline">
+      <div>
+        <div class="tag">ARCHIVE #06 // ICE TRAP</div>
+        <div class="title-cn">一九一五 · 威德尔海冰牢</div>
+      </div>
+      <div class="meta">
+        <b>68.63°S, 52.45°W</b><br />
+        TEMP: <b>-35°C</b><br />
+        VESSEL: <b style="color:#e8c366;">ENDURANCE</b>
+      </div>
+    </div>
+
+    <div class="stamp" id="stamp-lost">SHIP LOST // 28 STRANDED</div>
+    <div id="roll">ARCHIVE ROLL <b>06</b> &nbsp;·&nbsp; WEDDELL SEA 1915 &nbsp;·&nbsp; FRAME <b id="roll-t">000</b></div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 8.5;
+    const TRIGGER_AT = Number(qs.get("trigger_at")) || 3.4;
+
+    const vid = document.getElementById("vid-ship");
+    const sonarGrade = document.getElementById("sonar-grade");
+    const stampLost = document.getElementById("stamp-lost");
+    const rollT = document.getElementById("roll-t");
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+    function slam(el, t, at, rot) {
+      const p = clamp((t - at) / 0.22, 0, 1);
+      if (p <= 0) {
+        el.style.opacity = "0";
+        el.style.transform = `rotate(${rot}deg) scale(1.85)`;
+        return;
+      }
+      const e = easeOutCubic(p);
+      el.style.opacity = clamp(p * 1.6, 0, 1).toFixed(3);
+      el.style.transform = `rotate(${rot}deg) scale(${(1.85 - 0.85 * e).toFixed(3)})`;
+    }
+
+    function updateOverlay(t) {
+      const fProg = clamp((t - TRIGGER_AT) / 0.50, 0, 1);
+      const zProg = clamp((t - TRIGGER_AT) / Math.max(0.5, PAGE_LEN - TRIGGER_AT), 0, 1);
+      const scale = 1.0 + 0.16 * easeOutCubic(zProg);
+      vid.style.transform = `scale(${scale.toFixed(4)})`;
+
+      const sat = (1.0 - 0.36 * fProg).toFixed(3);
+      const con = (1.0 + 0.22 * fProg).toFixed(3);
+      const bri = (1.0 - 0.06 * fProg).toFixed(3);
+      const hue = (15 * fProg).toFixed(1);
+      vid.style.filter = `saturate(${sat}) contrast(${con}) brightness(${bri}) hue-rotate(${hue}deg)`;
+      sonarGrade.style.opacity = (0.90 * fProg).toFixed(3);
+
+      slam(stampLost, t, TRIGGER_AT + 0.12, -4.0);
+      rollT.textContent = String(Math.round(t * 24)).padStart(3, "0");
+    }
+
+    function seekVideo(video, seconds) {
+      return new Promise((resolve) => {
+        const dur = (isFinite(video.duration) && video.duration > 0.2) ? video.duration : 6.0;
+        const target = Math.max(0.02, Math.min(seconds, dur - 0.05));
+        if (video.readyState >= 2 && Math.abs(video.currentTime - target) < 1e-3) { resolve(); return; }
+        let done = false;
+        const fin = () => { if (done) return; done = true; video.removeEventListener("seeked", fin); resolve(); };
+        video.addEventListener("seeked", fin);
+        try { video.currentTime = target; } catch (e) { fin(); }
+        setTimeout(fin, 1500);
+      });
+    }
+
+    let manual = false;
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.setSimTime = async function (seconds) {
+      manual = true;
+      vid.pause();
+      const t = clamp(Number(seconds) || 0, 0, PAGE_LEN);
+      const dur = (isFinite(vid.duration) && vid.duration > 0.2) ? vid.duration : 6.0;
+      const vidT = (t / PAGE_LEN) * Math.max(0.2, dur - 0.06);
+      await seekVideo(vid, vidT);
+      updateOverlay(t);
+      return t;
+    };
+
+    new Promise((resolve) => {
+      if (vid.readyState >= 2) { resolve(); return; }
+      vid.addEventListener("loadeddata", () => resolve(), { once: true });
+      vid.addEventListener("error", () => {
+        window.__SIM_ERROR__ = "底片加载失败：" + vid.getAttribute("src");
+        resolve();
+      }, { once: true });
+    }).then(() => {
+      if (window.__SIM_ERROR__) return;
+      seekVideo(vid, 0.02).then(() => {
+        updateOverlay(0);
+        window.__SIM_READY__ = true;
+      });
+    });
+  </script>
+</body>
+</html>

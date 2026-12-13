@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 v3 - S03 Ice Floe Drift (Route-Tip Follower Tag)</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #071426; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(108% 88% at 50% 48%, transparent 56%, rgba(2, 7, 16, 0.56) 100%),
+        linear-gradient(180deg, rgba(4,12,26,0.62) 0%, rgba(4,12,26,0.04) 24%, rgba(4,12,26,0.04) 72%, rgba(4,12,26,0.74) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+
+    /* 顶部极简状态条（无重复静态大标题，突出冰层完整度状态与极寒） */
+    #top-strip {
+      position: absolute; top: 118px; left: 56px; right: 56px; z-index: 14;
+      border-top: 2px solid rgba(212, 175, 55, 0.82);
+      padding-top: 14px;
+    }
+    .ts-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .ts-kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #d4af37; text-shadow: 0 2px 10px #000; }
+    .ts-temp { font: 800 22px/1 Consolas, monospace; color: #7dd3fc; text-shadow: 0 2px 10px #000; }
+    .ice-wrap { margin-top: 16px; }
+    .ice-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .ice-lbl { font: 800 22px/1 "Microsoft YaHei", sans-serif; color: #e2e8f0; text-shadow: 0 2px 10px #000; }
+    .ice-pct { font: 900 30px/1 Consolas, "Microsoft YaHei", monospace; text-shadow: 0 3px 16px #000; }
+    .bar-track { height: 10px; background: rgba(15, 23, 42, 0.72); border-bottom: 1px solid rgba(148,163,184,0.35); overflow: hidden; }
+    #bar-fill { height: 100%; width: 100%; background: #22c55e; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+
+    <div id="top-strip">
+      <div class="ts-row">
+        <span class="ts-kicker">ICE CAMP DRIFT // 1915.10 – 1916.04</span>
+        <span class="ts-temp">MIN TEMP: -35°C</span>
+      </div>
+      <div class="ice-wrap">
+        <div class="ice-head">
+          <span class="ice-lbl">海冰冰层完整度</span>
+          <span class="ice-pct" id="v-ice" style="color:#22c55e;">100%</span>
+        </div>
+        <div class="bar-track"><div id="bar-fill"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 17.8;
+    const T_DRIFT  = Number(qs.get("t_drift")) || (PAGE_LEN * 0.56);
+    const T_CRACK  = Number(qs.get("t_crack")) || (PAGE_LEN * 0.86);
+
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const vIce = document.getElementById("v-ice");
+    const barFill = document.getElementById("bar-fill");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const DRIFT_PTS = [
+      [-52.45, -68.63], [-52.60, -67.80], [-52.95, -66.90],
+      [-53.40, -65.95], [-53.75, -64.90], [-54.10, -63.80],
+      [-54.30, -62.90], [-54.60, -62.10]
+    ];
+
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map",
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.08, "raster-brightness-max": 1.0, "raster-saturation": 0.04, "raster-contrast": 0.16 }
+        }]
+      },
+      center: [-53.5, -65.4], zoom: 4.15, pitch: 26, bearing: -6
+    });
+
+    function drawOverlay(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const a0 = clamp((t - 0.15) / 0.25, 0, 1);
+
+      // 前半段扎营缓慢起步（0->0.18），念到“向北被动漂流”瞬间加速推进至 100%
+      let prog = 0;
+      if (t < T_DRIFT) {
+        prog = 0.16 * clamp((t - 0.30) / Math.max(1.0, T_DRIFT - 0.30), 0, 1);
+      } else {
+        const fastU = clamp((t - T_DRIFT) / Math.max(1.2, T_CRACK - T_DRIFT + 0.4), 0, 1);
+        prog = lerp(0.16, 1.0, fastU);
+      }
+
+      const days = Math.round(lerp(1, 165, prog));
+      const km = Math.round(lerp(0, 1140, prog));
+
+      // 冰层完整度：前半段平缓保持 100%->65%，念到“裂成碎片”瞬间红闪暴跌至 0%
+      let ice = 100;
+      if (t < T_CRACK - 0.4) {
+        ice = Math.round(lerp(100, 58, clamp(prog, 0, 1)));
+      } else {
+        const dropU = clamp((t - (T_CRACK - 0.4)) / 0.85, 0, 1);
+        ice = Math.max(0, Math.round(lerp(58, 0, dropU)));
+      }
+
+      let iceCol = "#22c55e";
+      if (ice < 70) iceCol = "#f59e0b";
+      if (ice < 35) iceCol = "#ef4444";
+      const blink = ice <= 15 ? (0.42 + 0.58 * Math.abs(Math.sin(t * 16))) : 1.0;
+      vIce.style.color = iceCol;
+      vIce.style.opacity = blink.toFixed(2);
+      vIce.textContent = ice === 0 ? "0% · 冰原解体" : (ice + "%");
+      barFill.style.width = ice + "%";
+      barFill.style.background = iceCol;
+
+      // 绘制顺时针漂移轨线
+      const steps = 64;
+      const drawn = Math.max(1, Math.round(steps * prog));
+      ctx.save();
+      ctx.globalAlpha = a0;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.30)";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const pt = map.project(samplePath(DRIFT_PTS, i / steps));
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 5;
+      ctx.setLineDash([14, 8]);
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const pt = map.project(samplePath(DRIFT_PTS, i / steps));
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 起点：1915.10 弃船浮冰扎营
+      const pStart = map.project(DRIFT_PTS[0]);
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.arc(pStart.x, pStart.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowColor = "rgba(2, 6, 14, 0.96)";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "800 22px " + SANS;
+      ctx.fillText("1915.10 弃船浮冰扎营", pStart.x + 20, pStart.y + 8);
+      ctx.shadowBlur = 0;
+
+      // 当前航线尖端 + 紧随尖端同步推进的动态里程标签（单屏单焦点）
+      const curPos = map.project(samplePath(DRIFT_PTS, prog));
+      const crackR = 24 + (1 - ice / 100) * 34;
+      ctx.strokeStyle = iceCol;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(curPos.x, curPos.y, crackR, 0, Math.PI * 2); ctx.stroke();
+      if (ice < 40) {
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.90)";
+        ctx.lineWidth = 2.4;
+        for (let k = 0; k < 6; k++) {
+          const ang = k * 1.05 + 0.3;
+          ctx.beginPath();
+          ctx.moveTo(curPos.x, curPos.y);
+          ctx.lineTo(curPos.x + Math.cos(ang) * (crackR + 22), curPos.y + Math.sin(ang) * (crackR + 22));
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(curPos.x, curPos.y, 8.5, 0, Math.PI * 2); ctx.fill();
+
+      // 跟随航线尖端的无边框大号动态里程标（165 天 // 北漂 1,140 KM）
+      const tagX = clamp(curPos.x + 48, 120, 620);
+      const tagY = clamp(curPos.y - 12, 340, 1240);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(curPos.x + 12, curPos.y); ctx.lineTo(tagX - 8, tagY); ctx.stroke();
+
+      ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+      ctx.shadowBlur = 18;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "900 40px " + MONO + ", " + SANS;
+      ctx.fillText(String(days).padStart(3, "0") + " 天", tagX, tagY - 2);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 32px " + MONO + ", " + SANS;
+      ctx.fillText("北漂 " + km.toLocaleString("en-US") + " KM", tagX, tagY + 38);
+      ctx.restore();
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      if (map.areTilesLoaded()) { resolve(true); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; map.off("idle", fin); resolve(true); };
+      map.on("idle", fin);
+      setTimeout(fin, ms || 3500);
+    });
+
+    window.setSimTime = function (seconds) {
+      const t = clamp(Number(seconds) || 0, 0, PAGE_LEN);
+      const u = t / PAGE_LEN;
+      map.jumpTo({
+        center: [lerp(-53.2, -54.2, u), lerp(-66.4, -63.6, u)],
+        zoom: lerp(4.05, 4.45, u),
+        pitch: lerp(24, 32, u),
+        bearing: lerp(-6, 2, u)
+      });
+      drawOverlay(t);
+    };
+
+    map.on("load", async () => {
+      await window.__WAIT_TILES__(4500);
+      window.setSimTime(0);
+      window.__SIM_READY__ = true;
+    });
+  </script>
+</body>
+</html>

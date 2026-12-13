@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 v3 - S04 Elephant Island Breakout (Zero Premature Spoiler)</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #071426; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(108% 88% at 50% 48%, transparent 56%, rgba(2, 7, 16, 0.56) 100%),
+        linear-gradient(180deg, rgba(4,12,26,0.58) 0%, rgba(4,12,26,0.02) 22%, rgba(4,12,26,0.02) 72%, rgba(4,12,26,0.74) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #header {
+      position: absolute; top: 108px; left: 56px; right: 56px; z-index: 14;
+      border-top: 2px solid rgba(212, 175, 55, 0.85); padding-top: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .h-kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #d4af37; text-shadow: 0 2px 10px #000; }
+    .h-title { margin-top: 8px; font: 800 36px/1.15 "Microsoft YaHei", sans-serif; color: #f8fafc; text-shadow: 0 4px 18px #000; }
+    .h-meta { text-align: right; font: 700 19px/1.55 Consolas, monospace; color: #cbd5e1; text-shadow: 0 2px 10px #000; }
+    .h-meta b { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="header">
+      <div>
+        <div class="h-kicker">BREAKOUT // 1916.04 · 7 DAYS AT OARS</div>
+        <div class="h-title">冰原解体 · 三艘木艇突围象岛</div>
+      </div>
+      <div class="h-meta">TARGET: <b>61.1°S, 55.1°W</b><br/>VESSELS: <b>3 × 7M BOATS</b></div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 19.6;
+    // 严格绑定旁白“终于登上荒无人烟的象岛”的精确时刻，杜绝提前 10 秒剧透
+    const T_LAND = Number(qs.get("t_land")) || (PAGE_LEN * 0.56);
+
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    const ELEPHANT = [-55.12, -61.10];
+    const BOATS = [
+      [[-54.60, -62.25], [-54.95, -61.85], [-55.18, -61.48], ELEPHANT],
+      [[-54.35, -62.18], [-54.68, -61.78], [-54.92, -61.40], ELEPHANT],
+      [[-54.82, -62.30], [-55.25, -61.92], [-55.38, -61.50], ELEPHANT]
+    ];
+
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map",
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.10, "raster-brightness-max": 1.0, "raster-saturation": 0.08, "raster-contrast": 0.18 }
+        }]
+      },
+      center: [-54.85, -61.65], zoom: 5.9, pitch: 24, bearing: -8
+    });
+
+    function drawOverlay(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const a0 = clamp((t - 0.15) / 0.25, 0, 1);
+      // 三条蓝线精准在 t = T_LAND（“终于登上”）抵达象岛！
+      const prog = clamp((t - 0.30) / Math.max(1.0, T_LAND - 0.30), 0, 1);
+      const landA = clamp((t - T_LAND) / 0.35, 0, 1);
+
+      const pBreak = map.project([-54.60, -62.25]);
+      const pEle = map.project(ELEPHANT);
+
+      ctx.save();
+      ctx.globalAlpha = a0;
+
+      // 1. 浮冰解体碎片区
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.78)";
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(pBreak.x, pBreak.y, 46 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowColor = "rgba(2, 6, 14, 0.96)";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "800 22px " + SANS;
+      ctx.textAlign = "center";
+      ctx.fillText("1916.04 浮冰彻底解体", pBreak.x, pBreak.y + 82);
+      ctx.shadowBlur = 0;
+
+      // 2. 三条发光蓝色救生艇突围航迹
+      BOATS.forEach((pts, idx) => {
+        const steps = 48;
+        const drawn = Math.max(1, Math.round(steps * prog));
+        ctx.strokeStyle = idx === 0 ? "rgba(56, 189, 248, 0.32)" : "rgba(125, 211, 252, 0.20)";
+        ctx.lineWidth = idx === 0 ? 12 : 7;
+        ctx.beginPath();
+        for (let i = 0; i <= drawn; i++) {
+          const p = map.project(samplePath(pts, i / steps));
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = idx === 0 ? "#38bdf8" : "rgba(186, 230, 253, 0.90)";
+        ctx.lineWidth = idx === 0 ? 4.4 : 2.8;
+        ctx.beginPath();
+        for (let i = 0; i <= drawn; i++) {
+          const p = map.project(samplePath(pts, i / steps));
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+
+        const head = map.project(samplePath(pts, prog));
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(head.x, head.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 3. 严格等到三条蓝线抵达象岛 + 旁白念到“终于登上”才亮起象岛轮廓圈与 497 DAYS AT SEA
+      if (landA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = landA;
+        const ringScale = 1 + clamp((t - T_LAND) / Math.max(1.0, PAGE_LEN - T_LAND), 0, 1) * 0.50;
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.94)";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(pEle.x, pEle.y, 46 * ringScale, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.68)";
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.arc(pEle.x, pEle.y, (68 + Math.sin(t * 4) * 5) * ringScale, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(pEle.x, pEle.y, 8, 0, Math.PI * 2); ctx.fill();
+
+        const tx = 540;
+        const ty = clamp(pEle.y - 210, 310, 620);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(pEle.x, pEle.y - 46 * ringScale); ctx.lineTo(tx, ty + 48); ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 48px " + MONO;
+        ctx.fillText("497 DAYS AT SEA", tx, ty);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 28px " + SANS;
+        ctx.fillText("首次踏上固态陆地（无人荒岛）", tx, ty + 38);
+        ctx.fillStyle = "#7dd3fc";
+        ctx.font = "700 21px " + MONO;
+        ctx.fillText("ELEPHANT ISLAND · 61.1°S, 55.1°W", tx, ty - 52);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      if (map.areTilesLoaded()) { resolve(true); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; map.off("idle", fin); resolve(true); };
+      map.on("idle", fin);
+      setTimeout(fin, ms || 3500);
+    });
+
+    window.setSimTime = function (seconds) {
+      const t = clamp(Number(seconds) || 0, 0, PAGE_LEN);
+      const pushU = easeInOut(clamp((t - T_LAND) / Math.max(1.5, PAGE_LEN - T_LAND), 0, 1));
+      map.jumpTo({
+        center: [lerp(-54.85, -55.12, pushU), lerp(-61.65, -61.12, pushU)],
+        zoom: lerp(5.95, 7.65, pushU),
+        pitch: lerp(22, 36, pushU),
+        bearing: lerp(-8, 6, pushU)
+      });
+      drawOverlay(t);
+    };
+
+    map.on("load", async () => {
+      await window.__WAIT_TILES__(4500);
+      window.setSimTime(0);
+      window.__SIM_READY__ = true;
+    });
+  </script>
+</body>
+</html>

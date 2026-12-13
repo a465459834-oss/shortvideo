@@ -1,0 +1,97 @@
+{
+  "episode_id": "ep06_endurance",
+  "total": 135.019,
+  "scenes": [
+    {
+      "id": "S01_ICE_CRUSH",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S01_ICE_CRUSH.mp3",
+      "text": "1915年南极威德尔海，探险船坚忍号被百万吨浮冰彻底碾碎。零下三十五度、没有无线电、方圆两千公里无人烟——二十八名船员，怎么活着走出去？",
+      "tts_text": "一九一五年南极威德尔海，探险船坚忍号被百万吨浮冰彻底碾碎。零下三十五度、没有无线电、方圆两千公里无人烟——二十八名船员，怎么活着走出去？",
+      "raw_dur": 14.52,
+      "tempo": 1.06,
+      "start": 0.0,
+      "end": 13.798,
+      "dur": 13.798,
+      "audio_start": 0.04,
+      "narration_end": 13.738
+    },
+    {
+      "id": "S02_DEADZONE_COORDS",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S02_DEADZONE_COORDS.mp3",
+      "text": "这是人类航海史上最绝望的坐标系：南纬六十八点六度、西经五十二点四度。船体沉没后，最近的文明前哨南乔治亚岛远在一千九百公里之外，中间隔着全年冰封的威德尔海与全球最狂暴的西风带，外界甚至不知道他们还活着。",
+      "tts_text": "这是人类航海史上最绝望的坐标系：南纬六十八点六度、西经五十二点四度。船体沉没后，最近的文明前哨南乔治亚岛远在一千九百公里之外，中间隔着全年冰封的威德尔海与全球最狂暴的西风带，外界甚至不知道他们还活着。",
+      "raw_dur": 20.52,
+      "tempo": 1.06,
+      "start": 13.798,
+      "end": 33.257,
+      "dur": 19.458,
+      "audio_start": 13.838,
+      "narration_end": 33.197
+    },
+    {
+      "id": "S03_FLOE_DRIFT",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S03_FLOE_DRIFT.mp3",
+      "text": "沙克尔顿下令全员弃船，把三艘敞篷救生艇拖上浮冰扎营。整整五个多月，二十八个人就睡在几米厚的海冰上，随着威德尔海的顺时针洋流向北被动漂流了一千一百多公里——脚下的冰原随时会裂成碎片。",
+      "tts_text": "沙克尔顿下令全员弃船，把三艘敞篷救生艇拖上浮冰扎营。整整五个多月，二十八个人就睡在几米厚的海冰上，随着威德尔海的顺时针洋流向北被动漂流了一千一百多公里——脚下的冰原随时会裂成碎片。",
+      "raw_dur": 18.79,
+      "tempo": 1.06,
+      "start": 33.257,
+      "end": 51.083,
+      "dur": 17.826,
+      "audio_start": 33.297,
+      "narration_end": 51.023
+    },
+    {
+      "id": "S04_ELEPHANT_SEXTANT",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S04_ELEPHANT_SEXTANT.mp3",
+      "text": "1916年4月，脚下浮冰彻底解体。二十八人挤进三艘仅七米长的无甲板木艇，在十米巨浪与冰山夹缝中划行七天，终于登上荒无人烟的象岛。四百九十七天来，他们第一次踩到了真正的陆地，但这里依然没有一艘路过的船。",
+      "tts_text": "一九一六年四月，脚下浮冰彻底解体。二十八人挤进三艘仅七米长的无甲板木艇，在十米巨浪与冰山夹缝中划行七天，终于登上荒无人烟的象岛。四百九十七天来，他们第一次踩到了真正的陆地，但这里依然没有一艘路过的船。",
+      "raw_dur": 20.66,
+      "tempo": 1.06,
+      "start": 51.083,
+      "end": 70.674,
+      "dur": 19.591,
+      "audio_start": 51.123,
+      "narration_end": 70.614
+    },
+    {
+      "id": "S05_SCOTIA_CROSSING",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S05_SCOTIA_CROSSING.mp3",
+      "text": "坐等必死无疑。沙克尔顿留下二十二人守在象岛，自己带着五名船员驾驶六点八米长的敞篷小艇詹姆斯凯尔德号，强行横渡一千三百公里的魔鬼西风带。滔天巨浪里，导航员沃斯利在十六天内只捕捉到四次太阳缝隙，用六分仪完成盲航定位，精准命中了大洋深处的南乔治亚岛。",
+      "tts_text": "坐等必死无疑。沙克尔顿留下二十二人守在象岛，自己带着五名船员驾驶六点八米长的敞篷小艇詹姆斯凯尔德号，强行横渡一千三百公里的魔鬼西风带。滔天巨浪里，导航员沃斯利在十六天内只捕捉到四次太阳缝隙，用六分仪完成盲航定位，精准命中了大洋深处的南乔治亚岛。",
+      "raw_dur": 25.85,
+      "tempo": 1.06,
+      "start": 70.674,
+      "end": 95.16,
+      "dur": 24.487,
+      "audio_start": 70.714,
+      "narration_end": 95.1
+    },
+    {
+      "id": "S06_RESCUE_COMPLETE",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S06_RESCUE_COMPLETE.mp3",
+      "text": "风暴把小艇吹到了无人居住的南岸。沙克尔顿三人没有冰爪，把螺丝钉拧进鞋底，连续三十六小时翻越海拔一千五百米的未知冰川，冲进北岸捕鲸站。随后他四次租船破冰，终于把象岛上苦等四个多月的二十二名船员全部接回——六百天绝境漂流，二十八人全部活着回家。",
+      "tts_text": "风暴把小艇吹到了无人居住的南岸。沙克尔顿三人没有冰爪，把螺丝钉拧进鞋底，连续三十六小时翻越海拔一千五百米的未知冰川，冲进北岸捕鲸站。随后他四次租船破冰，终于把象岛上苦等四个多月的二十二名船员全部接回——六百天绝境漂流，二十八人全部活着回家。",
+      "raw_dur": 24.65,
+      "tempo": 1.06,
+      "start": 95.16,
+      "end": 118.515,
+      "dur": 23.355,
+      "audio_start": 95.2,
+      "narration_end": 118.455
+    },
+    {
+      "id": "S07_TUNGUSKA_OUTRO",
+      "file": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\03_episodes\\ep06_endurance\\audio\\tts_v3\\S07_TUNGUSKA_OUTRO.mp3",
+      "text": "视线转向北纬十四点三度、东经一百度——一场持续数月的季风洪水淹没泰国大城府工业园，却意外让全球电脑硬盘价格一夜暴涨两倍，这场供应链海啸究竟是如何引爆的？",
+      "tts_text": "视线转向北纬十四点三度、东经一百度——一场持续数月的季风洪水淹没泰国大城府工业园，却意外让全球电脑硬盘价格一夜暴涨两倍，这场供应链海啸究竟是如何引爆的？",
+      "raw_dur": 16.01,
+      "tempo": 1.06,
+      "start": 118.515,
+      "end": 135.019,
+      "dur": 16.504,
+      "audio_start": 118.555,
+      "narration_end": 133.659
+    }
+  ]
+}

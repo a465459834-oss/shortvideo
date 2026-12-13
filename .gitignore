@@ -37,3 +37,4 @@ _qa_ep*/
 _render_log_*.txt
 anomaly-coordinates/_landmask_src.json
 anomaly-coordinates/data/episodes/*/textures/
+anomaly-coordinates/03_episodes/*/audio/

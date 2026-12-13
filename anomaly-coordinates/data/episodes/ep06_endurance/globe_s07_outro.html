@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 v3 - S07 Realistic Satellite Earth (EP.07 Thailand Floods 2011)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #02050c; user-select: none;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #world-wrap {
+      position: absolute; inset: 0; width: 1080px; height: 1920px;
+      will-change: filter;
+    }
+    #gl, #hud, #brand {
+      position: absolute; inset: 0; width: 1080px; height: 1920px; display: block;
+    }
+    #hud { pointer-events: none; z-index: 4; }
+    #brand { pointer-events: none; z-index: 10; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="world-wrap">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+      <canvas id="hud" width="1080" height="1920"></canvas>
+    </div>
+    <canvas id="brand" width="1080" height="1920"></canvas>
+  </div>
+
+  <script type="module">
+    import * as THREE from "../../../01_shell/vendor/three.module.min.js";
+
+    const W = 1080, H = 1920;
+    const worldWrap = document.getElementById("world-wrap");
+    const glCanvas = document.getElementById("gl");
+    const hudCanvas = document.getElementById("hud");
+    const brandCanvas = document.getElementById("brand");
+    const ctx = hudCanvas.getContext("2d");
+    const bctx = brandCanvas.getContext("2d");
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 16.5;
+    const BRAND_RATIO = Math.max(0.65, Math.min(0.96, Number(qs.get("brand_ratio")) || 0.92));
+    const BRAND_START = PAGE_LEN * BRAND_RATIO;
+
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const D2R = Math.PI / 180;
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', 'Noto Sans SC', sans-serif";
+    const AMBER = "#f59e0b", PAPER = "#ece4d4";
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true
+    });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x02050c, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, W / H, 0.05, 100);
+
+    function latLonToVec3(latDeg, lonDeg, radius = 1.0) {
+      const phi = (90 - latDeg) * D2R;
+      const theta = (lonDeg + 180) * D2R;
+      return new THREE.Vector3(
+        -radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.sin(theta)
+      );
+    }
+
+    (function buildStars() {
+      let seed = 20111008;
+      const rnd = () => {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+      };
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const u = rnd() * 2 - 1;
+        const th = rnd() * Math.PI * 2;
+        const r = 18 + rnd() * 22;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        pos[i * 3] = r * s * Math.cos(th);
+        pos[i * 3 + 1] = r * u;
+        pos[i * 3 + 2] = r * s * Math.sin(th);
+        const b = 0.35 + rnd() * 0.55;
+        col[i * 3] = b * (i % 6 === 0 ? 0.80 : 0.96);
+        col[i * 3 + 1] = b * 0.96;
+        col[i * 3 + 2] = b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.085, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false
+      })));
+    })();
+
+    function loadTex(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const tex = new THREE.Texture(img);
+          tex.needsUpdate = true;
+          tex.anisotropy = 8;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          resolve(tex);
+        };
+        img.onerror = () => reject(new Error("纹理加载失败: " + url));
+        img.src = url;
+      });
+    }
+
+    function buildGraticule() {
+      const grp = new THREE.Group();
+      const matMain = new THREE.LineBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.16, depthWrite: false });
+      const matEq = new THREE.LineBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.28, depthWrite: false });
+      const R = 1.003;
+      for (let lon = -180; lon < 180; lon += 30) {
+        const pts = [];
+        for (let lat = -88; lat <= 88; lat += 3) pts.push(latLonToVec3(lat, lon, R));
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matMain));
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const pts = [];
+        for (let lon = -180; lon <= 180; lon += 3) pts.push(latLonToVec3(lat, lon, R));
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lat === 0 ? matEq : matMain));
+      }
+      return grp;
+    }
+
+    // 起点：南大西洋 (-56.5°S, -46.0°W) -> 终点：EP.07 泰国大城府工业园 (14.35°N, 100.56°E)
+    const ORIGIN   = { lat: -56.5, lon: -46.0 };
+    const THAILAND = { lat: 14.35, lon: 100.56 };
+    const ARC_N = 96;
+    const arcGeo = new THREE.BufferGeometry();
+    const arcPositions = new Float32Array((ARC_N + 1) * 3);
+    const vOrig = latLonToVec3(ORIGIN.lat, ORIGIN.lon, 1.0).normalize();
+    const vThai = latLonToVec3(THAILAND.lat, THAILAND.lon, 1.0).normalize();
+    // 经非洲南部与印度洋跨半球大圆（丝滑无奇异点）
+    const vMid  = latLonToVec3(-26.0, 28.0, 1.0).normalize();
+
+    function slerpPair(a, b, u) {
+      const om = Math.acos(clamp(a.dot(b), -1, 1));
+      const so = Math.sin(om) || 1e-6;
+      const w0 = Math.sin((1 - u) * om) / so;
+      const w1 = Math.sin(u * om) / so;
+      return new THREE.Vector3().addScaledVector(a, w0).addScaledVector(b, w1).normalize();
+    }
+    function slerpTrack(u) {
+      return u < 0.5 ? slerpPair(vOrig, vMid, u * 2) : slerpPair(vMid, vThai, (u - 0.5) * 2);
+    }
+
+    (function bakeArc() {
+      for (let i = 0; i <= ARC_N; i++) {
+        const u = i / ARC_N;
+        const lift = 1.008 + 0.05 * Math.sin(Math.PI * u);
+        const p = slerpTrack(u).multiplyScalar(lift);
+        arcPositions[i * 3] = p.x;
+        arcPositions[i * 3 + 1] = p.y;
+        arcPositions[i * 3 + 2] = p.z;
+      }
+      arcGeo.setAttribute("position", new THREE.BufferAttribute(arcPositions, 3));
+      arcGeo.setDrawRange(0, 0);
+    })();
+    const arcMat = new THREE.LineBasicMaterial({ color: 0xe6be5a, transparent: true, opacity: 0.85, depthWrite: false });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+
+    const sunDir = new THREE.Vector3(0.55, 0.35, 0.75).normalize();
+    let earthMat = null, atmosMat = null, gratGrp = null;
+
+    function updateCamera(t) {
+      let dir, dist;
+      if (t < 1.6) {
+        const u = easeOutCubic(clamp(t / 1.6, 0, 1));
+        dir = vOrig.clone();
+        dist = lerp(1.75, 4.95, u);
+      } else if (t < 4.8) {
+        const u = easeInOutCubic(clamp((t - 1.6) / 3.2, 0, 1));
+        dir = slerpTrack(u);
+        dist = lerp(4.95, 4.55, u) + 0.35 * Math.sin(Math.PI * u);
+      } else {
+        const drift = clamp((t - 4.8) / Math.max(1.0, PAGE_LEN - 4.8), 0, 1);
+        dir = latLonToVec3(THAILAND.lat + 0.6 * drift, THAILAND.lon + 2.6 * drift, 1.0).normalize();
+        dist = lerp(4.55, 4.32, drift);
+      }
+      camera.position.copy(dir).multiplyScalar(dist);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld(true);
+
+      const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+      const camUp = new THREE.Vector3().crossVectors(dir, right).normalize();
+      sunDir.copy(dir).multiplyScalar(0.58).addScaledVector(right, -0.62).addScaledVector(camUp, 0.42).normalize();
+      if (earthMat) earthMat.uniforms.uSunDir.value.copy(sunDir);
+      return { dir, dist };
+    }
+
+    function project3D(vec3) {
+      const p = vec3.clone().project(camera);
+      const camDir = camera.position.clone().normalize();
+      return { x: (p.x * 0.5 + 0.5) * W, y: (-p.y * 0.5 + 0.5) * H, vis: vec3.clone().normalize().dot(camDir) };
+    }
+
+    function drawHud(t, camInfo, dimFactor) {
+      ctx.clearRect(0, 0, W, H);
+      // 顶部极克制冷灰小字
+      const hdrA = clamp(t / 0.45, 0, 1) * dimFactor;
+      if (hdrA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = hdrA;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "600 20px " + MONO;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.80)";
+        ctx.fillText("ARCHIVE LOG // EP.07 COORDINATE LOCK", 540, 168);
+        const lg = ctx.createLinearGradient(240, 0, 840, 0);
+        lg.addColorStop(0, "rgba(148, 163, 184, 0)");
+        lg.addColorStop(0.5, "rgba(148, 163, 184, 0.34)");
+        lg.addColorStop(1, "rgba(148, 163, 184, 0)");
+        ctx.fillStyle = lg;
+        ctx.fillRect(240, 194, 600, 1);
+        ctx.restore();
+      }
+
+      // 泰国大城府工业园雷达脉冲圈与黑框坐标标牌（末段与地球本体同步压暗至 12% 并虚化）
+      const lockA = clamp((t - 3.6) / 0.9, 0, 1) * dimFactor;
+      if (lockA > 0.01) {
+        const tp = project3D(latLonToVec3(THAILAND.lat, THAILAND.lon, 1.006));
+        if (tp.vis > 0.05) {
+          const a = lockA * clamp(tp.vis * 2.5, 0, 1);
+          ctx.save();
+          const rp = (t * 0.48) % 1;
+          for (let i = 0; i < 3; i++) {
+            const ph = (rp + i / 3) % 1;
+            ctx.globalAlpha = a * (1 - ph) * 0.88;
+            ctx.strokeStyle = AMBER;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(tp.x, tp.y, 10 + ph * 68, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = AMBER;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(tp.x - 28, tp.y); ctx.lineTo(tp.x - 13, tp.y);
+          ctx.moveTo(tp.x + 13, tp.y); ctx.lineTo(tp.x + 28, tp.y);
+          ctx.moveTo(tp.x, tp.y - 28); ctx.lineTo(tp.x, tp.y - 13);
+          ctx.moveTo(tp.x, tp.y + 13); ctx.lineTo(tp.x, tp.y + 28);
+          ctx.stroke();
+
+          ctx.fillStyle = AMBER;
+          ctx.shadowColor = AMBER;
+          ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+          const label = "14.35°N, 100.56°E // THAILAND FLOODS 2011";
+          ctx.font = "700 22px " + MONO;
+          const tw = ctx.measureText(label).width;
+          const bw = tw + 34, bh = 46;
+          const bx = clamp(tp.x - bw / 2, 48, W - 48 - bw);
+          const by = tp.y - 96;
+
+          ctx.strokeStyle = AMBER;
+          ctx.globalAlpha = a * 0.78;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(tp.x, tp.y - 14); ctx.lineTo(tp.x, by + bh); ctx.stroke();
+
+          ctx.globalAlpha = a * 0.90;
+          ctx.fillStyle = "rgba(4, 10, 18, 0.88)";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = AMBER;
+          ctx.globalAlpha = a * 0.65;
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+          ctx.globalAlpha = a;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = PAPER;
+          ctx.fillText(label, bx + bw / 2, by + bh / 2 + 1);
+          ctx.restore();
+        }
+      }
+
+      // 底部极简轨道遥测（同步改为 THAILAND 2011）
+      const footA = clamp(t / 0.55, 0, 1) * dimFactor;
+      if (footA > 0.01) {
+        const y0 = 1700;
+        ctx.save();
+        ctx.globalAlpha = footA;
+        const fg = ctx.createLinearGradient(80, 0, 1000, 0);
+        fg.addColorStop(0, "rgba(148, 163, 184, 0.04)");
+        fg.addColorStop(0.5, "rgba(148, 163, 184, 0.28)");
+        fg.addColorStop(1, "rgba(148, 163, 184, 0.04)");
+        ctx.fillStyle = fg;
+        ctx.fillRect(80, y0, 920, 1);
+
+        const lat = Math.asin(clamp(camInfo.dir.y, -1, 1)) / D2R;
+        const lon = Math.atan2(camInfo.dir.z, -camInfo.dir.x) / D2R - 180;
+        const normLon = ((lon + 540) % 360) - 180;
+        const fmt = (v, pos, neg) => Math.abs(v).toFixed(1) + "°" + (v >= 0 ? pos : neg);
+        ctx.textAlign = "center";
+        ctx.font = "600 18px " + MONO;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.74)";
+        ctx.fillText(
+          "ORBITAL TRACK  ·  " + fmt(lat, "N", "S") + "  " + fmt(normLon, "E", "W") + "  ·  THAILAND 2011",
+          540, y0 + 42
+        );
+        ctx.restore();
+      }
+    }
+
+    function drawBrand(brandA) {
+      bctx.clearRect(0, 0, W, H);
+      if (brandA <= 0.005) return;
+      const e = easeOutCubic(brandA);
+      bctx.save();
+      bctx.globalAlpha = e;
+      const cy = 945;
+      const ruleW = 300 * e;
+      const rg = bctx.createLinearGradient(540 - ruleW, 0, 540 + ruleW, 0);
+      rg.addColorStop(0, "rgba(201, 162, 75, 0)");
+      rg.addColorStop(0.5, "rgba(201, 162, 75, 0.82)");
+      rg.addColorStop(1, "rgba(201, 162, 75, 0)");
+      bctx.fillStyle = rg;
+      bctx.fillRect(540 - ruleW, cy - 68, ruleW * 2, 1.5);
+      bctx.fillRect(540 - ruleW, cy + 62, ruleW * 2, 1.5);
+
+      bctx.textAlign = "center";
+      bctx.textBaseline = "middle";
+      bctx.shadowColor = "rgba(0, 0, 0, 0.96)";
+      bctx.shadowBlur = 32;
+      bctx.font = "700 62px " + SANS;
+      bctx.fillStyle = "#C9A24B";
+      bctx.fillText("时空多米诺", 540, cy - 2);
+      bctx.restore();
+    }
+
+    function renderFrame(t) {
+      const camInfo = updateCamera(t);
+      const brandA = clamp((t - BRAND_START) / 0.28, 0, 1);
+      const eBrand = easeOutCubic(brandA);
+      // 末段 1.3s：地球本体、大气微光、雷达脉冲圈及坐标黑框同步压暗至 12% 亮度并轻微虚化
+      const dim = lerp(1.0, 0.12, eBrand);
+      worldWrap.style.filter = eBrand > 0.01 ? `blur(${(4.0 * eBrand).toFixed(2)}px)` : "none";
+
+      if (earthMat) earthMat.uniforms.uDim.value = dim;
+      if (atmosMat) atmosMat.uniforms.uDim.value = dim;
+      arcMat.opacity = 0.85 * dim;
+      if (gratGrp) {
+        gratGrp.children.forEach((ln) => {
+          if (ln.material) ln.material.opacity = (ln.userData.baseOp || 0.16) * dim;
+        });
+      }
+      const arcU = clamp((t - 1.4) / 3.2, 0, 1);
+      arcGeo.setDrawRange(0, Math.round((ARC_N + 1) * arcU));
+      renderer.render(scene, camera);
+      drawHud(t, camInfo, dim);
+      drawBrand(brandA);
+    }
+
+    Promise.all([
+      loadTex("./textures/earth_day.jpg"),
+      loadTex("./textures/earth_night.jpg"),
+      loadTex("./textures/earth_bump.png")
+    ]).then(([dayTex, nightTex, bumpTex]) => {
+      earthMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uDayTex: { value: dayTex },
+          uNightTex: { value: nightTex },
+          uBumpTex: { value: bumpTex },
+          uSunDir: { value: sunDir.clone() },
+          uDim: { value: 1.0 }
+        },
+        vertexShader: `
+          varying vec2 vUv; varying vec3 vNormalW; varying vec3 vPosW;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vPosW = wp.xyz;
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uDayTex; uniform sampler2D uNightTex; uniform sampler2D uBumpTex;
+          uniform vec3 uSunDir; uniform float uDim;
+          varying vec2 vUv; varying vec3 vNormalW; varying vec3 vPosW;
+          void main() {
+            vec3 N = normalize(vNormalW);
+            vec3 V = normalize(cameraPosition - vPosW);
+            vec3 L = normalize(uSunDir);
+            vec3 dayCol = pow(texture2D(uDayTex, vUv).rgb, vec3(0.92)) * vec3(1.04, 1.06, 1.10);
+            vec3 nightCol = texture2D(uNightTex, vUv).rgb;
+            float elev = texture2D(uBumpTex, vUv).r;
+            float ndl = dot(N, L);
+            float dayMix = smoothstep(-0.22, 0.35, ndl);
+            float nightMix = smoothstep(0.18, -0.32, ndl);
+            vec3 litDay = dayCol * (0.30 + 0.85 * max(ndl, 0.0));
+            float isOcean = 1.0 - smoothstep(0.03, 0.14, elev);
+            vec3 H = normalize(L + V);
+            float spec = pow(max(dot(N, H), 0.0), 36.0) * isOcean * 0.22 * dayMix;
+            vec3 cityGlow = nightCol * vec3(1.25, 0.92, 0.55) * 0.65 * nightMix;
+            float rim = pow(1.0 - max(dot(N, V), 0.0), 4.2);
+            vec3 atmosRim = vec3(0.56, 0.76, 0.94) * rim * 0.20;
+            vec3 col = (litDay + vec3(0.55, 0.78, 1.0) * spec + cityGlow + atmosRim) * uDim;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 96, 64), earthMat));
+
+      atmosMat = new THREE.ShaderMaterial({
+        uniforms: { uDim: { value: 1.0 } },
+        side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+        vertexShader: `
+          varying vec3 vNormalW; varying vec3 vPosW;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vPosW = wp.xyz;
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uDim; varying vec3 vNormalW; varying vec3 vPosW;
+          void main() {
+            vec3 N = normalize(vNormalW);
+            vec3 V = normalize(cameraPosition - vPosW);
+            float d = clamp(dot(N, -V), 0.0, 1.0);
+            float outerFeather = smoothstep(0.0, 0.42, d);
+            float glow = outerFeather * pow(d, 1.8) * 0.21;
+            gl_FragColor = vec4(vec3(0.58, 0.78, 0.96) * uDim, clamp(glow, 0.0, 0.22));
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.022, 96, 64), atmosMat));
+
+      gratGrp = buildGraticule();
+      gratGrp.children.forEach((ln) => { ln.userData.baseOp = ln.material ? ln.material.opacity : 0.16; });
+      scene.add(gratGrp);
+      scene.add(arcLine);
+
+      window.__SIM_LEN__ = PAGE_LEN;
+      window.setSimTime = function (seconds) {
+        renderFrame(clamp(Number(seconds) || 0, 0, PAGE_LEN));
+      };
+      renderFrame(0);
+      window.__SIM_READY__ = true;
+    }).catch((err) => {
+      window.__SIM_ERROR__ = String(err && err.message ? err.message : err);
+    });
+  </script>
+</body>
+</html>

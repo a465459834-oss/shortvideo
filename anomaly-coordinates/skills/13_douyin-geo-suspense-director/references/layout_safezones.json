@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "name": "douyin-geo-suspense-safezones",
+  "purpose": "Machine-readable safe zones, anchors and type scale for 9:16 map-reasoning / history-suspense explainers. Derived from 16:9 source anchors measured on 6 samples (parsed_dy/dy_05, dy_08, dy_09, dy_10, dy_13, dy_14) plus platform UI placeholder geometry. The 9:16 values are converted + rebuilt, not measured on native vertical hits.",
+  "units": "All *_pct values are percentages of canvas width (x/w) or height (y/h), origin top-left. All *_px values are pixels on the canvas declared in the same object.",
+  "evidence": {
+    "samples": 6,
+    "source_aspect": "16:9_horizontal",
+    "source_resolutions": ["1920x1080"],
+    "sampled_span_sec": 360,
+    "unsampled": ["ending of 480-800 s films", "audio loudness/spectrum", "native vertical hits"]
+  },
+  "canvases": {
+    "vertical_9x16": {
+      "width": 1080,
+      "height": 1920,
+      "aspect": "9:16",
+      "fps_allowed": [25, 30, 60],
+      "ui_insets_pct": { "top": 12, "bottom": 22, "right": 15, "left": 6 },
+      "ui_insets_px": { "top": 230, "bottom": 422, "right": 162, "left": 65 },
+      "core_safe_box_pct": { "x": 6, "y": 12, "w": 79, "h": 66 },
+      "core_safe_box_px": { "x": 65, "y": 230, "w": 853, "h": 1267 },
+      "danger_zones": [
+        { "name": "top_status_and_tabs", "x": 0, "y": 0, "w": 100, "h": 12, "reason": "status bar, 推荐/关注 tabs, search" },
+        { "name": "bottom_caption_and_progress", "x": 0, "y": 78, "w": 100, "h": 22, "reason": "caption, music title, progress, comment input" },
+        { "name": "right_action_rail", "x": 85, "y": 40, "w": 15, "h": 38, "reason": "avatar/like/comment/favorite/share icons" },
+        { "name": "left_author_block", "x": 0, "y": 58, "w": 6, "h": 20, "reason": "author name and follow button bleed" },
+        { "name": "bottom_left_music_disc", "x": 0, "y": 82, "w": 30, "h": 8, "reason": "rotating music disc" }
+      ],
+      "anchors_pct": {
+        "hook_headline": { "x": 6, "y": 18, "max_height": 10, "max_lines": 3, "align": "left" },
+        "date_stamp": { "x": 6, "y": 13, "align": "left" },
+        "chapter_bar": { "x": 10.5, "y": 13.5, "w": 79, "align": "center", "conflicts_with": ["date_stamp"] },
+        "keyword_stack_left": { "x": 6, "y": 34, "align": "left" },
+        "keyword_stack_right": { "x_right_edge": 84, "y": 34, "align": "right" },
+        "map_focus_band": { "x": 6, "y": 34, "w": 79, "h": 34 },
+        "portrait_chip": { "x": 6, "y_bottom": 26, "diameter_px": 120 },
+        "subtitle": { "x": 50, "y_baseline": 76, "align": "center" },
+        "stat_pair": { "left_x": 6, "right_x": 84, "y": 15, "align": "outer" },
+        "cta_line": { "x": 50, "y_bottom": 24, "align": "center" }
+      },
+      "subtitle_band_pct": { "top": 70, "baseline": 76, "bottom": 78 },
+      "type_px": {
+        "subtitle": [44, 52],
+        "hook_headline": [64, 88],
+        "date_stamp": [26, 30],
+        "event_title": [38, 44],
+        "event_note": [16, 18],
+        "chapter_bar": [18, 20],
+        "keyword_main": [30, 34],
+        "keyword_note": [14, 16],
+        "stat_number": [56, 72],
+        "emphasis_bar": [36, 42],
+        "flash_date": [120, 160]
+      },
+      "line_rules": {
+        "subtitle_max_chars_per_line": 14,
+        "subtitle_max_lines": 2,
+        "stroke_px": 3,
+        "glow_px": 8,
+        "min_contrast_ratio": 4.5
+      }
+    },
+    "horizontal_16x9": {
+      "width": 1920,
+      "height": 1080,
+      "aspect": "16:9",
+      "ui_insets_pct": { "top": 5, "bottom": 8, "right": 4, "left": 4 },
+      "core_safe_box_pct": { "x": 4, "y": 5, "w": 92, "h": 87 },
+      "anchors_pct": {
+        "date_stamp": { "x": 1.3, "y": 3.2, "align": "left" },
+        "event_title_block": { "x": 1.6, "y": 84, "align": "left" },
+        "chapter_bar": { "x": 50, "y": 2.5, "align": "center" },
+        "scenario_pill_top_right": { "x": 97, "y": 3, "align": "right" },
+        "stat_card_top_left": { "x": 3, "y": 6, "align": "left" },
+        "stat_card_top_right": { "x": 97, "y": 6, "align": "right" },
+        "keyword_stack_left": { "x": 3, "y": 8, "align": "left" },
+        "keyword_stack_right": { "x": 88, "y": 10, "align": "right" },
+        "portrait_chip": { "x": 3.5, "y_bottom": 18, "diameter_px": 110 },
+        "subtitle": { "x": 50, "y_baseline": 95, "align": "center" }
+      },
+      "type_px": {
+        "subtitle": [44, 56],
+        "date_stamp": [26, 30],
+        "event_title": [38, 44],
+        "event_note": [14, 16],
+        "chapter_bar": [18, 20],
+        "keyword_main": [30, 34],
+        "keyword_note": [13, 15],
+        "stat_number": [48, 64],
+        "emphasis_bar": [36, 42],
+        "flash_date": [120, 160]
+      }
+    }
+  },
+  "delivery_modes": {
+    "crop_fill": {
+      "description": "Scale 16:9 to fill 1080x1920, crop left/right.",
+      "scale": 1.7778,
+      "kept_fraction_of_source_width": 0.3163,
+      "kept_px_of_source_width": 607,
+      "subtitle_survives": false,
+      "why": "Burned-in subtitle sits at y≈95% of the 16:9 frame, which lands at y≈95% of the 9:16 canvas, inside the bottom 22% caption zone.",
+      "action": "Re-author every overlay: move the subtitle into the 70-78% band, move all corner anchors to the vertical_9x16 set, and re-frame the map vertically."
+    },
+    "letterbox": {
+      "description": "Scale 16:9 to fit 1080 wide, centered vertically.",
+      "scale": 0.5625,
+      "rendered_px": { "w": 1080, "h": 607.5 },
+      "vertical_span_pct": { "top": 34.2, "bottom": 65.8 },
+      "subtitle_survives": true,
+      "subtitle_lands_at_pct": 64.2,
+      "type_penalty": "A 56 px source subtitle becomes ≈31 px on screen.",
+      "action": "Bump on-screen text to at least 48 px after scaling, or treat the two bars as design space (hook above, CTA below) and rebuild."
+    },
+    "rebuild_vertical": {
+      "description": "Native 1080x1920 composition, no reused 16:9 frame.",
+      "subtitle_survives": true,
+      "action": "Use vertical_9x16 anchors and type_px verbatim. One map line per shot: split a 16:9 shot showing five attack arrows into five shots of one arrow each."
+    }
+  },
+  "conversion_math": {
+    "crop_fill_scale": "1920/1080 = 1.7778 (fill height)",
+    "crop_fill_kept_width": "1080 / (1920 * 1.7778) = 0.3163",
+    "letterbox_scale": "1080/1920 = 0.5625 (fit width)",
+    "letterbox_vertical_offset_pct": "(1920 - 1080*0.5625) / 2 / 1920 = 34.18",
+    "font_transfer": "font_px * 0.5625 in letterbox mode"
+  },
+  "checks": [
+    "No text or arrow head inside top 12%, bottom 22%, right 15%, left 6% of the 9:16 canvas.",
+    "Subtitle baseline between 70% and 78% of canvas height, never 92-95%.",
+    "Right keyword stack right edge at or left of x=84%.",
+    "Chapter bar and date stamp never visible on the same shot.",
+    "Minimum on-screen type at 1080 wide: 18 px (notes), 30 px (labels), 44 px (subtitle).",
+    "Every anchor keeps the same coordinates for the whole film; only content changes."
+  ]
+}

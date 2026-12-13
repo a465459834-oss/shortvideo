@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>通用多米诺跨洲弹道片尾模板 — 时空多米诺</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #040914; font-family: "Microsoft YaHei", sans-serif;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #scene-layer { position: absolute; inset: 0; width: 1080px; height: 1920px; will-change: filter; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(106% 86% at 50% 48%, transparent 52%, rgba(2, 6, 14, 0.62) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.72) 0%, rgba(3, 9, 20, 0.08) 26%, rgba(3, 9, 20, 0.06) 72%, rgba(3, 9, 20, 0.84) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #top-log {
+      position: absolute; top: 112px; left: 0; right: 0; z-index: 14;
+      text-align: center;
+      font: 600 20px/1 Consolas, "JetBrains Mono", monospace;
+      letter-spacing: 5px;
+      color: rgba(148, 163, 184, 0.78);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+    #brand-layer {
+      position: absolute; inset: 0; z-index: 30; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0;
+    }
+    .brand-line {
+      width: 440px; height: 1.5px;
+      background: linear-gradient(90deg, rgba(212,175,55,0) 0%, rgba(212,175,55,0.72) 50%, rgba(212,175,55,0) 100%);
+    }
+    .brand-title {
+      margin: 26px 0;
+      font: 900 72px/1.1 "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+      letter-spacing: 14px; padding-left: 14px; color: #d4af37;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 0 22px rgba(212, 175, 55, 0.28);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="scene-layer">
+      <div id="map"></div>
+      <div id="vignette"></div>
+      <canvas id="hud" width="1080" height="1920"></canvas>
+      <div id="top-log">ARCHIVE LOG // NEXT EPISODE</div>
+    </div>
+    <div id="brand-layer">
+      <div class="brand-line"></div>
+      <div class="brand-title" id="brand-text">时空多米诺</div>
+      <div class="brand-line"></div>
+    </div>
+  </div>
+
+  <script>
+    // 通用多米诺跨洲弹道片尾模板（通过 URL 参数复用至任意期数）
+    // 示例：?orig_lon=-36.5&orig_lat=-54.2&orig_name=南乔治亚岛&tgt_lon=100.56&tgt_lat=14.35
+    //       &top_log=ARCHIVE%20LOG%20//%20EP.07%20%C2%B7%20THAILAND
+    //       &kicker=NEXT%20FILE%20//%202011.10%20%C2%B7%20%E6%B3%B0%E5%9B%BD%20%C2%B7%20%E4%B8%9C%E5%8D%97%E4%BA%9A
+    //       &title=%E5%A4%A7%E5%9F%8E%E5%BA%9C%E5%B7%A5%E4%B8%9A%E5%9B%AD%20%C2%B7%20%E5%AD%A3%E9%A3%8E%E6%B4%AA%E7%81%BE
+    //       &hook1=%E4%B8%80%E5%9C%BA%E6%B4%AA%E6%B0%B4%EF%BC%8C%E5%A6%82%E4%BD%95%E8%AE%A9%E5%85%A8%E7%90%83%E7%A1%AC%E7%9B%98&hook2=%E4%B8%80%E5%A4%9C%E6%9A%B4%E6%B6%A8%20200%25%EF%BC%9F
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN  = Number(qs.get("len"))      || 4.50;
+    const T_BRAND   = Number(qs.get("brand"))    || 3.30;
+    const ORIGIN    = [Number(qs.get("orig_lon") ?? -36.5), Number(qs.get("orig_lat") ?? -54.2)];
+    const TARGET    = [Number(qs.get("tgt_lon")  ?? 100.56), Number(qs.get("tgt_lat") ?? 14.35)];
+    const ORIG_NAME = qs.get("orig_name") || "南乔治亚岛";
+    const TOP_LOG   = qs.get("top_log")   || "ARCHIVE LOG // EP.07 · THAILAND";
+    const KICKER    = qs.get("kicker")    || "NEXT FILE // 2011.10 · 泰国 · 东南亚";
+    const TITLE     = qs.get("title")     || "大城府工业园 · 季风洪灾";
+    const HOOK1     = qs.get("hook1")     || "一场洪水，如何让全球硬盘";
+    const HOOK2     = qs.get("hook2")     || "一夜暴涨 200%？";
+    const BRAND_TXT = qs.get("brand_txt") || "时空多米诺";
+
+    document.getElementById("top-log").textContent = TOP_LOG;
+    document.getElementById("brand-text").textContent = BRAND_TXT;
+
+    const sceneLayer = document.getElementById("scene-layer");
+    const brandLayer = document.getElementById("brand-layer");
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic   = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOutCubic = (t) => {
+      t = clamp(t, 0, 1);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+    const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+
+    function toVec(lon, lat) {
+      const rl = lon * Math.PI / 180, rp = lat * Math.PI / 180;
+      return [Math.cos(rp) * Math.cos(rl), Math.cos(rp) * Math.sin(rl), Math.sin(rp)];
+    }
+    function fromVec(v) {
+      return [Math.atan2(v[1], v[0]) * 180 / Math.PI, Math.asin(clamp(v[2], -1, 1)) * 180 / Math.PI];
+    }
+    const V0 = toVec(ORIGIN[0], ORIGIN[1]);
+    const V1 = toVec(TARGET[0], TARGET[1]);
+    const OMEGA = Math.acos(clamp(V0[0]*V1[0] + V0[1]*V1[1] + V0[2]*V1[2], -1, 1));
+    const SIN_O = Math.max(1e-5, Math.sin(OMEGA));
+    function slerpGeo(u) {
+      u = clamp(u, 0, 1);
+      const a = Math.sin((1 - u) * OMEGA) / SIN_O, b = Math.sin(u * OMEGA) / SIN_O;
+      return fromVec([a*V0[0] + b*V1[0], a*V0[1] + b*V1[1], a*V0[2] + b*V1[2]]);
+    }
+
+    const ARC_SAMPLES = 96;
+    const GEO_PTS = Array.from({ length: ARC_SAMPLES + 1 }, (_, i) => slerpGeo(i / ARC_SAMPLES));
+    const MID_LON = (ORIGIN[0] + TARGET[0]) * 0.5;
+    const MID_LAT = (ORIGIN[1] + TARGET[1]) * 0.5;
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.96, "raster-saturation": 0.04, "raster-contrast": 0.18 }
+        }]
+      },
+      center: [ORIGIN[0] - 3.5, ORIGIN[1]], zoom: 2.85, pitch: 14, bearing: 0
+    });
+
+    function getCamera(t) {
+      const endCenterLon = TARGET[0] + 29.5;
+      const endCenterLat = TARGET[1] - 2.8;
+      if (t <= 0.5) {
+        const k = easeOutCubic(t / 0.5);
+        return {
+          center: [lerp(ORIGIN[0] - 3.5, MID_LON, k), lerp(ORIGIN[1], MID_LAT, k)],
+          zoom: lerp(2.85, 1.55, k), pitch: lerp(14, 6, k), bearing: 0
+        };
+      } else if (t <= 1.8) {
+        const k = easeInOutCubic((t - 0.5) / 1.3);
+        return {
+          center: [lerp(MID_LON, endCenterLon, k), lerp(MID_LAT, endCenterLat, k)],
+          zoom: lerp(1.55, 2.38, k), pitch: lerp(6, 10, k), bearing: 0
+        };
+      } else {
+        const k = easeOutCubic((t - 1.8) / 1.5);
+        return {
+          center: [lerp(endCenterLon, endCenterLon + 1.5, k), lerp(endCenterLat, endCenterLat + 0.7, k)],
+          zoom: lerp(2.38, 2.50, k), pitch: lerp(10, 12, k), bearing: 0
+        };
+      }
+    }
+
+    function drawFrame(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const dimP = easeInOutCubic(clamp((t - T_BRAND) / 0.22, 0, 1));
+      if (dimP > 0.001) {
+        sceneLayer.style.filter = `brightness(${lerp(1.0, 0.12, dimP).toFixed(3)}) blur(${lerp(0, 4.2, dimP).toFixed(2)}px)`;
+        brandLayer.style.opacity = easeOutCubic(clamp((t - (T_BRAND + 0.05)) / 0.22, 0, 1)).toFixed(3);
+      } else {
+        sceneLayer.style.filter = "none";
+        brandLayer.style.opacity = "0";
+      }
+
+      const pOrig = map.project(ORIGIN);
+      const origA = clamp(1 - (t - 1.2) / 0.6, 0, 1);
+      if (origA > 0.01 && pOrig.x > -100 && pOrig.x < 1180) {
+        ctx.save();
+        ctx.globalAlpha = origA * 0.92;
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(pOrig.x, pOrig.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pOrig.x, pOrig.y, 16 + (t * 28) % 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.shadowColor = "rgba(2, 6, 14, 0.95)"; ctx.shadowBlur = 12;
+        ctx.fillStyle = "rgba(254, 240, 138, 0.9)"; ctx.font = "800 22px " + SANS;
+        ctx.fillText(ORIG_NAME, pOrig.x + 18, pOrig.y + 7);
+        ctx.restore();
+      }
+
+      if (t >= 0.48) {
+        const flightP = easeInOutCubic((t - 0.50) / 1.30);
+        const maxIdx = Math.max(1, Math.floor(flightP * ARC_SAMPLES));
+        const liftMax = 155;
+        const groundPts = [], arcPts = [];
+        for (let i = 0; i <= maxIdx; i++) {
+          const u = i / ARC_SAMPLES, p = map.project(GEO_PTS[i]);
+          groundPts.push([p.x, p.y]);
+          arcPts.push([p.x, p.y - Math.sin(Math.PI * u) * liftMax]);
+        }
+        if (flightP > 0 && flightP < 1) {
+          const pe = map.project(slerpGeo(flightP));
+          groundPts.push([pe.x, pe.y]);
+          arcPts.push([pe.x, pe.y - Math.sin(Math.PI * flightP) * liftMax]);
+        }
+        const arcAlpha = t <= 1.8 ? 1.0 : lerp(1.0, 0.72, clamp((t - 1.8) / 0.8, 0, 1));
+
+        ctx.save();
+        ctx.globalAlpha = arcAlpha * 0.28;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.55)"; ctx.lineWidth = 2.2; ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        groundPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        ctx.stroke();
+        ctx.restore();
+
+        const pHead = arcPts[arcPts.length - 1], pTail = arcPts[0];
+        const gradOuter = ctx.createLinearGradient(pTail[0], pTail[1], pHead[0], pHead[1]);
+        gradOuter.addColorStop(0.0, "rgba(245, 158, 11, 0.06)");
+        gradOuter.addColorStop(0.45, "rgba(251, 191, 36, 0.34)");
+        gradOuter.addColorStop(1.0, "rgba(254, 240, 138, 0.65)");
+
+        ctx.save();
+        ctx.globalAlpha = arcAlpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = gradOuter; ctx.lineWidth = 16;
+        ctx.beginPath(); arcPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+
+        const gradCore = ctx.createLinearGradient(pTail[0], pTail[1], pHead[0], pHead[1]);
+        gradCore.addColorStop(0.0, "rgba(217, 119, 6, 0.18)");
+        gradCore.addColorStop(0.55, "rgba(251, 191, 36, 0.92)");
+        gradCore.addColorStop(1.0, "#fef08a");
+        ctx.strokeStyle = gradCore; ctx.lineWidth = 5.2;
+        ctx.beginPath(); arcPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)"; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        const hiStart = Math.max(0, Math.floor(arcPts.length * 0.55));
+        for (let i = hiStart; i < arcPts.length; i++) {
+          if (i === hiStart) ctx.moveTo(arcPts[i][0], arcPts[i][1]); else ctx.lineTo(arcPts[i][0], arcPts[i][1]);
+        }
+        ctx.stroke();
+
+        if (t <= 1.86) {
+          const glow = ctx.createRadialGradient(pHead[0], pHead[1], 1, pHead[0], pHead[1], 34);
+          glow.addColorStop(0, "rgba(255,255,255,1)"); glow.addColorStop(0.28, "rgba(254,240,138,0.92)");
+          glow.addColorStop(0.6, "rgba(245,158,11,0.35)"); glow.addColorStop(1, "rgba(245,158,11,0)");
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(pHead[0], pHead[1], 34, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (t >= 1.78) {
+        const dt = t - 1.80, pTgt = map.project(TARGET);
+        ctx.save();
+        if (dt >= 0 && dt < 0.35) {
+          const flashA = 1 - dt / 0.35, flR = 24 + easeOutQuart(dt / 0.35) * 95;
+          const fg = ctx.createRadialGradient(pTgt.x, pTgt.y, 2, pTgt.x, pTgt.y, flR);
+          fg.addColorStop(0, `rgba(255,255,255,${(flashA*0.95).toFixed(3)})`);
+          fg.addColorStop(0.4, `rgba(251,191,36,${(flashA*0.55).toFixed(3)})`);
+          fg.addColorStop(1, "rgba(56,189,248,0)");
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, flR, 0, Math.PI * 2); ctx.fill();
+        }
+        const rings = [
+          { delay: 0.00, color: "rgba(56, 189, 248, ", maxR: 132, lw: 3.2 },
+          { delay: 0.16, color: "rgba(251, 191, 36, ", maxR: 112, lw: 2.6 },
+          { delay: 0.32, color: "rgba(103, 232, 249, ", maxR: 92, lw: 2.0 },
+        ];
+        for (const r of rings) {
+          const rt = dt - r.delay;
+          if (rt < 0) continue;
+          const cyc = (rt % 1.25) / 1.25;
+          ctx.strokeStyle = r.color + ((1 - cyc) * 0.92).toFixed(3) + ")";
+          ctx.lineWidth = r.lw;
+          ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 14 + easeOutCubic(cyc) * r.maxR, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        ctx.globalAlpha = clamp((dt + 0.02) / 0.18, 0, 1);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.85)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 20, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(pTgt.x, pTgt.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        const lblP = easeOutQuart(clamp((dt - 0.04) / 0.28, 0, 1));
+        if (lblP > 0.01) {
+          const lx = pTgt.x + 76 + (1 - lblP) * 24, ly = pTgt.y - 24;
+          ctx.save(); ctx.globalAlpha = lblP;
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.82)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(pTgt.x + 24, pTgt.y + 6); ctx.lineTo(lx - 26, ly + 22); ctx.lineTo(lx - 14, ly + 22); ctx.stroke();
+          const barG = ctx.createLinearGradient(0, ly - 16, 0, ly + 134);
+          barG.addColorStop(0, "#ef4444"); barG.addColorStop(0.5, "#f8fafc"); barG.addColorStop(1, "#fbbf24");
+          ctx.fillStyle = barG; ctx.fillRect(lx - 14, ly - 16, 4, 150);
+          ctx.textAlign = "left"; ctx.shadowColor = "rgba(2, 6, 14, 0.98)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = "#f87171"; ctx.font = "800 23px " + SANS; ctx.fillText(KICKER, lx + 4, ly + 6);
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 36px " + SANS; ctx.fillText(TITLE, lx + 4, ly + 54);
+          ctx.fillStyle = "#fbbf24"; ctx.font = "900 34px " + SANS; ctx.fillText(HOOK1, lx + 4, ly + 102);
+          ctx.fillStyle = "#fde047"; ctx.font = "900 38px " + SANS; ctx.fillText(HOOK2, lx + 4, ly + 148);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      const deadline = Date.now() + (ms || 10000);
+      function tick() {
+        if ((map.loaded() && map.areTilesLoaded()) || Date.now() >= deadline) return resolve(true);
+        setTimeout(tick, 120);
+      }
+      tick();
+    });
+    window.__SEEK__ = (t) => { map.jumpTo(getCamera(t)); drawFrame(t); };
+    map.on("load", () => { window.__SEEK__(0); window.__READY__ = true; });
+  </script>
+</body>
+</html>

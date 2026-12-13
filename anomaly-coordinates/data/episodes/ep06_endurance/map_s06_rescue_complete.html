@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP06 v3 - S06 Two-Stage Crossing & Rescue (Zero Ghosting Overlap)</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #071426; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(108% 88% at 50% 48%, transparent 56%, rgba(2, 7, 16, 0.56) 100%),
+        linear-gradient(180deg, rgba(4,12,26,0.68) 0%, rgba(4,12,26,0.06) 28%, rgba(4,12,26,0.04) 70%, rgba(4,12,26,0.78) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #header {
+      position: absolute; top: 108px; left: 56px; right: 56px; z-index: 14;
+      border-top: 2px solid rgba(212, 175, 55, 0.85); padding-top: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .h-kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #d4af37; text-shadow: 0 2px 10px #000; }
+    .h-title { margin-top: 8px; font: 800 36px/1.15 "Microsoft YaHei", sans-serif; color: #f8fafc; text-shadow: 0 4px 18px #000; }
+    .h-meta { text-align: right; font: 700 19px/1.55 Consolas, monospace; color: #cbd5e1; text-shadow: 0 2px 10px #000; }
+    .h-meta b { color: #4ade80; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="header">
+      <div>
+        <div class="h-kicker" id="h-kicker">SOUTH GEORGIA CROSSING // 36 HRS NONSTOP</div>
+        <div class="h-title" id="h-title">无冰爪鞋底拧螺丝 · 翻越 1,500M 冰川</div>
+      </div>
+      <div class="h-meta">SURVIVAL: <b id="h-surv">3 TREKKING</b><br/>ELEVATION: <b style="color:#fbbf24;">1,500 M</b></div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN  = Number(qs.get("len"))       || 23.4;
+    const T_SOUTH   = Number(qs.get("t_south"))   || 1.8;
+    const T_GLACIER = Number(qs.get("t_glacier")) || 8.0;
+    const T_RESCUE  = Number(qs.get("t_rescue"))  || 12.6;
+    const T_ALIVE   = Number(qs.get("t_alive"))   || 21.0;
+
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const hKicker = document.getElementById("h-kicker");
+    const hTitle = document.getElementById("h-title");
+    const hSurv = document.getElementById("h-surv");
+
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const TREK_PTS = [[-37.26, -54.17], [-37.14, -54.18], [-37.00, -54.21], [-36.84, -54.18], [-36.71, -54.16]];
+    const SG       = [-36.71, -54.16];
+    const ELEPHANT = [-55.12, -61.10];
+    const RESCUE_PTS = [SG, [-41.5, -56.2], [-46.5, -58.1], [-51.0, -59.7], ELEPHANT];
+    const ELEV = [[0.00, 0], [0.12, 320], [0.26, 820], [0.46, 1500], [0.64, 1180], [0.82, 480], [1.00, 20]];
+
+    function sampleElev(u) {
+      for (let i = 0; i < ELEV.length - 1; i++) {
+        if (u <= ELEV[i + 1][0]) {
+          const k = (u - ELEV[i][0]) / (ELEV[i + 1][0] - ELEV[i][0]);
+          return lerp(ELEV[i][1], ELEV[i + 1][1], k);
+        }
+      }
+      return 20;
+    }
+
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map",
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.08, "raster-brightness-max": 1.0, "raster-saturation": 0.06, "raster-contrast": 0.16 }
+        }]
+      },
+      center: [-37.05, -54.22], zoom: 7.45, pitch: 30, bearing: 10
+    });
+
+    function drawFloatingWaveform(prog, alpha) {
+      if (alpha <= 0.01) return;
+      const x0 = 64, y0 = 264, pw = 952, ph = 180;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, y0 + ph); ctx.lineTo(x0 + pw, y0 + ph); ctx.stroke();
+
+      const grad = ctx.createLinearGradient(0, y0, 0, y0 + ph);
+      grad.addColorStop(0, "rgba(251, 191, 36, 0.34)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.02)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + ph);
+      const steps = 64;
+      const drawn = Math.max(1, Math.round(steps * prog));
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        ctx.lineTo(x0 + u * pw, y0 + ph * (1 - sampleElev(u) / 1600));
+      }
+      ctx.lineTo(x0 + (drawn / steps) * pw, y0 + ph);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 4.2;
+      ctx.shadowColor = "rgba(251, 191, 36, 0.65)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        const x = x0 + u * pw;
+        const y = y0 + ph * (1 - sampleElev(u) / 1600);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.shadowColor = "rgba(2, 6, 14, 0.96)";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#fde047";
+      ctx.font = "900 28px " + MONO + ", " + SANS;
+      ctx.textAlign = "center";
+      ctx.fillText("1,500M 未知雪峰", x0 + 0.46 * pw, y0 + ph * (1 - 1500 / 1600) - 14);
+
+      ctx.font = "800 21px " + SANS;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText("0m 南岸登陆点", x0, y0 + ph + 30);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText("北岸捕鲸站（求援成功）", x0 + pw, y0 + ph + 30);
+      ctx.restore();
+    }
+
+    function drawOverlay(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const southA = clamp((t - Math.max(0.2, T_SOUTH - 0.3)) / 0.35, 0, 1);
+      const glacA  = clamp((t - Math.max(1.5, T_GLACIER - 0.4)) / 0.45, 0, 1);
+
+      // 关键清屏：念到“随后他四次租船破冰”（T_RESCUE）时，0.15s 内彻底清空上半屏 1,500M 波形及其全部文字
+      const s1Out = 1 - clamp((t - T_RESCUE) / 0.15, 0, 1);
+      const s2In  = clamp((t - (T_RESCUE + 0.18)) / 0.45, 0, 1);
+      // 直到念到“二十八人全部活着回家”（T_ALIVE）才弹出顶部金色大字（两层绝对零重叠！）
+      const aliveA = clamp((t - T_ALIVE) / 0.40, 0, 1);
+
+      if (s1Out > 0.005) {
+        hKicker.textContent = "SOUTH GEORGIA CROSSING // 36 HRS NONSTOP";
+        hTitle.textContent = "无冰爪鞋底拧螺丝 · 翻越 1,500M 冰川";
+        hSurv.textContent = "3 TREKKING";
+
+        const trekP = clamp((t - (T_GLACIER - 0.6)) / Math.max(1.2, T_RESCUE - T_GLACIER + 0.2), 0, 1);
+        if (glacA > 0.01) drawFloatingWaveform(trekP, glacA * s1Out);
+
+        ctx.save();
+        ctx.globalAlpha = southA * s1Out;
+        const pStart = map.project(TREK_PTS[0]);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(pStart.x, pStart.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+        ctx.shadowBlur = 16;
+        ctx.font = "800 24px " + SANS;
+        ctx.fillStyle = "#e0f2fe"; ctx.textAlign = "right";
+        ctx.fillText("南岸登陆点", pStart.x - 16, pStart.y + 38);
+        ctx.shadowBlur = 0;
+
+        if (glacA > 0.01 && trekP > 0.01) {
+          ctx.globalAlpha = glacA * s1Out;
+          const steps = 48;
+          const drawn = Math.max(1, Math.round(steps * trekP));
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          for (let i = 0; i <= drawn; i++) {
+            const pt = map.project(samplePath(TREK_PTS, i / steps));
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          for (let i = 0; i <= drawn; i++) {
+            const pt = map.project(samplePath(TREK_PTS, i / steps));
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+
+          const pPeak = map.project(TREK_PTS[2]);
+          const pEnd  = map.project(TREK_PTS[4]);
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(pPeak.x, pPeak.y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = "#4ade80"; ctx.textAlign = "left";
+          ctx.fillText("北岸捕鲸站", pEnd.x + 16, pEnd.y - 18);
+        }
+        ctx.restore();
+      }
+
+      if (s2In > 0.005) {
+        hKicker.textContent = "RESCUE COMPLETE // 1916.08.30";
+        hTitle.textContent = "四次租船破冰 · 返回象岛接回全员";
+        hSurv.textContent = "28 / 28 ALIVE";
+
+        const rescueP = clamp((t - (T_RESCUE + 0.5)) / Math.max(1.5, T_ALIVE - T_RESCUE - 0.8), 0, 1);
+        const pSG = map.project(SG);
+        const pEle = map.project(ELEPHANT);
+
+        ctx.save();
+        ctx.globalAlpha = s2In;
+        if (rescueP > 0.01) {
+          const steps = 60;
+          const drawn = Math.max(1, Math.round(steps * rescueP));
+          ctx.strokeStyle = "rgba(34, 197, 94, 0.30)";
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          for (let i = 0; i <= drawn; i++) {
+            const pt = map.project(samplePath(RESCUE_PTS, i / steps));
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "#4ade80";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          for (let i = 0; i <= drawn; i++) {
+            const pt = map.project(samplePath(RESCUE_PTS, i / steps));
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(pSG.x, pSG.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath(); ctx.arc(pEle.x, pEle.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.88)";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(pEle.x, pEle.y, 26 + Math.sin(t * 5) * 5, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+        ctx.shadowBlur = 16;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#86efac";
+        ctx.font = "900 28px " + SANS;
+        ctx.fillText("象岛 22 名留守船员全部接回", 56, pEle.y + 72);
+        ctx.restore();
+
+        // 严格等到念到“二十八人全部活着回家”且上半屏已彻底清空后，再弹出金色战果大字
+        if (aliveA > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = aliveA;
+          ctx.textAlign = "center";
+          ctx.shadowColor = "rgba(2, 6, 14, 0.98)";
+          ctx.shadowBlur = 24;
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 58px " + MONO;
+          ctx.fillText("600 DAYS", 540, 326);
+          ctx.fillStyle = "#4ade80";
+          ctx.font = "900 34px " + SANS;
+          ctx.fillText("28 名船员 · 全部活着回家", 540, 376);
+          const rg = ctx.createLinearGradient(240, 0, 840, 0);
+          rg.addColorStop(0, "rgba(250, 204, 21, 0)");
+          rg.addColorStop(0.5, "rgba(250, 204, 21, 0.85)");
+          rg.addColorStop(1, "rgba(250, 204, 21, 0)");
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = rg;
+          ctx.fillRect(240, 396, 600, 2);
+          ctx.restore();
+        }
+      }
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = (ms) => new Promise((resolve) => {
+      if (map.areTilesLoaded()) { resolve(true); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; map.off("idle", fin); resolve(true); };
+      map.on("idle", fin);
+      setTimeout(fin, ms || 3500);
+    });
+
+    window.setSimTime = function (seconds) {
+      const t = clamp(Number(seconds) || 0, 0, PAGE_LEN);
+      if (t < T_RESCUE) {
+        const u = clamp(t / Math.max(1.0, T_RESCUE), 0, 1);
+        map.jumpTo({
+          center: [lerp(-37.05, -36.90, u), lerp(-54.22, -54.19, u)],
+          zoom: lerp(7.45, 7.95, u),
+          pitch: lerp(30, 38, u),
+          bearing: lerp(10, 18, u)
+        });
+      } else {
+        const pullU = easeInOut(clamp((t - T_RESCUE) / 1.4, 0, 1));
+        map.jumpTo({
+          center: [lerp(-36.90, -46.2, pullU), lerp(-54.19, -57.2, pullU)],
+          zoom: lerp(7.95, 3.55, pullU),
+          pitch: lerp(38, 24, pullU),
+          bearing: lerp(18, 0, pullU)
+        });
+      }
+      drawOverlay(t);
+    };
+
+    map.on("load", async () => {
+      await window.__WAIT_TILES__(4500);
+      window.setSimTime(0);
+      window.__SIM_READY__ = true;
+    });
+  </script>
+</body>
+</html>
