@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v5 S04 - Satellite 25% Energy Ring + WD Radar Scan + CAD Exploded HDD + Downstream Cut</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2; will-change: filter; }
+    #cad { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 14; pointer-events: none; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 10;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 44%, rgba(2, 6, 14, 0.74) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 25%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 18; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 22;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="cad" width="1080" height="1920"></canvas>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker" id="kicker">SINGLE-POINT CHOKEPOINT // 25% GLOBAL HDD</div>
+      <div class="title">全球 25% 硬盘心脏 · 上游单点断供</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "/01_shell/vendor/three.module.min.js";
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 19.97;
+    const T_SHARE  = Number(qs.get("t_share")) || 4.10;
+    const T_WD     = Number(qs.get("t_wd"))    || 7.90;
+    const T_MOTOR  = Number(qs.get("t_motor")) || 13.67;
+    const T_DOWN   = Math.min(PAGE_LEN - 2.6, T_MOTOR + 3.65);
+
+    const mapEl    = document.getElementById("map");
+    const cadEl    = document.getElementById("cad");
+    const kickerEl = document.getElementById("kicker");
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+    // =========================================================================
+    // PART 1: Realistic Thailand / SE-Asia Satellite Map
+    // =========================================================================
+    const WD_NODE = [100.59, 14.19];
+    const DOWNSTREAM = [
+      { pos: [101.25, 13.05], name: "泰国东部走廊组装厂", dx:  26, dy:  24, align: "left"  },
+      { pos: [100.33,  5.41], name: "马来西亚槟城封装厂", dx:  26, dy:   6, align: "left"  },
+      { pos: [113.80, 22.60], name: "中国华南组装基地",   dx: -22, dy: -28, align: "right" },
+    ];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [100.6, 14.3], zoom: 5.4, pitch: 40, bearing: -4
+    });
+
+    function getMapCamera(t) {
+      if (t < T_WD) {
+        const k = easeOutCubic(clamp(t / T_WD, 0, 1));
+        return { center: [100.6, 14.3], zoom: lerp(5.2, 5.8, k), pitch: 40, bearing: lerp(-6, 0, k) };
+      }
+      if (t < T_MOTOR) {
+        const k = easeOutCubic(clamp((t - T_WD) / 1.8, 0, 1));
+        return {
+          center: [lerp(100.6, WD_NODE[0], k), lerp(14.3, WD_NODE[1], k)],
+          zoom: lerp(5.8, 10.6, k), pitch: lerp(40, 48, k), bearing: lerp(0, 12, k)
+        };
+      }
+      const k = easeOutCubic(clamp((t - T_DOWN) / 1.4, 0, 1));
+      return {
+        center: [lerp(105.0, 106.2, k), lerp(14.0, 14.2, k)],
+        zoom: lerp(4.6, 4.25, k), pitch: lerp(38, 34, k), bearing: lerp(6, -3, k)
+      };
+    }
+
+    // =========================================================================
+    // PART 2: Transparent-Background Museum-Grade CAD Z-Axis Exploded 3D HDD
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({ canvas: cadEl, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.28;
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(28, 1080 / 1920, 0.1, 100);
+
+    // PMREM Studio Softbox Env
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x09101d);
+    const addBox = (w, h, col, pos) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+      m.position.set(...pos); m.lookAt(0, 0, 0); envScene.add(m);
+    };
+    addBox(22, 16, 0xeef5ff, [-10, 12, 12]);
+    addBox(16, 16, 0xffca68, [12, 8, -8]);
+    addBox(18, 8,  0xffffff, [0, 14, 6]);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    pmrem.dispose();
+
+    scene.add(new THREE.HemisphereLight(0xdceeff, 0x0b1526, 0.9));
+    const dKey = new THREE.DirectionalLight(0xf0f7ff, 2.2); dKey.position.set(-6, 12, 10); scene.add(dKey);
+    const dRim = new THREE.DirectionalLight(0xffb84d, 1.8); dRim.position.set(10, 7, -8); scene.add(dRim);
+
+    function makeTex(kind) {
+      const S = 512, c = document.createElement("canvas"); c.width = c.height = S;
+      const g = c.getContext("2d"), R = rng(kind.length * 733 + 9);
+      if (kind === "turned") {
+        g.fillStyle = "#7a7a7a"; g.fillRect(0, 0, S, S);
+        for (let r = 4; r < S * 0.72; r += 1.5) {
+          const v = Math.round(92 + R() * 68);
+          g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2;
+          g.beginPath(); g.arc(S/2, S/2, r, 0, Math.PI * 2); g.stroke();
+        }
+      } else {
+        g.fillStyle = "#707070"; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 2400; i++) {
+          const v = Math.round(80 + R() * 110);
+          g.fillStyle = `rgba(${v},${v},${v},0.34)`; g.fillRect(R()*S, R()*S, 40 + R()*200, 1);
+        }
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }
+    const texTurned  = makeTex("turned");
+    const texBrushed = makeTex("brushed");
+
+    function addEdges(mesh, col = 0x94c8ff, op = 0.34) {
+      mesh.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry, 24),
+        new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op })
+      ));
+    }
+
+    const hdd = new THREE.Group();
+    scene.add(hdd);
+
+    const matAl = new THREE.MeshStandardMaterial({ color: 0xb0bece, metalness: 0.94, roughness: 0.25, roughnessMap: texBrushed, envMapIntensity: 1.6 });
+    const matPlatter = new THREE.MeshPhysicalMaterial({ color: 0xdce6f5, metalness: 0.98, roughness: 0.08, roughnessMap: texTurned, clearcoat: 0.85, envMapIntensity: 2.2 });
+    const matMotor = new THREE.MeshStandardMaterial({ color: 0xff453a, metalness: 0.88, roughness: 0.22, emissive: 0xdc2626, emissiveIntensity: 1.25, envMapIntensity: 1.8 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.96, roughness: 0.20, emissive: 0x92400e, emissiveIntensity: 0.65, envMapIntensity: 1.8 });
+
+    // Exploded Layers (Z/Y vertical axis)
+    const baseChassis = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 5.2), new THREE.MeshStandardMaterial({ color: 0x263042, metalness: 0.86, roughness: 0.38, roughnessMap: texBrushed, envMapIntensity: 1.3 }));
+    addEdges(baseChassis, 0x38bdf8, 0.36);
+    hdd.add(baseChassis);
+
+    // Center Precision Spindle Motor (hero component — highlighted in glowing crimson + copper stator!)
+    const motorGroup = new THREE.Group();
+    const motorCore = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.72, 48), matMotor);
+    addEdges(motorCore, 0xffb800, 0.72);
+    motorGroup.add(motorCore);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.36, 14), matCopper);
+      coil.position.set(Math.cos(a) * 0.48, 0, Math.sin(a) * 0.48);
+      coil.rotation.z = Math.PI / 2; coil.rotation.y = -a;
+      motorGroup.add(coil);
+    }
+    const motorHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.028, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.88 })
+    );
+    motorHalo.rotation.x = Math.PI / 2;
+    motorGroup.add(motorHalo);
+    hdd.add(motorGroup);
+
+    // 3 Chamfered Mirror-Chrome Platters that explode upward along Y
+    const platterPts = [
+      new THREE.Vector2(0.56, -0.028), new THREE.Vector2(1.66, -0.028),
+      new THREE.Vector2(1.70, 0.0),    new THREE.Vector2(1.66,  0.028),
+      new THREE.Vector2(0.56,  0.028), new THREE.Vector2(0.56, -0.028)
+    ];
+    const pGeo = new THREE.LatheGeometry(platterPts, 84);
+    const platters = [0, 1, 2].map(() => {
+      const m = new THREE.Mesh(pGeo, matPlatter);
+      addEdges(m, 0xc7e8ff, 0.25);
+      hdd.add(m);
+      return m;
+    });
+
+    // Brushed Aluminum Top Lid (explodes highest)
+    const topLid = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 5.2), matAl);
+    addEdges(topLid, 0x7dd3fc, 0.48);
+    hdd.add(topLid);
+
+    function renderExplodedCAD(t, alpha) {
+      cadEl.style.opacity = String(alpha);
+      if (alpha <= 0.01) return null;
+      const expK = easeOutCubic(clamp((t - T_MOTOR) / 1.15, 0, 1));
+      const ang = (t - T_MOTOR) * 0.45;
+      camera.position.set(Math.sin(ang) * 9.8, 4.6, Math.cos(ang) * 9.8);
+      camera.lookAt(0, 0.9, 0);
+
+      baseChassis.position.y = lerp(-0.55, -1.35, expK);
+      motorGroup.position.y  = 0.0;
+      motorHalo.scale.setScalar(1.0 + 0.12 * Math.sin(t * 7.0));
+      platters[0].position.y = lerp(0.10, 1.05, expK);
+      platters[1].position.y = lerp(0.28, 1.65, expK);
+      platters[2].position.y = lerp(0.46, 2.25, expK);
+      platters.forEach((p, idx) => { p.rotation.y = t * (2.5 + idx * 0.3); });
+      topLid.position.y      = lerp(0.76, 3.05, expK);
+
+      renderer.render(scene, camera);
+      const sp = new THREE.Vector3(0.65, 0.0, 0.0).project(camera);
+      return { x: (sp.x * 0.5 + 0.5) * 1080, y: (-sp.y * 0.5 + 0.5) * 1920, expK };
+    }
+
+    // =========================================================================
+    // PART 3: Borderless Spatial HUD Driver
+    // =========================================================================
+    function drawArc(p0, p1, prog, color) {
+      const steps = 36, drawn = Math.max(1, Math.round(steps * prog));
+      const lift = Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.22;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.shadowColor = color; ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        const x = lerp(p0.x, p1.x, u), y = lerp(p0.y, p1.y, u) - Math.sin(u * Math.PI) * lift;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+
+      // Determine CAD exploded overlay alpha: visible in [T_MOTOR, T_DOWN]
+      const cadIn  = easeOutCubic(clamp((t - T_MOTOR) / 0.35, 0, 1));
+      const cadOut = easeOutCubic(clamp((t - (T_DOWN - 0.35)) / 0.35, 0, 1));
+      const cadAlpha = clamp(cadIn * (1 - cadOut), 0, 1);
+
+      // Dim & blur map slightly during CAD exploded view (zero black box!)
+      mapEl.style.filter = cadAlpha > 0.01
+        ? `brightness(${lerp(1.0, 0.34, cadAlpha).toFixed(2)}) blur(${(cadAlpha * 5.5).toFixed(1)}px)`
+        : "none";
+
+      const cadPt = renderExplodedCAD(t, cadAlpha);
+
+      // ACT 1: Borderless Glowing Amber-Gold Circular Energy Ring (25% Global HDD Capacity)
+      if (t < T_WD + 0.25) {
+        const fadeOut = 1 - easeOutCubic(clamp((t - (T_WD - 0.35)) / 0.35, 0, 1));
+        const ringK = easeOutCubic(clamp((t - 0.5) / 1.8, 0, 1));
+        kickerEl.textContent = "SINGLE-POINT CHOKEPOINT // 25% GLOBAL HDD";
+        const cx = 540, cy = 840, R = 218;
+        ctx.save();
+        ctx.globalAlpha = fadeOut;
+        // Faint dashed orbital track
+        ctx.strokeStyle = "rgba(255, 184, 0, 0.22)"; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        // Glowing 25% amber-gold arc
+        ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 16; ctx.lineCap = "round";
+        ctx.shadowColor = "#FFB800"; ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.25 * ringK); ctx.stroke();
+        // Subtle outer telemetry ring
+        ctx.strokeStyle = "rgba(0, 229, 168, 0.36)"; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.arc(cx, cy, R + 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // Borderless hero number inside ring
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 20;
+        ctx.textAlign = "center";
+        ctx.font = `900 108px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText(`${Math.round(25 * ringK)}%`, cx, cy + 20);
+        ctx.font = `800 32px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("全球硬盘产能集中于泰国", cx, cy + 72);
+        ctx.restore();
+      }
+
+      // ACT 2: Zoom into Ayutthaya WD Plant Coordinates + Rotating Red Radar Scan + SUBMERGED Stamp
+      if (t >= T_WD - 0.1 && t < T_MOTOR + 0.2) {
+        const aIn  = easeOutCubic(clamp((t - T_WD) / 0.4, 0, 1));
+        const aOut = 1 - easeOutCubic(clamp((t - (T_MOTOR - 0.3)) / 0.3, 0, 1));
+        const alpha = aIn * aOut;
+        kickerEl.textContent = "2011.10.15 // WESTERN DIGITAL AYUTTHAYA PLANT";
+        const wdP = map.project(WD_NODE);
+        const rad = 175;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Rotating crimson radar sector sweep
+        const sweep = (t * 2.2) % (Math.PI * 2);
+        const sg = ctx.createRadialGradient(wdP.x, wdP.y, 12, wdP.x, wdP.y, rad);
+        sg.addColorStop(0, "rgba(255, 59, 48, 0.42)");
+        sg.addColorStop(1, "rgba(255, 59, 48, 0.0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.moveTo(wdP.x, wdP.y);
+        ctx.arc(wdP.x, wdP.y, rad, sweep - 0.85, sweep);
+        ctx.closePath(); ctx.fill();
+
+        // Red alert perimeter rings
+        ctx.strokeStyle = "rgba(255, 59, 48, 0.85)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(wdP.x, wdP.y, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(wdP.x, wdP.y, rad * 0.58, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Crosshair
+        ctx.strokeStyle = "rgba(255, 184, 0, 0.65)"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(wdP.x - rad - 24, wdP.y); ctx.lineTo(wdP.x + rad + 24, wdP.y);
+        ctx.moveTo(wdP.x, wdP.y - rad - 24); ctx.lineTo(wdP.x, wdP.y + rad + 24);
+        ctx.stroke();
+
+        // SUBMERGED // 停产 borderless crimson stamp
+        const stK = easeOutCubic(clamp((t - (T_WD + 1.0)) / 0.35, 0, 1));
+        if (stK > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = alpha * stK;
+          ctx.translate(540, 1185);
+          ctx.scale(lerp(1.2, 1.0, stK), lerp(1.2, 1.0, stK));
+          ctx.strokeStyle = "rgba(255,59,48,0.95)"; ctx.lineWidth = 4;
+          ctx.strokeRect(-288, -62, 576, 124);
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+          ctx.textAlign = "center";
+          ctx.font = `900 44px ${MONO}`; ctx.fillStyle = "#FF3B30";
+          ctx.fillText("SUBMERGED // 停产", 0, 14);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // ACT 3A: CAD Z-Axis Exploded 3D HDD Spindle Motor Spotlight Callout
+      if (cadAlpha > 0.02 && cadPt) {
+        kickerEl.textContent = "CAD EXPLODED VIEW // PRECISION SPINDLE MOTOR";
+        ctx.save();
+        ctx.globalAlpha = cadAlpha * cadPt.expK;
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+        ctx.textAlign = "center";
+        ctx.font = `900 84px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("70%", 540, 1205);
+        ctx.font = `800 32px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("全球精密主轴马达集中于此", 540, 1255);
+        ctx.font = `700 22px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("SINGLE-SOURCE CHOKEPOINT // ZERO SUBSTITUTE", 540, 1295);
+        ctx.restore();
+      }
+
+      // ACT 3B: Back to Realistic Satellite Map -> Downstream Red Supply-Cut Pulse Lines
+      if (t >= T_DOWN - 0.1) {
+        const dk = easeOutCubic(clamp((t - T_DOWN) / 1.4, 0, 1));
+        kickerEl.textContent = "DOWNSTREAM CASCADE // SUPPLY CHAIN HALT";
+        const orig = map.project(WD_NODE);
+        ctx.save();
+        ctx.globalAlpha = dk;
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath(); ctx.arc(orig.x, orig.y, 10, 0, Math.PI * 2); ctx.fill();
+
+        DOWNSTREAM.forEach((ds, idx) => {
+          const prog = easeOutCubic(clamp((t - T_DOWN - idx * 0.22) / 0.9, 0, 1));
+          if (prog <= 0.01) return;
+          const pt = map.project(ds.pos);
+          drawArc(orig, pt, prog, "#FF3B30");
+          if (prog > 0.85) {
+            ctx.fillStyle = "#FFB800";
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+            ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+            ctx.textAlign = ds.align === "right" ? "right" : "left";
+            ctx.fillText(ds.name, pt.x + ds.dx, pt.y + ds.dy);
+          }
+        });
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) {
+        map.jumpTo(getMapCamera(t));
+        if (map._render) map._render();
+      }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S07 - Ayutthaya 3-Ring Shockwave + Non-Overlapping Single-Line Verdict + Zero-Jump Lock</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background:
+        radial-gradient(106% 86% at 50% 48%, transparent 48%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 26%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(0, 229, 168, 0.88); padding-top: 12px;
+      transition: none;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #00E5A8; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">DOMINO VERDICT // ARTERY CRISIS</div>
+      <div class="title">全球供应链最脆弱的单点死穴</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 12.86;
+    const T_LINE2  = Number(qs.get("t_line2")) || 3.50;
+    const T_LINE3  = Number(qs.get("t_line3")) || 7.92;
+    const T_CLEAR  = Number(qs.get("t_clear")) || 12.36;
+
+    const topBar = document.getElementById("top-bar");
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => { const x = clamp(t, 0, 1); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2; };
+
+    const AYU = [100.56, 14.35];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.18 }
+        }]
+      },
+      center: AYU, zoom: 5.4, pitch: 38, bearing: -4
+    });
+
+    // Continuous smooth camera push-in -> settles cleanly onto exact S08 outro start pose [100.56, 14.35], zoom=4.2, pitch=26, bearing=0 for final 0.35s (ZERO JUMP!)
+    function getCamera(t) {
+      const lockStart = PAGE_LEN - 0.35;
+      const pullStart = PAGE_LEN - 2.40;
+      if (t >= lockStart) {
+        return { center: AYU, zoom: 4.2, pitch: 26, bearing: 0 };
+      }
+      if (t >= pullStart) {
+        const k = easeInOut((t - pullStart) / (lockStart - pullStart));
+        return {
+          center: AYU,
+          zoom: lerp(5.95, 4.2, k),
+          pitch: lerp(42, 26, k),
+          bearing: lerp(2, 0, k)
+        };
+      }
+      const k = clamp(t / pullStart, 0, 1);
+      return {
+        center: AYU,
+        zoom: lerp(5.30, 5.95, k),
+        pitch: lerp(36, 42, k),
+        bearing: lerp(-4, 2, k)
+      };
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      // Clean 0.15s fade-out of top text before S08 crossfade
+      const clearA = 1 - clamp((t - (T_CLEAR - 0.15)) / 0.15, 0, 1);
+      topBar.style.opacity = String(clearA);
+
+      // 3 Continuous Expanding Crimson Shockwave Pulse Rings around Ayutthaya
+      const p = map.project(AYU);
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 0.65 + i / 3) % 1;
+        const r  = 16 + ph * 220;
+        ctx.strokeStyle = `rgba(255, 59, 48, ${(1 - ph) * 0.85 * clearA})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#FFB800";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Single-line-at-a-time Replacement Verdict Banner in Top-Left (clears previous line BEFORE showing next — ZERO overlap!)
+      if (clearA > 0.01) {
+        let text = "", color = "#FFB800", alpha = 1;
+        const fade = 0.18;
+        if (t < T_LINE2) {
+          text = "一场季风 · 一条河 · 七座泡水的工业园";
+          color = "#FFB800";
+          alpha = clamp(t / 0.35, 0, 1) * clamp((T_LINE2 - t) / fade, 0, 1);
+        } else if (t < T_LINE3) {
+          text = "全球供应链最脆弱的单点死穴";
+          color = "#FF3B30";
+          alpha = clamp((t - T_LINE2) / fade, 0, 1) * clamp((T_LINE3 - t) / fade, 0, 1);
+        } else {
+          text = "真正昂贵的，从来不是洪水，而是断掉的那一环";
+          color = "#FFFFFF";
+          alpha = clamp((t - T_LINE3) / fade, 0, 1);
+        }
+        if (alpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = alpha * clearA;
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 16;
+          ctx.font = `900 34px ${SANS}`;
+          ctx.fillStyle = color;
+          ctx.fillText(text, 64, 345);
+          ctx.restore();
+        }
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

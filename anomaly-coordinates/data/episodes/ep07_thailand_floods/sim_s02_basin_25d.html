@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v4 S02 - 2.5D Contour Terrain Sandtable (Chao Phraya Basin)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050911; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 48%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.72) 0%, rgba(3, 9, 20, 0.06) 24%, rgba(3, 9, 20, 0.06) 72%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 12px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">2.5D ELEVATION SANDTABLE // CHAO PHRAYA BASIN</div>
+      <div class="title">昭披耶河洪峰南下 · 65 府受灾</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "/01_shell/vendor/three.module.min.js";
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))      || 14.62;
+    const T_RIVER  = Number(qs.get("t_river"))  || 4.06;
+    const T_65     = Number(qs.get("t_65"))     || 10.09;
+    const T_PEOPLE = Number(qs.get("t_people")) || 11.66;
+
+    const glCanvas = document.getElementById("gl");
+    const hud = document.getElementById("hud");
+    const ctx = hud.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050912);
+    scene.fog = new THREE.FogExp2(0x050912, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(38, 1080 / 1920, 0.1, 100);
+
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.65));
+    const dir = new THREE.DirectionalLight(0xfef3c7, 2.0);
+    dir.position.set(4, 9, 4);
+    scene.add(dir);
+    const ptGold = new THREE.PointLight(0xffb800, 3.2, 20);
+    ptGold.position.set(0, 4.5, -2.5);
+    scene.add(ptGold);
+
+    // 泰国北部山区 (z < -1.0) 向中部大城府低洼盆地 (z > 0.5) 倾斜的 2.5D 高程函数（遵循 block_25d_terrain.js）
+    function basinHeight(x, z) {
+      const northMtn = 1.65 * (1 / (1 + Math.exp((z + 1.1) * 1.45)));
+      const sideRidge = 0.52 * Math.pow(Math.abs(x) / 3.2, 1.8) * (1 - 0.35 * clamp((z - 1.2) / 2.2, 0, 1));
+      const valleyCut = -0.45 * Math.exp(-Math.pow((x - Math.sin(z * 0.7) * 0.25) * 1.35, 2));
+      const ayuBasin = -0.35 * Math.exp(-(x * x * 0.45 + Math.pow(z - 1.35, 2) * 0.65));
+      const detail = 0.12 * Math.sin(x * 2.8 + 0.5) * Math.cos(z * 2.4) + 0.06 * Math.sin(x * 6.1 - z * 5.0);
+      return Math.max(-0.55, 0.15 + northMtn + sideRidge + valleyCut + ayuBasin + detail);
+    }
+
+    // 1) 128x96 2.5D 立体等高线地形沙盘
+    const W = 6.6, D = 8.4;
+    const geo = new THREE.PlaneGeometry(W, D, 128, 96);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, basinHeight(pos.getX(i), pos.getZ(i)));
+    geo.computeVertexNormals();
+
+    // 像素级锐利琥珀金等高线纹理（同 block_25d_terrain.js）
+    const tc = document.createElement("canvas");
+    tc.width = 1024; tc.height = 1024;
+    const tctx = tc.getContext("2d");
+    const img = tctx.createImageData(1024, 1024);
+    for (let py = 0; py < 1024; py++) {
+      const z = (py / 1023 - 0.5) * D;
+      for (let px = 0; px < 1024; px++) {
+        const x = (px / 1023 - 0.5) * W;
+        const h = basinHeight(x, z);
+        const f1 = ((h * 8.5) % 1 + 1) % 1;
+        const d1 = Math.min(f1, 1 - f1);
+        const f2 = ((h * 2.83) % 1 + 1) % 1;
+        const d2 = Math.min(f2, 1 - f2);
+        const k = (py * 1024 + px) * 4;
+        if (d2 < 0.032) {
+          img.data[k] = 255; img.data[k+1] = 184; img.data[k+2] = 0; img.data[k+3] = 255;
+        } else if (d1 < 0.042) {
+          img.data[k] = 138; img.data[k+1] = 108; img.data[k+2] = 36; img.data[k+3] = 255;
+        } else {
+          const shade = clamp((h + 0.5) * 28, 10, 48);
+          img.data[k] = shade * 0.45; img.data[k+1] = shade * 0.68; img.data[k+2] = shade * 0.95; img.data[k+3] = 255;
+        }
+      }
+    }
+    tctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(tc);
+    tex.anisotropy = 8;
+
+    const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.14 }));
+    scene.add(terrain);
+
+    // 2) 北部立体季风雨带粒子帘（550 枚雨滴）
+    const rainN = 550;
+    const rainPos = new Float32Array(rainN * 3);
+    const rainSeeds = [];
+    for (let i = 0; i < rainN; i++) {
+      rainSeeds.push({
+        x: (Math.sin(i * 12.9898) * 43758.5453 % 1) * 3.8 - 1.9,
+        z: -3.2 + Math.abs(Math.sin(i * 78.233) * 19381.1 % 1) * 2.2,
+        ph: Math.abs(Math.sin(i * 45.164) * 9991.3 % 1)
+      });
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+    const rainPts = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.08, transparent: true, opacity: 0.85 }));
+    scene.add(rainPts);
+
+    // 3) 昭披耶河 3D 流光洪峰水体漫溢面（沿河谷向南推进至大城府盆地）
+    const floodGeo = new THREE.PlaneGeometry(5.6, 6.2, 48, 48);
+    floodGeo.rotateX(-Math.PI / 2);
+    const floodMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0e7490, emissive: 0x164e63, emissiveIntensity: 0.55,
+      roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0.78
+    });
+    const floodMesh = new THREE.Mesh(floodGeo, floodMat);
+    floodMesh.position.set(0, -0.45, 0.9);
+    scene.add(floodMesh);
+
+    // 4) 受灾府数 3D 立体柱状标尺（在大城府右上方随洪峰同步拔高 14/76 -> 65/76）
+    const pillarGeo = new THREE.BoxGeometry(0.55, 1.0, 0.55);
+    pillarGeo.translate(0, 0.5, 0);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff3b30, emissiveIntensity: 0.65, metalness: 0.4, roughness: 0.25 });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.set(0.82, 0.0, 1.35);
+    scene.add(pillar);
+
+    // 大城府目标红环
+    const ayuRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.44, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ayuRing.rotation.x = -Math.PI / 2;
+    ayuRing.position.set(0.0, 0.08, 1.35);
+    scene.add(ayuRing);
+
+    function drawFrame(t) {
+      const camK = easeOutCubic(clamp((t - T_RIVER) / Math.max(4.0, PAGE_LEN - T_RIVER), 0, 1));
+      camera.position.set(lerp(-2.4, 2.2, camK), lerp(5.4, 4.4, camK), lerp(6.8, 6.2, camK));
+      camera.lookAt(0, 0.25, lerp(-0.5, 0.9, camK));
+
+      // 雨带粒子下落
+      const rArr = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainN; i++) {
+        const s = rainSeeds[i];
+        const u = (s.ph + t * 0.85) % 1.0;
+        rArr[i * 3]     = s.x;
+        rArr[i * 3 + 1] = lerp(3.4, 0.6, u);
+        rArr[i * 3 + 2] = s.z;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+
+      // 洪峰水位抬升与立体柱拔高
+      const flowP = easeOutCubic(clamp((t - T_RIVER) / Math.max(2.5, T_65 - T_RIVER + 0.8), 0, 1));
+      floodMesh.position.y = lerp(-0.48, 0.14, flowP);
+      const prov = Math.round(lerp(14, 65, flowP));
+      pillar.scale.y = Math.max(0.05, lerp(0.45, 2.65, flowP));
+      ayuRing.scale.setScalar(1.0 + Math.sin(t * 6) * 0.16);
+
+      renderer.render(scene, camera);
+
+      // 无底框 3D 空间投影 HUD（紧贴立体柱顶）
+      ctx.clearRect(0, 0, 1080, 1920);
+      const topW = new THREE.Vector3(0.82, pillar.scale.y + 0.25, 1.35).project(camera);
+      const px = (topW.x * 0.5 + 0.5) * 1080;
+      const py = (-topW.y * 0.5 + 0.5) * 1920;
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.98)"; ctx.shadowBlur = 18;
+      ctx.fillStyle = "#FFB800"; ctx.font = "900 58px " + MONO;
+      ctx.fillText(`${prov} / 76`, clamp(px, 240, 820), clamp(py - 20, 320, 1180));
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "900 28px " + SANS;
+      ctx.fillText("个府沦为洪灾区", clamp(px, 240, 820), clamp(py + 18, 358, 1218));
+
+      if (t >= T_PEOPLE) {
+        const pa = easeOutCubic(clamp((t - T_PEOPLE) / 0.45, 0, 1));
+        ctx.globalAlpha = pa;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#FF3B30"; ctx.font = "900 72px " + MONO;
+        ctx.fillText("1,360 万", 68, 1260);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "900 32px " + SANS;
+        ctx.fillText("人卷入昭披耶河水灾 · 815 人遇难", 68, 1310);
+      }
+      ctx.restore();
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+    window.__SEEK__ = (t) => drawFrame(t);
+    drawFrame(0);
+    window.__READY__ = true;
+  </script>
+</body>
+</html>

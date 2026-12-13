@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S01 - Thailand Funnel Satellite Dive + N->S Elevation Profile</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 8;
+      background:
+        radial-gradient(104% 84% at 50% 42%, transparent 44%, rgba(2, 6, 14, 0.74) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 24%, rgba(3, 9, 20, 0.14) 54%, rgba(3, 9, 20, 0.92) 84%, rgba(3, 9, 20, 0.96) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 18;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">ARCHIVE #07 // 2011.10 · CHAO PHRAYA FUNNEL</div>
+      <div class="title">泰国季风洪灾 · 全球硬盘一夜断货</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))   || 7.48;
+    const T_BKK    = Number(qs.get("t_bkk")) || 3.36;
+    const T_HDD    = Number(qs.get("t_hdd")) || 4.73;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const RIVER_PTS = [
+      [100.12, 18.80], [100.18, 17.65], [100.15, 16.55],
+      [100.13, 15.70], [100.38, 14.95], [100.56, 14.35], [100.50, 13.76],
+    ];
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [100.50, 15.40], zoom: 4.5, pitch: 40, bearing: -4
+    });
+
+    function getCamera(t) {
+      const diveK = easeOutCubic(clamp(t / 3.2, 0, 1));
+      const holdK = clamp((t - 3.2) / Math.max(1.0, PAGE_LEN - 3.2), 0, 1);
+      return {
+        center: [lerp(100.30, 100.56, diveK), lerp(16.20, 14.85, diveK) - holdK * 0.15],
+        zoom: lerp(4.40, 5.95, diveK) + holdK * 0.22,
+        pitch: lerp(34, 44, diveK),
+        bearing: lerp(-8, 2, diveK)
+      };
+    }
+
+    // Borderless North -> South Elevation Longitudinal Profile in Lower-Half Safe Zone (Y: 1030..1400, strictly above subtitles!)
+    function drawElevationProfile(t, profK, breachK) {
+      if (profK <= 0.01) return;
+      const x0 = 76, x1 = 1004, W = x1 - x0;
+      const yTop = 1105, yBase = 1385, H = yBase - yTop;
+
+      // Normalized terrain height profile: North Highlands (~1200m) -> Steep drop -> Flat Ayutthaya Basin (2-4m) -> Bangkok Levee Lip -> Gulf High Tide
+      const profPts = [
+        [0.00, 0.96], [0.10, 0.88], [0.18, 0.92], [0.28, 0.56],
+        [0.36, 0.18], [0.46, 0.08], [0.58, 0.05], [0.70, 0.04],
+        [0.78, 0.04], [0.83, 0.17], [0.87, 0.17], [0.91, 0.02], [1.00, 0.00]
+      ];
+      const toXY = ([u, h]) => [x0 + u * W, yBase - h * H];
+
+      ctx.save();
+      ctx.globalAlpha = profK;
+
+      // Section header label (borderless)
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+      ctx.font = `700 20px ${MONO}`; ctx.fillStyle = "rgba(255,184,0,0.92)";
+      ctx.fillText("ELEVATION PROFILE // NORTH → SOUTH FUNNEL BOTTLENECK", x0, yTop - 24);
+
+      // Baseline datum line (zero black box!)
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x0, yBase); ctx.lineTo(x1, yBase); ctx.stroke();
+
+      // Trapped Floodwater Pool inside flat Ayutthaya Basin (u: 0.42..0.83)
+      const waterLevelH = lerp(0.11, 0.24, breachK);
+      const yWater = yBase - waterLevelH * H;
+      const wg = ctx.createLinearGradient(0, yWater, 0, yBase);
+      if (breachK > 0.15) {
+        wg.addColorStop(0, `rgba(255, 59, 48, ${lerp(0.28, 0.58, breachK)})`);
+        wg.addColorStop(1, "rgba(14, 165, 233, 0.18)");
+      } else {
+        wg.addColorStop(0, "rgba(0, 210, 255, 0.44)");
+        wg.addColorStop(1, "rgba(14, 165, 233, 0.12)");
+      }
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 0.36 * W, yWater);
+      ctx.lineTo(x0 + 0.83 * W, yWater);
+      ctx.lineTo(x0 + 0.83 * W, yBase - 0.04 * H);
+      ctx.lineTo(x0 + 0.46 * W, yBase - 0.08 * H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gulf of Thailand high-tide backwater on far right (u: 0.87..1.00)
+      ctx.fillStyle = "rgba(56, 189, 248, 0.34)";
+      ctx.fillRect(x0 + 0.87 * W, yBase - 0.13 * H, 0.13 * W, 0.13 * H);
+
+      // Terrain silhouette fill + crisp vector ridge line
+      const tg = ctx.createLinearGradient(0, yTop, 0, yBase);
+      tg.addColorStop(0, "rgba(255, 184, 0, 0.28)");
+      tg.addColorStop(1, "rgba(15, 23, 42, 0.15)");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(x0, yBase);
+      profPts.forEach((pt) => { const [px, py] = toXY(pt); ctx.lineTo(px, py); });
+      ctx.lineTo(x1, yBase);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#E2E8F0"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      profPts.forEach((pt, idx) => { const [px, py] = toXY(pt); idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); });
+      ctx.stroke();
+
+      // Bangkok green flood-defense shield marker at u=0.85
+      const [bx, by] = toXY([0.85, 0.17]);
+      ctx.fillStyle = "#00E5A8";
+      ctx.fillRect(bx - 5, by - 14, 10, 26);
+      ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#00E5A8"; ctx.textAlign = "right";
+      ctx.fillText("曼谷防洪堤", bx + 42, by - 28);
+      ctx.font = `700 18px ${MONO}`; ctx.fillStyle = "rgba(186,230,253,0.88)";
+      ctx.fillText("泰国湾高潮位瓶颈", x1, yBase - 56);
+
+      // North Highlands label
+      ctx.textAlign = "left";
+      ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#FFB800";
+      ctx.fillText("泰北山地 ~1,200m", x0 + 8, yTop + 16);
+
+      // Ayutthaya Low Basin trapped label (shifted left to never kiss Bangkok levee text)
+      const ayX = x0 + 0.54 * W;
+      ctx.textAlign = "center";
+      ctx.font = `800 24px ${SANS}`;
+      ctx.fillStyle = breachK > 0.15 ? "#FF3B30" : "#38BDF8";
+      ctx.fillText("大城府平缓盆地（2–4m）· 洪水蓄滞抬升", ayX, yWater - 18);
+
+      // Water trapped upward arrow
+      if (breachK > 0.1) {
+        ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ayX, yBase - 14); ctx.lineTo(ayX, yWater + 6); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const riverK  = easeOutCubic(clamp(t / 3.0, 0, 1));
+      const profK   = easeOutCubic(clamp((t - T_BKK) / 0.65, 0, 1));
+      const breachK = easeOutCubic(clamp((t - T_HDD) / 0.55, 0, 1));
+
+      // 1. Chao Phraya River surging south on realistic satellite map
+      const steps = 40, drawn = Math.max(2, Math.round(steps * riverK));
+      const pts = [];
+      for (let i = 0; i <= drawn; i++) pts.push(map.project(samplePath(RIVER_PTS, i / steps)));
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.90)";
+      ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 18;
+      ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.beginPath();
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+
+      // Funnel terrain arrows converging from West & East mountain rims into Central Plain
+      const ayu = map.project([100.56, 14.35]);
+      const bkk = map.project([100.50, 13.76]);
+      const leftRim  = map.project([99.05, 16.05]);
+      const rightRim = map.project([101.95, 16.05]);
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.55)"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(leftRim.x, leftRim.y); ctx.lineTo(ayu.x - 42, ayu.y - 36);
+      ctx.moveTo(rightRim.x, rightRim.y); ctx.lineTo(ayu.x + 42, ayu.y - 36);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Bangkok green protected shield on satellite map
+      if (profK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = profK;
+        ctx.strokeStyle = "#00E5A8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(bkk.x, bkk.y, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#00E5A8";
+        ctx.beginPath(); ctx.arc(bkk.x, bkk.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#00E5A8"; ctx.textAlign = "left";
+        ctx.fillText("曼谷 · 防护未溃", bkk.x + 26, bkk.y + 8);
+        ctx.restore();
+      }
+
+      // Ayutthaya red coordinate lock on satellite map
+      if (breachK > 0.01) {
+        const pulse = (t * 1.8) % 1;
+        ctx.save();
+        ctx.globalAlpha = breachK;
+        ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(ayu.x, ayu.y, 14 + pulse * 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath(); ctx.arc(ayu.x, ayu.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+        ctx.font = `700 20px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "right";
+        ctx.fillText("14.35°N, 100.56°E", ayu.x - 22, ayu.y - 10);
+        ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("大城府盆地", ayu.x - 22, ayu.y + 22);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 2. North -> South Elevation Longitudinal Profile (lower half, above subtitles)
+      drawElevationProfile(t, profK, breachK);
+
+      // 3. Borderless Crimson Impact Headline (zero black box!)
+      if (breachK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = breachK;
+        const sc = lerp(1.16, 1.0, breachK);
+        ctx.translate(540, 345);
+        ctx.scale(sc, sc);
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 22;
+        ctx.textAlign = "center";
+        ctx.font = `800 24px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("SUPPLY BREACH // 14.35°N, 100.56°E", 0, -24);
+        ctx.font = `900 50px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("全球 25% 硬盘产能锁死", 0, 36);
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

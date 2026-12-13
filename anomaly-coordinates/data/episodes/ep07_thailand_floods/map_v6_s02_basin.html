@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S02 - Zone A Highlands 4 Tributaries -> Zone B Basin 06/76 to 65/76</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 12;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 46%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 25%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.90) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 18;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">BASIN TOPOGRAPHY // A → B FUNNEL CONVERGENCE</div>
+      <div class="title">泰北山地四支流汇水 · 昭披耶河洪峰南下</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN   = Number(qs.get("len"))        || 24.77;
+    const T_NORTH    = Number(qs.get("t_north"))    || 2.09;
+    const T_RIVER    = Number(qs.get("t_river"))    || 5.27;
+    const T_BASIN    = Number(qs.get("t_basin"))    || 7.19;
+    const T_RAIN     = Number(qs.get("t_rain"))     || 13.44;
+    const T_65       = Number(qs.get("t_65"))       || 19.94;
+    const T_TWOTHIRD = Number(qs.get("t_twothird")) || 23.45;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    // Four northern tributaries (Ping, Wang, Yom, Nan) converging at Nakhon Sawan (100.13, 15.70)
+    const TRIBS = [
+      [[98.98, 19.15], [99.12, 17.85], [99.55, 16.45], [100.13, 15.70]], // Ping
+      [[99.60, 19.05], [99.48, 18.00], [99.38, 17.10], [100.13, 15.70]], // Wang
+      [[100.18, 19.10], [100.05, 17.90], [99.92, 16.85], [100.13, 15.70]], // Yom
+      [[100.78, 19.15], [100.45, 17.70], [100.28, 16.65], [100.13, 15.70]], // Nan
+    ];
+    const MAIN_STEM = [
+      [100.13, 15.70], [100.38, 14.95], [100.56, 14.35], [100.50, 13.76]
+    ];
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [100.25, 16.65], zoom: 5.45, pitch: 40, bearing: -4
+    });
+
+    function getCamera(t) {
+      const k = easeOutCubic(clamp((t - T_BASIN) / Math.max(4.0, PAGE_LEN - T_BASIN), 0, 1));
+      return {
+        center: [lerp(100.15, 100.48, k), lerp(17.10, 15.40, k)],
+        zoom: lerp(5.45, 5.85, k),
+        pitch: lerp(38, 44, k),
+        bearing: lerp(-5, 3, k)
+      };
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const northK = easeOutCubic(clamp((t - T_NORTH) / 1.4, 0, 1));
+      const riverK = easeOutCubic(clamp((t - T_RIVER) / 1.8, 0, 1));
+      const basinK = easeOutCubic(clamp((t - T_BASIN) / 1.4, 0, 1));
+      const rainK  = easeOutCubic(clamp((t - T_RAIN)  / 1.6, 0, 1));
+      const surgeK = easeOutCubic(clamp((t - (T_RAIN + 1.4)) / Math.max(3.0, T_65 - T_RAIN + 1.5), 0, 1));
+      const twoK   = easeOutCubic(clamp((t - T_TWOTHIRD) / 0.8, 0, 1));
+
+      // 1. Zone A: Northern Thailand Highlands Contour + 4 Tributaries
+      if (northK > 0.01) {
+        const pA = map.project([99.90, 18.45]);
+        ctx.save();
+        ctx.globalAlpha = northK;
+        // Subtle dashed mountain catchment contour
+        ctx.strokeStyle = "rgba(255, 184, 0, 0.72)"; ctx.lineWidth = 2.5; ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.ellipse(pA.x, pA.y, 195, 128, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+        ctx.font = `800 22px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "center";
+        ctx.fillText("A // 泰北山地汇水区（海拔 ~1,200m+）", pA.x, pA.y - 144);
+
+        // 4 Tributaries lighting up sequentially in cyan-blue
+        TRIBS.forEach((tr, idx) => {
+          const tk = easeOutCubic(clamp((t - (T_NORTH + 0.8 + idx * 0.35)) / 1.2, 0, 1));
+          if (tk <= 0.01) return;
+          const steps = 20, drawn = Math.max(1, Math.round(steps * tk));
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.88)"; ctx.lineWidth = 4;
+          ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 12;
+          ctx.beginPath();
+          for (let i = 0; i <= drawn; i++) {
+            const p = map.project(samplePath(tr, i / steps));
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // 2. Main Chao Phraya River Stem from Nakhon Sawan south
+      if (riverK > 0.01) {
+        const steps = 28, drawn = Math.max(1, Math.round(steps * riverK));
+        ctx.save();
+        ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+        ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 18;
+        ctx.beginPath();
+        for (let i = 0; i <= drawn; i++) {
+          const p = map.project(samplePath(MAIN_STEM, i / steps));
+          i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        const mid = map.project([100.38, 15.10]);
+        ctx.shadowBlur = 12; ctx.shadowColor = "rgba(0,0,0,0.95)";
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#38BDF8"; ctx.textAlign = "left";
+        ctx.fillText("昭披耶河主干", mid.x + 22, mid.y);
+        ctx.restore();
+      }
+
+      // 3. Zone B: Central Lowland Alluvial Plain (Ayutthaya left vs Bangkok right — ZERO overlap!)
+      if (basinK > 0.01) {
+        const pAyu = map.project([100.56, 14.35]);
+        const pBkk = map.project([100.50, 13.76]);
+        ctx.save();
+        ctx.globalAlpha = basinK;
+        ctx.strokeStyle = "rgba(0, 229, 168, 0.72)"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.ellipse(pAyu.x, pAyu.y + 18, 118, 86, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ayutthaya anchor (left staggered)
+        ctx.fillStyle = "#FFB800"; ctx.beginPath(); ctx.arc(pAyu.x, pAyu.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pAyu.x - 8, pAyu.y); ctx.lineTo(pAyu.x - 74, pAyu.y - 18); ctx.stroke();
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+        ctx.textAlign = "right";
+        ctx.font = `800 22px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("B // 中部低洼盆地 · 大城府", pAyu.x - 82, pAyu.y - 22);
+        ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.fillText("海拔仅 2–4m", pAyu.x - 82, pAyu.y + 6);
+
+        // Bangkok anchor (right staggered — zero collision with Ayutthaya!)
+        ctx.fillStyle = "#00E5A8"; ctx.beginPath(); ctx.arc(pBkk.x, pBkk.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#00E5A8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pBkk.x + 8, pBkk.y); ctx.lineTo(pBkk.x + 76, pBkk.y + 22); ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#00E5A8";
+        ctx.fillText("曼谷 · 入海口", pBkk.x + 84, pBkk.y + 28);
+
+        // A -> B Funnel Convergence Tag
+        const pMid = map.project([100.13, 15.70]);
+        ctx.font = `700 20px ${MONO}`; ctx.fillStyle = "rgba(255, 184, 0, 0.92)"; ctx.textAlign = "right";
+        ctx.fillText("A → B 漏斗汇水格局", pMid.x - 28, pMid.y + 8);
+        ctx.restore();
+      }
+
+      // 4. Red Monsoon Rainband in Zone A + Flood Plume overflowing into Zone B + 06/76 -> 65/76 Counter
+      if (rainK > 0.01) {
+        const pRain = map.project([100.05, 18.25]);
+        ctx.save();
+        ctx.globalAlpha = rainK;
+        const r = lerp(90, 260, rainK) + Math.sin(t * 2.5) * 12;
+        const gr = ctx.createRadialGradient(pRain.x, pRain.y, 16, pRain.x, pRain.y, r);
+        gr.addColorStop(0, "rgba(255, 59, 48, 0.45)");
+        gr.addColorStop(0.55, "rgba(255, 100, 48, 0.18)");
+        gr.addColorStop(1, "rgba(255, 59, 48, 0)");
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.arc(pRain.x, pRain.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      if (surgeK > 0.01) {
+        const pAyu = map.project([100.56, 14.35]);
+        // Broad cyan-red inundation wash expanding in Zone B
+        ctx.save();
+        const rad = lerp(24, 175, surgeK);
+        const fg = ctx.createRadialGradient(pAyu.x, pAyu.y, 8, pAyu.x, pAyu.y, rad);
+        fg.addColorStop(0, "rgba(0, 229, 255, 0.42)");
+        fg.addColorStop(0.6, "rgba(2, 132, 199, 0.22)");
+        fg.addColorStop(1, "rgba(2, 132, 199, 0)");
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(pAyu.x, pAyu.y, rad, 0, Math.PI * 2); ctx.fill();
+
+        // Dynamic Province Counter (06 / 76 -> 65 / 76)
+        const cnt = Math.round(lerp(6, 65, easeOutCubic(clamp((t - T_65) / 2.2, 0, 1))));
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+        ctx.textAlign = "left";
+        ctx.font = `900 74px ${MONO}`;
+        ctx.fillStyle = cnt >= 50 ? "#FF3B30" : "#FFB800";
+        ctx.fillText(`${String(cnt).padStart(2, "0")} / 76`, 64, 1280);
+        ctx.font = `800 28px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("个府沦为特大洪灾区", 64, 1322);
+
+        if (twoK > 0.01) {
+          ctx.globalAlpha = twoK;
+          ctx.font = `900 40px ${MONO}`; ctx.fillStyle = "#00E5A8";
+          ctx.fillText("2/3 国土被淹  ·  1,360 万 受灾人口", 64, 1384);
+        }
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

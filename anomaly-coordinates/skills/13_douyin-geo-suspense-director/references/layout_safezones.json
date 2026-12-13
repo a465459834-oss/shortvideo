@@ -1,137 +1,120 @@
 {
-  "schema_version": "1.0",
-  "name": "douyin-geo-suspense-safezones",
-  "purpose": "Machine-readable safe zones, anchors and type scale for 9:16 map-reasoning / history-suspense explainers. Derived from 16:9 source anchors measured on 6 samples (parsed_dy/dy_05, dy_08, dy_09, dy_10, dy_13, dy_14) plus platform UI placeholder geometry. The 9:16 values are converted + rebuilt, not measured on native vertical hits.",
-  "units": "All *_pct values are percentages of canvas width (x/w) or height (y/h), origin top-left. All *_px values are pixels on the canvas declared in the same object.",
-  "evidence": {
-    "samples": 6,
-    "source_aspect": "16:9_horizontal",
-    "source_resolutions": ["1920x1080"],
-    "sampled_span_sec": 360,
-    "unsampled": ["ending of 480-800 s films", "audio loudness/spectrum", "native vertical hits"]
-  },
-  "canvases": {
-    "vertical_9x16": {
-      "width": 1080,
-      "height": 1920,
-      "aspect": "9:16",
-      "fps_allowed": [25, 30, 60],
-      "ui_insets_pct": { "top": 12, "bottom": 22, "right": 15, "left": 6 },
-      "ui_insets_px": { "top": 230, "bottom": 422, "right": 162, "left": 65 },
-      "core_safe_box_pct": { "x": 6, "y": 12, "w": 79, "h": 66 },
-      "core_safe_box_px": { "x": 65, "y": 230, "w": 853, "h": 1267 },
-      "danger_zones": [
-        { "name": "top_status_and_tabs", "x": 0, "y": 0, "w": 100, "h": 12, "reason": "status bar, 推荐/关注 tabs, search" },
-        { "name": "bottom_caption_and_progress", "x": 0, "y": 78, "w": 100, "h": 22, "reason": "caption, music title, progress, comment input" },
-        { "name": "right_action_rail", "x": 85, "y": 40, "w": 15, "h": 38, "reason": "avatar/like/comment/favorite/share icons" },
-        { "name": "left_author_block", "x": 0, "y": 58, "w": 6, "h": 20, "reason": "author name and follow button bleed" },
-        { "name": "bottom_left_music_disc", "x": 0, "y": 82, "w": 30, "h": 8, "reason": "rotating music disc" }
-      ],
-      "anchors_pct": {
-        "hook_headline": { "x": 6, "y": 18, "max_height": 10, "max_lines": 3, "align": "left" },
-        "date_stamp": { "x": 6, "y": 13, "align": "left" },
-        "chapter_bar": { "x": 10.5, "y": 13.5, "w": 79, "align": "center", "conflicts_with": ["date_stamp"] },
-        "keyword_stack_left": { "x": 6, "y": 34, "align": "left" },
-        "keyword_stack_right": { "x_right_edge": 84, "y": 34, "align": "right" },
-        "map_focus_band": { "x": 6, "y": 34, "w": 79, "h": 34 },
-        "portrait_chip": { "x": 6, "y_bottom": 26, "diameter_px": 120 },
-        "subtitle": { "x": 50, "y_baseline": 76, "align": "center" },
-        "stat_pair": { "left_x": 6, "right_x": 84, "y": 15, "align": "outer" },
-        "cta_line": { "x": 50, "y_bottom": 24, "align": "center" }
-      },
-      "subtitle_band_pct": { "top": 70, "baseline": 76, "bottom": 78 },
-      "type_px": {
-        "subtitle": [44, 52],
-        "hook_headline": [64, 88],
-        "date_stamp": [26, 30],
-        "event_title": [38, 44],
-        "event_note": [16, 18],
-        "chapter_bar": [18, 20],
-        "keyword_main": [30, 34],
-        "keyword_note": [14, 16],
-        "stat_number": [56, 72],
-        "emphasis_bar": [36, 42],
-        "flash_date": [120, 160]
-      },
-      "line_rules": {
-        "subtitle_max_chars_per_line": 14,
-        "subtitle_max_lines": 2,
-        "stroke_px": 3,
-        "glow_px": 8,
-        "min_contrast_ratio": 4.5
-      }
+  "schema_version": "2.0",
+  "purpose": "抖音 9:16 地图推演短视频的安全区、锚点与改投换算。竖屏值来自原生标杆实测；横版值来自 16:9 样本实测；改投值为换算派生。",
+  "measured_from": {
+    "primary_vertical": {
+      "id": "dy_target_7642960299259841107",
+      "canvas": "1080x1920",
+      "duration_sec": 243.32,
+      "shots": 99,
+      "avg_shot_sec": 2.46,
+      "frames_sampled": 36,
+      "frames_span_sec": [0, 89.28],
+      "method": "4 张分镜表按 480x853 单元格切分，逐行统计白色像素(min(R,G,B)>=238)与青色发光像素(B>200,G>165,R<190)的连续行带；位置误差 ±1%，字号按 2.25 倍换算到 1080 宽"
     },
-    "horizontal_16x9": {
-      "width": 1920,
-      "height": 1080,
-      "aspect": "16:9",
-      "ui_insets_pct": { "top": 5, "bottom": 8, "right": 4, "left": 4 },
-      "core_safe_box_pct": { "x": 4, "y": 5, "w": 92, "h": 87 },
-      "anchors_pct": {
-        "date_stamp": { "x": 1.3, "y": 3.2, "align": "left" },
-        "event_title_block": { "x": 1.6, "y": 84, "align": "left" },
-        "chapter_bar": { "x": 50, "y": 2.5, "align": "center" },
-        "scenario_pill_top_right": { "x": 97, "y": 3, "align": "right" },
-        "stat_card_top_left": { "x": 3, "y": 6, "align": "left" },
-        "stat_card_top_right": { "x": 97, "y": 6, "align": "right" },
-        "keyword_stack_left": { "x": 3, "y": 8, "align": "left" },
-        "keyword_stack_right": { "x": 88, "y": 10, "align": "right" },
-        "portrait_chip": { "x": 3.5, "y_bottom": 18, "diameter_px": 110 },
-        "subtitle": { "x": 50, "y_baseline": 95, "align": "center" }
-      },
-      "type_px": {
-        "subtitle": [44, 56],
-        "date_stamp": [26, 30],
-        "event_title": [38, 44],
-        "event_note": [14, 16],
-        "chapter_bar": [18, 20],
-        "keyword_main": [30, 34],
-        "keyword_note": [13, 15],
-        "stat_number": [48, 64],
-        "emphasis_bar": [36, 42],
-        "flash_date": [120, 160]
-      }
+    "support_horizontal": {
+      "ids": ["dy_05", "dy_08", "dy_09", "dy_10", "dy_13", "dy_14"],
+      "canvas": "1920x1080",
+      "frames_sampled": 216
     }
   },
+  "safe_area_inset_pct": {
+    "vertical_9x16": { "top": 15, "bottom": 22, "left": 6, "right": 15,
+      "note": "0-15% 与 78-100% 实测无信息文字；仅巨型装饰字可越到 81%" },
+    "horizontal_16x9": { "top": 6, "bottom": 12, "left": 5, "right": 5 }
+  },
+  "vertical_9x16_measured": {
+    "source": "dy_target_7642960299259841107",
+    "subtitle": {
+      "baseline_y_pct": 71,
+      "single_line_band_pct": [68, 71],
+      "two_line_top_pct": 65,
+      "align": "center",
+      "font_px": [60, 66],
+      "stroke_px": [4, 6],
+      "max_chars_per_line": 13,
+      "behavior": "第二行向上扩展，基线固定不动；不得向下压"
+    },
+    "bands": [
+      { "name": "empty_top", "y_pct": [0, 15], "allow": "none" },
+      { "name": "headline_top", "y_pct": [21, 30], "content": "提问/章节/反常识断言花字", "font_px": [88, 104], "rotation_deg": [-25, 25] },
+      { "name": "map_body", "y_pct": [15, 68], "content": "卫星地形；对象上可压省名大字与贴纸" },
+      { "name": "headline_mid", "y_pct": [43, 47], "content": "论点花字（第一/第二/第三）", "font_px": [80, 96] },
+      { "name": "subtitle", "y_pct": [68, 71], "content": "白字黑描边解说", "font_px": [60, 66] },
+      { "name": "empty_bottom", "y_pct": [78, 100], "allow": "decorative_giant_text_only" }
+    ],
+    "anchors": [
+      { "element": "上部花字", "x_pct": [6, 94], "y_pct": [21, 30], "max_width_pct": 88 },
+      { "element": "中部论点花字", "y_pct": [43, 47], "max_width_pct": 88 },
+      { "element": "巨型汉字", "y_pct": [31, 81], "font_px": [160, 180], "note": "可跨中线；装饰可越 78%，信息不可" },
+      { "element": "省名大字", "y_pct": [30, 55], "font_px": [110, 140] },
+      { "element": "白底黑字标签", "y_pct": [16, 55], "font_px": [26, 32], "box_height_px": [36, 44], "x_max_pct": 84 },
+      { "element": "贴纸 emoji", "width_pct": [18, 22] },
+      { "element": "贴纸 小图标", "width_pct": [6, 10] },
+      { "element": "贴纸 3D 道具", "width_pct": [25, 30] }
+    ],
+    "map_object_rules": {
+      "national_border_px": [3, 4],
+      "national_border_color": "#E02020",
+      "province_border_px": [1, 2],
+      "highlight_stroke_px": 3,
+      "max_highlight_objects_per_shot": 5,
+      "dimmed_highlight_alpha": 0.45
+    }
+  },
+  "horizontal_16x9_measured": {
+    "subtitle": { "baseline_y_pct": 95, "font_px": [44, 56], "max_chars_per_line": 16 },
+    "anchors": [
+      { "element": "日期戳", "x_pct": 1.3, "y_pct": 3.2 },
+      { "element": "事件标题块", "x_pct": 1.6, "y_pct": 84 },
+      { "element": "顶部章节条", "y_pct": 2.5, "align": "center" },
+      { "element": "右上情景胶囊", "x_pct": 97, "y_pct": 3, "align": "right" },
+      { "element": "左侧关键词栈", "x_pct": 3, "y_pct": 8 },
+      { "element": "右侧关键词栈", "x_pct": 88, "y_pct": 10 }
+    ]
+  },
+  "vertical_9x16_adapter_derived": {
+    "note": "横版改投为竖屏时使用，非实测；原生竖屏请直接用 vertical_9x16_measured",
+    "anchors": [
+      { "element": "钩子主标题", "x_pct": 6, "y_pct": [18, 28], "max_lines": 3 },
+      { "element": "日期戳", "x_pct": 6, "y_pct": 13 },
+      { "element": "章节条", "y_pct": 13.5, "align": "center", "max_width_pct": 79 },
+      { "element": "关键词栈", "x_pct": 6, "y_pct": 34, "x_max_pct": 84 },
+      { "element": "人物圆章", "x_pct": 6, "y_bottom_pct": 26 },
+      { "element": "CTA/结尾字", "y_bottom_pct": 24, "align": "center" }
+    ]
+  },
+  "danger_zones": [
+    { "name": "status_bar", "y_pct": [0, 8], "x_pct": [0, 100], "note": "时间/电量/信号" },
+    { "name": "feed_tabs", "y_pct": [8, 12], "x_pct": [40, 100], "note": "推荐/关注 tabs 与搜索" },
+    { "name": "right_action_rail", "y_pct": [40, 78], "x_pct": [85, 100], "note": "头像/点赞/评论/收藏/分享" },
+    { "name": "author_and_caption", "y_pct": [78, 92], "x_pct": [0, 100], "note": "@作者、文案、话题、音乐名" },
+    { "name": "progress_and_comments", "y_pct": [92, 100], "x_pct": [0, 100], "note": "进度条与评论输入框" }
+  ],
   "delivery_modes": {
+    "native_vertical": {
+      "recommended": true,
+      "rule": "按 vertical_9x16_measured 直接排版；花字与字幕一次做对，不走裁切"
+    },
     "crop_fill": {
-      "description": "Scale 16:9 to fill 1080x1920, crop left/right.",
-      "scale": 1.7778,
-      "kept_fraction_of_source_width": 0.3163,
-      "kept_px_of_source_width": 607,
-      "subtitle_survives": false,
-      "why": "Burned-in subtitle sits at y≈95% of the 16:9 frame, which lands at y≈95% of the 9:16 canvas, inside the bottom 22% caption zone.",
-      "action": "Re-author every overlay: move the subtitle into the 70-78% band, move all corner anchors to the vertical_9x16 set, and re-frame the map vertically."
+      "source": "1920x1080 -> 1080x1920",
+      "scale": 1.778,
+      "visible_source_width_pct": 31.6,
+      "visible_source_width_px": 607.5,
+      "kept_source_height_pct": 100,
+      "consequence": "原片 95% 处的字幕仍在 95%，直接落进 bottom 22% 遮挡区；且只保留中央 31.6% 宽度，左右标注全丢",
+      "verdict": "不可直接裁；必须重排字幕与侧栏"
     },
     "letterbox": {
-      "description": "Scale 16:9 to fit 1080 wide, centered vertically.",
-      "scale": 0.5625,
-      "rendered_px": { "w": 1080, "h": 607.5 },
-      "vertical_span_pct": { "top": 34.2, "bottom": 65.8 },
-      "subtitle_survives": true,
-      "subtitle_lands_at_pct": 64.2,
-      "type_penalty": "A 56 px source subtitle becomes ≈31 px on screen.",
-      "action": "Bump on-screen text to at least 48 px after scaling, or treat the two bars as design space (hook above, CTA below) and rebuild."
+      "rendered_size": [1080, 607.5],
+      "occupied_y_pct": [34.2, 65.8],
+      "font_scale": 0.5625,
+      "example": "原 56 px 字幕 -> 约 31 px",
+      "verdict": "字号需放大到 >=48 px，或把上下黑边改造成设计区（标题/章节/关键词）"
     },
-    "rebuild_vertical": {
-      "description": "Native 1080x1920 composition, no reused 16:9 frame.",
-      "subtitle_survives": true,
-      "action": "Use vertical_9x16 anchors and type_px verbatim. One map line per shot: split a 16:9 shot showing five attack arrows into five shots of one arrow each."
+    "rebuild": {
+      "rule": "地图重渲染为 9:16，纵向裁切 + 上下补地形；缩放阶梯单调推进，每镜最多跨一级",
+      "cost": "最高，但唯一能拿到原生竖屏观感的路径"
     }
-  },
-  "conversion_math": {
-    "crop_fill_scale": "1920/1080 = 1.7778 (fill height)",
-    "crop_fill_kept_width": "1080 / (1920 * 1.7778) = 0.3163",
-    "letterbox_scale": "1080/1920 = 0.5625 (fit width)",
-    "letterbox_vertical_offset_pct": "(1920 - 1080*0.5625) / 2 / 1920 = 34.18",
-    "font_transfer": "font_px * 0.5625 in letterbox mode"
-  },
-  "checks": [
-    "No text or arrow head inside top 12%, bottom 22%, right 15%, left 6% of the 9:16 canvas.",
-    "Subtitle baseline between 70% and 78% of canvas height, never 92-95%.",
-    "Right keyword stack right edge at or left of x=84%.",
-    "Chapter bar and date stamp never visible on the same shot.",
-    "Minimum on-screen type at 1080 wide: 18 px (notes), 30 px (labels), 44 px (subtitle).",
-    "Every anchor keeps the same coordinates for the whole film; only content changes."
-  ]
+  }
 }

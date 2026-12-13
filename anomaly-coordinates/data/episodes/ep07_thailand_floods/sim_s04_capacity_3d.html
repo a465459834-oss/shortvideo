@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v4 S04 - 3D 25% Capacity Pillars + WD Cleanroom Blackout + Exploded HDD Motor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050911; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 48%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.72) 0%, rgba(3, 9, 20, 0.06) 24%, rgba(3, 9, 20, 0.06) 72%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 12px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker" id="kicker">3D CAPACITY & EXPLODED AUDIT // THAILAND HDD</div>
+      <div class="title">全球 25% 硬盘心脏 · 上游单点断供</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "/01_shell/vendor/three.module.min.js";
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 19.97;
+    const T_WD     = Number(qs.get("t_wd"))    || 7.90;
+    const T_MOTOR  = Number(qs.get("t_motor")) || 13.67;
+
+    const kicker = document.getElementById("kicker");
+    const glCanvas = document.getElementById("gl");
+    const hud = document.getElementById("hud");
+    const ctx = hud.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050912);
+    scene.fog = new THREE.FogExp2(0x050912, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(36, 1080 / 1920, 0.1, 100);
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.85));
+    const keyL = new THREE.DirectionalLight(0xffffff, 2.8);
+    keyL.position.set(5, 9.5, 6);
+    scene.add(keyL);
+    const softbox = new THREE.PointLight(0xffffff, 7.2, 24);
+    softbox.position.set(0, 6.0, 3.0);
+    scene.add(softbox);
+    const rimGold = new THREE.PointLight(0xffb800, 4.0, 20);
+    rimGold.position.set(-4.5, 4.2, -3.5);
+    scene.add(rimGold);
+    const alarmRed = new THREE.PointLight(0xff3b30, 0, 18);
+    alarmRed.position.set(0, 3.2, 2.0);
+    scene.add(alarmRed);
+
+    const grid = new THREE.GridHelper(18, 36, 0x334155, 0x111a2c);
+    grid.position.y = -0.8;
+    scene.add(grid);
+
+    // === ACT 1 & 2 GROUP: 7 座工业园琥珀金 3D 能量柱 + 中央西部数据 3D 无尘厂房 ===
+    const factoryGrp = new THREE.Group();
+    scene.add(factoryGrp);
+
+    const pillarCoords = [
+      [-2.1, -1.2, 1.8], [-1.0, -1.6, 2.1], [ 1.1, -1.5, 2.0], [ 2.2, -0.8, 1.7],
+      [-1.8,  1.2, 1.9], [ 1.8,  1.1, 2.2], [ 0.0,  1.8, 1.85]
+    ];
+    const pillars = [];
+    pillarCoords.forEach(([x, z, maxH]) => {
+      const pGeo = new THREE.BoxGeometry(0.46, 1.0, 0.46);
+      pGeo.translate(0, 0.5, 0);
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xffb800, emissive: 0xffb800, emissiveIntensity: 0.65, metalness: 0.35, roughness: 0.25, transparent: true, opacity: 0.92 });
+      const m = new THREE.Mesh(pGeo, pMat);
+      m.position.set(x, -0.8, z);
+      factoryGrp.add(m);
+      pillars.push({ mesh: m, mat: pMat, maxH });
+    });
+
+    // 中央西部数据 3D 无尘厂房模型（含屋顶洁净排风筒与发光无尘窗带）
+    const wdPlant = new THREE.Group();
+    wdPlant.position.set(0, -0.8, 0);
+    factoryGrp.add(wdPlant);
+
+    const wdWallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.38 });
+    const wdWinMat  = new THREE.MeshStandardMaterial({ color: 0x00e5a8, emissive: 0x00e5a8, emissiveIntensity: 1.1 });
+    const wdBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.88, 1.7), wdWallMat);
+    wdBody.position.y = 0.44;
+    const wdStrip = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.14, 1.74), wdWinMat);
+    wdStrip.position.y = 0.56;
+    wdPlant.add(wdBody, wdStrip);
+    for (let i = -2; i <= 2; i++) {
+      const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.28, 16), wdWallMat);
+      vent.position.set(i * 0.44, 1.02, -0.35);
+      wdPlant.add(vent);
+    }
+
+    // === ACT 3 GROUP: 原生 Three.js 3D Z轴爆炸拆解机械硬盘（02_machine-skill） ===
+    const hddGrp = new THREE.Group();
+    hddGrp.visible = false;
+    scene.add(hddGrp);
+
+    const matAlum    = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.34 });
+    const matPlatter = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, metalness: 0.52, roughness: 0.18, clearcoat: 1.0 });
+    const matSpindle = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff3b30, emissiveIntensity: 1.15, metalness: 0.55, roughness: 0.22 });
+    const matGlass   = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.34, roughness: 0.12 });
+
+    const hBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.36, 4.4), matAlum);
+    hBase.position.y = -0.75;
+    hddGrp.add(hBase);
+
+    // 核心主轴马达（固定在中心高亮，不炸开，周围盘片与顶盖沿 Y/Z 轴凌空爆炸分离！）
+    const hSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.72, 48), matSpindle);
+    hSpindle.position.set(0, 0.0, -0.35);
+    hddGrp.add(hSpindle);
+
+    const hRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.74, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+    );
+    hRing.rotation.x = -Math.PI / 2;
+    hRing.position.set(0, 0.02, -0.35);
+    hddGrp.add(hRing);
+
+    const hPlatters = [];
+    for (let i = 0; i < 3; i++) {
+      const pl = new THREE.Mesh(new THREE.CylinderGeometry(1.36, 1.36, 0.035, 64), matPlatter);
+      pl.position.set(0, 0.0 + i * 0.14, -0.35);
+      hddGrp.add(pl);
+      hPlatters.push(pl);
+    }
+
+    const hCover = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 4.4), matGlass);
+    hCover.position.y = 0.55;
+    hddGrp.add(hCover);
+
+    function drawFrame(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+
+      // 阶段 1 (0 -> T_WD): 7 大工业园上空升起 25% 琥珀金 3D 立体能量柱
+      if (t < T_WD) {
+        factoryGrp.visible = true;
+        hddGrp.visible = false;
+        kicker.textContent = "3D CAPACITY PILLARS // 25% GLOBAL HDD";
+        alarmRed.intensity = 0;
+        wdWinMat.color.setHex(0x00e5a8);
+        wdWinMat.emissive.setHex(0x00e5a8);
+
+        const p = easeOutCubic(clamp((t - 0.3) / 1.8, 0, 1));
+        pillars.forEach((pl, i) => {
+          const sp = easeOutCubic(clamp((t - 0.3 - i * 0.12) / 0.9, 0, 1));
+          pl.mesh.scale.y = Math.max(0.04, pl.maxH * sp);
+          pl.mat.color.setHex(0xffb800);
+          pl.mat.emissive.setHex(0xffb800);
+        });
+
+        const ang = lerp(-0.5, 0.35, clamp(t / T_WD, 0, 1));
+        camera.position.set(Math.sin(ang) * 7.6, 4.6, Math.cos(ang) * 7.6);
+        camera.lookAt(0, 0.4, 0);
+        renderer.render(scene, camera);
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(0,0,0,0.98)"; ctx.shadowBlur = 24;
+        ctx.fillStyle = "#FFB800"; ctx.font = "900 116px " + MONO;
+        ctx.fillText(`${Math.round(25 * p)}%`, 540, 440);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "900 40px " + SANS;
+        ctx.fillText("全球硬盘产能集中于泰国", 540, 500);
+        ctx.restore();
+        return;
+      }
+
+      // 阶段 2 (T_WD -> T_MOTOR): 镜头推近 3D 西部数据无尘厂房 -> 变红熄灯 + SUBMERGED // 停产 钢印
+      if (t < T_MOTOR) {
+        factoryGrp.visible = true;
+        hddGrp.visible = false;
+        kicker.textContent = "2011.10.15 // WESTERN DIGITAL CLEANROOM";
+
+        const dp = easeOutCubic(clamp((t - T_WD) / 1.4, 0, 1));
+        const blackK = clamp((t - T_WD - 0.45) / 0.45, 0, 1);
+        wdWinMat.color.setRGB(lerp(0.0, 1.0, blackK), lerp(0.9, 0.15, blackK), lerp(0.66, 0.12, blackK));
+        wdWinMat.emissive.setRGB(lerp(0.0, 0.95, blackK), lerp(0.9, 0.08, blackK), lerp(0.66, 0.08, blackK));
+        wdWinMat.emissiveIntensity = lerp(1.1, 0.35 + Math.sin(t * 14) * 0.25, blackK);
+        alarmRed.intensity = blackK * 4.8;
+
+        pillars.forEach((pl) => {
+          pl.mat.color.setRGB(lerp(1.0, 0.35, blackK), lerp(0.72, 0.12, blackK), lerp(0.0, 0.12, blackK));
+          pl.mat.emissive.setRGB(lerp(1.0, 0.5, blackK), lerp(0.72, 0.05, blackK), 0.05);
+        });
+
+        camera.position.set(lerp(2.6, 3.2, dp), lerp(3.4, 2.2, dp), lerp(5.4, 3.6, dp));
+        camera.lookAt(0, -0.25, 0);
+        renderer.render(scene, camera);
+
+        if (blackK > 0.1) {
+          const sc = lerp(1.45, 1.0, easeOutCubic(blackK));
+          ctx.save();
+          ctx.translate(540, 1180);
+          ctx.rotate(-0.05);
+          ctx.scale(sc, sc);
+          ctx.globalAlpha = blackK;
+          ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 6;
+          ctx.strokeRect(-330, -58, 660, 116);
+          ctx.fillStyle = "rgba(255, 59, 48, 0.20)";
+          ctx.fillRect(-330, -58, 660, 116);
+          ctx.textAlign = "center";
+          ctx.shadowColor = "#000"; ctx.shadowBlur = 20;
+          ctx.fillStyle = "#FF3B30"; ctx.font = "900 50px " + MONO;
+          ctx.fillText("SUBMERGED // 停产", 0, 16);
+          ctx.restore();
+        }
+        return;
+      }
+
+      // 阶段 3 (T_MOTOR -> end): 原生 3D 硬盘 Z/Y 轴凌空爆炸拆解 + 激光引线高亮精密主轴马达 (70%)
+      factoryGrp.visible = false;
+      hddGrp.visible = true;
+      kicker.textContent = "3D EXPLODED TEARDOWN // SPINDLE MOTOR";
+      alarmRed.intensity = 3.2;
+
+      const ep = easeOutCubic(clamp((t - T_MOTOR) / 1.6, 0, 1));
+      hPlatters[0].position.y = lerp(0.00, 0.72, ep);
+      hPlatters[1].position.y = lerp(0.14, 1.24, ep);
+      hPlatters[2].position.y = lerp(0.28, 1.76, ep);
+      hCover.position.y       = lerp(0.55, 2.45, ep);
+      hBase.position.y        = lerp(-0.75, -1.15, ep);
+      hRing.scale.setScalar(1.0 + Math.sin(t * 7) * 0.14);
+
+      const ang = lerp(-0.45, 0.45, clamp((t - T_MOTOR) / Math.max(2.0, PAGE_LEN - T_MOTOR), 0, 1));
+      camera.position.set(Math.sin(ang) * 8.6, 3.8, Math.cos(ang) * 8.6);
+      camera.lookAt(0, 0.55, 0);
+      renderer.render(scene, camera);
+
+      // 激光指引线从 3D 主轴马达投影点拉向下方超大无底框白/金文字
+      const mp = new THREE.Vector3(0, 0.0, -0.35).project(camera);
+      const mx = (mp.x * 0.5 + 0.5) * 1080;
+      const my = (-mp.y * 0.5 + 0.5) * 1920;
+
+      ctx.save();
+      ctx.globalAlpha = ep;
+      ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, 1140); ctx.stroke();
+      ctx.fillStyle = "#FF3B30";
+      ctx.beginPath(); ctx.arc(mx, 1140, 6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.98)"; ctx.shadowBlur = 24;
+      ctx.fillStyle = "#FFB800"; ctx.font = "900 98px " + MONO;
+      ctx.fillText("70%", 540, 1236);
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "900 42px " + SANS;
+      ctx.fillText("全球精密主轴马达集中于此", 540, 1298);
+      ctx.fillStyle = "#FF3B30"; ctx.font = "800 26px " + SANS;
+      ctx.fillText("泰国东部 · 马来西亚槟城 · 华南组装基地 连锁停摆", 540, 1348);
+      ctx.restore();
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+    window.__SEEK__ = (t) => drawFrame(t);
+    drawFrame(0);
+    window.__READY__ = true;
+  </script>
+</body>
+</html>

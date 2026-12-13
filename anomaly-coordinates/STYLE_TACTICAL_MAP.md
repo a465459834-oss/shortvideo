@@ -75,5 +75,25 @@ templates/domino_arc_outro.html
   &kicker=NEXT%20FILE%20//%202021.03%20%C2%B7%20%E5%9F%83%E5%8F%8A%20%C2%B7%20%E8%8B%8F%E4%BC%8A%E5%A3%AB
   &title=%E8%8B%8F%E4%BC%8A%E5%A3%AB%E8%BF%90%E6%B2%B3%20%C2%B7%20%E9%95%BF%E8%B5%90%E5%8F%B7%E6%90%81%E6%B5%85
   &hook1=400%E7%B1%B3%E5%B7%A8%E8%BD%AE%E6%A8%AA%E5%8D%A1%E8%BF%90%E6%B2%B3%E5%92%BD%E5%96%89&hook2=%E6%AF%8F%E5%B0%8F%E6%97%B6%E5%A6%82%E4%BD%95%E8%92%B8%E5%8F%914%E4%BA%BF%E7%BE%8E%E5%85%83%EF%BC%9F
-  &dx=76&dy=-24&pitch_end=36
+  &preview_img=/data/episodes/ep07_thailand_floods/assets_ppt/06_ever_given.jpg
+  &dx=116&dy=172&pitch_end=26
 ```
+
+---
+
+## 铁律 7：纯代码博物馆级 CAD 剖面 + 写实卫星底图工艺规范（彻底消灭“塑料积木感”）
+
+> **最高红线**：全片坚持 **100% 纯代码生成**（零外部历史网图、零黑底图表小卡片），但**严禁**用单色塑料方块或黄色等高线涂鸦替代真实卫星底图与精密机械模型。所有 3D 模型必须严格对齐 `skills/02_machine-skill/SKILL.md` 与 `sim_k129_museum.html` 的博物馆级 CAD 渲染工艺。
+
+1. **严禁删除写实卫星地图**：所有地理推演镜次（流域洪峰、工业园点位、产能分布、跨洋断供、总结冲击波、多米诺片尾）必须保留 `ep06_endurance` 同款**高精暗调卫星遥感地图底图**（ArcGIS `World_Imagery` + MapLibre 3D 倾角 + 径向暗角），流体漫灌与数据 HUD 直接叠加于真实卫星地形之上。
+2. **博物馆级 CAD 机械与结构模型工艺（杜绝塑料积木感）**：
+   - **环境反射贴图（必选）**：必须用 `THREE.PMREMGenerator` 从程序化影棚柔光箱场景生成 `scene.environment`，确保金属 PBR（`metalness: 0.85–1.0`）呈现真实银/琥珀高光而非死黑塑料。
+   - **程序化微纹理**：机械外壳、盘片、混凝土结构必须绑定程序化 Canvas `roughnessMap`/`bumpMap`（`turned` 同心车削纹、`brushed` 金属拉丝纹、`cast` 铸造/混凝土颗粒纹）。
+   - **CAD 边缘线框 + 工程半剖**：必须叠加 `EdgesGeometry` 微光工程线框，并启用 `renderer.localClippingEnabled = true` 工程半剖切面（含内部铜绕组/钢筋网细节与红/金属剖面盖板）。
+   - **微距镜头与三点布光**：相机锁定 **`FOV 28°`** 长焦微距透视，配合战情室冷银主光 + 琥珀金轮廓光 + 深蓝补光与 `ACESFilmicToneMapping`。
+3. **无底框空间 HUD 与竖屏三分区防重叠**：严禁任何黑色矩形边框小卡片；复杂多曲线对比与总账单必须独立置于竖屏上区（`Y: 140–560px` 深色暗角留白带），中区（`Y: 560–1480px`）保持写实卫星地图干净不被折线遮压，下区（`Y: 1520–1760px`）放置白色主字幕；防洪墙与无尘车间剖面优先采用深海蓝精密工程 CAD 矢量蓝图（极细白线 + 水位/应力标尺）。
+4. **先音频 `WordBoundary` 后画面 & 零提前剧透**：Edge-TTS 必须显式启用 `boundary="WordBoundary"` 导出毫秒级词边界 JSON；悬念段严禁提前亮出答案关键词/数字，总结段逐行刷新必须先清空前字再出新字，严禁上下叠字。
+5. **S06/S07 → 片尾零跳帧无缝衔接铁律**：倒数第二镜末尾 `0.35s` 相机平滑减速锁死在与片尾起始帧完全一致的经纬度、`zoom`、`pitch`、`bearing`；片尾在前 `0.25s` 交叉叠化窗口内保持零位移承接；FFmpeg 拼接端强制 `setpts=PTS-STARTPTS,fps=60,settb=1/60000` 与帧对齐 `offset`，彻底消灭接缝跳帧。
+
+
+

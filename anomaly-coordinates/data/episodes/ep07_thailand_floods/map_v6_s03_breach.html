@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S03 - Deep-Navy CAD Vector Floodwall Blueprint -> 7 Authentic Flooded Parks</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040B18; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 8;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 46%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 25%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.90) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 20;
+      border-top: 2px solid rgba(255, 59, 48, 0.92); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FF3B30; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker" id="kicker">CAD BLUEPRINT // 2011.10.08 · ROJANA 10M FLOODWALL</div>
+      <div class="title">10米防洪墙溃决 · 七大工业园沦为汪洋</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 16.34;
+    const T_DATE   = Number(qs.get("t_date"))  || 1.75;
+    const T_WALL   = Number(qs.get("t_wall"))  || 5.83;
+    const T_PARKS  = Number(qs.get("t_parks")) || 8.29;
+    const T_DEPTH  = Number(qs.get("t_depth")) || 12.25;
+
+    const kickerEl = document.getElementById("kicker");
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    // 7 Authentic Flooded Industrial Estates (corrected list, ZERO wrong 邦帕空, staggered radial leaders!)
+    const PARKS = [
+      { pos: [100.56, 14.43], name: "萨哈拉塔纳", dx: -145, dy: -68, align: "right" },
+      { pos: [100.64, 14.32], name: "罗加纳",     dx:  142, dy: -74, align: "left"  },
+      { pos: [100.59, 14.24], name: "海泰",       dx: -158, dy: -12, align: "right" },
+      { pos: [100.59, 14.19], name: "邦巴因",     dx:  152, dy: -10, align: "left"  },
+      { pos: [100.62, 14.17], name: "法克托里兰", dx:  152, dy:  56, align: "left"  },
+      { pos: [100.60, 14.12], name: "纳瓦那空",   dx: -155, dy:  58, align: "right" },
+      { pos: [100.55, 13.99], name: "邦卡迪",     dx:  138, dy:  92, align: "left"  },
+    ];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [100.60, 14.22], zoom: 9.35, pitch: 44, bearing: -4
+    });
+
+    function getMapCamera(t) {
+      const k = easeOutCubic(clamp((t - T_PARKS) / Math.max(3.0, PAGE_LEN - T_PARKS), 0, 1));
+      return {
+        center: [lerp(100.62, 100.59, k), lerp(14.30, 14.21, k)],
+        zoom: lerp(9.95, 9.15, k),
+        pitch: lerp(46, 42, k),
+        bearing: lerp(6, -4, k)
+      };
+    }
+
+    // Deep-Navy Precision Engineering CAD Vector Blueprint (fine white lines, ZERO 3D plastic blocks!)
+    function drawCadBlueprint(t, alpha) {
+      if (alpha <= 0.01) return;
+      const riseK   = easeOutCubic(clamp(t / Math.max(1.0, T_WALL), 0, 1));
+      const breachK = easeOutCubic(clamp((t - T_WALL) / 1.45, 0, 1));
+      const waterM  = lerp(6.9, 10.3, riseK);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // 1. Deep-Navy Blueprint Background + Precision Engineering Grid
+      const bg = ctx.createLinearGradient(0, 0, 0, 1920);
+      bg.addColorStop(0, "#051024");
+      bg.addColorStop(0.5, "#071832");
+      bg.addColorStop(1, "#040C1B");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.strokeStyle = "rgba(148, 197, 255, 0.09)"; ctx.lineWidth = 1;
+      for (let x = 0; x <= 1080; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke(); }
+      for (let y = 0; y <= 1920; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(148, 197, 255, 0.16)";
+      for (let x = 0; x <= 1080; x += 200) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke(); }
+      for (let y = 0; y <= 1920; y += 200) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke(); }
+
+      // Coordinate datum: ground yGround = 1280, 10.0M = 580px (58px per meter)
+      const yGround = 1280;
+      const pxPerM  = 56;
+      const wallX   = 470;
+      const wallW   = 54;
+      const wallH   = 10.0 * pxPerM; // 560px
+      const yCrest  = yGround - wallH; // 720
+
+      // 2. Subsurface Foundation & Hatch Lines (ultra-fine white CAD lines)
+      ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(64, yGround); ctx.lineTo(1016, yGround); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1;
+      for (let x = 72; x < 1010; x += 22) {
+        ctx.beginPath(); ctx.moveTo(x, yGround); ctx.lineTo(x - 16, yGround + 26); ctx.stroke();
+      }
+      // Concrete Footing Pad
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2;
+      ctx.strokeRect(wallX - 62, yGround, wallW + 124, 34);
+
+      // 3. Left River Water Volume (Cyan-Blue Blueprint Wash rising from 6.9M -> 10.0M+)
+      const yWater = yGround - Math.min(10.35, waterM) * pxPerM * (1 - breachK * 0.16);
+      const wg = ctx.createLinearGradient(0, yWater, 0, yGround);
+      wg.addColorStop(0, "rgba(0, 210, 255, 0.42)");
+      wg.addColorStop(1, "rgba(14, 116, 144, 0.18)");
+      ctx.fillStyle = wg;
+      ctx.fillRect(64, yWater, wallX - 64, yGround - yWater);
+
+      // Animated water surface wave line
+      ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 64; x <= wallX; x += 8) {
+        const wy = yWater + Math.sin(x * 0.04 + t * 7.5) * 4;
+        x === 64 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      // Hydrostatic pressure vector arrows pushing right against wall
+      const preStress = clamp((t - (T_WALL - 2.4)) / 2.4, 0, 1);
+      for (let i = 1; i <= 5; i++) {
+        const ay = lerp(yWater + 34, yGround - 30, i / 5);
+        const len = lerp(45, 165, i / 5) * (0.65 + 0.35 * riseK);
+        ctx.strokeStyle = preStress > 0.5 ? "rgba(255, 59, 48, 0.85)" : "rgba(56, 189, 248, 0.78)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(wallX - len - 12, ay); ctx.lineTo(wallX - 10, ay); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wallX - 20, ay - 6); ctx.lineTo(wallX - 10, ay); ctx.lineTo(wallX - 20, ay + 6); ctx.stroke();
+      }
+
+      // 4. 10.0M Design Limit Crimson Dashed Line
+      ctx.strokeStyle = "rgba(255, 59, 48, 0.88)"; ctx.lineWidth = 2; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.moveTo(64, yCrest); ctx.lineTo(1016, yCrest); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `700 18px ${MONO}`; ctx.fillStyle = "#FF3B30";
+      ctx.fillText("DESIGN LIMIT // 10.0M CREST", 74, yCrest - 10);
+
+      // 5. Right-Side Industrial Park Factory Elevation CAD Wireframe (fine white lines)
+      const facX = 720, facW = 260, facH = 195;
+      ctx.strokeStyle = "rgba(255,255,255,0.68)"; ctx.lineWidth = 1.8;
+      ctx.strokeRect(facX, yGround - facH, facW, facH);
+      // Sawtooth roof trusses
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const sx = facX + k * (facW / 4);
+        ctx.moveTo(sx, yGround - facH); ctx.lineTo(sx + facW / 8, yGround - facH - 28); ctx.lineTo(sx + facW / 4, yGround - facH);
+      }
+      ctx.stroke();
+      // 3.0M flood datum line inside factory
+      const yFac3m = yGround - 3.0 * pxPerM;
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.65)"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(facX - 30, yFac3m); ctx.lineTo(facX + facW + 10, yFac3m); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `700 18px ${MONO}`; ctx.fillStyle = "#FFB800";
+      ctx.fillText("ROJANA FACTORY FLOOR (0.0M)", facX, yGround + 28);
+
+      // 6. 10M Concrete Floodwall CAD Section (Fractures & Topples Rightward at T_WALL!)
+      ctx.save();
+      ctx.translate(wallX + wallW / 2, yGround);
+      ctx.rotate(breachK * 1.18);
+      // Wall outline + structural cross-hatch + internal rebar lines
+      ctx.fillStyle = "rgba(226, 232, 240, 0.14)";
+      ctx.fillRect(-wallW / 2, -wallH, wallW, wallH);
+      ctx.strokeStyle = breachK > 0.05 ? "#FF3B30" : "#FFFFFF"; ctx.lineWidth = 2.5;
+      ctx.strokeRect(-wallW / 2, -wallH, wallW, wallH);
+      // Rebar vertical steel bars
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.72)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -wallH + 12); ctx.lineTo(-12, -4);
+      ctx.moveTo( 12, -wallH + 12); ctx.lineTo( 12, -4);
+      ctx.stroke();
+      // Fracture crack zig-zag near base
+      if (preStress > 0.35) {
+        ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-wallW / 2, -52); ctx.lineTo(-4, -38); ctx.lineTo(10, -56); ctx.lineTo(wallW / 2, -44);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 7. Surge Spillway Flooding Right Side (Factory Floor Submerged!)
+      if (breachK > 0.02) {
+        const surgeX = lerp(wallX, 1016, breachK);
+        const surgeH = lerp(24, 3.0 * pxPerM, breachK);
+        const sg = ctx.createLinearGradient(0, yGround - surgeH, 0, yGround);
+        sg.addColorStop(0, "rgba(0, 229, 255, 0.45)");
+        sg.addColorStop(1, "rgba(255, 59, 48, 0.25)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(wallX, yGround - surgeH, surgeX - wallX, surgeH);
+        ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(wallX, yGround - surgeH); ctx.lineTo(surgeX, yGround - surgeH); ctx.stroke();
+      }
+
+      // 8. Top CAD Telemetry Readout (Water Level 6.9M -> 10.0M + Status)
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 16;
+      ctx.font = `900 76px ${MONO}`;
+      ctx.fillStyle = waterM >= 9.9 ? "#FF3B30" : "#38BDF8";
+      ctx.fillText(`${Math.min(10.2, waterM).toFixed(1)} M`, 64, 355);
+      ctx.font = `700 22px ${MONO}`; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(
+        breachK > 0.05
+          ? "STRUCTURAL FAILURE // 10M FLOODWALL BREACHED"
+          : "CHAO PHRAYA WATER LEVEL // RISING TO 10.0M LIMIT",
+        64, 392
+      );
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const mapMix = easeOutCubic(clamp((t - T_PARKS) / 0.35, 0, 1));
+      kickerEl.textContent = mapMix > 0.5
+        ? "2011.10.08 // AYUTTHAYA 7 FLOODED INDUSTRIAL ESTATES"
+        : "CAD BLUEPRINT // 2011.10.08 · ROJANA 10M FLOODWALL";
+
+      if (mapMix < 0.99) drawCadBlueprint(t, 1 - mapMix);
+
+      if (mapMix > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = mapMix;
+        const parkProg = clamp((t - T_PARKS) / 2.6, 0, 1);
+        const depthK   = easeOutCubic(clamp((t - T_DEPTH) / 1.1, 0, 1));
+
+        PARKS.forEach((pk, idx) => {
+          const appear = easeOutCubic(clamp(parkProg * 7 - idx * 0.65, 0, 1));
+          if (appear <= 0.01) return;
+          const p = map.project(pk.pos);
+          const pulse = ((t * 1.4 + idx * 0.14) % 1);
+
+          ctx.save();
+          ctx.globalAlpha = mapMix * appear;
+          const gr = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 46);
+          gr.addColorStop(0, "rgba(255, 59, 48, 0.56)");
+          gr.addColorStop(1, "rgba(255, 59, 48, 0)");
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = `rgba(255, 59, 48, ${(1 - pulse) * 0.88})`; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 9 + pulse * 34, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = idx === 1 ? "#FFB800" : "#FF3B30";
+          ctx.beginPath(); ctx.arc(p.x, p.y, idx === 1 ? 9 : 7, 0, Math.PI * 2); ctx.fill();
+
+          const lx = p.x + pk.dx, ly = p.y + pk.dy;
+          ctx.strokeStyle = "rgba(255, 184, 0, 0.85)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(lx, ly); ctx.stroke();
+
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+          ctx.font = `800 26px ${SANS}`;
+          ctx.fillStyle = idx === 1 ? "#FFB800" : "#FFFFFF";
+          ctx.textAlign = pk.align === "right" ? "right" : "left";
+          ctx.fillText(pk.name, lx + (pk.align === "right" ? -10 : 10), ly + 8);
+          ctx.restore();
+        });
+
+        // Vertical 3.0M Water Depth Gauge (borderless!)
+        if (depthK > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = mapMix * depthK;
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+          ctx.font = `900 72px ${MONO}`; ctx.fillStyle = "#FF3B30";
+          ctx.fillText(`${(3.0 * depthK).toFixed(1)} M`, 64, 348);
+          ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("厂房积水深度 · 7 大制造园区停摆", 64, 388);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getMapCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

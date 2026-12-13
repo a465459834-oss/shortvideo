@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v5 S01 - Museum-Grade CAD Cutaway 3D HDD + Fluid Breach</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #05080F; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background:
+        radial-gradient(96% 80% at 50% 48%, transparent 46%, rgba(2, 5, 11, 0.78) 100%),
+        linear-gradient(180deg, rgba(4, 8, 16, 0.78) 0%, rgba(4, 8, 16, 0.06) 24%, rgba(4, 8, 16, 0.06) 72%, rgba(4, 8, 16, 0.90) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">CAD CUTAWAY // 3.5" 7200 RPM HARD DISK DRIVE</div>
+      <div class="title">泰国大城府 · 全球硬盘断货危机</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "/01_shell/vendor/three.module.min.js";
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 8.58;
+    const T_FLOOD  = Number(qs.get("t_flood")) || 3.50;
+    const T_STAMP  = Number(qs.get("t_stamp")) || 4.30;
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOut = (t) => { const x = clamp(t, 0, 1); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2; };
+    function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+    // --- Renderer (Museum CAD grade: ACESFilmic + localClippingEnabled) ---
+    const canvas = document.getElementById("gl");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.48;
+    renderer.localClippingEnabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050912);
+    scene.fog = new THREE.FogExp2(0x050912, 0.022);
+
+    // FOV 28° Telephoto Macro Camera (machine-skill spec)
+    const camera = new THREE.PerspectiveCamera(28, 1080 / 1920, 0.1, 120);
+
+    // --- Procedural Studio Softbox PMREM Environment Map (eliminates plastic look!) ---
+    function buildStudioEnv(renderer) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x080d18);
+      const addPanel = (w, h, color, pos, look = [0, 0, 0]) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+        );
+        m.position.set(...pos);
+        m.lookAt(...look);
+        envScene.add(m);
+      };
+      // Overhead cool-silver softbox
+      addPanel(24, 18, 0xeef5ff, [0, 14, 0]);
+      // Left key cool-white strip
+      addPanel(16, 22, 0xdbeeff, [-16, 6, 10]);
+      // Right warm amber rim strip (Obsidian & Amber signature!)
+      addPanel(14, 20, 0xffc66e, [16, 7, -8]);
+      // Front-top specular catchlight bar for mirror platters
+      addPanel(20, 5, 0xffffff, [0, 11, 14]);
+      // Subtle cyan tactical under-fill
+      addPanel(18, 12, 0x1c4a6b, [0, -10, 8]);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return rt.texture;
+    }
+    scene.environment = buildStudioEnv(renderer);
+
+    // --- 3-Point War-Room Studio Lighting (Cool Silver Key + Amber Rim + Cyan Fill) ---
+    scene.add(new THREE.HemisphereLight(0xd8ebff, 0x0b1424, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xf0f6ff, 2.2);
+    keyLight.position.set(-7, 13, 9);
+    scene.add(keyLight);
+    const amberRim = new THREE.DirectionalLight(0xffb84d, 1.9);
+    amberRim.position.set(10, 8, -7);
+    scene.add(amberRim);
+    const cyanFill = new THREE.PointLight(0x38bdf8, 1.4, 24);
+    cyanFill.position.set(-5, 3, -6);
+    scene.add(cyanFill);
+    const motorGlowLight = new THREE.PointLight(0xffb800, 1.2, 8);
+    motorGlowLight.position.set(0, 1.0, 0);
+    scene.add(motorGlowLight);
+
+    // --- Procedural Canvas Textures (from 02_machine-skill / sim_k129_museum.html) ---
+    function makeTex(kind, repeat = [1, 1]) {
+      const S = 512, c = document.createElement("canvas");
+      c.width = c.height = S;
+      const g = c.getContext("2d"), R = rng(kind.length * 1337 + 17);
+      if (kind === "turned") {
+        // Concentric circular turning marks for mirror magnetic platters
+        g.fillStyle = "#7a7a7a"; g.fillRect(0, 0, S, S);
+        const cx = S / 2, cy = S / 2;
+        for (let r = 4; r < S * 0.72; r += 1.4) {
+          const v = Math.round(92 + R() * 68 + Math.sin(r * 0.55) * 18);
+          g.strokeStyle = `rgb(${v},${v},${v})`;
+          g.lineWidth = 1.2;
+          g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+        }
+      } else if (kind === "brushed") {
+        // Linear brushed aluminum micro-streaks
+        g.fillStyle = "#6e6e6e"; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 3200; i++) {
+          const v = Math.round(75 + R() * 115);
+          g.fillStyle = `rgba(${v},${v},${v},0.34)`;
+          g.fillRect(R() * S, R() * S, 40 + R() * 240, 1);
+        }
+      } else if (kind === "cast") {
+        // Die-cast bead-blasted aluminum grain
+        g.fillStyle = "#808080"; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 420; i++) {
+          const v = Math.round(90 + R() * 75), rad = 6 + R() * 34;
+          const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad);
+          gr.addColorStop(0, `rgba(${v},${v},${v},0.28)`);
+          gr.addColorStop(1, "rgba(128,128,128,0)");
+          g.save(); g.translate(R() * S, R() * S); g.fillStyle = gr; g.fillRect(-rad, -rad, rad*2, rad*2); g.restore();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeat[0], repeat[1]);
+      return t;
+    }
+
+    const texTurned  = makeTex("turned",  [1, 1]);
+    const texBrushed = makeTex("brushed", [2, 2]);
+    const texCast    = makeTex("cast",    [3, 3]);
+
+    // --- Quarter Cutaway Clipping Plane (slices front-right quadrant of cover & hub) ---
+    const cutPlaneX = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.05);
+    const cutPlaneZ = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.05);
+
+    // Helper: add crisp CAD EdgesGeometry wireframe to any mesh
+    function addCadEdges(mesh, color = 0x94c8ff, opacity = 0.28, threshold = 24, clip = false) {
+      const eg = new THREE.EdgesGeometry(mesh.geometry, threshold);
+      const em = new THREE.LineBasicMaterial({
+        color, transparent: true, opacity,
+        clippingPlanes: clip ? [cutPlaneX, cutPlaneZ] : [],
+        clipIntersection: clip
+      });
+      const lines = new THREE.LineSegments(eg, em);
+      mesh.add(lines);
+      return lines;
+    }
+
+    // --- Subtle Engineering Grid Floor ---
+    const grid = new THREE.GridHelper(32, 32, 0x1e3a5f, 0x0d1b30);
+    grid.position.y = -0.68;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.42;
+    scene.add(grid);
+
+    // --- Root HDD Assembly (Real 3.5" Proportions: 101.6mm x 147mm scaled to 4.2 x 6.0 units) ---
+    const hdd = new THREE.Group();
+    scene.add(hdd);
+
+    // 1. Die-cast Aluminum Base Chassis with machined cavity & perimeter cooling fins
+    const matCastAl = new THREE.MeshStandardMaterial({
+      color: 0x333c4b, metalness: 0.88, roughness: 0.42,
+      roughnessMap: texCast, bumpMap: texCast, bumpScale: 0.015, envMapIntensity: 1.35
+    });
+    const matMachinedAl = new THREE.MeshStandardMaterial({
+      color: 0xbac6d6, metalness: 0.94, roughness: 0.24,
+      roughnessMap: texBrushed, bumpMap: texBrushed, bumpScale: 0.008, envMapIntensity: 1.6
+    });
+    const matDarkSteel = new THREE.MeshStandardMaterial({
+      color: 0x1d2430, metalness: 0.90, roughness: 0.36,
+      roughnessMap: texBrushed, envMapIntensity: 1.3
+    });
+    const matPlatter = new THREE.MeshPhysicalMaterial({
+      color: 0xdce6f5, metalness: 0.98, roughness: 0.09,
+      roughnessMap: texTurned, clearcoat: 0.85, clearcoatRoughness: 0.06, envMapIntensity: 2.1
+    });
+    const matCopper = new THREE.MeshStandardMaterial({
+      color: 0xe0894a, metalness: 0.96, roughness: 0.22,
+      emissive: 0x2b1200, emissiveIntensity: 0.35, envMapIntensity: 1.8
+    });
+    const matBrass = new THREE.MeshStandardMaterial({
+      color: 0xe8b954, metalness: 0.94, roughness: 0.22,
+      roughnessMap: texTurned, envMapIntensity: 1.7
+    });
+
+    // Lower chassis slab
+    const basePlate = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.32, 6.2), matCastAl);
+    basePlate.position.set(0, -0.42, 0.55);
+    addCadEdges(basePlate, 0x7dd3fc, 0.24, 20);
+    hdd.add(basePlate);
+
+    // Machined perimeter walls (forming authentic sunken platter chamber)
+    const wallH = 0.92, wallT = 0.28;
+    const walls = [
+      [4.4, wallH, wallT, 0, 0.20, -2.41],
+      [4.4, wallH, wallT, 0, 0.20,  3.51],
+      [wallT, wallH, 5.64, -2.06, 0.20, 0.55],
+      [wallT, wallH, 5.64,  2.06, 0.20, 0.55],
+    ];
+    walls.forEach(([w, h, d, x, y, z]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matMachinedAl);
+      m.position.set(x, y, z);
+      addCadEdges(m, 0xa5d8ff, 0.30, 20);
+      hdd.add(m);
+    });
+
+    // 8 Machined Torx Flange Bolts around perimeter
+    const boltGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.10, 6);
+    [[-1.92,-2.28],[1.92,-2.28],[-1.92,0.55],[1.92,0.55],[-1.92,3.38],[1.92,3.38],[0,-2.28],[0,3.38]].forEach(([bx, bz]) => {
+      const b = new THREE.Mesh(boltGeo, matBrass);
+      b.position.set(bx, 0.70, bz);
+      addCadEdges(b, 0xffe4a0, 0.45, 25);
+      hdd.add(b);
+    });
+
+    // 2. Three Chamfered Mirror-Chrome Magnetic Platters (LatheGeometry with real bevel!)
+    const rotorGroup = new THREE.Group();
+    rotorGroup.position.set(0, 0.16, -0.45);
+    hdd.add(rotorGroup);
+
+    const platterPts = [
+      new THREE.Vector2(0.54, -0.032),
+      new THREE.Vector2(1.80, -0.032),
+      new THREE.Vector2(1.84, -0.014),
+      new THREE.Vector2(1.84,  0.014),
+      new THREE.Vector2(1.80,  0.032),
+      new THREE.Vector2(0.54,  0.032),
+      new THREE.Vector2(0.54, -0.032),
+    ];
+    const platterGeo = new THREE.LatheGeometry(platterPts, 96);
+    const spacerGeo  = new THREE.CylinderGeometry(0.64, 0.64, 0.13, 48);
+
+    [-0.22, 0.0, 0.22].forEach((py, idx) => {
+      const p = new THREE.Mesh(platterGeo, matPlatter);
+      p.position.y = py;
+      addCadEdges(p, 0xc7e8ff, 0.22, 35);
+      rotorGroup.add(p);
+
+      // Subtle concentric data track rings etched on top platter
+      if (idx === 2) {
+        [0.88, 1.18, 1.48, 1.72].forEach((rr) => {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(rr, rr + 0.008, 96),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = py + 0.035;
+          rotorGroup.add(ring);
+        });
+      }
+      if (idx < 2) {
+        const sp = new THREE.Mesh(spacerGeo, matDarkSteel);
+        sp.position.y = py + 0.11;
+        rotorGroup.add(sp);
+      }
+    });
+
+    // 3. Cutaway Precision Spindle Motor Hub (12-pole copper stator coils visible inside!)
+    const statorGroup = new THREE.Group();
+    statorGroup.position.set(0, 0.16, -0.45);
+    hdd.add(statorGroup);
+
+    // Core steel shaft
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.92, 32), matMachinedAl);
+    statorGroup.add(shaft);
+
+    // 12 Copper Stator Windings arranged radially inside the cutaway hub
+    const coilGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.34, 16);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const coil = new THREE.Mesh(coilGeo, matCopper);
+      coil.position.set(Math.cos(a) * 0.34, 0.06, Math.sin(a) * 0.34);
+      coil.rotation.z = Math.PI / 2;
+      coil.rotation.y = -a;
+      addCadEdges(coil, 0xffd080, 0.35, 30);
+      statorGroup.add(coil);
+    }
+
+    // Cutaway Spindle Bell Clamp (clipped on front-right quadrant to expose copper coils!)
+    const matCutBell = new THREE.MeshStandardMaterial({
+      color: 0xd0dce8, metalness: 0.95, roughness: 0.20,
+      roughnessMap: texTurned, side: THREE.DoubleSide,
+      clippingPlanes: [cutPlaneX, cutPlaneZ], clipIntersection: true, envMapIntensity: 1.8
+    });
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.66, 64, 1, false), matCutBell);
+    bell.position.y = 0.08;
+    addCadEdges(bell, 0xffb800, 0.55, 25, true);
+    rotorGroup.add(bell);
+
+    // 6 Hub Clamp Screws
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.05, 12), matBrass);
+      sc.position.set(Math.cos(a) * 0.42, 0.42, Math.sin(a) * 0.42);
+      rotorGroup.add(sc);
+    }
+
+    // 4. Multi-Layer Voice-Coil Actuator Assembly & Neodymium Magnet Yoke
+    const pivot = new THREE.Group();
+    pivot.position.set(-1.26, 0.24, 1.98);
+    hdd.add(pivot);
+
+    const pivotBearing = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.62, 36), matMachinedAl);
+    addCadEdges(pivotBearing, 0x94c8ff, 0.35, 25);
+    pivot.add(pivotBearing);
+
+    // Tapered E-Block Actuator Arms (3 stacked arms interleaved between platters)
+    const armShape = new THREE.Shape();
+    armShape.moveTo(-0.22, 0);
+    armShape.lineTo( 0.22, 0);
+    armShape.lineTo( 0.05, 2.15);
+    armShape.lineTo(-0.05, 2.15);
+    armShape.closePath();
+    const armGeo = new THREE.ExtrudeGeometry(armShape, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+    armGeo.rotateX(-Math.PI / 2);
+
+    [-0.14, 0.08, 0.30].forEach((ay) => {
+      const arm = new THREE.Mesh(armGeo, matMachinedAl);
+      arm.position.y = ay;
+      addCadEdges(arm, 0xbae6fd, 0.38, 25);
+      pivot.add(arm);
+
+      // Stainless flexure + nano read/write slider head
+      const slider = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.18), matBrass);
+      slider.position.set(0, ay + 0.015, -2.24);
+      pivot.add(slider);
+    });
+
+    // Voice-Coil Copper Winding at rear of actuator
+    const vcmCoil = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.07, 12, 32, Math.PI * 0.85), matCopper);
+    vcmCoil.rotation.x = Math.PI / 2;
+    vcmCoil.rotation.z = -Math.PI * 0.92;
+    vcmCoil.position.set(0, 0.06, 0.56);
+    pivot.add(vcmCoil);
+
+    // Neodymium Magnet Yoke Plate
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.05), matDarkSteel);
+    yoke.position.set(-1.12, 0.52, 2.62);
+    addCadEdges(yoke, 0xffb800, 0.36, 20);
+    hdd.add(yoke);
+
+    // Translucent Quarter-Cutaway Top Inspection Cover (glass-titanium hybrid with CAD edges)
+    const matCutCover = new THREE.MeshPhysicalMaterial({
+      color: 0x1e2c42, metalness: 0.72, roughness: 0.22,
+      transparent: true, opacity: 0.48, side: THREE.DoubleSide,
+      clippingPlanes: [cutPlaneX, cutPlaneZ], clipIntersection: true, envMapIntensity: 1.5
+    });
+    const topCover = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.08, 6.16), matCutCover);
+    topCover.position.set(0, 0.70, 0.55);
+    addCadEdges(topCover, 0x38bdf8, 0.52, 20, true);
+    hdd.add(topCover);
+
+    // 5. Custom GLSL Translucent Murky Flood Fluid Shader (surges across platters at T_FLOOD)
+    const floodUniforms = {
+      uTime: { value: 0 },
+      uOpacity: { value: 0 },
+      uSurge: { value: 0 },
+    };
+    const floodMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: floodUniforms,
+      vertexShader: `
+        uniform float uTime;
+        uniform float uSurge;
+        varying vec2 vUv;
+        varying float vWave;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float w1 = sin(p.x * 2.8 + uTime * 5.2) * cos(p.z * 2.4 - uTime * 4.1) * 0.09;
+          float w2 = sin((p.x + p.z) * 5.5 - uTime * 7.5) * 0.035;
+          p.y += (w1 + w2) * (0.4 + 0.6 * uSurge);
+          vWave = w1 + w2;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        varying vec2 vUv;
+        varying float vWave;
+        void main() {
+          vec3 deepCol  = vec3(0.05, 0.19, 0.27);
+          vec3 siltCol  = vec3(0.32, 0.26, 0.14);
+          vec3 foamCol  = vec3(0.55, 0.82, 0.92);
+          float crest = smoothstep(0.03, 0.11, vWave);
+          float swirl = 0.5 + 0.5 * sin(vUv.x * 16.0 + vUv.y * 12.0 + vWave * 20.0);
+          vec3 col = mix(deepCol, siltCol, 0.42 * swirl);
+          col = mix(col, foamCol, crest * 0.55);
+          float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
+                     * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+          gl_FragColor = vec4(col, uOpacity * (0.58 + 0.28 * crest) * (0.5 + 0.5 * edge));
+        }
+      `
+    });
+    const floodPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 5.8, 48, 48), floodMat);
+    floodPlane.rotation.x = -Math.PI / 2;
+    floodPlane.position.set(0, -0.60, 0.55);
+    hdd.add(floodPlane);
+
+    // 6. Deterministic Electrical Short-Circuit Sparks
+    const SPARK_N = 110;
+    const sparkPos = new Float32Array(SPARK_N * 3);
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({ color: 0xffc44d, size: 0.11, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    hdd.add(sparks);
+    const Rsp = rng(20111008);
+    const sparkVel = Array.from({ length: SPARK_N }, () => {
+      const a = Rsp() * Math.PI * 2, s = 0.9 + Rsp() * 2.8;
+      return { vx: Math.cos(a) * s, vy: 1.4 + Rsp() * 2.6, vz: Math.sin(a) * s, d: Rsp() * 0.45 };
+    });
+
+    // --- 2D Borderless Telemetry HUD ---
+    const hud = document.getElementById("hud"), ctx = hud.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+
+    function renderFrame(t) {
+      const floodK = easeOutCubic(clamp((t - T_FLOOD) / 1.35, 0, 1));
+      const stallK = easeOutCubic(clamp((t - (T_FLOOD + 0.20)) / 1.10, 0, 1));
+      const stampK = easeOutCubic(clamp((t - T_STAMP) / 0.40, 0, 1));
+      const pushK  = easeInOut(clamp(t / PAGE_LEN, 0, 1));
+
+      // FOV 28° Macro Telephoto Push-in (zero wide-angle distortion, full chassis framed)
+      const camX = lerp(-3.1,  1.1, pushK);
+      const camY = lerp( 8.8,  6.4, pushK);
+      const camZ = lerp( 8.6,  5.6, pushK);
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(0, 0.12, 0.35);
+
+      // Platter & actuator physics
+      const rpm = Math.round(lerp(7200, 0, stallK));
+      const spinAngle = (t < T_FLOOD)
+        ? t * 14.5
+        : T_FLOOD * 14.5 + (1 - Math.exp(-(t - T_FLOOD) * 2.4)) * 3.8;
+      rotorGroup.rotation.y = spinAngle;
+      pivot.rotation.y = (t < T_FLOOD)
+        ? 0.28 + Math.sin(t * 7.5) * 0.20
+        : lerp(0.28, 0.56, stallK);
+
+      // Copper stator coils shift from healthy amber-copper to crimson fault overload
+      matCopper.emissive.setRGB(lerp(0.18, 0.95, stallK), lerp(0.07, 0.05, stallK), lerp(0.0, 0.03, stallK));
+      matCopper.emissiveIntensity = lerp(0.35, 2.2, stallK);
+      motorGlowLight.color.setHex(stallK > 0.25 ? 0xff3b30 : 0xffb800);
+      motorGlowLight.intensity = lerp(1.1, 3.2, stallK);
+
+      // Translucent flood fluid shader surge
+      floodUniforms.uTime.value = t;
+      floodUniforms.uSurge.value = floodK;
+      floodUniforms.uOpacity.value = floodK;
+      floodPlane.position.y = lerp(-0.55, 0.46, floodK);
+
+      // Sparks burst on fluid impact
+      const spT = t - (T_FLOOD + 0.15);
+      if (spT > 0 && spT < 1.8) {
+        sparkMat.opacity = clamp(1 - spT / 1.8, 0, 1);
+        for (let i = 0; i < SPARK_N; i++) {
+          const dt = Math.max(0, spT - sparkVel[i].d);
+          sparkPos[i*3]   = sparkVel[i].vx * dt;
+          sparkPos[i*3+1] = 0.42 + sparkVel[i].vy * dt - 4.6 * dt * dt;
+          sparkPos[i*3+2] = -0.45 + sparkVel[i].vz * dt;
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+      } else {
+        sparkMat.opacity = 0;
+      }
+
+      renderer.render(scene, camera);
+
+      // --- Borderless CAD Telemetry HUD ---
+      ctx.clearRect(0, 0, 1080, 1920);
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.92)"; ctx.shadowBlur = 14;
+      ctx.font = `800 38px ${MONO}`;
+      ctx.fillStyle = stallK > 0.35 ? "#FF3B30" : "#00E5A8";
+      ctx.fillText(`${rpm.toLocaleString("en-US")} RPM`, 64, 286);
+      ctx.font = `700 18px ${MONO}`;
+      ctx.fillStyle = "rgba(226,238,255,0.84)";
+      ctx.fillText(
+        stallK > 0.35
+          ? "HYDRODYNAMIC SEIZURE // SPINDLE LOCKED · 3nm HEAD CRASH"
+          : "SPINDLE MOTOR // 12-POLE STATOR · FLY HEIGHT 3.0 nm",
+        64, 316
+      );
+      ctx.restore();
+
+      // Callout leader pointing to cutaway spindle motor
+      if (t > 0.4 && stampK < 0.7) {
+        const p3 = new THREE.Vector3(0.18, 0.35, -0.45).project(camera);
+        const sx = (p3.x * 0.5 + 0.5) * 1080, sy = (-p3.y * 0.5 + 0.5) * 1920;
+        ctx.save();
+        ctx.globalAlpha = clamp((t - 0.4) / 0.4, 0, 1) * (1 - stampK);
+        ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 92, sy - 64); ctx.lineTo(sx + 250, sy - 64); ctx.stroke();
+        ctx.fillStyle = "#FFB800"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `700 20px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("CUTAWAY // SPINDLE HUB", sx + 100, sy - 74);
+        ctx.restore();
+      }
+
+      // Red Supply Breach Stamp (borderless war-room alert, zero black box)
+      if (stampK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = stampK;
+        const sc = lerp(1.22, 1.0, stampK);
+        ctx.translate(540, 1085);
+        ctx.scale(sc, sc);
+        ctx.strokeStyle = "rgba(255,59,48,0.92)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-332, -88, 664, 176);
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 22;
+        ctx.textAlign = "center";
+        ctx.font = `800 24px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("SUPPLY BREACH // 25% GLOBAL HDD", 0, -28);
+        ctx.font = `900 50px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("全球 25% 硬盘心脏停摆", 0, 44);
+        ctx.restore();
+      }
+    }
+
+    window.seekTo = (sec) => { renderFrame(clamp(Number(sec) || 0, 0, PAGE_LEN)); };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+    window.__READY__ = true;
+    renderFrame(0);
+    if (!qs.has("render")) {
+      const t0 = performance.now();
+      (function loop() { renderFrame(((performance.now() - t0) / 1000) % PAGE_LEN); requestAnimationFrame(loop); })();
+    }
+  </script>
+</body>
+</html>

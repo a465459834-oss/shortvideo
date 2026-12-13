@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080,height=1920" />
+<title>EP08 · Bank Effect A</title>
+<style>
+  html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#080C13;}
+  #cv{display:block;width:1080px;height:1920px;}
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=SC, ctx=S.ctx, W=S.W, C=S.C;
+  const {clamp01,easeOut,easeInOut,lerp,seed,fmt,rr,txt,line,arrow,tag,panel,
+         ship,hullV,rings,cross,glowDot,dimH,dimV}=S;
+  const MODE=(S.QS.get('mode')||'scale').toLowerCase();
+  const IS_P=MODE==='physics';
+  const N=IS_P?5:7;
+
+  function scale0(p,t){
+    const e=easeOut(p);
+    ctx.save();
+    ctx.fillStyle='#120F07';ctx.fillRect(0,440,1080,900);
+    ctx.strokeStyle='rgba(232,176,75,0.08)';ctx.lineWidth=1;
+    for(let y=460;y<1340;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1080,y-10);ctx.stroke();}
+    ctx.lineCap='round';
+    const path=()=>{ctx.beginPath();ctx.moveTo(500,480);ctx.bezierCurveTo(470,760,640,980,540,1300);};
+    ctx.strokeStyle='#091C26';ctx.lineWidth=150;path();ctx.stroke();
+    ctx.strokeStyle='rgba(232,176,75,0.55)';ctx.lineWidth=126;path();ctx.stroke();
+    ctx.strokeStyle='#114656';ctx.lineWidth=116;path();ctx.stroke();
+    ctx.strokeStyle='rgba(168,240,255,0.18)';ctx.lineWidth=3;
+    ctx.setLineDash([14,16]);ctx.lineDashOffset=-t*40;path();ctx.stroke();ctx.setLineDash([]);
+    ctx.restore();
+    // ports
+    glowDot(500,480,10,C.amber,t,0.4);
+    glowDot(540,1300,10,C.amber,t,2.0);
+    tag('塞得港 / PORT SAID',610,480,{color:C.amber,size:21,align:'left'});
+    tag('苏伊士港 / SUEZ',610,1298,{color:C.amber,size:21,align:'left'});
+    // distance
+    dimV(880,480,1130,C.cyan,'151 km',0);
+    txt('运河全长 193 km',880,1220,{size:18,color:C.dim,font:S.MONO,align:'center',ls:1});
+    // target
+    const tx=590,ty=1082;
+    ctx.save();ctx.strokeStyle=C.red;ctx.globalAlpha=0.9;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(tx,ty,58+6*Math.sin(t*5),0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(tx,ty,84,0,Math.PI*2);ctx.stroke();ctx.restore();
+    cross(tx,ty,26,C.red,0.9);
+    ship(tx,ty,52,12,-1.0+e*0.2,{stroke:C.red,glow:16,lw:2});
+    tag('EVER GIVEN // KM 151',tx+0,ty+120,{color:C.redHi,size:20,align:'center'});
+    txt('南段 / SOUTH SECTION',540,430,{size:18,color:C.dim,font:S.MONO,align:'center',ls:2});
+    line(120,1340,960,1340,'rgba(232,176,75,0.3)',1);
+  }
+
+  function scale1(p,t){
+    const e=easeOut(p);
+    for(let k=0;k<80;k++){
+      const sp=0.4+seed(k+11)*1.6;
+      const x=(seed(k)*1080+t*46*sp)%1080;
+      const y=520+seed(k+5)*740+Math.sin(t*1.6+k)*10;
+      ctx.save();ctx.globalAlpha=0.10+seed(k+7)*0.16;
+      ctx.fillStyle=k%5===0?C.amber:C.cyan;
+      ctx.fillRect(x,y,2+seed(k+2)*4,1.4);ctx.restore();
+    }
+    txt('2021.03.23',540,690,{size:96,color:C.white,font:S.MONO,weight:'700',align:'center',ls:1,alpha:e});
+    txt('07:40  UTC+2',540,800,{size:54,color:C.amber,font:S.MONO,weight:'600',align:'center',ls:3,alpha:e});
+    line(250,860,830,860,C.red,3,0.8*e);
+    txt('DAY 01',540,970,{size:120,color:C.red,font:S.MONO,weight:'700',align:'center',ls:8,glow:22,glowColor:C.red,alpha:e});
+    txt('北向船队 / NORTHBOUND',540,1100,{size:40,color:C.white,weight:'600',align:'center',ls:3,alpha:e});
+    txt('沙尘 · 能见度下降',540,1190,{size:26,color:C.dim,align:'center',alpha:e});
+    tag('SUEZ CANAL // EGYPT',540,1290,{color:C.amber,size:22,align:'center',alpha:e});
+    ctx.save();ctx.translate(120,690);ctx.rotate(-Math.PI/2);
+    txt('TIMESTAMP LOCKED',0,0,{size:18,color:'rgba(226,59,59,0.8)',font:S.MONO,align:'center',ls:4});
+    ctx.restore();
+  }
+
+  function scale2(p,t){
+    const e=easeOut(p);
+    ctx.save();
+    ctx.fillStyle='#120F07';ctx.fillRect(0,460,320,900);ctx.fillRect(760,460,320,900);
+    ctx.strokeStyle='rgba(232,176,75,0.09)';ctx.lineWidth=1;
+    for(let y=480;y<1360;y+=34){
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(320,y-14);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(760,y);ctx.lineTo(1080,y-14);ctx.stroke();
+    }
+    const wg=ctx.createLinearGradient(320,0,760,0);
+    wg.addColorStop(0,'#0A2531');wg.addColorStop(0.5,'#134B5D');wg.addColorStop(1,'#0A2531');
+    ctx.fillStyle=wg;ctx.fillRect(320,460,440,900);
+    ctx.strokeStyle=C.amber;ctx.globalAlpha=0.5;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(320,460);ctx.lineTo(320,1360);ctx.moveTo(760,460);ctx.lineTo(760,1360);ctx.stroke();
+    ctx.restore();
+    line(540,470,540,1350,'rgba(232,176,75,0.35)',2,1,[10,14]);
+    // waiting ships
+    hullV(540,560,210,36,0,{stroke:'rgba(232,176,75,0.4)',glow:0,alpha:0.55});
+    hullV(540,1245,210,36,0,{stroke:'rgba(232,176,75,0.4)',glow:0,alpha:0.55});
+    // blocking ship
+    const yaw=0.95*e;
+    hullV(540,880,700,84,yaw,{stroke:C.red,glow:28});
+    // no-pass marks
+    const nx=810,ny=880;
+    ctx.save();ctx.strokeStyle=C.red;ctx.lineWidth=8;ctx.globalAlpha=0.9;
+    ctx.beginPath();ctx.moveTo(nx-34,ny-34);ctx.lineTo(nx+34,ny+34);ctx.moveTo(nx+34,ny-34);ctx.lineTo(nx-34,ny+34);ctx.stroke();ctx.restore();
+    tag('NO PASS',nx,ny+70,{color:C.redHi,size:20,align:'center'});
+    tag('SINGLE LANE',540,440,{color:C.amber,size:22,align:'center'});
+    txt('一艘船，堵死一条河',540,1310,{size:42,color:C.white,weight:'600',align:'center',alpha:e});
+    // flow arrows blocked
+    for(let k=0;k<3;k++){
+      const x=420+k*120;
+      arrow(x,1290,x,1160,'rgba(79,209,232,0.35)',3,0.7,12);
+    }
+  }
+
+  function scale3(p,t){
+    const e=easeOut(p);
+    // banks
+    ctx.save();
+    ctx.fillStyle='#151107';
+    ctx.beginPath();ctx.moveTo(0,560);ctx.lineTo(300,560);ctx.lineTo(300,1110);ctx.lineTo(200,1200);ctx.lineTo(0,1200);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(1080,560);ctx.lineTo(780,560);ctx.lineTo(780,1110);ctx.lineTo(880,1200);ctx.lineTo(1080,1200);ctx.closePath();ctx.fill();
+    const wg=ctx.createLinearGradient(0,560,0,1180);
+    wg.addColorStop(0,'#1B6A80');wg.addColorStop(0.35,'#0F4152');wg.addColorStop(1,'#08222D');
+    ctx.fillStyle=wg;ctx.fillRect(300,560,480,600);
+    // surface
+    ctx.strokeStyle='rgba(168,240,255,0.7)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(300,560);ctx.lineTo(780,560);ctx.stroke();
+    // seabed
+    ctx.fillStyle='#100D07';
+    ctx.beginPath();ctx.moveTo(300,1110);ctx.lineTo(540,1170);ctx.lineTo(780,1110);ctx.lineTo(780,1200);ctx.lineTo(300,1200);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(232,176,75,0.5)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(300,1110);ctx.lineTo(540,1170);ctx.lineTo(780,1110);ctx.stroke();
+    ctx.restore();
+    // hull section
+    const hw=150,hx=540-hw/2,hy=720,hh=360;
+    ctx.save();ctx.shadowColor=C.amber;ctx.shadowBlur=16;
+    ctx.fillStyle='#1A2733';ctx.strokeStyle=C.amber;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(hx,hy+30);ctx.quadraticCurveTo(540,hy-26,540+hw,hy+30);
+    ctx.lineTo(540+hw,hy+hh);ctx.lineTo(hx,hy+hh);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    txt('船体断面',540,hy+150,{size:24,color:C.dim,align:'center',ls:2});
+    // dimensions
+    dimH(300,780,650,C.cyan,'205 m',-28);
+    dimH(hx,hx+hw,1135,C.amber,'船宽 59 m',40);
+    dimH(300,hx,900,C.dim,'73 m',0);
+    dimH(hx+hw,780,900,C.dim,'73 m',0);
+    dimV(860,560,1160,C.cyan,'水深 24 m',34);
+    txt('205',540,430,{size:130,color:C.cyanHi,font:S.MONO,weight:'700',align:'center',glow:30,glowColor:C.cyan,alpha:e});
+    txt('m',700,430,{size:44,color:C.cyan,font:S.MONO,weight:'600',align:'left',alpha:e});
+    txt('CHANNEL WIDTH / 航道宽度',540,510,{size:22,color:C.dim,font:S.MONO,align:'center',ls:2,alpha:e});
+    txt('岸壁',90,880,{size:30,color:'rgba(232,176,75,0.55)',weight:'700',align:'center',alpha:e});
+    txt('岸壁',990,720,{size:30,color:'rgba(232,176,75,0.55)',weight:'700',align:'center',alpha:e});
+    line(120,1320,960,1320,'rgba(232,176,75,0.25)',1);
+    txt('47 m',300,900,{size:0,color:C.dim,align:'center',alpha:0});
+  }
+
+  function scale4(p,t){
+    const e=easeOut(p);
+    txt('400',540,410,{size:130,color:C.redHi,font:S.MONO,weight:'700',align:'center',glow:30,glowColor:C.red,alpha:e});
+    txt('m',700,410,{size:44,color:C.red,font:S.MONO,weight:'600',align:'left',alpha:e});
+    txt('LOA / 船长',540,490,{size:22,color:C.dim,font:S.MONO,align:'center',ls:2,alpha:e});
+    ship(540,650,620,84,0,{stroke:C.amber,glow:22});
+    tag('EVER GIVEN',540,742,{color:C.amber,size:20,align:'center',alpha:e});
+    // bars
+    const x0=230;
+    panel(x0-18,840,660,86,{color:'rgba(79,209,232,0.4)'});
+    ctx.fillStyle='rgba(79,209,232,0.22)';ctx.fillRect(x0,858,318*e,50);
+    line(x0,858,x0+318*e,858,C.cyan,2,0.9);line(x0,908,x0+318*e,908,C.cyan,2,0.9);
+    tag('205 m',x0+159,883,{color:C.cyanHi,size:22,align:'center',alpha:e});
+    txt('航道',x0+350,883,{size:26,color:C.dim,align:'left',alpha:e});
+    panel(x0-18,960,660,86,{color:'rgba(226,59,59,0.4)'});
+    ctx.fillStyle='rgba(226,59,59,0.22)';ctx.fillRect(x0,978,620*e,50);
+    line(x0,978,x0+620*e,978,C.red,2,0.9);line(x0,1028,x0+620*e,1028,C.red,2,0.9);
+    tag('400 m',x0+310,1003,{color:C.redHi,size:22,align:'center',alpha:e});
+    txt('船长',x0+650,1003,{size:26,color:C.dim,align:'left',alpha:e});
+    // excess
+    dimH(x0+318,x0+620,1080,C.redHi,'多出 195 m',-2);
+    line(x0+318,978,x0+318,1130,'rgba(255,107,107,0.5)',2,0.9,[6,8]);
+    txt('400 > 205',540,1190,{size:92,color:C.red,font:S.MONO,weight:'700',align:'center',ls:4,glow:22,glowColor:C.red,alpha:e});
+    txt('船比河宽',540,1280,{size:40,color:C.white,weight:'600',align:'center',alpha:e});
+  }
+
+  function scale5(p,t){
+    const e=easeOut(p);
+    tag('NORTHBOUND ↑',540,480,{color:C.amber,size:22,align:'center'});
+    for(let k=0;k<8;k++){
+      const y=560+k*96, on=k===4;
+      const a=on?1:(0.24+0.20*e);
+      ship(500,y,78,44,-Math.PI/2,{stroke:on?C.red:'rgba(232,176,75,0.6)',glow:on?26:0,alpha:a});
+      txt(('0'+(k+1)).slice(-2),548,y,{size:21,color:on?C.redHi:C.dim,font:S.MONO,align:'right',alpha:a});
+      if(on){tag('QUEUE #5',566,y,{color:C.redHi,size:19,align:'left'});}
+    }
+    for(let k=0;k<3;k++){
+      const x=360+k*28;
+      arrow(x,1260,x,1140,'rgba(79,209,232,0.4)',2,0.7,10);
+    }
+    line(800,560,800,1232,'rgba(232,176,75,0.45)',2,0.9);
+    line(786,560,814,560,'rgba(232,176,75,0.45)',2,0.9);
+    line(786,1232,814,1232,'rgba(232,176,75,0.45)',2,0.9);
+    txt('北向船队',838,860,{size:26,color:C.white,weight:'600',align:'left',alpha:e});
+    txt('20 艘',838,918,{size:36,color:C.amber,font:S.MONO,weight:'700',align:'left',alpha:e});
+    txt('第 5 艘',838,982,{size:22,color:C.redHi,weight:'600',align:'left',alpha:e});
+    txt('被卡住',838,1018,{size:22,color:C.redHi,weight:'600',align:'left',alpha:e});
+    txt('队列顺序决定谁先被卡住',540,1320,{size:30,color:C.dim,align:'center',alpha:e});
+  }
+
+  function scale6(p,t){
+    const e=easeOut(p);
+    tag('BEHIND / 后方',540,640,{color:C.amber,size:21,align:'center'});
+    let n=0;
+    for(let r=0;r<5;r++){
+      for(let c=0;c<3;c++){
+        const x=380+c*130, y=730+r*106;
+        ship(x,y,88,26,-Math.PI/2,{stroke:'rgba(232,176,75,0.55)',glow:0,alpha:0.32+0.18*e});
+        n++;
+      }
+    }
+    // count-up
+    const val=Math.round(15*e);
+    txt(String(val).padStart(2,'0'),880,850,{size:190,color:C.redHi,font:S.MONO,weight:'700',align:'center',glow:30,glowColor:C.red,alpha:e});
+    txt('艘',880,975,{size:34,color:C.red,align:'center',alpha:e});
+    txt('满载船',880,1030,{size:28,color:C.white,weight:'600',align:'center',alpha:e});
+    line(760,700,760,1210,'rgba(226,59,59,0.5)',3,0.9);
+    txt('压在后面',880,1140,{size:24,color:C.dim,align:'center',alpha:e});
+    txt('一艘船，拖住一整支船队',540,1310,{size:36,color:C.white,weight:'600',align:'center',alpha:e});
+    tag('15 × FULLY LADEN',540,1260,{color:C.redHi,size:19,align:'center',alpha:e});
+  }
+
+  function channel(){
+    ctx.save();
+    ctx.fillStyle='#120F07';ctx.fillRect(0,460,360,900);ctx.fillRect(720,460,360,900);
+    ctx.strokeStyle='rgba(232,176,75,0.09)';ctx.lineWidth=1;
+    for(let y=480;y<1360;y+=34){
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(360,y-14);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(720,y);ctx.lineTo(1080,y-14);ctx.stroke();
+    }
+    const wg=ctx.createLinearGradient(360,0,720,0);
+    wg.addColorStop(0,'#0A2531');wg.addColorStop(0.5,'#12495A');wg.addColorStop(1,'#0A2531');
+    ctx.fillStyle=wg;ctx.fillRect(360,460,360,900);
+    ctx.strokeStyle=C.amber;ctx.globalAlpha=0.45;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(360,460);ctx.lineTo(360,1360);ctx.moveTo(720,460);ctx.lineTo(720,1360);ctx.stroke();
+    ctx.restore();
+    line(540,470,540,1350,'rgba(232,176,75,0.3)',2,1,[10,14]);
+  }
+  function gapGlow(a){
+    const g=ctx.createLinearGradient(618,0,720,0);
+    g.addColorStop(0,'rgba(226,59,59,0)');g.addColorStop(0.55,'rgba(226,59,59,'+(0.16*a).toFixed(3)+')');
+    g.addColorStop(1,'rgba(226,59,59,'+(0.30*a).toFixed(3)+')');
+    ctx.save();ctx.fillStyle=g;ctx.fillRect(618,560,102,820);ctx.restore();
+  }
+
+  function physics0(p,t){
+    const e=easeOut(p);
+    channel();gapGlow(e);
+    hullV(566,980,760,96,0.02,{stroke:C.amber,glow:20});
+    ctx.save();
+    ctx.beginPath();ctx.rect(360,462,360,896);ctx.clip();
+    for(let k=0;k<46;k++){
+      const x=622+seed(k+3)*92;
+      const y=500+((seed(k)*1400+t*(210+seed(k+8)*190))%1400);
+      ctx.save();ctx.globalAlpha=0.45+0.35*seed(k+5);
+      ctx.fillStyle=e<0.34?C.cyanHi:(e<0.7?C.amber:C.redHi);
+      ctx.fillRect(x,y,2.2,10+seed(k)*18);ctx.restore();
+    }
+    ctx.restore();
+    for(let k=0;k<3;k++){
+      const x=646+k*28;
+      arrow(x,1240,x,1040,k===2?C.redHi:'rgba(255,107,107,0.7)',3,0.75,13);
+    }
+    // meter
+    panel(778,632,190,392,{color:'rgba(226,59,59,0.45)'});
+    txt('GAP FLOW',873,672,{size:19,color:C.dim,font:S.MONO,align:'center',ls:2});
+    ctx.fillStyle='rgba(226,59,59,0.16)';ctx.fillRect(806,712,134,250);
+    ctx.fillStyle=C.red;ctx.fillRect(806,962-250*e,134,250*e);
+    line(806,962,940,962,C.redHi,2,0.8);
+    txt('+38%',873,860,{size:36,color:C.white,font:S.MONO,weight:'700',align:'center'});
+    txt('V ↑',873,992,{size:20,color:C.redHi,font:S.MONO,align:'center',ls:2});
+    tag('船岸间隙',688,560,{color:C.redHi,size:20,align:'center'});
+    txt('水流加速',540,470,{size:44,color:C.white,weight:'700',align:'center',alpha:e});
+    txt('水只能从更窄的缝里挤过去',540,524,{size:21,color:C.dim,align:'center',alpha:e});
+  }
+
+  function physics1(p,t){
+    const e=easeOut(p);
+    channel();gapGlow(e);
+    hullV(576,980,780,96,0.02,{stroke:C.amber,glow:20});
+    // suction arrows
+    for(let k=0;k<3;k++){
+      const y=830+k*150;
+      arrow(630,y,706,y,C.redHi,4,0.9,15);
+    }
+    tag('低压区 / LOW PRESSURE',724,560,{color:C.redHi,size:18,align:'left'});
+    // gauge
+    panel(778,632,190,360,{color:'rgba(226,59,59,0.45)'});
+    const gx=873,gy=800,gr=62;
+    ctx.save();ctx.strokeStyle='rgba(226,59,59,0.28)';ctx.lineWidth=10;
+    ctx.beginPath();ctx.arc(gx,gy,gr,Math.PI*0.75,Math.PI*2.25);ctx.stroke();
+    ctx.strokeStyle=C.red;ctx.lineWidth=10;
+    ctx.beginPath();ctx.arc(gx,gy,gr,Math.PI*0.75,Math.PI*0.75+Math.PI*1.5*0.22);ctx.stroke();
+    const na=Math.PI*0.75+Math.PI*1.5*0.22;
+    ctx.strokeStyle=C.white;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(na)*(gr-10),gy+Math.sin(na)*(gr-10));ctx.stroke();
+    ctx.restore();
+    txt('PRESSURE',873,690,{size:18,color:C.dim,font:S.MONO,align:'center',ls:2});
+    txt('P ↓',873,900,{size:38,color:C.redHi,font:S.MONO,weight:'700',align:'center'});
+    arrow(756,1120,640,1120,C.redHi,3,0.85,12);
+    tag('偏移 2.4 m',770,1120,{color:C.redHi,size:20,align:'left'});
+    txt('船尾被吸向岸壁',540,470,{size:40,color:C.white,weight:'700',align:'center',alpha:e});
+    tag('BERNOULLI / 伯努利',540,524,{color:C.amber,size:19,align:'center',alpha:e});
+  }
+
+  function physics2(p,t){
+    const e=easeOut(p);
+    channel();
+    const yaw=0.12*e, cx=588, cy=980;
+    const rot=-Math.PI/2+yaw, ux=Math.cos(rot), uy=Math.sin(rot);
+    hullV(cx,cy,780,96,yaw,{stroke:C.amber,glow:20});
+    // yaw arc
+    ctx.save();ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.globalAlpha=0.85;
+    ctx.beginPath();ctx.arc(cx,cy-40,300,-Math.PI/2,rot,false);ctx.stroke();ctx.restore();
+    const bx=cx+ux*390, by=cy+uy*390;
+    arrow(bx,by,bx+70,by+30,'rgba(255,107,107,0.8)',3,0.9,12);
+    tag('BOW OFF',bx+40,by-40,{color:C.redHi,size:20,align:'center'});
+    tag('偏航 +1.2°',cx+190,cy-140,{color:C.redHi,size:20,align:'center'});
+    txt('船头偏一点',540,470,{size:42,color:C.white,weight:'700',align:'center',alpha:e});
+    txt('就再也回不来',540,524,{size:26,color:C.redHi,align:'center',alpha:e});
+    txt('ANGLE ×6 EXAGGERATED',28,1330,{size:15,color:C.dim,font:S.MONO,align:'left',ls:2});
+  }
+
+  function physics3(p,t){
+    const e=easeOut(p);
+    channel();
+    for(let k=0;k<6;k++){
+      const y=580+k*140;
+      arrow(120,y,336,y,'rgba(168,240,255,0.5)',3,0.75,12);
+      ctx.save();ctx.globalAlpha=0.18;ctx.fillStyle=C.cyanHi;
+      ctx.fillRect(140+((t*160+k*70)%180),y-10,36,20);ctx.restore();
+    }
+    tag('WIND 40 kn / 74 km/h',540,524,{color:C.cyanHi,size:19,align:'center'});
+    const yaw=0.26*e, cx=572, cy=980;
+    hullV(cx,cy,780,96,yaw,{stroke:C.amber,glow:20});
+    // stern arc
+    ctx.save();ctx.strokeStyle=C.red;ctx.lineWidth=4;ctx.globalAlpha=0.85;
+    ctx.beginPath();ctx.arc(cx,cy,320,Math.PI/2,Math.PI/2+yaw,false);ctx.stroke();ctx.restore();
+    tag('STERN SWING',762,1340,{color:C.redHi,size:18,align:'left'});
+    arrow(120,980,470,980,'rgba(168,240,255,0.85)',5,0.9,18);
+    txt('40 kn',860,1110,{size:62,color:C.cyanHi,font:S.MONO,weight:'700',align:'left',glow:18,glowColor:C.cyan,alpha:e});
+    txt('侧推满舵也顶不住',860,1250,{size:20,color:C.dim,align:'left',alpha:e});
+    txt('横风补一脚',540,470,{size:42,color:C.white,weight:'700',align:'center',alpha:e});
+  }
+
+  function physics4(p,t){
+    const e=easeOut(p);
+    channel();
+    const yaw=0.80*e, cx=540, cy=980;
+    const rot=-Math.PI/2+yaw, ux=Math.cos(rot), uy=Math.sin(rot);
+    hullV(cx,cy,780,96,yaw,{stroke:C.red,glow:34});
+    function contact(bx){
+      const s=(bx-cx)/ux;
+      return {x:bx,y:cy+s*uy};
+    }
+    const c1=contact(360), c2=contact(720);
+    glowDot(c1.x,c1.y,15,C.redHi,t,0);
+    glowDot(c2.x,c2.y,15,C.redHi,t,1.7);
+    tag('STUCK',c1.x-18,c1.y+56,{color:C.redHi,size:21,align:'right'});
+    tag('STUCK',c2.x+18,c2.y-56,{color:C.redHi,size:21,align:'left'});
+    ctx.save();ctx.translate(540,625);ctx.rotate(-0.08);
+    ctx.strokeStyle=C.red;ctx.globalAlpha=0.9;ctx.lineWidth=5;
+    rr(-220,-50,440,100,8);ctx.stroke();
+    txt('BANK EFFECT',0,0,{size:54,color:C.red,font:S.MONO,weight:'700',align:'center',ls:5,glow:16,glowColor:C.red});
+    ctx.restore();
+    txt('甩尾 · 横卡两岸',540,470,{size:40,color:C.white,weight:'700',align:'center',alpha:e});
+    tag('400 m SHIP / 205 m CHANNEL',540,524,{color:C.amber,size:17,align:'center',alpha:e});
+  }
+
+  const SCALE=[scale0,scale1,scale2,scale3,scale4,scale5,scale6];
+  const PHYS=[physics0,physics1,physics2,physics3,physics4];
+  function draw(i,p,t){
+    if(IS_P){(PHYS[i]||PHYS[PHYS.length-1])(p,t);}
+    else{(SCALE[i]||SCALE[SCALE.length-1])(p,t);}
+  }
+  S.bind({
+    nShots:N,
+    hud: IS_P?['S03 // BANK EFFECT','30.01°N 32.58°E','BERNOULLI / SUCTION']
+             :['S02 // SCALE','30.01°N 32.58°E','CHANNEL 205M / SHIP 400M'],
+    draw:draw,
+    footer: IS_P?'S03 / BANK EFFECT':'S02 / SCALE'
+  });
+})();
+</script>
+</body>
+</html>

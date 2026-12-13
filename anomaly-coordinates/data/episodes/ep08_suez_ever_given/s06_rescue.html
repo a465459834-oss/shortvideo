@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080,height=1920" />
+<title>EP08 · S06 Rescue</title>
+<style>
+  html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#080C13;}
+  #cv{display:block;width:1080px;height:1920px;}
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const ctx=S.ctx, W=S.W, H=S.H, C=S.C;
+  const txt=S.txt,line=S.line,arrow=S.arrow,tag=S.tag,panel=S.panel,rr=S.rr,
+        ship=S.ship,rings=S.rings,glowDot=S.glowDot,cross=S.cross,
+        clamp01=S.clamp01,easeOut=S.easeOut,easeInOut=S.easeInOut,lerp=S.lerp,fmt=S.fmt;
+
+  const FORE=-Math.PI/2;  // 船头朝画面顶端（运河向北）
+
+  function canal(y0,y1,T){
+    ctx.save();
+    ctx.fillStyle='#191408';ctx.fillRect(0,y0,352,y1-y0);ctx.fillRect(728,y0,352,y1-y0);
+    ctx.strokeStyle='rgba(232,176,75,0.10)';ctx.lineWidth=1;
+    for(let y=y0;y<y1;y+=42){
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(352,y-18);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(728,y);ctx.lineTo(1080,y-18);ctx.stroke();
+    }
+    const wg=ctx.createLinearGradient(352,0,728,0);
+    wg.addColorStop(0,'#0B2A38');wg.addColorStop(.5,'#124656');wg.addColorStop(1,'#0B2A38');
+    ctx.fillStyle=wg;ctx.fillRect(352,y0,376,y1-y0);
+    ctx.strokeStyle='rgba(232,176,75,0.5)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(352,y0);ctx.lineTo(352,y1);ctx.moveTo(728,y0);ctx.lineTo(728,y1);ctx.stroke();
+    ctx.strokeStyle='rgba(168,240,255,0.16)';ctx.lineWidth=2;
+    for(let k=0;k<9;k++){
+      const x=390+k*38, ph=(T*0.5+k*0.13)%1, y=y0+ph*(y1-y0);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+44);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function headline(main,sub,extra){
+    txt(main,540,462,{size:92,weight:'700',color:C.white,align:'center',glow:22,glowColor:C.amber});
+    if(sub)txt(sub,540,556,{size:38,color:C.dim,align:'center'});
+    if(extra)txt(extra,540,612,{size:24,color:C.amber,font:S.MONO,align:'center',ls:3});
+  }
+
+  function prog(x,y,w,h,v,color,txtL){
+    ctx.save();
+    ctx.fillStyle='rgba(8,12,19,0.82)';ctx.strokeStyle='rgba(232,176,75,0.4)';ctx.lineWidth=1.5;
+    rr(x,y,w,h,h/2);ctx.fill();ctx.stroke();
+    const fw=Math.max(0,(w-6)*clamp01(v));
+    if(fw>2){ctx.fillStyle=color;rr(x+3,y+3,fw,h-6,(h-6)/2);ctx.fill();}
+    ctx.restore();
+    if(txtL)txt(txtL,x,y-24,{size:17,color:C.dim,font:S.MONO,ls:2});
+    txt(fmt(Math.round(clamp01(v)*100))+'%',x+w,y-24,{size:30,color:color,font:S.MONO,weight:'700',align:'right'});
+  }
+
+  function shot0(p,T){
+    const e=easeOut(Math.min(1,p*1.5));
+    headline('先清淤，挖出 87%', '船头泥沙被抽走，先让出一条缝');
+    canal(620,1280,T);
+    const yaw=0.24;
+    ship(540,950,520,76,FORE+yaw,{stroke:C.red,glow:26});
+    const bx=540+Math.sin(yaw)*260, by=950-Math.cos(yaw)*260;
+    [[400,800],[664,762]].forEach(function(b){
+      const px=b[0],py=b[1];
+      line(px,py,bx,by,'rgba(168,240,255,0.6)',3,0.85,[11,7]);
+      ctx.save();
+      ctx.fillStyle='#16222E';ctx.strokeStyle=C.cyan;ctx.lineWidth=2.5;
+      rr(px-48,py-30,96,60,8);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(168,240,255,0.45)';ctx.lineWidth=1.2;
+      for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(px-36+i*24,py-13);ctx.lineTo(px-36+i*24,py+15);ctx.stroke();}
+      ctx.restore();
+      tag('DREDGER',px,py-52,{color:C.cyan,size:14,align:'center'});
+    });
+    ctx.save();
+    for(let k=0;k<5;k++){
+      const ph=(T*0.7+k*0.2)%1, r=26+ph*110;
+      ctx.strokeStyle='rgba(232,176,75,'+(0.5*(1-ph)).toFixed(3)+')';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(bx,by,r,0.7,2.4);ctx.stroke();
+    }
+    ctx.restore();
+    prog(120,1326,840,16,e*0.87,C.amber,'DREDGED // SAND & SILT');
+  }
+
+  function shot1(p,T){
+    const e=easeOut(Math.min(1,p*1.4));
+    headline('抽掉 9,000 吨', '燃油与压载水一起排空，船身变轻');
+    const top=780, hx=150, hw=760, bh=170;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(hx+40,top);
+    ctx.lineTo(hx+hw-150,top);
+    ctx.quadraticCurveTo(hx+hw+40,top+24,hx+hw-20,top+bh);
+    ctx.lineTo(hx+70,top+bh);
+    ctx.closePath();
+    ctx.fillStyle='#16222E';ctx.fill();
+    ctx.strokeStyle=C.amber;ctx.lineWidth=3;ctx.stroke();
+    for(let k=0;k<5;k++){
+      const tx=hx+52+k*128, tw=104;
+      ctx.fillStyle='rgba(79,209,232,0.10)';
+      ctx.fillRect(tx,top+18,tw,bh-32);
+      const lvl=1-e*0.94;
+      ctx.fillStyle='rgba(79,209,232,0.42)';
+      ctx.fillRect(tx,top+18+(bh-32)*(1-lvl),tw,(bh-32)*lvl);
+      ctx.strokeStyle='rgba(168,240,255,0.38)';ctx.lineWidth=1.2;
+      ctx.strokeRect(tx,top+18,tw,bh-32);
+    }
+    ctx.restore();
+    line(60,top+bh+2,1020,top+bh+2,'rgba(168,240,255,0.35)',2,1,[14,10]);
+    arrow(780,top+bh+34,780,top+bh+118,'rgba(168,240,255,0.8)',3,0.9,14);
+    tag('BALLAST OUT',780,top+bh+150,{color:C.cyan,size:16,align:'center'});
+    arrow(858,860,1010,860,'rgba(232,176,75,0.85)',3,0.9,12);
+    tag('FUEL',1010,860,{color:C.amber,size:16,align:'right'});
+    const t9=Math.round(9000*e);
+    txt(fmt(t9)+' t',150,1190,{size:88,color:C.amberHi,font:S.MONO,weight:'700',glow:26,glowColor:C.amber});
+    txt('压载水',560,1190,{size:42,color:C.white,weight:'700'});
+    txt('吃水线同步下降 · DRAUGHT DOWN',150,1258,{size:24,color:C.dim,font:S.MONO,ls:1});
+  }
+
+  function shot2(p,T){
+    const e=easeOut(Math.min(1,p*1.3));
+    headline('超级月亮，把潮拉起来', '满月大潮叠加，水位再抬一截');
+    const my=lerp(940,886,e);
+    const g=ctx.createRadialGradient(540,my,40,540,my,300);
+    g.addColorStop(0,'rgba(255,234,190,0.20)');
+    g.addColorStop(0.55,'rgba(232,176,75,0.10)');
+    g.addColorStop(1,'rgba(232,176,75,0)');
+    ctx.save();ctx.fillStyle=g;ctx.beginPath();ctx.arc(540,my,300,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.save();
+    ctx.beginPath();ctx.arc(540,my,196,0,Math.PI*2);
+    ctx.fillStyle='#F7EBD2';ctx.fill();
+    ctx.strokeStyle='rgba(255,217,138,0.85)';ctx.lineWidth=2;ctx.stroke();
+    ctx.clip();
+    for(let k=0;k<7;k++){
+      const a=S.seed(k)*Math.PI*2, r=S.seed(k+9)*130;
+      ctx.fillStyle='rgba(176,158,120,'+(0.07+0.05*S.seed(k+3)).toFixed(3)+')';
+      ctx.beginPath();ctx.arc(540+Math.cos(a)*r,my+Math.sin(a)*r,9+S.seed(k+5)*19,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+    tag('SUPERMOON // 03.29',540,my+254,{color:C.amberHi,size:18,align:'center'});
+    const tideY=lerp(1262,1176,e);
+    [[1262,'LOW',0],[1230,'NORMAL',0],[tideY,'SPRING TIDE',1]].forEach(function(L){
+      const y=L[0], hot=L[2]===1;
+      line(120,y,900,y,hot?'rgba(232,176,75,0.9)':'rgba(91,107,124,0.5)',hot?3:2,0.9,[14,10]);
+      txt(L[1],930,y,{size:17,color:hot?C.amber:C.dim,font:S.MONO,ls:1});
+    });
+    line(120,tideY,120,1262,'rgba(232,176,75,0.8)',3,0.9);
+    arrow(150,tideY+78,150,tideY-8,'rgba(232,176,75,0.9)',3,0.9,14);
+    txt('潮位抬升',150,1322,{size:24,color:C.amber,font:S.MONO,ls:2});
+  }
+
+  function shot3(p,T){
+    const e=easeOut(Math.min(1,p*1.3));
+    headline('14 艘拖船', '从航道两侧同时发力');
+    canal(600,1240,T);
+    ship(540,915,500,74,FORE+0.05*Math.sin(T*1.2),{stroke:C.red,glow:26});
+    const shown=Math.max(1,Math.min(14,Math.ceil(e*14)));
+    for(let k=0;k<14;k++){
+      const a=-Math.PI/2+k*Math.PI*2/14;
+      const px=540+Math.cos(a)*268, py=915+Math.sin(a)*226;
+      const on=k<shown;
+      ctx.save();ctx.globalAlpha=on?1:0.15;
+      ctx.fillStyle='#16222E';ctx.strokeStyle=C.cyan;ctx.lineWidth=2;
+      rr(px-26,py-15,52,30,6);ctx.fill();ctx.stroke();
+      ctx.restore();
+      if(on)arrow(px-Math.cos(a)*30,py-Math.sin(a)*17,540+Math.cos(a)*152,915+Math.sin(a)*128,'rgba(79,209,232,0.55)',2.5,0.85,10);
+    }
+    tag('TUGS '+shown+' / 14',952,664,{color:C.cyan,size:20,align:'right'});
+    txt('同时发力 · 14 POINTS OF PULL',540,1306,{size:24,color:C.dim,font:S.MONO,align:'center',ls:1});
+  }
+
+  function shot4(p,T){
+    const e=easeInOut(Math.min(1,p*1.15));
+    headline('船身摆正', '第 6 天 03-29 15:05，航道重开');
+    canal(600,1300,T);
+    const yaw=lerp(0.30,0,e);
+    const col=e>0.55?C.amber:C.red;
+    if(e>0.55)rings(540,940,C.amber,T);
+    ship(540,940,540,78,FORE+yaw,{stroke:col,glow:e>0.55?30:22});
+    const labY=1238;
+    for(let k=0;k<6;k++){
+      const x=200+k*136;
+      const on=k<=Math.floor(e*5.99);
+      ctx.save();
+      ctx.fillStyle=on?C.amber:'rgba(91,107,124,0.3)';
+      ctx.beginPath();ctx.arc(x,labY,7,0,Math.PI*2);ctx.fill();
+      if(k<5)line(x+10,labY,x+126,labY,on?'rgba(232,176,75,0.55)':'rgba(91,107,124,0.25)',2,1);
+      ctx.restore();
+      txt('D'+(k+1),x,labY+34,{size:15,color:on?C.dim:'rgba(91,107,124,0.4)',font:S.MONO,align:'center'});
+    }
+    if(e>0.82){
+      const a=clamp01((e-0.82)/0.18);
+      tag('REFLOATED',540,712,{color:C.green,size:22,align:'center',alpha:a});
+    }
+  }
+
+  S.bind({
+    nShots:5,
+    hud:['S06 // RESCUE','30.01°N 32.58°E','SALVAGE // DREDGE · BALLAST · TIDES · TUGS'],
+    footer:'S06 / RESCUE',
+    draw:function(i,p,T){
+      if(i===0)shot0(p,T);
+      else if(i===1)shot1(p,T);
+      else if(i===2)shot2(p,T);
+      else if(i===3)shot3(p,T);
+      else shot4(p,T);
+    }
+  });
+})();
+</script>
+</body>
+</html>

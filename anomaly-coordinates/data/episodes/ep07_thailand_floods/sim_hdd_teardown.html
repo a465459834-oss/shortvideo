@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v4 S01 - Native Three.js 3D Mechanical HDD Flood Stall</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050911; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 48%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.72) 0%, rgba(3, 9, 20, 0.06) 24%, rgba(3, 9, 20, 0.06) 72%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 12px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">ARCHIVE #07 // 2011.10 · 3D MECHANICAL AUDIT</div>
+      <div class="title">泰国大城府 · 全球硬盘断货危机</div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from "/01_shell/vendor/three.module.min.js";
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 8.58;
+    const T_FLOOD  = 3.50;
+    const T_STAMP  = Number(qs.get("t_stamp")) || 5.20;
+
+    const glCanvas = document.getElementById("gl");
+    const hud = document.getElementById("hud");
+    const ctx = hud.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050912);
+    scene.fog = new THREE.FogExp2(0x050912, 0.048);
+
+    const camera = new THREE.PerspectiveCamera(36, 1080 / 1920, 0.1, 100);
+
+    // 专业产品棚布光（冷蓝主光 + 琥珀金轮廓光 + 柔和补光）
+    const amb = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.85);
+    scene.add(amb);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+    keyLight.position.set(4.5, 9.5, 5.5);
+    scene.add(keyLight);
+    const softbox = new THREE.PointLight(0xffffff, 7.5, 24);
+    softbox.position.set(0, 6.2, 2.5);
+    scene.add(softbox);
+    const rimGold = new THREE.PointLight(0xffb800, 4.2, 18);
+    rimGold.position.set(-4.5, 3.8, -3.5);
+    scene.add(rimGold);
+    const rimCyan = new THREE.PointLight(0x00e5a8, 2.4, 16);
+    rimCyan.position.set(4.5, 2.2, -3.0);
+    scene.add(rimCyan);
+    const alarmRed = new THREE.PointLight(0xff3b30, 0.0, 16);
+    alarmRed.position.set(0, 3.2, 1.5);
+    scene.add(alarmRed);
+
+    // 暗黑测绘网格底座
+    const grid = new THREE.GridHelper(18, 36, 0x334155, 0x111a2c);
+    grid.position.y = -1.2;
+    scene.add(grid);
+
+    // === 原生 Three.js 3D 机械硬盘模型（02_machine-skill PBR 规范） ===
+    const hdd = new THREE.Group();
+    scene.add(hdd);
+
+    const matAlum = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.36 });
+    const matRail = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.26 });
+    const matPlatter = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, metalness: 0.52, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.08 });
+    const matSpindle = new THREE.MeshStandardMaterial({ color: 0xffb800, metalness: 0.58, roughness: 0.24, emissive: 0x78350f, emissiveIntensity: 0.55 });
+    const matArm = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.18 });
+    const matHead = new THREE.MeshStandardMaterial({ color: 0x00e5a8, emissive: 0x00e5a8, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.2 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.78, roughness: 0.34 });
+    const matGlass = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.1, roughness: 0.12, transmission: 0.72, transparent: true, opacity: 0.32 });
+
+    // 1) 铝合金精密底座 (3.5 inch 真实比例 101.6mm x 147mm -> 3.4 x 4.9)
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.42, 4.9), matAlum);
+    base.position.y = -0.25;
+    base.receiveShadow = true;
+    hdd.add(base);
+
+    // 周边加强筋与螺丝柱
+    const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 4.9), matRail); wallL.position.set(-1.64, 0.16, 0);
+    const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 4.9), matRail); wallR.position.set(1.64, 0.16, 0);
+    const wallB = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.56, 0.24), matRail); wallB.position.set(0, 0.16, -2.33);
+    const wallF = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.56, 0.24), matRail); wallF.position.set(0, 0.16, 2.33);
+    hdd.add(wallL, wallR, wallB, wallF);
+
+    // 2) 旋转主轴组（3 层高光磁记录盘片 + 中心琥珀金主轴马达 + 6 颗内六角螺丝）
+    const rotor = new THREE.Group();
+    rotor.position.set(0, 0.0, -0.45);
+    hdd.add(rotor);
+
+    for (let i = 0; i < 3; i++) {
+      const y = 0.02 + i * 0.15;
+      const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.032, 72), matPlatter);
+      platter.position.y = y;
+      rotor.add(platter);
+      const trackRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.32, 64), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
+      trackRing.rotation.x = -Math.PI / 2;
+      trackRing.position.y = y + 0.018;
+      rotor.add(trackRing);
+    }
+
+    const spindleHub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.54, 48), matSpindle);
+    spindleHub.position.y = 0.18;
+    rotor.add(spindleHub);
+
+    const spindleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.58, 32), matAlum);
+    spindleCap.position.y = 0.18;
+    rotor.add(spindleCap);
+
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.57, 6), matRail);
+      bolt.position.set(Math.cos(a) * 0.28, 0.18, Math.sin(a) * 0.28);
+      rotor.add(bolt);
+    }
+
+    // 3) 纳米磁头音圈电机与读写臂
+    const actuator = new THREE.Group();
+    actuator.position.set(-0.92, 0.22, 1.38);
+    hdd.add(actuator);
+
+    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.46, 36), matRail);
+    actuator.add(pivot);
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 12, 24, Math.PI * 1.15), matCopper);
+    coil.rotation.x = Math.PI / 2;
+    coil.rotation.z = 2.1;
+    coil.position.set(-0.24, 0.02, 0.34);
+    actuator.add(coil);
+
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 1.75), matArm);
+    arm.position.set(0.34, 0.14, -0.78);
+    arm.rotation.y = -0.38;
+    actuator.add(arm);
+
+    const headTip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.18), matHead);
+    headTip.position.set(0.68, 0.13, -1.56);
+    actuator.add(headTip);
+
+    // 4) 半透明烟熏玻璃顶盖
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(3.46, 0.06, 4.86), matGlass);
+    cover.position.y = 0.48;
+    hdd.add(cover);
+
+    // 5) 浑浊洪水 3D 流体层（第 3.5s 从底部涌起淹没盘片）
+    const waterGeo = new THREE.PlaneGeometry(16, 16, 48, 48);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterBaseY = new Float32Array(waterGeo.attributes.position.count);
+    for (let i = 0; i < waterBaseY.length; i++) waterBaseY[i] = 0;
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2c241b,
+      roughness: 0.22,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.82,
+      clearcoat: 0.85,
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = -2.2;
+    scene.add(waterMesh);
+
+    // 6) 卡死火花粒子（240 枚）
+    const sparkN = 180;
+    const sparkPos = new Float32Array(sparkN * 3);
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({ color: 0xffb800, size: 0.09, transparent: true, opacity: 0.0 });
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    scene.add(sparks);
+
+    function drawFrame(t) {
+      // 镜头平稳环绕俯瞰
+      const ang = lerp(-0.55, 0.42, clamp(t / PAGE_LEN, 0, 1));
+      const rad = lerp(6.8, 5.9, easeOutCubic(clamp(t / 4.5, 0, 1)));
+      camera.position.set(Math.sin(ang) * rad, lerp(4.6, 3.6, clamp(t / 5.0, 0, 1)), Math.cos(ang) * rad);
+      camera.lookAt(0, 0.05, 0);
+
+      // 物理求解器：3.5s 前 7200 RPM 高速运转，3.5s 洪水漫灌后主轴骤停转红卡死
+      const floodP = easeOutCubic(clamp((t - T_FLOOD) / 1.4, 0, 1));
+      const rpm = t < T_FLOOD ? 7200 : Math.round(7200 * Math.pow(1 - clamp((t - T_FLOOD) / 0.85, 0, 1), 2.2));
+
+      // 旋转积分
+      const spinAngle = t < T_FLOOD
+        ? t * 18.0
+        : T_FLOOD * 18.0 + 4.2 * (1 - Math.exp(-(t - T_FLOOD) * 3.8));
+      rotor.rotation.y = spinAngle;
+      actuator.rotation.y = t < T_FLOOD ? Math.sin(t * 9.5) * 0.14 : Math.sin(T_FLOOD * 9.5) * 0.14 * (1 - floodP);
+
+      // 主轴马达颜色与警示红光
+      if (t >= T_FLOOD) {
+        const redK = clamp((t - T_FLOOD) / 0.45, 0, 1);
+        matSpindle.color.setRGB(lerp(1.0, 1.0, redK), lerp(0.72, 0.23, redK), lerp(0.0, 0.18, redK));
+        matSpindle.emissive.setRGB(redK * 0.95, 0.05, 0.04);
+        matSpindle.emissiveIntensity = 0.35 + redK * (1.2 + Math.sin(t * 16) * 0.35);
+        alarmRed.intensity = redK * 5.2;
+      } else {
+        matSpindle.color.setHex(0xffb800);
+        matSpindle.emissive.setHex(0x451a03);
+        matSpindle.emissiveIntensity = 0.35;
+        alarmRed.intensity = 0;
+      }
+
+      // 浑浊洪水漫灌盘片 + 波浪起伏
+      waterMesh.position.y = lerp(-2.2, 0.42, floodP);
+      const wp = waterGeo.attributes.position;
+      for (let i = 0; i < wp.count; i++) {
+        const vx = wp.getX(i), vz = wp.getZ(i);
+        wp.setY(i, Math.sin(vx * 1.4 + t * 4.5) * 0.055 + Math.cos(vz * 1.7 - t * 3.8) * 0.045);
+      }
+      wp.needsUpdate = true;
+      waterGeo.computeVertexNormals();
+
+      // 骤停火花
+      if (t >= T_FLOOD && t <= T_FLOOD + 1.5) {
+        const sp = (t - T_FLOOD) / 1.5;
+        sparkMat.opacity = (1 - sp) * 0.95;
+        const arr = sparkGeo.attributes.position.array;
+        for (let i = 0; i < sparkN; i++) {
+          const a = i * 2.39996;
+          const speed = 0.8 + (i % 7) * 0.35;
+          const r = sp * speed * 1.8;
+          arr[i * 3]     = Math.cos(a) * r;
+          arr[i * 3 + 1] = 0.35 + sp * 1.6 - sp * sp * 2.4;
+          arr[i * 3 + 2] = -0.45 + Math.sin(a) * r;
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+      } else {
+        sparkMat.opacity = 0;
+      }
+
+      renderer.render(scene, camera);
+
+      // 2D 遥测无框 HUD
+      ctx.clearRect(0, 0, 1080, 1920);
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+      ctx.fillStyle = rpm > 0 ? "#00E5A8" : "#FF3B30";
+      ctx.font = "900 44px " + MONO;
+      ctx.fillText(`${rpm.toLocaleString()} RPM`, 68, 310);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "700 22px " + MONO;
+      ctx.fillText(rpm > 0 ? "SPINDLE MOTOR // NOMINAL 3nm GAP" : "CRITICAL FAULT // FLOOD SUBMERGED", 68, 348);
+      ctx.restore();
+
+      // 洪水骤停后砸出红色警戒框“25% 全球硬盘心脏停摆”
+      if (t >= T_STAMP - 0.5) {
+        const sp = easeOutCubic(clamp((t - (T_STAMP - 0.5)) / 0.18, 0, 1));
+        const sc = lerp(1.45, 1.0, sp);
+        ctx.save();
+        ctx.translate(540, 1180);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = sp;
+        ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 5;
+        ctx.strokeRect(-370, -64, 740, 128);
+        ctx.fillStyle = "rgba(255, 59, 48, 0.18)";
+        ctx.fillRect(-370, -64, 740, 128);
+        ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(0,0,0,0.98)"; ctx.shadowBlur = 20;
+        ctx.fillStyle = "#FF3B30"; ctx.font = "900 50px " + SANS;
+        ctx.fillText("25% 全球硬盘心脏停摆", 0, 6);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 24px " + MONO;
+        ctx.fillText("AYUTTHAYA 2011.10 // GLOBAL SHORTAGE TO 2012", 0, 44);
+        ctx.restore();
+      }
+    }
+
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+    window.__SEEK__ = (t) => drawFrame(t);
+    drawFrame(0);
+    window.__READY__ = true;
+  </script>
+</body>
+</html>

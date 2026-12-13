@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S04 - Global Alert Beams (Zero Spoiler) -> 4-Country HDD Columns -> Bangpa-in WD Cleanroom CAD</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 10;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 44%, rgba(2, 6, 14, 0.74) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.76) 0%, rgba(3, 9, 20, 0.08) 25%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.90) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 20;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker" id="kicker">GLOBAL CHOKEPOINT // 全球 PC 供应链为何同时报警？</div>
+      <div class="title" id="title">全球科技枢纽紧急红警</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN  = Number(qs.get("len"))       || 18.21;
+    const T_QUARTER = Number(qs.get("t_quarter")) || 5.59;
+    const T_OCT15   = Number(qs.get("t_oct15"))   || 8.65;
+    const T_SUB     = Number(qs.get("t_sub"))     || 14.05;
+
+    const kickerEl = document.getElementById("kicker");
+    const titleEl  = document.getElementById("title");
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const AYU = [100.56, 14.35];
+    const WD_BANGPAIN = [100.59, 14.19];
+
+    // 4 Global Tech Centers firing reverse alert beams onto Ayutthaya
+    const TECH_HUBS = [
+      { pos: [8.68,   50.11], name: "德国法兰克福", align: "left",  dx:  14, dy: -12 },
+      { pos: [114.06, 22.54], name: "中国深圳",     align: "left",  dx:  14, dy:  -8 },
+      { pos: [139.69, 35.69], name: "日本东京",     align: "right", dx: -14, dy: -12 },
+      { pos: [237.85, 37.38], name: "美国硅谷",     align: "right", dx: -14, dy:  14 },
+    ];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [108.0, 26.0], zoom: 1.55, pitch: 22, bearing: 0
+    });
+
+    function getCamera(t) {
+      if (t < T_QUARTER) {
+        const k = clamp(t / T_QUARTER, 0, 1);
+        return { center: [lerp(116.0, 106.0, k), lerp(28.0, 24.0, k)], zoom: lerp(1.45, 1.85, k), pitch: 22, bearing: 0 };
+      }
+      if (t < T_OCT15) {
+        const k = easeOutCubic(clamp((t - T_QUARTER) / 1.8, 0, 1));
+        return {
+          center: [lerp(106.0, 100.6, k), lerp(24.0, 14.3, k)],
+          zoom: lerp(1.85, 5.8, k), pitch: lerp(22, 40, k), bearing: lerp(0, -4, k)
+        };
+      }
+      const k = easeOutCubic(clamp((t - T_OCT15) / 2.0, 0, 1));
+      return {
+        center: [lerp(100.6, WD_BANGPAIN[0] + 0.08, k), lerp(14.3, WD_BANGPAIN[1], k)],
+        zoom: lerp(5.8, 10.8, k), pitch: lerp(40, 48, k), bearing: lerp(-4, 10, k)
+      };
+    }
+
+    function drawBeam(p0, p1, prog, t) {
+      const steps = 36, drawn = Math.max(1, Math.round(steps * prog));
+      const lift = Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.20;
+      const flicker = 0.65 + 0.35 * Math.sin(t * 16.0);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 59, 48, ${flicker})`;
+      ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.shadowColor = "#FF3B30"; ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        const x = lerp(p0.x, p1.x, u), y = lerp(p0.y, p1.y, u) - Math.sin(u * Math.PI) * lift;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Borderless Cleanroom CAD Water-Intrusion Cross-Section on Right Side (connected by leader line to Bangpa-in plant)
+    function drawCleanroomCAD(t, alpha, subK, wdP) {
+      if (alpha <= 0.01) return;
+      const rx = 550, ry = 540, rw = 460, rh = 380;
+      const yFloor = ry + rh - 52;
+      const yLine  = yFloor - 115; // Precision head assembly line datum
+      const waterH = lerp(18, 195, subK); // +2.5m floodwater submerging assembly line!
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Fine leader line linking Bangpa-in satellite plant -> Cleanroom CAD profile
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(wdP.x, wdP.y); ctx.lineTo(rx - 22, yLine); ctx.lineTo(rx, yLine); ctx.stroke();
+
+      // Section label (borderless)
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+      ctx.font = `700 18px ${MONO}`; ctx.fillStyle = "#FFB800";
+      ctx.fillText("CLEANROOM CAD // 水位侵蚀剖面", rx, ry - 14);
+
+      // Cleanroom CAD envelope (ultra-fine white vector lines, NO solid black card box!)
+      ctx.fillStyle = "rgba(5, 14, 28, 0.42)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = subK > 0.45 ? "rgba(255,59,48,0.88)" : "rgba(255,255,255,0.72)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // HEPA filter ceiling plenum lines
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.42)"; ctx.lineWidth = 1.2;
+      ctx.strokeRect(rx + 18, ry + 18, rw - 36, 36);
+      ctx.font = `700 15px ${MONO}`; ctx.fillStyle = "rgba(186,230,253,0.75)";
+      ctx.fillText("ISO CLASS-100 HEPA PLENUM", rx + 28, ry + 41);
+
+      // Precision Head-Assembly Conveyor Line Datum
+      ctx.strokeStyle = subK > 0.45 ? "#FF3B30" : "#00E5A8"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(rx + 24, yLine); ctx.lineTo(rx + rw - 24, yLine); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const bx = rx + 52 + i * 96;
+        ctx.strokeRect(bx, yLine - 32, 64, 32);
+      }
+      ctx.font = `700 16px ${SANS}`;
+      ctx.fillStyle = subK > 0.45 ? "#FF3B30" : "#00E5A8";
+      ctx.fillText("精密磁头装配线标高", rx + 28, yLine - 44);
+
+      // +2.5m Turbid Floodwater Rising Over Assembly Line
+      const yW = yFloor - waterH;
+      const wg = ctx.createLinearGradient(0, yW, 0, yFloor);
+      wg.addColorStop(0, subK > 0.45 ? "rgba(255, 59, 48, 0.48)" : "rgba(0, 210, 255, 0.44)");
+      wg.addColorStop(1, "rgba(14, 116, 144, 0.28)");
+      ctx.fillStyle = wg;
+      ctx.fillRect(rx + 2, yW, rw - 4, waterH);
+      ctx.strokeStyle = subK > 0.45 ? "#FF3B30" : "#38BDF8"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(rx + 2, yW); ctx.lineTo(rx + rw - 2, yW); ctx.stroke();
+
+      ctx.font = `800 22px ${MONO}`;
+      ctx.fillStyle = subK > 0.45 ? "#FF3B30" : "#38BDF8";
+      ctx.textAlign = "right";
+      ctx.fillText(`+${(2.5 * subK).toFixed(1)}M 浊浪倒灌`, rx + rw - 16, yW - 10);
+
+      // Floor line
+      ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx, yFloor); ctx.lineTo(rx + rw, yFloor); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+
+      // =======================================================================
+      // ACT 1 (0 .. T_QUARTER): ZERO SPOILER! 4 Tech Hubs firing red beams -> Ayutthaya
+      // =======================================================================
+      if (t < T_QUARTER + 0.25) {
+        const fadeOut = 1 - easeOutCubic(clamp((t - (T_QUARTER - 0.30)) / 0.30, 0, 1));
+        kickerEl.textContent = "GLOBAL CHOKEPOINT // 全球 PC 供应链为何同时报警？";
+        titleEl.textContent  = "四大科技枢纽紧急红警";
+        const ayuP = map.project(AYU);
+        ctx.save();
+        ctx.globalAlpha = fadeOut;
+
+        TECH_HUBS.forEach((h, idx) => {
+          const hp = map.project(h.pos);
+          // Clamp Silicon Valley to right edge if off-projection
+          const px = clamp(hp.x, 70, 1010), py = clamp(hp.y, 380, 1380);
+          const prog = easeOutCubic(clamp((t - (0.4 + idx * 0.45)) / 1.1, 0, 1));
+          if (prog <= 0.01) return;
+          drawBeam({ x: px, y: py }, ayuP, prog, t);
+
+          ctx.fillStyle = "#FF3B30";
+          ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+          ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = h.align === "right" ? "right" : "left";
+          ctx.fillText(h.name, px + h.dx, py + h.dy);
+        });
+
+        // Ayutthaya target pulsing epicenter
+        const pulse = (t * 2.0) % 1;
+        ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(ayuP.x, ayuP.y, 12 + pulse * 48, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#FFB800";
+        ctx.beginPath(); ctx.arc(ayuP.x, ayuP.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // ACT 2 (T_QUARTER .. T_OCT15): 4-Country Borderless Comparison Columns + 25% Hero
+      // =======================================================================
+      if (t >= T_QUARTER - 0.1 && t < T_OCT15 + 0.25) {
+        const aIn  = easeOutCubic(clamp((t - T_QUARTER) / 0.45, 0, 1));
+        const aOut = 1 - easeOutCubic(clamp((t - (T_OCT15 - 0.30)) / 0.30, 0, 1));
+        const alpha = aIn * aOut;
+        kickerEl.textContent = "25% GLOBAL HDD // 全球第二大硬盘生产国";
+        titleEl.textContent  = "泰国贡献全球四分之一硬盘产能";
+
+        const bars = [
+          { name: "中国",     pct: 35, col: "rgba(203, 213, 225, 0.72)", hi: false },
+          { name: "泰国",     pct: 25, col: "#FFB800",                   hi: true  },
+          { name: "马来西亚", pct: 20, col: "rgba(148, 163, 184, 0.58)", hi: false },
+          { name: "新加坡",   pct: 20, col: "rgba(148, 163, 184, 0.58)", hi: false },
+        ];
+        const baseY = 1220, maxH = 440, startX = 165, gap = 225, w = 88;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const growK = easeOutCubic(clamp((t - T_QUARTER) / 1.15, 0, 1));
+
+        // Baseline
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(96, baseY); ctx.lineTo(984, baseY); ctx.stroke();
+
+        bars.forEach((b, idx) => {
+          const x = startX + idx * gap;
+          const h = (b.pct / 35) * maxH * growK;
+          const gr = ctx.createLinearGradient(0, baseY - h, 0, baseY);
+          gr.addColorStop(0, b.col);
+          gr.addColorStop(1, b.hi ? "rgba(255, 59, 48, 0.28)" : "rgba(148, 163, 184, 0.08)");
+          ctx.fillStyle = gr;
+          ctx.fillRect(x - w / 2, baseY - h, w, h);
+
+          if (b.hi) {
+            ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 3;
+            ctx.shadowColor = "#FFB800"; ctx.shadowBlur = 22;
+            ctx.strokeRect(x - w / 2, baseY - h, w, h);
+          }
+
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 16;
+          ctx.textAlign = "center";
+          ctx.font = `900 ${b.hi ? 52 : 38}px ${MONO}`;
+          ctx.fillStyle = b.hi ? "#FFB800" : "#E2E8F0";
+          ctx.fillText(`${Math.round(b.pct * growK)}%`, x, baseY - h - 18);
+          ctx.font = `800 ${b.hi ? 32 : 24}px ${SANS}`;
+          ctx.fillStyle = b.hi ? "#FFFFFF" : "rgba(226,232,240,0.85)";
+          ctx.fillText(b.name, x, baseY + 42);
+        });
+
+        // Hero Borderless Headline above columns
+        ctx.textAlign = "center";
+        ctx.font = `900 44px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("25% GLOBAL HDD // 世界第二", 540, 610);
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // ACT 3 (T_OCT15 .. end): Bangpa-in WD Core Plant + Cleanroom Water-Intrusion CAD
+      // =======================================================================
+      if (t >= T_OCT15 - 0.1) {
+        const aIn  = easeOutCubic(clamp((t - T_OCT15) / 0.45, 0, 1));
+        const subK = easeOutCubic(clamp((t - (T_OCT15 + 1.4)) / 3.4, 0, 1));
+        const stK  = easeOutCubic(clamp((t - T_SUB) / 0.45, 0, 1));
+        kickerEl.textContent = "2011.10.15 // BANGPA-IN WESTERN DIGITAL CORE PLANT";
+        titleEl.textContent  = "西部数据挽巴茵核心厂被淹 · 60% 产线停摆";
+
+        const wdP = map.project(WD_BANGPAIN);
+        ctx.save();
+        ctx.globalAlpha = aIn;
+
+        // Rotating crimson radar scan over Bangpa-in plant
+        const rad = 148, sweep = (t * 2.2) % (Math.PI * 2);
+        const sg = ctx.createRadialGradient(wdP.x, wdP.y, 10, wdP.x, wdP.y, rad);
+        sg.addColorStop(0, "rgba(255, 59, 48, 0.48)");
+        sg.addColorStop(1, "rgba(255, 59, 48, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.moveTo(wdP.x, wdP.y); ctx.arc(wdP.x, wdP.y, rad, sweep - 0.85, sweep); ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 59, 48, 0.88)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(wdP.x, wdP.y, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath(); ctx.arc(wdP.x, wdP.y, 9, 0, Math.PI * 2); ctx.fill();
+
+        // Right-side Cleanroom Water-Intrusion CAD Cross-Section
+        drawCleanroomCAD(t, aIn, subK, wdP);
+
+        // Dual-layer Crimson Stamp (zero black card box!)
+        if (stK > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = aIn * stK;
+          ctx.translate(540, 1180);
+          ctx.scale(lerp(1.18, 1.0, stK), lerp(1.18, 1.0, stK));
+          ctx.strokeStyle = "rgba(255, 59, 48, 0.95)"; ctx.lineWidth = 4;
+          ctx.strokeRect(-445, -76, 890, 152);
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 20;
+          ctx.textAlign = "center";
+          ctx.font = `900 32px ${MONO}`; ctx.fillStyle = "#FF3B30";
+          ctx.fillText("2011.10.15 // SUBMERGED 西部数据核心厂停产", 0, -10);
+          ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFB800";
+          ctx.fillText("挽巴茵基地 · 占集团全球 60% 产能", 0, 42);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

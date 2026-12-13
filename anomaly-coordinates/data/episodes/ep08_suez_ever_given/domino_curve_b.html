@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080,height=1920" />
+<title>EP08 · Domino Curve B</title>
+<style>
+  html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#080C13;}
+  #cv{display:block;width:1080px;height:1920px;}
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=SC, ctx=S.ctx, W=S.W, C=S.C;
+  const {clamp01,easeOut,easeInOut,lerp,seed,fmt,rr,txt,line,arrow,tag,panel,
+         ship,hullV,rings,cross,glowDot,dimH,dimV}=S;
+  const MODE=(S.QS.get('mode')||'curve').toLowerCase();
+  const IS_D=MODE==='detour';
+  const N=IS_D?5:6;
+
+  const PX0=168,PX1=952,PY0=690,PY1=1300,HRS=151;
+  const sx=h=>lerp(PX0,PX1,h/HRS);
+  const syS=v=>lerp(PY1,PY0,clamp01(v/450));
+  const syM=v=>lerp(PY1,PY0,clamp01(v/640));
+  const SHIP=[[0,16],[24,64],[48,150],[72,369],[96,398],[120,412],[144,420],[151,402]];
+  const MONEY=[[0,0],[24,96],[48,192],[72,288],[96,384],[120,480],[144,576]];
+  function interp(pts,h){
+    let a=pts[0];
+    for(let k=1;k<pts.length;k++){
+      const b=pts[k];
+      if(h<=b[0]){const u=clamp01((h-a[0])/Math.max(0.001,b[0]-a[0]));return [h,lerp(a[1],b[1],u)];}
+      a=b;
+    }
+    return pts[pts.length-1];
+  }
+  function headline(num,unit,note,color){
+    color=color||C.amber;
+    txt(num,540,455,{size:94,color:color,font:S.MONO,weight:'700',align:'center',glow:24,glowColor:color});
+    tag(unit,540,528,{color:color,size:19,align:'center'});
+    txt(note,540,585,{size:25,color:C.dim,align:'center'});
+  }
+  function chart(hNow,mNow,t){
+    panel(PX0-10,PY0-56,PX1-PX0+20,PY1-PY0+102,{color:'rgba(79,209,232,0.16)',fill:'rgba(6,12,20,0.5)'});
+    for(let v=0;v<=400;v+=100){
+      const y=syS(v);
+      line(PX0,y,PX1,y,'rgba(79,209,232,0.09)',1);
+      txt(String(v),PX0-14,y,{size:14,color:'rgba(91,107,124,0.75)',font:S.MONO,align:'right'});
+    }
+    for(let v=0;v<=600;v+=150){
+      txt(String(v),PX1+14,syM(v),{size:14,color:'rgba(226,59,59,0.7)',font:S.MONO,align:'left'});
+    }
+    for(let d=0;d<=6;d++){
+      const x=sx(d*24);
+      line(x,PY0,x,PY1,'rgba(70,110,140,0.09)',1);
+      txt('D'+(d+1),x,PY1+26,{size:13,color:C.dim,font:S.MONO,align:'center'});
+    }
+    txt('HOURS',(PX0+PX1)/2,PY0-24,{size:12,color:'rgba(91,107,124,0.65)',font:S.MONO,align:'center',ls:3});
+    line(PX0,PY1,PX0,PY0,'rgba(79,209,232,0.55)',2,0.9);
+    line(PX1,PY1,PX1,PY0,'rgba(226,59,59,0.55)',2,0.9);
+    line(PX0,PY1,PX1,PY1,'rgba(70,110,140,0.35)',1.5);
+    ctx.save();ctx.translate(116,995);ctx.rotate(-Math.PI/2);
+    txt('SHIPS / 艘',0,0,{size:13,color:'rgba(79,209,232,0.75)',font:S.MONO,align:'center',ls:2});
+    ctx.restore();
+    ctx.save();ctx.translate(1004,995);ctx.rotate(-Math.PI/2);
+    txt('TRADE / 亿元',0,0,{size:13,color:'rgba(226,59,59,0.75)',font:S.MONO,align:'center',ls:2});
+    ctx.restore();
+    const cx=sx(hNow),mx=sx(mNow);
+    ctx.save();ctx.beginPath();ctx.rect(PX0,PY0-12,Math.max(1,cx-PX0),PY1-PY0+24);ctx.clip();
+    ctx.beginPath();ctx.moveTo(PX0,PY1);
+    SHIP.forEach(p=>ctx.lineTo(sx(p[0]),syS(p[1])));
+    ctx.lineTo(sx(hNow),PY1);ctx.closePath();
+    const ag=ctx.createLinearGradient(0,PY0,0,PY1);
+    ag.addColorStop(0,'rgba(232,176,75,0.22)');ag.addColorStop(1,'rgba(232,176,75,0.01)');
+    ctx.fillStyle=ag;ctx.fill();
+    ctx.beginPath();SHIP.forEach((p,k)=>{const X=sx(p[0]),Y=syS(p[1]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});
+    ctx.strokeStyle=C.amber;ctx.lineWidth=4;ctx.stroke();
+    ctx.restore();
+    if(mNow>0.5){
+      ctx.save();ctx.beginPath();ctx.rect(PX0,PY0-12,Math.max(1,mx-PX0),PY1-PY0+24);ctx.clip();
+      ctx.beginPath();ctx.moveTo(PX0,PY1);
+      MONEY.forEach(p=>ctx.lineTo(sx(p[0]),syM(p[1])));
+      ctx.lineTo(sx(mNow),PY1);ctx.closePath();
+      const mg=ctx.createLinearGradient(0,PY0,0,PY1);
+      mg.addColorStop(0,'rgba(226,59,59,0.20)');mg.addColorStop(1,'rgba(226,59,59,0.01)');
+      ctx.fillStyle=mg;ctx.fill();
+      ctx.beginPath();MONEY.forEach((p,k)=>{const X=sx(p[0]),Y=syM(p[1]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});
+      ctx.strokeStyle=C.redHi;ctx.lineWidth=3.5;ctx.stroke();
+      ctx.restore();
+    }
+    line(cx,PY0,cx,PY1,'rgba(232,176,75,0.28)',1.5,0.9,[7,10]);
+    const sp=interp(SHIP,Math.max(0.1,hNow));
+    const spx=sx(sp[0]), spy=syS(sp[1]);
+    glowDot(spx,spy,8,C.amber,t,0);
+    if(mNow>0.5){
+      const mp=interp(MONEY,Math.max(0.1,mNow));
+      const mpx=sx(mp[0]), mpy=syM(mp[1]);
+      glowDot(mpx,mpy,8,C.redHi,t,1.4);
+      tag('$'+fmt(mp[1])+' 亿',mpx-16,mpy+58,{color:C.redHi,size:20,align:'right'});
+    }
+  }
+  function marker(h,v,label,color,on){
+    if(!on)return;
+    const X=sx(h),Y=syS(v);
+    line(X,Y,X,PY1,color,1.5,0.45,[5,8]);
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.globalAlpha=0.5;ctx.beginPath();ctx.arc(X,Y,26,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=0.22;ctx.beginPath();ctx.arc(X,Y,44,0,Math.PI*2);ctx.stroke();ctx.restore();
+    tag(label,X>860?X-10:X,Y-56,{color:color,size:19,align:X>860?'right':'center'});
+  }
+
+  function curve0(p,t){
+    const e=easeOut(p), h=4+20*e;
+    headline(fmt(Math.round(interp(SHIP,h)[1])),'艘排队','第 1 天 · 队伍开始排起来');
+    chart(h,0,t);
+  }
+  function curve1(p,t){
+    const e=easeOut(p), h=48+24*e;
+    headline(fmt(Math.round(interp(SHIP,h)[1])),'艘','第 3 天 · 排队突破三百');
+    chart(h,0,t);
+    marker(72,369,'369 艘',C.amber,e>0.72);
+  }
+  function curve2(p,t){
+    const e=easeOut(p), h=72+72*e;
+    headline('400+','艘','复航日 · 队伍最长的一天');
+    chart(h,0,t);
+    marker(72,369,'369',C.dim,e>0.15);
+    marker(144,420,'D6 复航',C.redHi,e>0.8);
+  }
+  function curve3(p,t){
+    const e=easeOut(p), m=24*e;
+    headline('$96 亿','/ 天','每天冻结的贸易额');
+    chart(151,m,t);
+    txt('+$4 亿 / 小时',540,622,{size:22,color:C.redHi,font:S.MONO,align:'center',ls:1,alpha:e});
+    marker(144,420,'复航日',C.dim,true);
+  }
+  function curve4(p,t){
+    const e=easeOut(p);
+    headline('$576 亿','151 小时 · 6 天','一条踩不下刹车的损失曲线');
+    chart(151,144,t);
+    marker(72,369,'369',C.dim,true);
+    marker(144,420,'400+',C.dim,true);
+  }
+  function curve5(p,t){
+    headline('+5 天','清空队伍','复航之后，队伍还要慢慢走完',C.cyanHi);
+    chart(151,144,t);
+    tag('复航后 120 小时',PX0+14,PY0+36,{color:'rgba(79,209,232,0.9)',size:16,align:'left'});
+  }
+
+  const SU={x:296,y:1146}, RT={x:772,y:700};
+  function mapBase(){
+    panel(100,620,880,680,{color:'rgba(79,209,232,0.18)',fill:'rgba(6,12,20,0.5)'});
+    for(let x=140;x<980;x+=80)line(x,624,x,1296,'rgba(79,209,232,0.05)',1);
+    for(let y=650;y<1296;y+=80)line(104,y,976,y,'rgba(79,209,232,0.05)',1);
+    txt('EURASIA / 航线示意',140,650,{size:13,color:'rgba(91,107,124,0.6)',font:S.MONO,ls:2});
+  }
+  function routeDirect(a,dash){
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.amber;ctx.lineWidth=4;
+    if(dash)ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(SU.x,SU.y);
+    ctx.lineTo(430,1010);ctx.lineTo(556,876);ctx.lineTo(660,792);ctx.lineTo(RT.x,RT.y);
+    ctx.stroke();ctx.restore();
+  }
+  function routeCape(a,dash,off){
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.cyanHi;ctx.lineWidth=4;
+    if(dash)ctx.setLineDash(dash);ctx.lineDashOffset=off||0;
+    ctx.beginPath();ctx.moveTo(SU.x,SU.y);
+    ctx.bezierCurveTo(316,1310,872,1284,900,1010);
+    ctx.bezierCurveTo(910,862,852,742,RT.x,RT.y);
+    ctx.stroke();ctx.restore();
+  }
+  function ports(){
+    glowDot(SU.x,SU.y,9,C.amber,0,0.2);
+    glowDot(RT.x,RT.y,9,C.amber,0,1.6);
+    tag('苏伊士 SUEZ',SU.x-6,SU.y+46,{color:C.amber,size:18,align:'center'});
+    tag('鹿特丹 ROTTERDAM',RT.x+14,RT.y-40,{color:C.amber,size:18,align:'left'});
+    tag('好望角 CAPE',706,1264,{color:C.cyanHi,size:18,align:'center'});
+  }
+
+  function detour0(p,t){
+    const e=easeOut(p);
+    headline('1/12','全球贸易','约十二分之一，走这条窄缝');
+    const cx=540,cy=1010,r=245;
+    for(let k=0;k<12;k++){
+      const a0=-Math.PI/2+k*(Math.PI*2/12)+0.025, a1=a0+Math.PI*2/12-0.05;
+      ctx.save();
+      ctx.strokeStyle=k===2?C.amber:'rgba(232,176,75,0.16)';
+      ctx.lineWidth=k===2?40:34;ctx.lineCap='butt';
+      ctx.beginPath();ctx.arc(cx,cy,r,a0,a1);ctx.stroke();ctx.restore();
+    }
+    txt(Math.round(8.3*e)+'%',cx,cy-10,{size:96,color:C.amber,font:S.MONO,weight:'700',align:'center',glow:24,glowColor:C.amber});
+    txt('全球贸易',cx,cy+86,{size:32,color:C.white,weight:'600',align:'center'});
+    txt('走苏伊士',cx,cy+134,{size:24,color:C.dim,align:'center'});
+    tag('苏伊士 · 1 份',cx+r+22,cy-r*0.42,{color:C.amber,size:17,align:'left'});
+    tag('其他 11 份',cx-r-20,cy+40,{color:'rgba(232,176,75,0.45)',size:16,align:'right'});
+  }
+
+  function detour1(p,t){
+    const e=easeOut(p);
+    headline('绕行','好望角','多走 9,000 公里 · 多烧 10 天');
+    mapBase();
+    routeDirect(0.85,[12,12]);
+    routeCape(1,[14,16],-t*40);
+    ports();
+    tag('DIRECT 直航',470,946,{color:C.amber,size:17,align:'center'});
+    tag('CAPE 绕行',860,1180,{color:C.cyanHi,size:17,align:'center'});
+    txt('多走',200,860,{size:18,color:C.dim,align:'left'});
+    txt('9,000',200,902,{size:40,color:C.redHi,font:S.MONO,weight:'700',align:'left',glow:14,glowColor:C.red,alpha:e});
+    txt('km',240,938,{size:16,color:C.dim,font:S.MONO,align:'left'});
+  }
+
+  function detour2(p,t){
+    const e=easeOut(p);
+    headline('+9,000','km','每一艘改道的船，都要多走这一段',C.redHi);
+    mapBase();
+    routeDirect(0.30,[10,14]);
+    routeCape(1,null,0);
+    ports();
+    line(884,1034,782,1012,'rgba(168,240,255,0.55)',1.5,0.85,[4,6]);
+    tag('+9,000 km',772,1008,{color:C.cyanHi,size:20,align:'right'});
+    txt('绕行段',772,956,{size:17,color:C.dim,align:'right',alpha:e});
+  }
+
+  function detour3(p,t){
+    const e=easeOut(p);
+    headline('+10 天','单船航程','多烧的油，全部记在账上',C.redHi);
+    panel(220,700,160,480,{color:'rgba(226,59,59,0.4)'});
+    txt('FUEL',300,736,{size:15,color:C.dim,font:S.MONO,align:'center',ls:2});
+    ctx.fillStyle='rgba(226,59,59,0.15)';ctx.fillRect(254,770,112,340);
+    const fh=340*(0.86-0.34*e);
+    ctx.fillStyle=C.red;ctx.fillRect(254,1110-fh,112,fh);
+    line(254,1110,366,1110,C.redHi,2,0.8);
+    txt('-34%',300,1150,{size:20,color:C.redHi,font:S.MONO,align:'center'});
+    txt('航程 / DAYS',600,760,{size:17,color:C.dim,font:S.MONO,align:'left',ls:2});
+    for(let k=0;k<10;k++){
+      const on=e>k/10, x=600+(k%5)*78, y=800+Math.floor(k/5)*96;
+      ctx.save();ctx.globalAlpha=on?1:0.16;
+      ctx.strokeStyle=C.amber;ctx.lineWidth=2;
+      ctx.fillStyle=on?'rgba(232,176,75,0.18)':'rgba(232,176,75,0.03)';
+      rr(x,y,58,58,6);ctx.fill();ctx.stroke();
+      txt(String(k+1),x+29,y+30,{size:20,color:on?C.amberHi:C.dim,font:S.MONO,align:'center'});
+      ctx.restore();
+    }
+    tag('额外 10 天',600,1010,{color:C.redHi,size:19,align:'left'});
+    txt('每一天都在烧钱',600,1062,{size:22,color:C.dim,align:'left'});
+  }
+
+  function detour4(p,t){
+    const e=easeOut(p);
+    headline('通行费','在蒸发','运河收入，也在同步失血',C.redHi);
+    const base=1280, x0=230, bw=92, gap=36;
+    for(let k=0;k<6;k++){
+      const h0=[420,368,320,266,208,150][k];
+      const h=h0*(1-0.62*e), x=x0+k*(bw+gap);
+      ctx.save();
+      ctx.fillStyle='rgba(226,59,59,0.16)';ctx.fillRect(x,base-h0,bw,h0);
+      ctx.fillStyle=C.red;ctx.fillRect(x,base-h,bw,h);
+      ctx.strokeStyle='rgba(255,107,107,0.55)';ctx.lineWidth=1.5;
+      ctx.strokeRect(x,base-h0,bw,h0);ctx.restore();
+      txt('D'+(k+1),x+bw/2,base+26,{size:15,color:C.dim,font:S.MONO,align:'center'});
+    }
+    line(200,base,960,base,'rgba(232,176,75,0.4)',2,0.9);
+    txt('$ / 日',180,700,{size:15,color:C.dim,font:S.MONO,align:'left',ls:2});
+    tag('↓ 持续失血',880,760,{color:C.redHi,size:19,align:'right'});
+    txt('船改道，费就没了',540,700,{size:26,color:C.white,weight:'600',align:'center',alpha:e});
+  }
+
+  const CURVE=[curve0,curve1,curve2,curve3,curve4,curve5];
+  const DETOUR=[detour0,detour1,detour2,detour3,detour4];
+  function draw(i,p,t){
+    if(IS_D){(DETOUR[i]||DETOUR[DETOUR.length-1])(p,t);}
+    else{(CURVE[i]||CURVE[CURVE.length-1])(p,t);}
+  }
+  S.bind({
+    nShots:N,
+    hud: IS_D?['S05 // DETOUR','30.01°N 32.58°E','CAPE +9,000 KM / +10 DAYS']
+             :['S04 // QUEUE & LOSS','30.01°N 32.58°E','369 → 400+ / $576 亿'],
+    draw:draw,
+    footer: IS_D?'S05 / DETOUR':'S04 / DOMINO CURVE'
+  });
+})();
+</script>
+</body>
+</html>

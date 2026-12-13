@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080,height=1920" />
+<title>EP08 · S07 Verdict</title>
+<style>
+  html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#080C13;}
+  #cv{display:block;width:1080px;height:1920px;}
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const ctx=S.ctx, W=S.W, H=S.H, C=S.C;
+  const txt=S.txt,line=S.line,arrow=S.arrow,tag=S.tag,panel=S.panel,rr=S.rr,
+        ship=S.ship,rings=S.rings,glowDot=S.glowDot,cross=S.cross,
+        clamp01=S.clamp01,easeOut=S.easeOut,easeInOut=S.easeInOut,lerp=S.lerp;
+
+  function kicker(s,y,color){
+    txt(s,540,y||402,{size:26,color:color||C.dim,font:S.MONO,align:'center',ls:4});
+  }
+
+  function chainNodes(){
+    const out=[];
+    for(let k=0;k<9;k++)out.push({x:160+k*95,y:960+(k%2? -36:36)});
+    return out;
+  }
+
+  function chain(T,mode,gridA){
+    const N=chainNodes();
+    for(let k=0;k<8;k++){
+      const a=N[k], b=N[k+1];
+      const p=k/8, broken=mode>0&&k===3;
+      line(a.x,a.y,b.x,b.y,broken?'rgba(226,59,59,0.85)':'rgba(232,176,75,'+(0.55*gridA).toFixed(3)+')',broken?4:2.5,1,broken?[10,9]:null);
+      if(broken&&mode>0)cross((a.x+b.x)/2,(a.y+b.y)/2,30,C.red,0.9);
+    }
+    N.forEach(function(n,k){
+      const hot=k===4;
+      ctx.save();
+      if(hot&&mode===0){
+        const pu=0.5+0.5*Math.sin(T*6);
+        ctx.strokeStyle='rgba(226,59,59,'+(0.5+0.3*pu).toFixed(2)+')';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(n.x,n.y,34+8*pu,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle=C.red;ctx.shadowColor=C.red;ctx.shadowBlur=24;
+      }else if(mode>0){
+        ctx.fillStyle=hot?'rgba(226,59,59,0.55)':'rgba(91,107,124,0.28)';
+      }else{
+        ctx.fillStyle=C.cyan;
+      }
+      ctx.beginPath();ctx.arc(n.x,n.y,hot?13:9,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    if(mode===0)tag('只允许一次',N[4].x,818,{color:C.redHi,size:19,align:'center'});
+    else tag('NODE FAILED',N[4].x,818,{color:C.redHi,size:17,align:'center'});
+  }
+
+  function shot0(p,T){
+    const e=easeOut(Math.min(1,p*1.6));
+    kicker('真正卡住世界的 // NOT THE SHIP');
+    txt('不是船',540,600,{size:180,weight:'700',color:C.white,align:'center',glow:34,glowColor:C.red,alpha:e});
+    ctx.save();ctx.globalAlpha=0.9;
+    ship(540,900,480,64,0,{stroke:C.dim,glow:0,body:'#141B24'});
+    ctx.restore();
+    cross(540,900,150,C.red,0.9*e);
+    txt('一条船，卡住 12% 的全球贸易',540,1150,{size:38,color:C.white,align:'center',alpha:e});
+    txt('它是结果，不是原因',540,1246,{size:30,color:C.dim,align:'center'});
+  }
+
+  function shot1(p,T){
+    const e=easeOut(Math.min(1,p*1.5));
+    kicker('THE NARROW');
+    txt('是那条',540,470,{size:44,color:C.dim,align:'center'});
+    ctx.save();
+    for(let k=0;k<3;k++){
+      const a=T*0.6+k*2.09, r=238;
+      ctx.strokeStyle='rgba(226,59,59,'+(0.35+0.18*k).toFixed(2)+')';
+      ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(540,860,r,a,a+1.15);ctx.stroke();
+    }
+    ctx.restore();
+    txt('窄',540,862,{size:400,weight:'700',color:C.amberHi,align:'center',glow:36,glowColor:C.amber,alpha:e});
+    tag('SINGLE LANE // 205 m',540,1146,{color:C.redHi,size:21,align:'center'});
+    txt('只允许一艘船通过',540,1236,{size:42,color:C.white,align:'center'});
+    txt('THROUGHPUT = 1',540,1300,{size:22,color:C.dim,font:S.MONO,align:'center',ls:3});
+  }
+
+  function shot2(p,T){
+    const e=easeOut(Math.min(1,p*1.5));
+    kicker('WHAT SUPPLY CHAINS FEAR');
+    txt('全球供应链最怕的',540,474,{size:88,weight:'700',color:C.white,align:'center',glow:20,glowColor:C.amber});
+    txt('远',540,830,{size:400,weight:'700',color:'rgba(244,237,226,0.09)',align:'center'});
+    const y=1150;
+    line(140,y,940,y,'rgba(79,209,232,0.55)',2,0.95);
+    for(let k=0;k<=8;k++){
+      const x=140+k*100;
+      line(x,y-12,x,y+12,'rgba(79,209,232,0.55)',2,0.9);
+    }
+    arrow(940,y,978,y,'rgba(79,209,232,0.7)',2.5,0.9,12);
+    arrow(140,y,102,y,'rgba(79,209,232,0.7)',2.5,0.9,12);
+    tag('12,000 km',540,y,{color:C.cyan,size:22,align:'center'});
+    txt('绕路、多烧十天油、晚到一周',540,1252,{size:34,color:C.dim,align:'center',alpha:e});
+  }
+
+  function shot3(p,T){
+    const e=easeOut(Math.min(1,p*1.5));
+    kicker('NOT DISTANCE',402,C.redHi);
+    txt('从来不是远',540,600,{size:150,weight:'700',color:C.white,align:'center',glow:24,glowColor:C.amber,alpha:e});
+    ctx.save();
+    ctx.globalAlpha=0.92*e;
+    const g=ctx.createLinearGradient(760,556,930,700);
+    g.addColorStop(0,'rgba(226,59,59,0.15)');g.addColorStop(0.5,'#FF6B6B');g.addColorStop(1,'rgba(226,59,59,0.9)');
+    ctx.strokeStyle=g;ctx.lineWidth=9;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(784,700);ctx.lineTo(918,556);ctx.stroke();
+    ctx.restore();
+    line(200,880,880,880,'rgba(232,176,75,0.35)',2,0.9,[12,12]);
+    txt('SUPPLY CHAIN  ≠  DISTANCE',540,960,{size:28,color:C.dim,font:S.MONO,align:'center',ls:2});
+    txt('怕的是单点，不是路程',540,1120,{size:52,color:C.amber,align:'center',weight:'600',alpha:e});
+  }
+
+  function shot4(p,T){
+    const e=easeOut(Math.min(1,p*1.5));
+    kicker('SINGLE POINT OF FAILURE',402,C.redHi);
+    txt('某个节点，只允许一次',540,474,{size:84,weight:'700',color:C.white,align:'center',glow:20,glowColor:C.red});
+    panel(96,860,888,220,{color:'rgba(232,176,75,0.22)'});
+    chain(T,0,e);
+    txt('所有流量，挤进同一个孔',540,1186,{size:36,color:C.dim,align:'center',alpha:e});
+  }
+
+  function shot5(p,T){
+    const e=easeOut(Math.min(1,p*1.4));
+    kicker('CHAIN BREAK',402,C.redHi);
+    txt('一个节点卡住',540,470,{size:88,weight:'700',color:C.white,align:'center'});
+    txt('整条链都停',540,586,{size:100,weight:'700',color:C.redHi,align:'center',glow:26,glowColor:C.red,alpha:e});
+    panel(96,860,888,220,{color:'rgba(226,59,59,0.25)'});
+    chain(T,1,e);
+    txt('一次堵船，全线停摆',540,1186,{size:36,color:C.dim,align:'center',alpha:e});
+    tag('QUEUE 400+ // 151 h',540,1268,{color:C.redHi,size:19,align:'center',alpha:e});
+  }
+
+  S.bind({
+    nShots:6,
+    hud:['S07 // VERDICT','30.01°N 32.58°E','ROOT CAUSE // NARROW · SINGLE · ONE PASS'],
+    footer:'S07 / VERDICT',
+    draw:function(i,p,T){
+      if(i===0)shot0(p,T);
+      else if(i===1)shot1(p,T);
+      else if(i===2)shot2(p,T);
+      else if(i===3)shot3(p,T);
+      else if(i===4)shot4(p,T);
+      else shot5(p,T);
+    }
+  });
+})();
+</script>
+</body>
+</html>

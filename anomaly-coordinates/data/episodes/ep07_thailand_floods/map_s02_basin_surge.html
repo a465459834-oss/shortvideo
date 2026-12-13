@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v5 S02 - Realistic Satellite Map + Chao Phraya Translucent Flood Plume</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 12;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 46%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.74) 0%, rgba(3, 9, 20, 0.08) 25%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.88) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 18;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">BASIN SURGE // CHAO PHRAYA RIVER</div>
+      <div class="title">昭披耶河洪峰南下 · 65 府受灾</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))      || 14.62;
+    const T_RIVER  = Number(qs.get("t_river"))  || 4.06;
+    const T_65     = Number(qs.get("t_65"))     || 10.09;
+    const T_PEOPLE = Number(qs.get("t_people")) || 11.66;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    // Chao Phraya main stem from northern Thailand down to Ayutthaya & Gulf of Thailand
+    const RIVER_PTS = [
+      [100.12, 18.80], [100.18, 17.65], [100.15, 16.55],
+      [100.13, 15.70], [100.38, 14.95], [100.57, 14.35], [100.50, 13.76],
+    ];
+    // Tributary fan in northern basin
+    const TRIBS = [
+      [[99.05, 18.78], [99.65, 17.85], [100.15, 16.55]],
+      [[100.85, 18.60], [100.55, 17.45], [100.13, 15.70]],
+    ];
+    function samplePath(pts, u) {
+      const f = clamp(u, 0, 1) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)];
+    }
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [100.38, 16.50], zoom: 5.50, pitch: 40, bearing: -4
+    });
+
+    function getCamera(t) {
+      const k = easeOutCubic(clamp((t - T_RIVER * 0.6) / Math.max(4.0, PAGE_LEN - T_RIVER * 0.6), 0, 1));
+      return {
+        center: [lerp(100.35, 100.52, k), lerp(16.65, 15.05, k)],
+        zoom: lerp(5.45, 6.05, k),
+        pitch: lerp(38, 44, k),
+        bearing: lerp(-5, 3, k)
+      };
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const rainIn  = easeOutCubic(clamp((t - 0.35) / 1.4, 0, 1));
+      const surgeK  = easeOutCubic(clamp((t - T_RIVER) / Math.max(3.5, T_65 - T_RIVER + 0.8), 0, 1));
+      const peopleK = easeOutCubic(clamp((t - T_PEOPLE) / 0.8, 0, 1));
+
+      // 1. Translucent Cyan-Blue Monsoon Rainband & Flood Diffusion Plume (pure-code fluid layer)
+      if (rainIn > 0.01) {
+        const northP = map.project([100.15, 18.10]);
+        ctx.save();
+        ctx.globalAlpha = rainIn;
+        const r = lerp(90, 290, rainIn) + Math.sin(t * 2.2) * 14;
+        const grd = ctx.createRadialGradient(northP.x, northP.y, 16, northP.x, northP.y, r);
+        grd.addColorStop(0, "rgba(0, 210, 255, 0.42)");
+        grd.addColorStop(0.55, "rgba(14, 165, 233, 0.20)");
+        grd.addColorStop(1, "rgba(14, 165, 233, 0)");
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(northP.x, northP.y, r, 0, Math.PI * 2); ctx.fill();
+
+        // Subtle radar rain-cell rings
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.48)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(northP.x, northP.y, r * 0.58, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Tributary inflow lines
+        TRIBS.forEach((tr) => {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          tr.forEach((ll, idx) => { const p = map.project(ll); idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+          ctx.stroke();
+        });
+
+        ctx.shadowColor = "rgba(0,0,0,0.92)"; ctx.shadowBlur = 14;
+        ctx.font = `700 22px ${MONO}`; ctx.fillStyle = "#38BDF8";
+        ctx.fillText("MONSOON RAINBAND // +143% RAINFALL", northP.x - 190, northP.y - r * 0.62);
+        ctx.restore();
+      }
+
+      // 2. Advancing Cyan-Blue Flood Plume along Chao Phraya River
+      if (surgeK > 0.01) {
+        const steps = 44;
+        const drawn = Math.max(2, Math.round(steps * surgeK));
+        const pts2d = [];
+        for (let i = 0; i <= drawn; i++) {
+          pts2d.push(map.project(samplePath(RIVER_PTS, i / steps)));
+        }
+
+        // Broad translucent floodplain inundation wash
+        ctx.save();
+        for (let i = 2; i < pts2d.length; i += 2) {
+          const p = pts2d[i];
+          const w = lerp(34, 132, i / steps);
+          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, w);
+          g.addColorStop(0, "rgba(0, 229, 255, 0.30)");
+          g.addColorStop(0.55, "rgba(2, 132, 199, 0.16)");
+          g.addColorStop(1, "rgba(2, 132, 199, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, w, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Core glowing flood-surge channel
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.92)";
+        ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 18;
+        ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        pts2d.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+
+        // Animated flow chevrons / pulse along river
+        const head = pts2d[pts2d.length - 1];
+        const pulse = (t * 1.4) % 1;
+        ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(head.x, head.y, 14 + pulse * 52, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath(); ctx.arc(head.x, head.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 3. Single-Focus Dynamic Counter tracking right alongside advancing flood front (zero black box!)
+        const provs = Math.round(lerp(14, 65, surgeK));
+        const tx = clamp(head.x + 42, 120, 620);
+        const ty = clamp(head.y - 24, 340, 1260);
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 184, 0, 0.85)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(head.x + 10, head.y); ctx.lineTo(tx - 10, ty + 6); ctx.stroke();
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+        ctx.font = `900 66px ${MONO}`;
+        ctx.fillStyle = provs >= 55 ? "#FF3B30" : "#FFB800";
+        ctx.fillText(`${provs} / 76`, tx, ty + 20);
+        ctx.font = `800 28px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("个府沦为洪灾区", tx, ty + 56);
+        if (peopleK > 0.01) {
+          ctx.globalAlpha = peopleK;
+          ctx.font = `900 44px ${MONO}`; ctx.fillStyle = "#00E5A8";
+          ctx.fillText("1,360 万+", tx, ty + 112);
+          ctx.font = `700 24px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.92)";
+          ctx.fillText("居民卷入特大水灾", tx, ty + 144);
+        }
+        ctx.restore();
+      }
+
+      // Ayutthaya & Bangkok strategic reference beacons
+      const ayu = map.project([100.57, 14.35]);
+      const bkk = map.project([100.50, 13.76]);
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "#FFB800";
+      ctx.beginPath(); ctx.arc(ayu.x, ayu.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFB800";
+      ctx.textAlign = "right";
+      ctx.fillText("大城府工业走廊", ayu.x - 18, ayu.y + 8);
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.beginPath(); ctx.arc(bkk.x, bkk.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `700 22px ${SANS}`;
+      ctx.fillText("曼谷", bkk.x - 16, bkk.y + 8);
+      ctx.restore();
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) {
+        map.jumpTo(getCamera(t));
+        if (map._render) map._render();
+      }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

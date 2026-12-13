@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP07 v6 S06 - Strict 3-Zone Anti-Overlap Global Avalanche & Dual-Curve Strategic Band</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    /* Middle Zone Map positioned cleanly below Top Data Band (Y: 560..1480) */
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; filter: brightness(0.80); }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    /* Top Dark Vignette Data Band (Y: 0..560) + Bottom Subtitle Zone (Y: 1520..1920) */
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background:
+        linear-gradient(180deg,
+          rgba(3, 8, 18, 0.96) 0%,
+          rgba(3, 8, 18, 0.94) 27%,
+          rgba(3, 8, 18, 0.45) 33%,
+          rgba(3, 8, 18, 0.08) 42%,
+          rgba(3, 8, 18, 0.08) 72%,
+          rgba(3, 8, 18, 0.92) 84%,
+          rgba(3, 8, 18, 0.96) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 96px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 10px;
+    }
+    .kicker { font: 700 18px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 6px; font: 900 32px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">GLOBAL AVALANCHE // SUPPLY SHORTAGE &amp; $46.5B BILL</div>
+      <div class="title">全球产业链雪崩 · 465 亿美元总账单</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN  = Number(qs.get("len"))       || 35.20;
+    const T_KUNSHAN = Number(qs.get("t_kunshan")) || 4.04;
+    const T_SILICON = Number(qs.get("t_silicon")) || 6.69;
+    const T_GAP     = Number(qs.get("t_gap"))     || 14.58;
+    const T_PRICE   = Number(qs.get("t_price"))   || 16.75;
+    const T_PC      = Number(qs.get("t_pc"))      || 19.50;
+    const T_WD      = Number(qs.get("t_wd"))      || 24.47;
+    const T_WB      = Number(qs.get("t_wb"))      || 30.67;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const THAI = [100.56, 14.35];
+    const TARGETS = [
+      { pos: [120.95, 31.38], cue: T_KUNSHAN,     name: "中国昆山 / 深圳", sub: "全球 90% 笔记本代工 · 无盘停线", dx: -24, dy: -32, align: "right" },
+      { pos: [237.85, 37.38], cue: T_SILICON,     name: "美国硅谷",        sub: "苹果 / 戴尔 / 惠普 · 被迫减产",  dx: -24, dy:  16, align: "right" },
+      { pos: [139.69, 35.69], cue: T_SILICON+2.2, name: "日本东京 & 欧洲枢纽", sub: "消费电子断供涨价",          dx:  24, dy:  68, align: "left" },
+    ];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-brightness-max": 0.94, "raster-saturation": 0.04, "raster-contrast": 0.20 }
+        }]
+      },
+      // Shifted slightly north so Eurasia–Pacific sits cleanly inside Middle Zone (Y: 560..1480)!
+      center: [152.0, 32.0], zoom: 1.55, pitch: 18, bearing: 0
+    });
+
+    function getCamera(t) {
+      const k = easeOutCubic(clamp(t / PAGE_LEN, 0, 1));
+      return {
+        center: [lerp(142.0, 162.0, k), lerp(34.0, 31.0, k)],
+        zoom: lerp(1.65, 1.48, k),
+        pitch: 18,
+        bearing: 0
+      };
+    }
+
+    function drawArc(p0, p1, prog, color) {
+      const steps = 40, drawn = Math.max(1, Math.round(steps * prog));
+      const lift = Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.20;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = 3.8; ctx.lineCap = "round";
+      ctx.shadowColor = color; ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        const x = lerp(p0.x, p1.x, u), y = lerp(p0.y, p1.y, u) - Math.sin(u * Math.PI) * lift;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // TOP ZONE (Y: 195..545): Dedicated Dark Vignette Strategic Data Panel (NO box!)
+    // =========================================================================
+    function drawTopDataBand(t) {
+      const gapK   = easeOutCubic(clamp((t - T_GAP)   / 1.2, 0, 1));
+      const priceK = easeOutCubic(clamp((t - T_PRICE) / 1.5, 0, 1));
+      const pcK    = easeOutCubic(clamp((t - T_PC)    / 1.5, 0, 1));
+      const wdK    = easeOutCubic(clamp((t - T_WD)    / 1.1, 0, 1));
+      const wbK    = easeOutCubic(clamp((t - T_WB)    / 1.2, 0, 1));
+
+      // Subtle horizontal hairline separating Top Zone & Middle Map Zone
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.22)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(64, 548); ctx.lineTo(1016, 548); ctx.stroke();
+
+      // --- TOP-LEFT (X: 64..530): Causal Dual Curves (-6,000万块 / +200% / -13%) ---
+      if (gapK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = gapK;
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+        ctx.font = `900 44px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("-6,000 万块", 64, 248);
+        ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillText("Q4 全球硬盘供应缺口", 64, 276);
+        ctx.restore();
+      }
+
+      // Dual-curve plot box coordinates (borderless, baseline only at y=420)
+      const cx0 = 64, cx1 = 505, yMid = 415;
+      if (priceK > 0.01 || pcK > 0.01) {
+        ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
+        ctx.beginPath(); ctx.moveTo(cx0, yMid); ctx.lineTo(cx1, yMid); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Amber-gold steep rising curve (+200% retail price)
+      if (priceK > 0.01) {
+        const upPts = [[0,0],[0.25,0.06],[0.5,0.28],[0.75,0.86],[1.0,1.0]];
+        ctx.save();
+        ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.shadowColor = "#FFB800"; ctx.shadowBlur = 14;
+        ctx.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const u = (i / 32) * priceK;
+          let yv = 0;
+          for (let k = 0; k < upPts.length - 1; k++) {
+            if (u >= upPts[k][0] && u <= upPts[k+1][0]) {
+              yv = lerp(upPts[k][1], upPts[k+1][1], (u - upPts[k][0]) / (upPts[k+1][0] - upPts[k][0]));
+              break;
+            }
+          }
+          const x = lerp(cx0, cx1, u), y = yMid - yv * 105;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 12; ctx.shadowColor = "rgba(0,0,0,0.95)";
+        ctx.font = `900 38px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("+200%", cx1 - 128, yMid - 82);
+        ctx.font = `700 18px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("零售均价暴涨近2倍", cx1 - 156, yMid - 54);
+        ctx.restore();
+      }
+
+      // Cyan dropping curve (-13% Global PC shipments)
+      if (pcK > 0.01) {
+        const dnPts = [[0,0],[0.3,0.04],[0.6,0.42],[0.85,0.88],[1.0,1.0]];
+        ctx.save();
+        ctx.strokeStyle = "#00E5A8"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+        ctx.shadowColor = "#00E5A8"; ctx.shadowBlur = 14;
+        ctx.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const u = (i / 32) * pcK;
+          let yv = 0;
+          for (let k = 0; k < dnPts.length - 1; k++) {
+            if (u >= dnPts[k][0] && u <= dnPts[k+1][0]) {
+              yv = lerp(dnPts[k][1], dnPts[k+1][1], (u - dnPts[k][0]) / (dnPts[k+1][0] - dnPts[k][0]));
+              break;
+            }
+          }
+          const x = lerp(cx0, cx1, u), y = yMid + yv * 82;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 12; ctx.shadowColor = "rgba(0,0,0,0.95)";
+        ctx.font = `900 38px ${MONO}`; ctx.fillStyle = "#00E5A8";
+        ctx.fillText("-13%", cx1 - 108, yMid + 84);
+        ctx.font = `700 18px ${SANS}`; ctx.fillStyle = "rgba(226,232,240,0.90)";
+        ctx.fillText("全球 PC 出货量下滑", cx1 - 156, yMid + 112);
+        ctx.restore();
+      }
+
+      // --- TOP-RIGHT (X: 560..1016): Stepwise Bill ($2.25-2.75亿 -> $465亿 + Timeline Span) ---
+      if (wdK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = wdK;
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+        ctx.textAlign = "right";
+        ctx.font = `900 40px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("$2.25–2.75 亿", 1016, 250);
+        ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillText("西部数据单家直接灾损", 1016, 280);
+        ctx.restore();
+      }
+      if (wbK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = wbK;
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 18;
+        ctx.textAlign = "right";
+        ctx.font = `900 78px ${MONO}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("$465 亿", 1016, 412);
+        ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("世界银行核算全球经济总损失", 1016, 448);
+        ctx.font = `700 19px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("2011.10 ➔ 2012.Q3 // 供应链长尾阵痛", 1016, 492);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      drawTopDataBand(t);
+
+      // MIDDLE ZONE (Y: 560..1480): Trans-Pacific & Eurasia Supply-Cut Arcs
+      const orig = map.project(THAI);
+      const oy = clamp(orig.y, 600, 1440);
+      const pulse = (t * 1.6) % 1;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(orig.x, oy, 12 + pulse * 44, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#FF3B30";
+      ctx.beginPath(); ctx.arc(orig.x, oy, 9, 0, Math.PI * 2); ctx.fill();
+
+      TARGETS.forEach((tg) => {
+        const prog = easeOutCubic(clamp((t - tg.cue) / 1.4, 0, 1));
+        if (prog <= 0.01) return;
+        const p = map.project(tg.pos);
+        const px = clamp(p.x, 84, 996), py = clamp(p.y, 610, 1420);
+        drawArc({ x: orig.x, y: oy }, { x: px, y: py }, prog, "#FF3B30");
+        if (prog > 0.80) {
+          ctx.fillStyle = "#FFB800";
+          ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+          ctx.textAlign = tg.align;
+          ctx.font = `900 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+          ctx.fillText(tg.name, px + tg.dx, py + tg.dy);
+          ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "#FFB800";
+          ctx.fillText(tg.sub, px + tg.dx, py + tg.dy + 28);
+        }
+      });
+      ctx.restore();
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

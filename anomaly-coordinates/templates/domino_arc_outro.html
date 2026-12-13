@@ -53,6 +53,20 @@
       color: #d4af37;
       text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 0 22px rgba(255, 184, 0, 0.28);
     }
+    #preview-card {
+      position: absolute; z-index: 16; display: none;
+      width: 310px; padding: 8px;
+      background: rgba(7, 13, 24, 0.88);
+      border: 1px solid rgba(255, 184, 0, 0.55);
+      border-radius: 6px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+      opacity: 0; will-change: transform, opacity;
+    }
+    #preview-card img { width: 100%; height: 152px; object-fit: cover; border-radius: 4px; display: block; }
+    #preview-cap {
+      margin-top: 6px; display: flex; justify-content: space-between;
+      font: 800 15px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF;
+    }
   </style>
 </head>
 <body>
@@ -62,6 +76,10 @@
       <div id="vignette"></div>
       <canvas id="hud" width="1080" height="1920"></canvas>
       <div id="top-log">ARCHIVE LOG // NEXT FILE</div>
+      <div id="preview-card">
+        <img id="preview-img" src="" />
+        <div id="preview-cap"><span id="preview-title">NEXT TARGET</span><span style="color:#FFB800;font-family:Consolas,monospace;">LIVE ARCHIVE</span></div>
+      </div>
     </div>
     <div id="brand-layer">
       <div class="brand-line"></div>
@@ -109,6 +127,16 @@
     const CALLOUT_DY = Number(qs.get("dy") ?? -24);
     const PITCH_END  = Number(qs.get("pitch_end") ?? 35);
     const CAM_SHIFT  = Number(qs.get("cam_lon_shift") ?? 28);
+    const START_ZOOM = Number(qs.get("start_zoom") ?? 2.85);
+    const PREV_IMG   = qs.get("preview_img") || "";
+    const PREV_CAP   = qs.get("preview_cap") || "";
+
+    const previewCard = document.getElementById("preview-card");
+    if (PREV_IMG) {
+      document.getElementById("preview-img").src = PREV_IMG;
+      document.getElementById("preview-title").textContent = PREV_CAP || TITLE;
+      previewCard.style.display = "block";
+    }
 
     // 标准四色语义常量（铁律 1）
     const C_ALERT = "#FF3B30";
@@ -184,25 +212,33 @@
           }
         }]
       },
-      center: [ORIGIN[0] - 3.5, ORIGIN[1]],
-      zoom: 2.85,
-      pitch: 24,
+      center: [ORIGIN[0], ORIGIN[1]],
+      zoom: START_ZOOM,
+      pitch: 26,
       bearing: 0
     });
 
     function getCamera(t) {
       const endLon = TARGET[0] + CAM_SHIFT;
       const endLat = TARGET[1] - 2.4;
-      if (t <= 0.5) {
-        const k = easeOutCubic(t / 0.5);
+      // 零跳帧铁律：前 0.25s 交叉叠化窗口内保持与 S06 末帧 1:1 完全重合（零位移），0.25s 后再平滑加速拉升！
+      if (t <= 0.25) {
         return {
-          center: [lerp(ORIGIN[0] - 3.5, MID_LON, k), lerp(ORIGIN[1], MID_LAT, k)],
-          zoom: lerp(2.85, 1.55, k),
-          pitch: lerp(24, 14, k),
+          center: [ORIGIN[0], ORIGIN[1]],
+          zoom: START_ZOOM,
+          pitch: 26,
           bearing: 0
         };
-      } else if (t <= 1.8) {
-        const k = easeInOutCubic((t - 0.5) / 1.3);
+      } else if (t <= 0.85) {
+        const k = easeInOutCubic((t - 0.25) / 0.60);
+        return {
+          center: [lerp(ORIGIN[0], MID_LON, k), lerp(ORIGIN[1], MID_LAT, k)],
+          zoom: lerp(START_ZOOM, 1.55, k),
+          pitch: lerp(26, 14, k),
+          bearing: 0
+        };
+      } else if (t <= 2.00) {
+        const k = easeInOutCubic((t - 0.85) / 1.15);
         return {
           center: [lerp(MID_LON, endLon, k), lerp(MID_LAT, endLat, k)],
           zoom: lerp(1.55, 2.42, k),
@@ -210,7 +246,7 @@
           bearing: 0
         };
       } else {
-        const k = easeOutCubic((t - 1.8) / 1.5);
+        const k = easeOutCubic((t - 2.00) / Math.max(1.2, T_BRAND - 2.00));
         return {
           center: [lerp(endLon, endLon + 1.2, k), lerp(endLat, endLat + 0.5, k)],
           zoom: lerp(2.42, 2.55, k),
@@ -408,8 +444,17 @@
             ctx.fillText(HOOK2, lx + 4, ly + 148);
           }
           ctx.restore();
+
+          if (PREV_IMG) {
+            previewCard.style.left = `${Math.round(lx)}px`;
+            previewCard.style.top  = `${Math.round(ly + 174)}px`;
+            previewCard.style.opacity = lblP.toFixed(3);
+            previewCard.style.transform = `translateY(${lerp(18, 0, lblP).toFixed(1)}px)`;
+          }
         }
         ctx.restore();
+      } else if (PREV_IMG) {
+        previewCard.style.opacity = "0";
       }
     }
 
