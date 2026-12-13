@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP08 v3 S02 - Suez Isthmus 193km Satellite Overview + Geological Underwater Cross-Section</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 8;
+      background:
+        radial-gradient(104% 84% at 50% 42%, transparent 44%, rgba(2, 6, 14, 0.74) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.78) 0%, rgba(3, 9, 20, 0.08) 24%, rgba(3, 9, 20, 0.14) 55%, rgba(3, 9, 20, 0.92) 84%, rgba(3, 9, 20, 0.96) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 18;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">SUEZ ISTHMUS // 193 KM CORRIDOR · 2021.03.23</div>
+      <div class="title">大苦湖双向错船 → 南段 205 米单向深槽</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))      || 16.74;
+    const T_SINGLE = Number(qs.get("t_single")) || 4.49;
+    const T_PROF   = Number(qs.get("t_prof"))   || 8.91;
+    const T_LEN400 = Number(qs.get("t_len400")) || 11.24;
+    const T_CONVOY = Number(qs.get("t_convoy")) || 12.78;
+    const T_15     = Number(qs.get("t_15"))     || 15.16;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    const CANAL_PTS = [
+      [32.31, 31.26], [32.32, 30.88], [32.33, 30.58],
+      [32.38, 30.33], [32.51, 30.18], [32.58, 30.01], [32.55, 29.94]
+    ];
+    const PORT_SAID   = [32.31, 31.26];
+    const BITTER_LAKE = [32.38, 30.33];
+    const KM151       = [32.58, 30.01];
+    const SUEZ_PORT   = [32.55, 29.94];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 14
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.04, "raster-brightness-max": 0.74, "raster-saturation": 0.05, "raster-contrast": 0.22 }
+        }]
+      },
+      center: [32.45, 30.58], zoom: 8.35, pitch: 38, bearing: -4
+    });
+
+    function getCamera(t) {
+      const k1 = easeOutCubic(clamp((t - T_SINGLE) / 4.2, 0, 1));
+      const k2 = easeOutCubic(clamp((t - T_PROF) / 4.0, 0, 1));
+      return {
+        center: [lerp(32.45, 32.56, k1), lerp(30.62, 30.14, k1) - k2 * 0.06],
+        zoom: lerp(8.30, 9.45, k1) + k2 * 0.35,
+        pitch: lerp(36, 44, k1),
+        bearing: lerp(-4, 4, k1)
+      };
+    }
+
+    // Borderless Geological & Underwater Canal Cross-Section in Lower-Half Safe Zone (Y: 1005..1405, above subtitles!)
+    function drawGeoCrossSection(t, profK, lenK, convoyK) {
+      if (profK <= 0.01) return;
+      const x0 = 64, x1 = 1016, W = x1 - x0;
+      const yTop = 1095, yWater = 1142, yBed = 1315, yBot = 1405;
+      const cL = 335, cR = 745; // 205m channel top width (410px -> 2px/m)
+      const bL = 425, bR = 655; // 1:4 underwater side slope down to seabed!
+
+      ctx.save();
+      ctx.globalAlpha = profK;
+
+      // Section header (cleanly above bank top, zero overlap!)
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+      ctx.font = `700 19px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "left";
+      ctx.fillText("GEOLOGICAL CROSS-SECTION // 1:4 SUBMERGED SLOPE · KM 151", x0, yTop - 22);
+
+      // 1. Sinai Desert Golden Sand + Lower Siltstone/Sandstone Strata (left & right banks + seabed)
+      const drawStrata = (poly) => {
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach(([px, py], idx) => idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+        ctx.closePath();
+        const gg = ctx.createLinearGradient(0, yTop, 0, yBot);
+        gg.addColorStop(0.00, "rgba(138, 102, 46, 0.88)"); // Sinai golden desert sand
+        gg.addColorStop(0.32, "rgba(92, 66, 32, 0.88)");   // Compacted sand
+        gg.addColorStop(0.66, "rgba(56, 40, 26, 0.90)");   // Dark brown silt/clay
+        gg.addColorStop(1.00, "rgba(32, 24, 18, 0.92)");   // Lower sandstone bedrock
+        ctx.fillStyle = gg; ctx.fill();
+        ctx.clip();
+        for (let y = yTop + 26; y < yBot; y += 26) {
+          ctx.strokeStyle = y < yWater + 60 ? "rgba(255, 212, 128, 0.25)" : "rgba(180, 145, 108, 0.18)";
+          ctx.lineWidth = 1.4; ctx.beginPath();
+          for (let x = x0; x <= x1; x += 48) {
+            const wy = y + Math.sin(x * 0.018 + y * 0.05) * 4;
+            x === x0 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+      drawStrata([[x0, yTop], [cL, yTop], [bL, yBed], [bR, yBed], [cR, yTop], [x1, yTop], [x1, yBot], [x0, yBot]]);
+
+      // 2. Trapezoid Canal Water Volume (24m depth)
+      const wg = ctx.createLinearGradient(0, yWater, 0, yBed);
+      wg.addColorStop(0, "rgba(14, 165, 233, 0.56)");
+      wg.addColorStop(1, "rgba(8, 47, 73, 0.82)");
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(cL + 10, yWater); ctx.lineTo(cR - 10, yWater);
+      ctx.lineTo(bR, yBed); ctx.lineTo(bL, yBed); ctx.closePath(); ctx.fill();
+
+      // Water surface & crisp slope lines
+      ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cL + 10, yWater); ctx.lineTo(cR - 10, yWater); ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.82)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, yTop); ctx.lineTo(cL, yTop); ctx.lineTo(bL, yBed);
+      ctx.lineTo(bR, yBed); ctx.lineTo(cR, yTop); ctx.lineTo(x1, yTop);
+      ctx.stroke();
+
+      // 3. Ever Given Hull Cross-Section (59m beam -> 118px wide!)
+      const hw = 118, hx = 540 - hw / 2, hy = yWater - 36, hh = 152;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 3;
+      ctx.fillRect(hx, hy, hw, hh); ctx.strokeRect(hx, hy, hw, hh);
+      ctx.font = `800 20px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "center";
+      ctx.fillText("船宽 59m", 540, hy + hh - 16);
+
+      // 4. Dimension Callouts (205m width cleanly centered inside water band, zero overlap with header!)
+      ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cL, yWater - 10); ctx.lineTo(cR, yWater - 10); ctx.stroke();
+      ctx.font = `900 22px ${MONO}`; ctx.fillStyle = "#38BDF8"; ctx.textAlign = "center";
+      ctx.fillText("航道宽 205m", 540, yWater - 18);
+
+      // Depth vertical gauge
+      ctx.strokeStyle = "#00E5A8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cR + 46, yWater); ctx.lineTo(cR + 46, yBed); ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.font = `800 22px ${MONO}`; ctx.fillStyle = "#00E5A8";
+      ctx.fillText("水深 24m", cR + 58, (yWater + yBed) / 2 + 6);
+
+      ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,212,128,0.92)";
+      ctx.fillText("西奈表层黄沙", x0 + 14, yTop + 42);
+      ctx.fillStyle = "rgba(203,213,225,0.85)";
+      ctx.fillText("下层淤泥砂岩 · 1:4 坡", x0 + 14, yBed + 48);
+
+      // 400m > 205m comparison badge (triggered at T_LEN400)
+      if (lenK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = profK * lenK;
+        ctx.textAlign = "right";
+        ctx.font = `900 34px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("船长 400m > 河宽 205m", x1 - 12, yTop + 44);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const profK   = easeOutCubic(clamp((t - T_PROF) / 0.65, 0, 1));
+      const lenK    = easeOutCubic(clamp((t - T_LEN400) / 0.55, 0, 1));
+      const convoyK = easeOutCubic(clamp((t - T_CONVOY) / 0.55, 0, 1));
+      const c15K    = easeOutCubic(clamp((t - T_15) / 0.45, 0, 1));
+
+      // 1. Glowing Suez Canal 193km Corridor overlaid on real satellite map
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+      ctx.shadowColor = "#00E5FF"; ctx.shadowBlur = 16;
+      ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      CANAL_PTS.forEach((ll, idx) => { const p = map.project(ll); idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+
+      // Geographic Anchors: Port Said, Great Bitter Lake (2-way), South Section KM 151 (1-way)
+      const pPS = map.project(PORT_SAID);
+      const pBL = map.project(BITTER_LAKE);
+      const pKM = map.project(KM151);
+
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+      // Port Said
+      ctx.fillStyle = "#FFB800"; ctx.beginPath(); ctx.arc(pPS.x, pPS.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "left";
+      ctx.fillText("塞得港（北口 · 全长 193 km）", pPS.x + 18, pPS.y + 6);
+
+      // Great Bitter Lake (wide two-way passing zone)
+      ctx.strokeStyle = "#00E5A8"; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(pBL.x, pBL.y, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = "right";
+      ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#00E5A8";
+      ctx.fillText("大苦湖 · 天然双向错船区", pBL.x - 42, pBL.y + 6);
+
+      // KM 151 single-lane choke point (fades out cleanly when geological profile opens below)
+      if (profK < 0.85) {
+        ctx.save();
+        ctx.globalAlpha = 1 - profK;
+        const pulse = (t * 1.6) % 1;
+        ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(pKM.x, pKM.y, 12 + pulse * 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#FF3B30"; ctx.beginPath(); ctx.arc(pKM.x, pKM.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = "left";
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("南段单向深槽 // KM 151", pKM.x + 20, pKM.y + 6);
+        ctx.restore();
+      }
+
+      // Convoy #5 + 15 laden ships queued south of KM 151 (triggered at T_CONVOY / T_15)
+      if (convoyK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = convoyK;
+        for (let i = 1; i <= 15; i++) {
+          const sp = map.project([32.55 - i * 0.004, 29.96 - i * 0.018]);
+          ctx.fillStyle = "#FFB800";
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 18;
+        ctx.textAlign = "right";
+        ctx.font = `900 66px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("15 艘", 1010, 360);
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("第 5 艘卡死 · 后方压着 15 艘满载船", 1010, 402);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 2. Lower-half Geological Underwater Cross-Section
+      drawGeoCrossSection(t, profK, lenK, convoyK);
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

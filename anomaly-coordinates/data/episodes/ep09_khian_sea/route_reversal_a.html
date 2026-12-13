@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>EP09 · MOTION A · ROUTE REVERSAL</title>
+<style>html,body{margin:0;background:#05080d;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="./scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const {W,H,ctx,C,QS,bind,txt,line,arrow,tag,panel,rr,bg,hud,world,grain,
+         ATL,CARIB,WORLD,EURO,project,node,rings,cross,stamp,route,easeOut,easeOutBack,
+         clamp01,lerp,seed,fmt,shipSide,tonBar}=S;
+  const cuts=(QS.get('cuts')||'').split(',').filter(v=>v!=='');
+  const MODE=QS.get('mode')||'refuse';
+
+  const PHL={lon:-75.16,lat:39.95};
+  const NODES=[
+    {lon:-77.4,lat:25.0,name:'BAHAMAS',cn:'巴哈马',dx:22,dy:-46},
+    {lon:-69.9,lat:18.5,name:'DOMINICAN',cn:'多米尼加',dx:-24,dy:-44},
+    {lon:-87.2,lat:15.2,name:'HONDURAS',cn:'洪都拉斯',dx:-10,dy:52},
+    {lon:-79.5,lat:9.0,name:'PANAMA',cn:'巴拿马',dx:26,dy:56},
+    {lon:-64.7,lat:32.3,name:'BERMUDA',cn:'百慕大',dx:32,dy:-36},
+    {lon:-15.2,lat:11.8,name:'GUINEA-BISSAU',cn:'几内亚比绍',dx:14,dy:52},
+    {lon:-75.16,lat:39.95,name:'PHILADELPHIA',cn:'费城',dx:-26,dy:-48}
+  ];
+  const GROUPS=[[0],[1,2],[3,4],[5],[6],[],[]];
+  function pt(lon,lat,cam){return project(lon,lat,cam||ATL);}
+  function legPts(l){
+    const a=l===0?PHL:NODES[l-1],b=NODES[l];
+    return [pt(a.lon,a.lat),pt(b.lon,b.lat)];
+  }
+  function fracOf(l,i,p){
+    const g=GROUPS.findIndex(arr=>arr.indexOf(l)>=0);
+    if(g<0)return 1;
+    if(g<i)return 1;
+    if(g>i)return 0;
+    const arr=GROUPS[g],pos=arr.indexOf(l),step=1/arr.length;
+    return clamp01((p-pos*step)/step);
+  }
+  const STAMPS=[
+    {x:470,y:706,to:0,label:'REFUSED ENTRY\n巴哈马 · 关门'},
+    {x:512,y:1158,to:2,label:'REFUSED ×2\n多米尼加 / 洪都拉斯'},
+    {x:470,y:706,to:4,label:'REFUSED ×2\n巴拿马 / 百慕大'},
+    {x:868,y:1128,to:5,label:'REFUSED ENTRY\n几内亚比绍'},
+    {x:470,y:636,to:6,label:'REFUSED\n费城也不收'}
+  ];
+  function stampFor(i,p,t){
+    const st=STAMPS[i];if(!st)return;
+    const n=NODES[st.to],np=pt(n.lon,n.lat),sp=pt(n.lon,n.lat);
+    const sx=st.x,sy=st.y;
+    line(sx+40,sy+36,np[0],np[1],'rgba(200,30,30,0.45)',1.3,0.8,[6,7]);
+    const k=clamp01(p/0.30),sc=lerp(1.55,1,easeOutBack(k)),a=Math.min(1,p/0.12);
+    stamp(st.label,sx,sy,{size:30,rot:-0.10,scale:sc,alpha:a*0.95});
+  }
+  function nightOverlay(a){
+    ctx.save();ctx.globalAlpha*=a;
+    const g=ctx.createLinearGradient(0,340,0,1460);
+    g.addColorStop(0,'rgba(4,8,14,0.10)');g.addColorStop(1,'rgba(4,8,14,0.55)');
+    ctx.fillStyle=g;ctx.fillRect(40,340,1000,1120);ctx.restore();
+  }
+
+  /* ---------- MODE: refuse ---------- */
+  function refuse(i,p,t){
+    hud('ARCHIVE LOG // EP.09','REFUSAL LOOP · 1986—1987','PORT LOG / 七道红灯 · 十六个月');
+    world(ATL,{landAlpha:0.70,oceanTop:0.50});
+    const full=[pt(PHL.lon,PHL.lat)].concat(NODES.map(n=>pt(n.lon,n.lat)));
+    route(full,1,{color:'rgba(200,30,30,0.16)',w:2,dash:[4,11],glow:0});
+    for(let l=0;l<7;l++){
+      const f=fracOf(l,i,p);
+      if(f>0)route(legPts(l),f,{w:4.2,color:C.redHi,glow:18,flow:t*46});
+    }
+    /* 船头光点 */
+    for(let l=0;l<7;l++){
+      const f=fracOf(l,i,p);
+      if(f>0&&f<0.995){
+        const hp=S.routePoint(legPts(l),f);
+        ctx.save();ctx.fillStyle=C.redHi;ctx.shadowColor=C.redHi;ctx.shadowBlur=22;
+        ctx.beginPath();ctx.arc(hp[0],hp[1],6,0,Math.PI*2);ctx.fill();ctx.restore();
+      }
+    }
+    NODES.forEach((n,j)=>{
+      const f=fracOf(j,i,p);
+      if(f<=0.02)return;
+      node(ATL,n.lon,n.lat,null,{pop:Math.min(1,f*1.5),color:C.redHi,t:t,alpha:f});
+      if(f>0.5){
+        tag(n.name,pt(n.lon,n.lat)[0]+n.dx,pt(n.lon,n.lat)[1]+n.dy,
+            {color:'rgba(255,107,90,'+(0.85*f)+')',size:18,
+             align:n.dx<0?'right':'left'});
+      }
+    });
+    if(i<5)stampFor(i,p,t);
+    if(i===5){
+      const c=pt(-63,26.6);
+      ctx.save();ctx.strokeStyle='rgba(212,175,55,0.55)';ctx.lineWidth=2;ctx.setLineDash([9,10]);
+      ctx.lineDashOffset=-t*38;
+      ctx.beginPath();ctx.arc(c[0],c[1],206,0,Math.PI*2);ctx.stroke();ctx.restore();
+      for(let k=0;k<16;k++){
+        const a=-Math.PI/2+k/16*Math.PI*2;
+        const r1=196,r2=k%4===0?214:206;
+        line(c[0]+Math.cos(a)*r1,c[1]+Math.sin(a)*r1,c[0]+Math.cos(a)*r2,c[1]+Math.sin(a)*r2,
+             'rgba(212,175,55,0.5)',1.4,0.9);
+      }
+      txt('16',c[0],c[1]-34,{size:104,color:C.amberHi,font:S.MONO,align:'center',weight:'700',glow:20});
+      txt('MONTHS',c[0],c[1]+38,{size:26,color:C.amber,font:S.MONO,align:'center',ls:3});
+      txt('原地打转 · 没有一次靠岸',c[0],c[1]+96,{size:26,color:C.white,align:'center'});
+      tag('1986.08 → 1987.12',c[0],c[1]+150,{color:C.dim,size:20,align:'center'});
+    }
+    if(i===6){
+      nightOverlay(0.35);
+      const a=Math.min(1,p/0.2);
+      stamp('REFUSED × 7',600,1246,{size:64,rot:-0.06,alpha:a,scale:lerp(1.3,1,easeOutBack(a))});
+      txt('巴哈马 · 多米尼加 · 洪都拉斯 · 巴拿马 · 百慕大 · 几内亚比绍 · 费城',540,1364,
+          {size:21,color:'rgba(244,237,226,0.72)',align:'center',alpha:a,ls:0.5});
+      txt('0 GREEN LIGHTS / 无一港放行',600,1424,{size:24,color:C.redHi,font:S.MONO,align:'center',ls:2,alpha:a});
+      txt('7 PORTS · 16 MONTHS · 1 CARGO',72,1468,{size:18,color:C.dim,font:S.MONO,ls:2,alpha:a});
+    }
+  }
+  /* ---------- MODE: haiti ---------- */
+  const HORIZON=560, BEACH_Y=828;
+  function seaSky(t){
+    const g=ctx.createLinearGradient(0,340,0,HORIZON);
+    g.addColorStop(0,'rgba(20,36,52,0.95)');g.addColorStop(1,'rgba(11,22,32,0.95)');
+    ctx.fillStyle=g;ctx.fillRect(40,340,1000,HORIZON-340);
+    const sg=ctx.createLinearGradient(0,HORIZON,0,940);
+    sg.addColorStop(0,'rgba(16,48,62,0.96)');sg.addColorStop(1,'rgba(7,24,36,0.98)');
+    ctx.fillStyle=sg;ctx.fillRect(40,HORIZON,1000,300);
+    for(let k=0;k<10;k++){const y=HORIZON+16+k*30;line(40,y,1040,y,'rgba(127,232,220,'+(0.10-0.006*k)+')',1);}
+    for(let k=0;k<26;k++){
+      const x=40+seed(k*4.1)*1000,y=HORIZON+30+seed(k*8.3)*250;
+      line(x,y,x+14+seed(k)*18,y,'rgba(127,232,220,0.16)',1.4);
+    }
+  }
+  function beachGround(){
+    ctx.beginPath();ctx.moveTo(40,900);ctx.lineTo(1040,836);ctx.lineTo(1040,1300);ctx.lineTo(40,1300);ctx.closePath();
+    const g=ctx.createLinearGradient(0,836,0,1300);
+    g.addColorStop(0,'rgba(58,50,36,0.96)');g.addColorStop(1,'rgba(26,22,16,0.98)');
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(212,175,55,0.34)';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.clip();
+    for(let k=0;k<600;k++){
+      const x=40+seed(k*1.7)*1000,y=840+seed(k*3.3)*460;
+      ctx.fillStyle='rgba(212,190,150,'+(0.05+0.09*seed(k*5.9))+')';
+      ctx.fillRect(x,y,2.2,2.2);
+    }
+    ctx.restore();
+  }
+  function pile(x,base,w,h,frac,t){
+    const hh=h*Math.max(0.02,frac);
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(x-w/2,base);
+    ctx.quadraticCurveTo(x-w*0.24,base-hh*1.16,x,base-hh);
+    ctx.quadraticCurveTo(x+w*0.24,base-hh*1.16,x+w/2,base);
+    ctx.closePath();
+    const g=ctx.createLinearGradient(0,base-hh,0,base);
+    g.addColorStop(0,'rgba(158,158,160,0.96)');g.addColorStop(1,'rgba(80,80,84,0.98)');
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(200,30,30,0.8)';ctx.lineWidth=2.6;ctx.stroke();
+    ctx.save();ctx.clip();
+    for(let k=0;k<160;k++){
+      const px=x-w/2+seed(k*2.9)*w,py=base-seed(k*6.1)*hh;
+      ctx.fillStyle='rgba(228,228,232,'+(0.08+0.18*seed(k*7.7))+')';
+      ctx.fillRect(px,py,2.4,2.4);
+    }
+    ctx.restore();ctx.restore();
+  }
+  function pour(sx,sy,ex,ey,t,n){
+    ctx.save();ctx.strokeStyle='rgba(255,107,90,0.8)';ctx.lineWidth=2;ctx.setLineDash([6,8]);
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();ctx.restore();
+    for(let k=0;k<(n||18);k++){
+      const f=(t*0.9+k/(n||18))%1;
+      const x=lerp(sx,ex,f)+Math.sin(t*3+k)*5,y=lerp(sy,ey,f*f);
+      ctx.fillStyle='rgba(210,212,216,'+(0.55*(1-f))+')';
+      ctx.fillRect(x,y,2.6,4);
+    }
+  }
+  function haiti(i,p,t){
+    if(i<4)hud('ARCHIVE LOG // EP.09','GONAÏVES · HAITI · 1988','DUMP SITE / 卸岸点 · 四千吨');
+    else hud('ARCHIVE LOG // EP.09','TONNAGE LEDGER · 1988','CARGO / 舱内余量');
+    if(i===0){
+      world(CARIB,{landAlpha:0.88,oceanTop:0.55});
+      const hp=pt(-72.7,19.5,CARIB);
+      node(CARIB,-72.7,19.5,'GONAÏVES / 戈纳伊夫',{pop:1,color:C.redHi,t:t,dx:0,dy:-58,align:'center',size:22});
+      ctx.save();ctx.strokeStyle='rgba(255,107,90,0.55)';ctx.lineWidth=2;ctx.setLineDash([9,10]);
+      ctx.lineDashOffset=-t*40;
+      ctx.beginPath();ctx.moveTo(430,392);ctx.bezierCurveTo(470,600,520,760,hp[0],hp[1]-20);ctx.stroke();ctx.restore();
+      S.hullV(hp[0]+126,hp[1]+46,86,24,0.5,{stroke:'rgba(212,175,55,0.9)',glow:10});
+      const k=Math.min(1,p/0.22);
+      stamp('1988.01',320,470,{size:56,rot:-0.09,scale:lerp(1.5,1,easeOutBack(k)),alpha:k});
+      tag('WEST COAST / 西海岸',72,376,{color:C.amber,size:20});
+      tag('4,000 t 卸岸 →',540,1150,{color:'rgba(255,107,90,0.9)',size:26,align:'center'});
+      txt('一船灰，终于找到“接收方”',540,1226,{size:34,color:C.white,align:'center',ls:1});
+      return;
+    }
+    if(i===1){
+      seaSky(t);beachGround();
+      S.hullV(250,742,210,54,0.25,{stroke:'rgba(212,175,55,0.9)',glow:12});
+      pile(790,BEACH_Y,300,120,0.22,t);
+      arrow(360,800,640,806,'rgba(212,175,55,0.75)',3,0.9);
+      tag('SHIP AT ANCHOR',250,634,{color:C.amber,size:18,align:'center'});
+      panel(72,368,438,330,{color:'rgba(212,175,55,0.45)',fill:'rgba(8,13,20,0.88)'});
+      tag('CARGO DECLARATION',96,404,{color:C.amber,size:18});
+      line(96,432,486,432,'rgba(212,175,55,0.25)',1);
+      txt('TOP SOIL',96,490,{size:44,color:C.white,font:S.MONO,weight:'700'});
+      txt('FERTILIZER',96,548,{size:44,color:C.white,font:S.MONO,weight:'700'});
+      txt('申报：表层土壤 / 肥料',96,610,{size:22,color:C.dim});
+      stamp('FALSE\nDECLARATION',432,704,{size:30,rot:0.10,
+        scale:lerp(1.3,1,easeOutBack(Math.min(1,p/0.3))),alpha:Math.min(1,p/0.15)});
+      tag('HAITI · 1988.01',72,730,{color:C.redHi,size:20});
+      return;
+    }
+    if(i===2){
+      seaSky(t);beachGround();
+      S.hullV(210,738,200,50,0.22,{stroke:'rgba(212,175,55,0.9)',glow:12});
+      const fill=easeOut(clamp01(p/0.8));
+      pile(770,BEACH_Y,340,170,0.18+0.82*fill,t);
+      pour(300,760,720,BEACH_Y-14,t,22);
+      const v=Math.round(4000*fill);
+      txt(fmt(v),430,1090,{size:112,color:C.redHi,font:S.MONO,align:'right',weight:'700',glow:22});
+      txt('t',452,1072,{size:52,color:C.red,font:S.MONO,weight:'700'});
+      txt('Dumped on the beach / 卸在沙滩上',72,1180,{size:26,color:C.white});
+      line(72,1212,560,1212,'rgba(212,175,55,0.28)',1);
+      tag('NO LINER · NO PERMIT',72,1268,{color:C.redHi,size:20});
+      return;
+    }
+    if(i===3){
+      world(CARIB,{landAlpha:0.60,oceanTop:0.45});
+      const hp=pt(-72.7,19.5,CARIB);
+      node(CARIB,-72.7,19.5,'HAITI',{pop:1,color:C.redHi,t:t,dx:-18,dy:42,align:'right',size:20});
+      arrow(hp[0]+10,hp[1]+6,hp[0]+330,hp[1]-190,'rgba(255,107,90,0.85)',4,0.9,20);
+      S.hullV(hp[0]+400,hp[1]-232,96,26,0.62,{stroke:'rgba(212,175,55,0.9)',glow:10});
+      tag('OUTBOUND / 离港',hp[0]+400,hp[1]-306,{color:C.amber,size:18,align:'center'});
+      const k=clamp01(p/0.3);
+      stamp('EXPULSION\n驱逐令',300,1090,{size:52,rot:-0.08,scale:lerp(1.6,1,easeOutBack(k)),alpha:k});
+      tag('GREENPEACE ALERT',760,470,{color:C.cyanHi,size:20,align:'center'});
+      txt('海地：禁止进口废物',540,1284,{size:30,color:C.white,align:'center',ls:1});
+      txt('HAITI BANS WASTE IMPORTS · 1988',540,1336,{size:20,color:C.dim,font:S.MONO,align:'center',ls:2});
+      return;
+    }
+    /* i===4 · 吨位账 */
+    panel(72,368,936,880,{color:'rgba(212,175,55,0.32)',fill:'rgba(8,13,20,0.62)'});
+    tag('TONNAGE LEDGER / 吨位账',100,408,{color:C.amber,size:20});
+    const base=1210,unit=620/14000;
+    line(164,base,1000,base,'rgba(212,175,55,0.5)',1.6);
+    for(let v=0;v<=15000;v+=5000){
+      const y=base-v*unit;
+      line(136,y,164,y,'rgba(212,175,55,0.5)',1.4);
+      txt(fmt(v),124,y,{size:17,color:C.dim,font:S.MONO,align:'right'});
+      line(164,y,1000,y,'rgba(212,175,55,0.10)',1);
+    }
+    const b1=14000*unit,b2=10000*unit;
+    ctx.fillStyle='rgba(200,30,30,0.72)';ctx.fillRect(240,base-b1,196,b1);
+    ctx.strokeStyle=C.redHi;ctx.lineWidth=2;ctx.strokeRect(240,base-b1,196,b1);
+    ctx.fillStyle='rgba(200,30,30,0.72)';ctx.fillRect(560,base-b2,196,b2);
+    ctx.strokeStyle=C.redHi;ctx.lineWidth=2;ctx.strokeRect(560,base-b2,196,b2);
+    const off=easeOut(clamp01(p/0.45));
+    ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='rgba(255,107,90,'+(0.9*off)+')';ctx.lineWidth=2;
+    ctx.strokeRect(560,base-b1,196,Math.max(0,(b1-b2)*off));ctx.restore();
+    txt('14,000 t',338,base-b1-36,{size:34,color:C.amberHi,font:S.MONO,align:'center',weight:'700'});
+    txt('10,000 t',658,base-b2-36,{size:34,color:C.amberHi,font:S.MONO,align:'center',weight:'700'});
+    txt('1986.08 装船',338,base+40,{size:20,color:C.dim,align:'center'});
+    txt('1988.01 余量',658,base+40,{size:20,color:C.dim,align:'center'});
+    tag('− 4,000 t / 卸在海地',866,base-b1-40,{color:C.redHi,size:20,align:'center'});
+    arrow(866,base-b1+50,780,base-b2-26,'rgba(255,107,90,0.85)',3,off,16);
+    tag('10,000 t STILL ON BOARD',540,1340,{color:C.white,size:22,align:'center'});
+  }
+  /* ---------- MODE: rename ---------- */
+  const CAM_MAP={lon:15,lat:15,s:5.2};
+  function shipyard(p,t){
+    ctx.fillStyle='rgba(8,16,26,0.88)';ctx.fillRect(40,340,1000,1120);
+    ctx.save();ctx.beginPath();ctx.rect(40,340,1000,1120);ctx.clip();
+    for(let x=40;x<=1040;x+=40)line(x,340,x,1460,'rgba(80,140,150,0.10)',1);
+    for(let y=340;y<=1460;y+=40)line(40,y,1040,y,'rgba(80,140,150,0.10)',1);
+    for(let k=0;k<2;k++){
+      const lx=k?880:200,ly=470;
+      const g=ctx.createRadialGradient(lx,ly,10,lx,ly,320);
+      g.addColorStop(0,'rgba(245,222,155,0.22)');g.addColorStop(1,'rgba(245,222,155,0)');
+      ctx.fillStyle=g;ctx.fillRect(lx-320,ly-320,640,640);
+    }
+    line(40,1074,1040,1074,'rgba(212,175,55,0.55)',2);
+    for(let x=240;x<=840;x+=100){
+      ctx.fillStyle='rgba(120,96,52,0.55)';ctx.fillRect(x,1006,44,66);
+      ctx.strokeStyle='rgba(212,175,55,0.35)';ctx.lineWidth=1.2;ctx.strokeRect(x,1006,44,66);
+    }
+    S.shipSide(540,1006,760,262,{stroke:'rgba(212,175,55,0.95)',body:'#0A121C',glow:14});
+    ctx.strokeStyle='rgba(127,232,220,0.35)';ctx.lineWidth=1.4;
+    for(let x=700;x<=980;x+=70){ctx.beginPath();ctx.moveTo(x,1074);ctx.lineTo(x,700);ctx.stroke();}
+    for(let y=740;y<=1074;y+=70){ctx.beginPath();ctx.moveTo(700,y);ctx.lineTo(980,y);ctx.stroke();}
+    txt('KHIAN SEA',236,948,{size:34,color:'rgba(244,237,226,0.75)',font:S.MONO,weight:'700',ls:2});
+    const sweep=S.easeInOut(clamp01((p-0.15)/0.65));
+    const px=lerp(196,430,sweep);
+    ctx.save();ctx.strokeStyle='rgba(212,175,55,0.95)';ctx.lineWidth=26;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(196,948);ctx.lineTo(px,948);ctx.stroke();ctx.restore();
+    ctx.save();ctx.fillStyle='#1A2432';ctx.strokeStyle=C.amberHi;ctx.lineWidth=2;
+    S.rr(px-4,916,44,64,6);ctx.fill();ctx.stroke();ctx.restore();
+    for(let k=0;k<16;k++){
+      const fx=px-30+seed(k*3.7)*50,fy=948+28+seed(k*8.1)*40;
+      ctx.fillStyle='rgba(245,222,155,'+(0.5*seed(k*5.3))+')';ctx.fillRect(fx,fy,2.4,3.2);
+    }
+    tag('DRY DOCK No.3 / 船坞',72,376,{color:C.amber,size:20});
+    tag('HULL REPAINT · 全船重刷',72,1246,{color:'rgba(244,237,226,0.75)',size:22});
+    txt('YUGOSLAVIA / 南斯拉夫 · 1988',72,1320,{size:30,color:C.white,ls:1});
+    line(72,1360,560,1360,'rgba(212,175,55,0.3)',1);
+    tag('PAINT OVER / 覆盖旧名',700,700,{color:C.cyanHi,size:20});
+    arrow(760,720,540,916,'rgba(127,232,220,0.6)',2,0.9,12);
+    ctx.restore();
+  }
+  function plateCard(oldName,newName,o,p,t){
+    panel(96,470,888,620,{color:'rgba(212,175,55,0.42)',fill:'rgba(9,14,22,0.90)'});
+    tag(o.header,132,520,{color:C.amber,size:19});
+    line(132,552,948,552,'rgba(212,175,55,0.25)',1);
+    txt('NAME / 船名',132,596,{size:17,color:C.dim,font:S.MONO,ls:1});
+    txt(oldName,132,700,{size:76,color:'rgba(244,237,226,0.42)',font:S.MONO,weight:'700',ls:2});
+    const w=oldName.length*45.6;
+    const s=easeOut(clamp01(p/0.35));
+    line(126,700,126+w*s,700,'rgba(200,30,30,0.95)',7,1);
+    const nf=clamp01((p-0.34)/0.42);
+    const shown=newName.slice(0,Math.ceil(newName.length*nf));
+    txt(shown,132,842,{size:82,color:C.amberHi,font:S.MONO,weight:'700',ls:2,
+        glow:18,glowColor:'rgba(212,175,55,0.45)'});
+    if(nf>0&&nf<1)line(132+shown.length*49,806,132+shown.length*49,872,'rgba(245,222,155,0.9)',2);
+    txt(o.cn,132,906,{size:24,color:C.dim,ls:1});
+    line(132,948,948,948,'rgba(212,175,55,0.20)',1);
+    tag('FLAG: '+o.flagFrom,132,996,{color:'rgba(244,237,226,0.6)',size:20});
+    tag('FLAG: '+o.flagTo,486,996,{color:C.amberHi,size:20});
+    arrow(400,996,470,996,'rgba(212,175,55,0.6)',2,Math.min(1,p/0.3),10);
+    txt(o.note,132,1054,{size:22,color:'rgba(244,237,226,0.82)',ls:0.5});
+    if(o.badge)tag(o.badge,948,520,{color:C.redHi,size:18,align:'right'});
+    const k=clamp01((p-0.55)/0.3);
+    if(k>0)stamp('RE-REGISTERED',852,886,{size:25,rot:0.08,scale:lerp(1.4,1,easeOutBack(k)),alpha:k});
+  }
+  function rename(i,p,t){
+    hud('ARCHIVE LOG // EP.09','SHIPYARD / REGISTRY','IDENTITY / 船名与船旗');
+    if(i===0){shipyard(p,t);return;}
+    if(i===1){
+      plateCard('KHIAN SEA','FELICIA',
+        {header:'REGISTRY PLATE · 01',cn:'费利西亚',flagFrom:'LIBERIA',flagTo:'HONDURAS',
+         note:'1988 · 南斯拉夫船坞完成改籍与改旗',badge:'NO.1'},p,t);
+      tag('条目口径：正式改名 2 次',540,1160,{color:C.dim,size:19,align:'center'});
+      return;
+    }
+    if(i===2){
+      plateCard('FELICIA','PELICANO',
+        {header:'REGISTRY PLATE · 02',cn:'佩利卡诺',flagFrom:'HONDURAS',flagTo:'HONDURAS',
+         note:'档案只记改名，未记年份',badge:'NO.2'},p,t);
+      tag('条目口径：正式改名 2 次 · Felicia / Pelicano',540,1160,{color:C.dim,size:19,align:'center'});
+      return;
+    }
+    world(CAM_MAP,{landAlpha:0.78,oceanTop:0.52});
+    const scr=[[-75.16,39.95],[-77.4,25],[-69.9,18.5],[-87.2,15.2],[-79.5,9],[-64.7,32.3],[-15.2,11.8]]
+      .map(v=>pt(v[0],v[1],CAM_MAP));
+    route(scr,1,{color:'rgba(200,30,30,0.55)',w:3,dash:[10,12],glow:12,flow:t*30});
+    scr.forEach(v=>{
+      ctx.save();ctx.fillStyle=C.redHi;ctx.shadowColor=C.redHi;ctx.shadowBlur=18;
+      ctx.beginPath();ctx.arc(v[0],v[1],6,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+    [[16,43.3,'YUGOSLAVIA',-1],[-17.4,14.7,'DAKAR',-1],[-6.8,34,'CASABLANCA',-1],
+     [32.5,30,'SUEZ',1],[103.8,1.35,'SINGAPORE',1],[80,7.5,'SRI LANKA',1]].forEach(v=>{
+      const q=pt(v[0],v[1],CAM_MAP);
+      node(CAM_MAP,v[0],v[1],null,{pop:1,color:C.redHi,t:t,alpha:0.8});
+      if(v[3]>0)tag(v[2],q[0]-6,q[1]+(v[2]==='SRI LANKA'?-42:34),
+                     {color:'rgba(255,107,90,0.85)',size:18,align:'center'});
+      else tag(v[2],q[0]+16,q[1]-34,{color:'rgba(255,107,90,0.85)',size:18});
+    });
+    const a=Math.min(1,p/0.25);
+    stamp('NO ENTRY',300,1176,{size:46,rot:-0.09,alpha:a,scale:lerp(1.3,1,easeOutBack(a))});
+    txt('名字换了两次，港口照样关门',540,1296,{size:42,color:C.white,align:'center',ls:1});
+    tag('IDENTITY CHANGED ×2 · PORTS OPENED 0',540,1366,{color:C.redHi,size:20,align:'center'});
+  }
+  function draw(i,p,t){
+    bg();
+    if(MODE==='haiti')return haiti(i,p,t);
+    if(MODE==='rename')return rename(i,p,t);
+    if(MODE==='refuse')return refuse(i,p,t);
+  }
+  bind({nShots:Number(QS.get('n')||7),cuts:cuts,draw:draw,mode:MODE});
+})();
+</script>
+</body></html>

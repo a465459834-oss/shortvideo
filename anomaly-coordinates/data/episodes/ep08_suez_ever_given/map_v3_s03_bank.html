@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP08 v3 S03 - KM 151 High-Res Satellite Aerial + Bernoulli Bank Effect & 40kn Sinai Crosswind</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 8;
+      background:
+        radial-gradient(104% 84% at 50% 48%, transparent 44%, rgba(2, 6, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(3, 9, 20, 0.78) 0%, rgba(3, 9, 20, 0.08) 24%, rgba(3, 9, 20, 0.08) 70%, rgba(3, 9, 20, 0.90) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    #top-bar {
+      position: absolute; top: 118px; left: 64px; right: 162px; z-index: 18;
+      border-top: 2px solid rgba(255, 59, 48, 0.90); padding-top: 12px;
+    }
+    .kicker { font: 700 20px/1 Consolas, monospace; letter-spacing: 3px; color: #FF3B30; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 8px; font: 900 36px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">CAUSALITY // 13节超速贴岸 + 40节突风双重叠加</div>
+      <div class="title">岸壁低压吸住船尾 · 船头斜插东岸沙坡</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 11.40;
+    const T_SUCK   = Number(qs.get("t_suck"))  || 2.19;
+    const T_YAW    = Number(qs.get("t_yaw"))   || 4.69;
+    const T_WIND   = Number(qs.get("t_wind"))  || 7.76;
+    const T_STUCK  = Number(qs.get("t_stuck")) || 9.76;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    // Real Suez Canal KM 151 high-res satellite coordinate (canal runs nearly N-S with slight NNW bearing)
+    const KM151 = [32.5802, 30.0176];
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 17
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.05, "raster-brightness-max": 0.94, "raster-saturation": 0.10, "raster-contrast": 0.24 }
+        }]
+      },
+      center: KM151, zoom: 14.55, pitch: 28, bearing: -14
+    });
+
+    function getCamera(t) {
+      const k = clamp(t / PAGE_LEN, 0, 1);
+      return {
+        center: [KM151[0], lerp(30.0160, 30.0178, k)],
+        zoom: lerp(14.50, 15.15, k),
+        pitch: lerp(26, 36, k),
+        bearing: lerp(-15, -11, k)
+      };
+    }
+
+    function drawArrow(x1, y1, x2, y2, col, w = 4) {
+      const a = Math.atan2(y2 - y1, x2 - x1), hl = 16;
+      ctx.save();
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+      ctx.shadowColor = col; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - hl * Math.cos(a - 0.42), y2 - hl * Math.sin(a - 0.42));
+      ctx.lineTo(x2 - hl * Math.cos(a + 0.42), y2 - hl * Math.sin(a + 0.42));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHull(cx, cy, len, wid, rot, stroke) {
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = stroke; ctx.lineWidth = 4;
+      ctx.shadowColor = stroke; ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.moveTo(-wid * 0.48,  len * 0.50);
+      ctx.lineTo(-wid * 0.48, -len * 0.36);
+      ctx.lineTo(0,           -len * 0.54);
+      ctx.lineTo( wid * 0.48, -len * 0.36);
+      ctx.lineTo( wid * 0.48,  len * 0.50);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Container deck grid
+      ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,184,0,0.48)"; ctx.lineWidth = 1.5;
+      for (let y = -len * 0.32; y <= len * 0.42; y += len * 0.11) {
+        ctx.beginPath(); ctx.moveTo(-wid * 0.38, y); ctx.lineTo(wid * 0.38, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      const p = map.project(KM151);
+
+      const suckK  = easeOutCubic(clamp((t - T_SUCK)  / 1.2, 0, 1));
+      const yawK   = easeOutCubic(clamp((t - T_YAW)   / 1.6, 0, 1));
+      const windK  = easeOutCubic(clamp((t - T_WIND)  / 1.2, 0, 1));
+      const stuckK = easeOutCubic(clamp((t - T_STUCK) / 0.85, 0, 1));
+
+      // Ship drifts slightly right toward Sinai bank, then yaws and slams diagonally across canal!
+      const sx  = p.x + lerp(0, 26, suckK) - lerp(0, 14, stuckK);
+      const sy  = p.y + lerp(60, 0, clamp(t / 4.0, 0, 1));
+      const rot = lerp(0.0, -0.18, yawK) + lerp(0.0, 0.78, stuckK); // swings diagonally across both banks!
+
+      // 1. Bank Labels on real satellite left/right banks
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 14;
+      ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "rgba(226,232,240,0.88)";
+      ctx.textAlign = "right"; ctx.fillText("非洲侧泥滩", p.x - 185, 470);
+      ctx.textAlign = "left";  ctx.fillStyle = "#FFB800";
+      ctx.fillText("西奈沙漠东岸", p.x + 185, 470);
+      ctx.restore();
+
+      // 2. Bernoulli Low-Pressure Suction Streamlines in narrow gap between stern & east bank
+      if (suckK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = suckK;
+        for (let k = 0; k < 5; k++) {
+          const x = sx + 54 + k * 14;
+          const ph = (t * 2.4 + k * 0.2) % 1;
+          const y0 = sy - 160 + ph * 340;
+          ctx.strokeStyle = k < 2 ? "#FF3B30" : "#38BDF8";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + 56); ctx.stroke();
+        }
+        // Red suction arrows pulling stern rightward toward bank
+        drawArrow(sx + 38, sy + 120, sx + 124, sy + 120, "#FF3B30", 5);
+        drawArrow(sx + 38, sy + 170, sx + 124, sy + 170, "#FF3B30", 5);
+
+        ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 16;
+        ctx.textAlign = "left";
+        ctx.font = `900 40px ${MONO}`; ctx.fillStyle = "#38BDF8";
+        ctx.fillText("流速 +38%", sx + 148, sy + 110);
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("伯努利低压吸住船尾", sx + 148, sy + 148);
+        ctx.restore();
+      }
+
+      // 3. 40 kn Sinai Crosswind Vectors sweeping from West/Sinai across hull
+      if (windK > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = windK;
+        for (let k = 0; k < 5; k++) {
+          const wy = sy - 200 + k * 95;
+          const drift = ((t * 240 + k * 45) % 140);
+          drawArrow(p.x - 360 + drift, wy - 20, p.x - 160 + drift, wy + 24, "#FFB800", 4);
+        }
+        ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 16;
+        ctx.textAlign = "left";
+        ctx.font = `900 44px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("40 kn 横风", 64, 720);
+        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("沙漠侧风补刀 · 船身失控甩尾", 64, 762);
+        ctx.restore();
+      }
+
+      // 4. Ever Given 400m Hull rendered directly over real satellite water
+      drawHull(sx, sy, 460, 68, rot, stuckK > 0.25 ? "#FF3B30" : "#FFB800");
+
+      // 5. Dual Bank Contact Impact Rings ("STUCK // 船头斜插西奈沙坡")
+      if (stuckK > 0.01) {
+        const bowX = sx + Math.sin(rot) * 230, bowY = sy - Math.cos(rot) * 230;
+        const stnX = sx - Math.sin(rot) * 230, stnY = sy + Math.cos(rot) * 230;
+        const pulse = (t * 2.0) % 1;
+        ctx.save();
+        ctx.globalAlpha = stuckK;
+        [[bowX, bowY], [stnX, stnY]].forEach(([cx, cy]) => {
+          ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(cx, cy, 14 + pulse * 52, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#FF3B30";
+          ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 20;
+        ctx.textAlign = "center";
+        ctx.font = `900 48px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("STUCK // 船头死插东岸沙坡", 540, 1345);
+        ctx.restore();
+      }
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

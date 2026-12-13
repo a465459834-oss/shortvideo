@@ -22,38 +22,53 @@
   const IS_P=MODE==='physics';
   const N=IS_P?5:7;
 
+  // Real Suez Isthmus satellite backdrop for scale0
+  const suezSat=new Image();
+  let suezSatReady=false;
+  suezSat.onload=()=>{suezSatReady=true;if(window.__SEEK__)window.__SEEK__(0);};
+  suezSat.src='bg_suez_isthmus.jpg';
+
   function scale0(p,t){
     const e=easeOut(p);
     ctx.save();
-    ctx.fillStyle='#120F07';ctx.fillRect(0,440,1080,900);
-    ctx.strokeStyle='rgba(232,176,75,0.08)';ctx.lineWidth=1;
-    for(let y=460;y<1340;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1080,y-10);ctx.stroke();}
+    if(suezSatReady){
+      // Crop middle band of 1080x1920 Suez Isthmus satellite plate cleanly into [0,440,1080,900]
+      ctx.drawImage(suezSat,0,440,1080,900,0,440,1080,900);
+      const ov=ctx.createLinearGradient(0,440,0,1340);
+      ov.addColorStop(0,'rgba(8,12,19,0.55)');ov.addColorStop(0.2,'rgba(8,12,19,0.22)');
+      ov.addColorStop(0.8,'rgba(8,12,19,0.22)');ov.addColorStop(1,'rgba(8,12,19,0.62)');
+      ctx.fillStyle=ov;ctx.fillRect(0,440,1080,900);
+    }else{
+      ctx.fillStyle='#120F07';ctx.fillRect(0,440,1080,900);
+    }
+    // Glowing vector canal centerline overlaid on real satellite Suez Canal (Port Said -> North -> Great Bitter Lake -> KM151 -> Suez)
     ctx.lineCap='round';
-    const path=()=>{ctx.beginPath();ctx.moveTo(500,480);ctx.bezierCurveTo(470,760,640,980,540,1300);};
-    ctx.strokeStyle='#091C26';ctx.lineWidth=150;path();ctx.stroke();
-    ctx.strokeStyle='rgba(232,176,75,0.55)';ctx.lineWidth=126;path();ctx.stroke();
-    ctx.strokeStyle='#114656';ctx.lineWidth=116;path();ctx.stroke();
-    ctx.strokeStyle='rgba(168,240,255,0.18)';ctx.lineWidth=3;
-    ctx.setLineDash([14,16]);ctx.lineDashOffset=-t*40;path();ctx.stroke();ctx.setLineDash([]);
+    const path=()=>{ctx.beginPath();ctx.moveTo(489,646);ctx.lineTo(493,808);ctx.quadraticCurveTo(506,930,515,1040);ctx.quadraticCurveTo(558,1115,587,1175);ctx.lineTo(576,1196);};
+    ctx.strokeStyle='rgba(79,209,232,0.55)';ctx.lineWidth=14;path();ctx.stroke();
+    ctx.strokeStyle='rgba(168,240,255,0.85)';ctx.lineWidth=3.5;
+    ctx.setLineDash([12,14]);ctx.lineDashOffset=-t*40;path();ctx.stroke();ctx.setLineDash([]);
     ctx.restore();
-    // ports
-    glowDot(500,480,10,C.amber,t,0.4);
-    glowDot(540,1300,10,C.amber,t,2.0);
-    tag('塞得港 / PORT SAID',610,480,{color:C.amber,size:21,align:'left'});
-    tag('苏伊士港 / SUEZ',610,1298,{color:C.amber,size:21,align:'left'});
-    // distance
-    dimV(880,480,1130,C.cyan,'151 km',0);
-    txt('运河全长 193 km',880,1220,{size:18,color:C.dim,font:S.MONO,align:'center',ls:1});
-    // target
-    const tx=590,ty=1082;
-    ctx.save();ctx.strokeStyle=C.red;ctx.globalAlpha=0.9;ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(tx,ty,58+6*Math.sin(t*5),0,Math.PI*2);ctx.stroke();
-    ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(tx,ty,84,0,Math.PI*2);ctx.stroke();ctx.restore();
-    cross(tx,ty,26,C.red,0.9);
-    ship(tx,ty,52,12,-1.0+e*0.2,{stroke:C.red,glow:16,lw:2});
-    tag('EVER GIVEN // KM 151',tx+0,ty+120,{color:C.redHi,size:20,align:'center'});
-    txt('南段 / SOUTH SECTION',540,430,{size:18,color:C.dim,font:S.MONO,align:'center',ls:2});
-    line(120,1340,960,1340,'rgba(232,176,75,0.3)',1);
+    // Ports & key geographic segments (North Section, Great Bitter Lake, South Section KM 151)
+    glowDot(489,646,10,C.amber,t,0.4);
+    glowDot(515,1040,8,C.cyan,t,1.2);
+    glowDot(576,1196,10,C.amber,t,2.0);
+    tag('塞得港 / PORT SAID',525,646,{color:C.amber,size:20,align:'left'});
+    tag('北段 / NORTH',455,808,{color:C.cyanHi,size:18,align:'right'});
+    tag('大苦湖 / BITTER LAKE',472,1040,{color:C.cyan,size:18,align:'right'});
+    tag('苏伊士港 / SUEZ',616,1222,{color:C.amber,size:20,align:'left'});
+    // Distance
+    dimV(890,646,1175,C.cyan,'151 km',0);
+    txt('运河全长 193 km',890,1248,{size:18,color:C.white,font:S.MONO,align:'center',ls:1});
+    // Target KM 151
+    const tx=587,ty=1175;
+    ctx.save();ctx.strokeStyle=C.red;ctx.globalAlpha=0.95;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(tx,ty,46+6*Math.sin(t*5),0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(tx,ty,70,0,Math.PI*2);ctx.stroke();ctx.restore();
+    cross(tx,ty,22,C.red,0.95);
+    ship(tx,ty,46,11,-1.0+e*0.2,{stroke:C.red,glow:16,lw:2});
+    tag('南段 KM 151 // EVER GIVEN',tx-48,ty+106,{color:C.redHi,size:20,align:'center'});
+    txt('SUEZ ISTHMUS // 北段 · 大苦湖 · 南段 KM 151',540,425,{size:18,color:C.amber,font:S.MONO,align:'center',ls:2});
+    line(120,1340,960,1340,'rgba(232,176,75,0.35)',1);
   }
 
   function scale1(p,t){
@@ -116,22 +131,50 @@
 
   function scale3(p,t){
     const e=easeOut(p);
-    // banks
+    // Sinai desert golden-ochre sand + lower siltstone/sandstone geological strata on trapezoid banks & seabed
     ctx.save();
-    ctx.fillStyle='#151107';
-    ctx.beginPath();ctx.moveTo(0,560);ctx.lineTo(300,560);ctx.lineTo(300,1110);ctx.lineTo(200,1200);ctx.lineTo(0,1200);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(1080,560);ctx.lineTo(780,560);ctx.lineTo(780,1110);ctx.lineTo(880,1200);ctx.lineTo(1080,1200);ctx.closePath();ctx.fill();
+    const drawGeoStrata=(poly)=>{
+      ctx.save();
+      ctx.beginPath();
+      poly.forEach(([px,py],idx)=>idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+      ctx.closePath();
+      const gg=ctx.createLinearGradient(0,560,0,1200);
+      gg.addColorStop(0.00,'#5C4321'); // Sinai golden desert top sand
+      gg.addColorStop(0.28,'#433018'); // Compacted desert sand
+      gg.addColorStop(0.62,'#2B2219'); // Silty clay transition
+      gg.addColorStop(1.00,'#1A1614'); // Lower sandstone / bedrock
+      ctx.fillStyle=gg;ctx.fill();
+      ctx.clip();
+      // Sedimentary bedding lines
+      for(let y=590;y<1200;y+=34){
+        ctx.strokeStyle=y<780?'rgba(232,176,75,0.22)':'rgba(160,135,105,0.16)';
+        ctx.lineWidth=1.5;ctx.beginPath();
+        for(let x=0;x<=1080;x+=60){
+          const wy=y+Math.sin(x*0.012+y*0.04)*7;
+          x===0?ctx.moveTo(x,wy):ctx.lineTo(x,wy);
+        }
+        ctx.stroke();
+      }
+      // Fine stippled sand & sandstone grain texture
+      for(let k=0;k<220;k++){
+        const gx=seed(k*13+7)*1080, gy=565+seed(k*19+3)*630;
+        ctx.fillStyle=gy<800?'rgba(255,217,138,0.24)':'rgba(180,155,125,0.18)';
+        ctx.fillRect(gx,gy,2.5,2.5);
+      }
+      ctx.restore();
+    };
+    drawGeoStrata([[0,560],[300,560],[300,1110],[200,1200],[0,1200]]);
+    drawGeoStrata([[1080,560],[780,560],[780,1110],[880,1200],[1080,1200]]);
     const wg=ctx.createLinearGradient(0,560,0,1180);
     wg.addColorStop(0,'#1B6A80');wg.addColorStop(0.35,'#0F4152');wg.addColorStop(1,'#08222D');
     ctx.fillStyle=wg;ctx.fillRect(300,560,480,600);
-    // surface
-    ctx.strokeStyle='rgba(168,240,255,0.7)';ctx.lineWidth=3;
+    // Surface
+    ctx.strokeStyle='rgba(168,240,255,0.75)';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(300,560);ctx.lineTo(780,560);ctx.stroke();
-    // seabed
-    ctx.fillStyle='#100D07';
-    ctx.beginPath();ctx.moveTo(300,1110);ctx.lineTo(540,1170);ctx.lineTo(780,1110);ctx.lineTo(780,1200);ctx.lineTo(300,1200);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(232,176,75,0.5)';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(300,1110);ctx.lineTo(540,1170);ctx.lineTo(780,1110);ctx.stroke();
+    // Stratified siltstone / sandstone seabed
+    drawGeoStrata([[300,1110],[540,1170],[780,1110],[780,1200],[300,1200]]);
+    ctx.strokeStyle='rgba(232,176,75,0.68)';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(300,560);ctx.lineTo(300,1110);ctx.lineTo(540,1170);ctx.lineTo(780,1110);ctx.lineTo(780,560);ctx.stroke();
     ctx.restore();
     // hull section
     const hw=150,hx=540-hw/2,hy=720,hh=360;
@@ -216,8 +259,8 @@
         n++;
       }
     }
-    // count-up
-    const val=Math.round(15*e);
+    // Lock to 15 rapidly (eliminates mid-shot "13 艘" mismatch with narration "十五艘满载船")
+    const val=Math.min(15,Math.max(15,Math.round(15*easeOut(Math.min(1,p*4.0)))));
     txt(String(val).padStart(2,'0'),880,850,{size:190,color:C.redHi,font:S.MONO,weight:'700',align:'center',glow:30,glowColor:C.red,alpha:e});
     txt('艘',880,975,{size:34,color:C.red,align:'center',alpha:e});
     txt('满载船',880,1030,{size:28,color:C.white,weight:'600',align:'center',alpha:e});

@@ -1,5 +1,6 @@
 {
   "episode_id": "ep08_suez_ever_given",
+  "version": "v5",
   "series": "经纬卷宗 · 时空多米诺",
   "title": "苏伊士运河 · 六天多米诺",
   "unit": 8,
@@ -7,63 +8,36 @@
   "coords": { "lat": 30.01, "lng": 32.58 },
   "date": "2021-03-23",
   "canvas": { "w": 1080, "h": 1920, "fps": 60, "aspect": "9:16" },
-  "style_spec": {
-    "palette": {
-      "bg": "#080C13",
-      "amber": "#E8B04B",
-      "amber_hi": "#FFD98A",
-      "crimson": "#E23B3B",
-      "crimson_hi": "#FF6B6B",
-      "cyan": "#4FD1E8",
-      "white": "#F4EDE2",
-      "dim": "#5B6B7C"
-    },
-    "visual_grammar": "战术工程蓝图：细网格 + 等宽坐标 + 工程标注线 + 单一主视觉物件；信息区避开上 12% / 下 22%。",
-    "motion_grammar": "先定位、再比例、后物理；每次切镜保留一个共同锚点（坐标/船体/曲线轴），避免观众丢失空间关系。"
-  },
+  "style_spec": "STYLE_TACTICAL_MAP.md + EP.07 v6 Golden Master (100% MapLibre Realistic Satellite + Borderless Spatial HUD)",
   "voice": {
     "engine": "edge-tts",
     "name": "zh-CN-YunjianNeural",
-    "rate": "+2%",
+    "rate": "-3%",
     "pitch": "-4Hz"
-  },
-  "subtitle": {
-    "font": "Microsoft YaHei",
-    "size": 54,
-    "color": "#F4EDE2",
-    "outline": 3.2,
-    "margin_v": 540,
-    "margin_lr": 72,
-    "max_line_chars": 13
   },
   "scenes": [
     {
       "id": "S01_HOOK",
       "role": "hook",
-      "html": "s01_hook.html",
+      "html": "map_v3_s01_hook.html",
       "tail_pause": 0.14,
-      "rate": "+8%",
+      "rate": "-3%",
       "narration": "一艘船横过来，卡住一条运河。每过一个小时，全球贸易冻结四亿美元。",
       "tts_text": "一艘船横过来，卡住一条运河。每过一个小时，全球贸易冻结四亿美元。",
       "sub_segs": [
         "一艘船横过来卡住一条运河",
         "每过一个小时",
         "全球贸易冻结四亿美元"
-      ],
-      "shots": [
-        { "label": "coordinate_slam", "visual": "30.01°N 32.58°E 坐标砸屏，红色扫描环扩散" },
-        { "label": "ship_straddle", "visual": "俯视运河，400m 船身斜跨 205m 航道，两岸红色触点" },
-        { "label": "money_stamp", "visual": "巨字 $4亿/小时 红色印章压下，全球贸易冻结" }
       ]
     },
     {
       "id": "S02_SCALE",
       "role": "setup",
-      "html": "bank_effect_a.html",
-      "query": { "mode": "scale" },
+      "html": "map_v3_s02_scale.html",
       "tail_pause": 0.12,
+      "rate": "-3%",
       "narration": "苏伊士运河南段，二零二一年三月二十三日。单向航道，一艘船就能堵死整条河。航道只有二百零五米宽，巨轮却有四百米长。它排在船队第五，后面还压着十五艘满载船。",
-      "tts_text": "苏伊士运河南段，二零二一年三月二十三日。单向航道，一艘船就能堵死整条河。航道只有二百零五米宽，巨轮却有四百米长。它排在船队第五，后面还压着十五艘满载船。",
+      "tts_text": "苏伊士运河，南段，二零二一年三月二十三日。单向航道，一艘船就能堵死整条河。航道只有二百零五米宽，巨轮却有四百米长。它排在船队第五，后面还压着十五艘满载船。",
       "sub_segs": [
         "苏伊士运河南段",
         "二零二一年三月二十三日",
@@ -72,46 +46,30 @@
         "巨轮却有四百米长",
         "它排在船队第五",
         "后面压着十五艘满载船"
-      ],
-      "shots": [
-        { "label": "geo_map", "visual": "苏伊士运河南段定位，塞得港到苏伊士港 151km" },
-        { "label": "date_stamp", "visual": "2021.03.23 07:40 日期牌，沙尘粒子" },
-        { "label": "single_lane", "visual": "单线航道，一艘红船堵死整条通道" },
-        { "label": "width_205", "visual": "航道横断面，205m 比例尺" },
-        { "label": "length_400", "visual": "400m 船长比例尺，长于航道宽度" },
-        { "label": "convoy_rank", "visual": "北向船队队列，第 5 艘红色高亮" },
-        { "label": "convoy_tail", "visual": "后方 15 艘满载船计数器" }
       ]
     },
     {
       "id": "S03_BANK_EFFECT",
       "role": "physics",
-      "html": "bank_effect_a.html",
-      "query": { "mode": "physics" },
-      "tail_pause": 0.16,
+      "html": "map_v3_s03_bank.html",
+      "tail_pause": 0.14,
+      "rate": "-3%",
       "narration": "船越快，离岸越近。船尾被低压吸向堤岸。船头偏一点，就再也回不来。四十节横风再补一脚，甩尾横卡两岸。",
-      "tts_text": "船越快，离岸越近。船尾被低压吸向堤岸。船头偏一点，就再也回不来。四十节横风再补一脚，甩尾横卡两岸。",
+      "tts_text": "船越快，离岸越近。船尾被低压吸向、堤岸。船头偏一点，就再也回不来。四十节、横风再补一脚，甩尾横卡两岸。",
       "sub_segs": [
         "船越快离岸越近",
         "船尾被低压吸向堤岸",
         "船头偏一点就再也回不来",
         "四十节横风再补一脚",
         "甩尾横卡两岸"
-      ],
-      "shots": [
-        { "label": "flow_accel", "visual": "船岸间隙水流加速，青转红，流速表" },
-        { "label": "bernoulli", "visual": "伯努利低压，红色吸力箭头指向岸壁" },
-        { "label": "bow_yaw", "visual": "船头偏转，红色偏航弧与角度读数" },
-        { "label": "wind_kick", "visual": "40 节横风侧推，船尾开始甩动" },
-        { "label": "straddle_lock", "visual": "船身斜跨两岸，双红触点 STUCK" }
       ]
     },
     {
       "id": "S04_DOMINO_CURVE",
       "role": "data",
-      "html": "domino_curve_b.html",
-      "query": { "mode": "curve" },
-      "tail_pause": 0.16,
+      "html": "map_v3_s04_queue.html",
+      "tail_pause": 0.14,
+      "rate": "-3%",
       "narration": "第一天，几十艘船排队。第三天，三百六十九艘。复航那天，超过四百艘。每天九十六亿美元的货物堵在原地。六天，就是一条踩不下刹车的损失曲线。复航后，队伍清空又用了五天。",
       "tts_text": "第一天，几十艘船排队。第三天，三百六十九艘。复航那天，超过四百艘。每天九十六亿美元的货物堵在原地。六天，就是一条踩不下刹车的损失曲线。复航后，队伍清空又用了五天。",
       "sub_segs": [
@@ -121,119 +79,89 @@
         "每天九十六亿美元堵在原地",
         "六天一条踩不下刹车的曲线",
         "复航后队伍清空又用了五天"
-      ],
-      "shots": [
-        { "label": "day1_queue", "visual": "双轴曲线起笔，第 1 天排队计数" },
-        { "label": "day3_369", "visual": "曲线抬升，船舶计数 369" },
-        { "label": "reopen_400", "visual": "复航日标记，400+ 艘" },
-        { "label": "money_day", "visual": "金额曲线起笔，$96亿/日" },
-        { "label": "loss_curve", "visual": "151h / $576亿 冻结终值，+$4亿/小时" },
-        { "label": "clear_queue", "visual": "复航后清空队列再花 5 天" }
       ]
     },
     {
       "id": "S05_DETOUR",
       "role": "consequence",
-      "html": "domino_curve_b.html",
-      "query": { "mode": "detour" },
+      "html": "map_v3_s05_detour.html",
       "tail_pause": 0.14,
-      "narration": "全球约十二分之一的贸易，走这条窄缝。绕行好望角，要多走九千公里。每一艘改道的船，都要多烧十天燃油。运河通行费，也在蒸发。",
-      "tts_text": "全球约十二分之一的贸易，走这条窄缝。绕行好望角，要多走九千公里。每一艘改道的船，都要多烧十天燃油。运河通行费，也在蒸发。",
+      "rate": "-3%",
+      "narration": "全球约十二分之一的贸易，走这条窄缝。绕行好望角，要多走六千五百公里。每一艘改道的船，都要多烧十天燃油。运河通行费，也在蒸发。",
+      "tts_text": "全球约十二分之一的贸易，走这条窄缝。绕行好望角，要多走六千五百公里。每一艘、改道的船，都要多烧十天燃油。运河通行费，也在蒸发。",
       "sub_segs": [
         "全球约十二分之一的贸易走这里",
         "绕行好望角",
-        "要多走九千公里",
+        "要多走六千五百公里",
         "每一艘改道的船多烧十天燃油",
         "运河通行费也在蒸发"
-      ],
-      "shots": [
-        { "label": "trade_share", "visual": "环形图，全球约 1/12 贸易走苏伊士" },
-        { "label": "detour_route", "visual": "苏伊士线 vs 好望角绕行线" },
-        { "label": "cape_9000", "visual": "+9,000 km 绕行里程标注" },
-        { "label": "fuel_days", "visual": "燃油表 + 单船 +10 天航程" },
-        { "label": "toll_vanish", "visual": "运河通行费柱状图向下蒸发" }
       ]
     },
     {
       "id": "S06_RESCUE",
       "role": "rescue",
-      "html": "s06_rescue.html",
+      "html": "map_v3_s06_rescue.html",
       "tail_pause": 0.14,
-      "narration": "挖泥船先清出百分之八十七。燃油和九千吨压载水被抽走。超级月亮带来大潮。十四艘拖船同时发力，船身终于摆正。",
-      "tts_text": "挖泥船先清出百分之八十七。燃油和九千吨压载水被抽走。超级月亮带来大潮。十四艘拖船同时发力，船身终于摆正。",
+      "rate": "-3%",
+      "narration": "二十二万吨巨轮死死扎进东岸砂岩，常规拖船根本拽不动。挖泥船先清出百分之八十七。燃油和九千吨压载水被抽走。超级月亮带来大潮。十四艘拖船同时发力，船身终于摆正。",
+      "tts_text": "二十二万吨巨轮死死扎进东岸砂岩，常规拖船根本拽不动。挖泥船、先清出百分之八十七。燃油和九千吨压载水被抽走。超级月亮带来大潮。十四艘拖船同时发力，船身终于摆正。",
       "sub_segs": [
+        "二十二万吨巨轮死死扎进东岸砂岩",
+        "常规拖船根本拽不动",
         "挖泥船先清出百分之八十七",
         "燃油和九千吨压载水被抽走",
         "超级月亮带来大潮",
         "十四艘拖船同时发力",
         "船身终于摆正"
-      ],
-      "shots": [
-        { "label": "dredge_87", "visual": "挖泥船绕船头作业，87% 进度" },
-        { "label": "ballast", "visual": "抽出燃油与 9,000t 压载水" },
-        { "label": "supermoon", "visual": "超级月亮与潮位抬升" },
-        { "label": "tugs14", "visual": "14 艘拖船环形牵引箭头" },
-        { "label": "straighten", "visual": "船身回正，脱浅成功 03-29 15:05" }
       ]
     },
     {
       "id": "S07_VERDICT",
       "role": "verdict",
-      "html": "s07_verdict.html",
-      "tail_pause": 0.20,
-      "rate": "+0%",
-      "narration": "真正卡住世界的，不是船。是那条只允许一艘船通过的窄。全球供应链最怕的，从来不是远。而是某个节点，只允许一次。一个节点卡住，整条链都停。",
-      "tts_text": "真正卡住世界的，不是船。是那条只允许一艘船通过的窄。全球供应链最怕的，从来不是远。而是某个节点，只允许一次。一个节点卡住，整条链都停。",
+      "html": "map_v3_s07_verdict.html",
+      "tail_pause": 0.45,
+      "rate": "-3%",
+      "narration": "真正卡住世界的，不是船。是那条只允许一艘船通过的窄缝。全球供应链最怕的，从来不是远。而是某个节点，只允许一次。一个节点卡住，整条链都停。",
+      "tts_text": "真正卡住世界的，不是船。是那条只允许一艘船通过的窄缝。全球供应链最怕的，从来不是远。而是某个节点，只允许一次。一个节点卡住，整条链都停。",
       "sub_segs": [
         "真正卡住世界的不是船",
-        "是那条只允许一艘船通过的窄",
+        "是那条只允许一艘船通过的窄缝",
         "全球供应链最怕的",
         "从来不是远",
         "而是某个节点只允许一次",
         "一个节点卡住整条链都停"
-      ],
-      "shots": [
-        { "label": "not_ship", "visual": "货轮图标被红叉否定" },
-        { "label": "the_narrow", "visual": "巨字「窄」+ 红色警戒环" },
-        { "label": "fear_far", "visual": "距离箭头被淡化" },
-        { "label": "not_far", "visual": "「远」被红笔划掉" },
-        { "label": "one_node", "visual": "供应链节点图，单点标红「只允许一次」" },
-        { "label": "chain_stop", "visual": "链条断裂，全节点熄灭" }
       ]
     },
     {
       "id": "S08_OUTRO",
       "role": "outro",
       "html": "templates/domino_arc_outro.html",
-      "tail_pause": 1.30,
-      "rate": "+0%",
-      "narration": "下一站，一艘载着毒灰的船，被四大洋拒之门外。十六年后，灰还在。",
-      "tts_text": "下一站，一艘载着毒灰的船，被四大洋拒之门外。十六年后，灰还在。",
+      "brand_hold": 1.25,
+      "rate": "-3%",
+      "narration": "下一站，一艘载着毒灰的船，被四大洋拒之门外。十六年后，还会再次上演。",
+      "tts_text": "下一站，一艘载着毒灰的船，被四大洋拒之门外。十六年后，还会再次上演。",
       "sub_segs": [
         "下一站一艘载着毒灰的船",
         "被四大洋拒之门外",
-        "十六年后灰还在"
-      ],
-      "shots": [
-        { "label": "teaser_flight", "visual": "苏伊士到海地的弧线飞行" },
-        { "label": "ocean_reject", "visual": "四大洋拒绝停靠，航线被弹回" },
-        { "label": "brand_hold", "visual": "品牌压暗定格「时空多米诺」" }
+        "十六年后还会再次上演"
       ],
       "outro_params": {
         "orig_name": "苏伊士运河",
         "orig_lat": 30.01,
-        "orig_lng": 32.58,
-        "target_name": "加勒比海 · 海地",
-        "target_lat": 18.55,
-        "target_lng": -72.33,
-        "top_log": "ARCHIVE LOG // EP.09",
-        "kicker": "NEXT FILE // 1986 · 毒灰船",
-        "title": "基安海号 · 毒灰漂流",
-        "hook1": "一艘载着毒灰的船",
-        "hook2": "被四大洋拒之门外",
-        "brand_txt": "时空多米诺"
+        "orig_lon": 32.58,
+        "tgt_lat": 18.55,
+        "tgt_lon": -72.33,
+        "top_log": "ARCHIVE LOG // EP.09 · HAITI",
+        "kicker": "NEXT FILE // 1986 · 加勒比海",
+        "title": "“基安海号”毒灰船 · 1.4 万吨剧毒飞灰",
+        "hook1": "遭四大洋拒之门外",
+        "hook2": "16年后如何引爆悲剧？",
+        "cam_lon_shift": "-16",
+        "dx": "-270",
+        "dy": "148",
+        "pitch_end": "24",
+        "start_zoom": "4.2"
       }
     }
   ]
 }
-

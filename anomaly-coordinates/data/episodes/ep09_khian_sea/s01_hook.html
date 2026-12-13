@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>EP09 · S01 HOOK · KHIAN SEA</title>
+<style>html,body{margin:0;background:#05080d;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="./scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const {W,H,ctx,C,QS,bind,txt,line,tag,panel,rr,bg,hud,world,grain,
+         ATL,project,node,rings,cross,stamp,easeOut,easeOutBack,clamp01,lerp,seed,fmt,shipSide}=S;
+  const cuts=(QS.get('cuts')||'').split(',').filter(v=>v!=='');
+
+  function shot0(p,t){
+    world(ATL,{landAlpha:0.62,oceanTop:0.46});
+    const ph=project(-75.16,39.95,ATL);
+    rings(ph[0],ph[1],'rgba(200,30,30,0.75)',t,58);
+    node(ATL,-75.16,39.95,null,{pop:1,color:C.redHi,t:t});
+    line(ph[0]-120,ph[1],ph[0]-40,ph[1],'rgba(200,30,30,0.5)',1.4,0.9,[6,6]);
+    const k=easeOutBack(Math.min(1,p/0.42));
+    const a=Math.min(1,p/0.16);
+    ctx.save();
+    ctx.globalAlpha*=a;
+    ctx.translate(540,662);ctx.scale(1.26-0.26*k,1.26-0.26*k);
+    panel(-380,-250,760,500,{color:'rgba(212,175,55,0.55)',fill:'rgba(7,12,19,0.78)'});
+    tag('START POINT / 起点 · 1986.08',0,-204,{color:C.amber,size:22,align:'center'});
+    txt('39.95°N',0,-96,{size:104,color:C.amberHi,font:S.MONO,align:'center',weight:'700',glow:22,glowColor:'rgba(212,175,55,0.5)'});
+    line(-300,-26,300,-26,'rgba(212,175,55,0.30)',1);
+    txt('75.16°W',0,74,{size:104,color:C.amberHi,font:S.MONO,align:'center',weight:'700',glow:22,glowColor:'rgba(212,175,55,0.5)'});
+    txt('PHILADELPHIA · 费城港',0,182,{size:34,color:C.white,align:'center',ls:2});
+    ctx.restore();
+    txt('没人肯收',540,1246,{size:118,color:C.white,align:'center',weight:'900',ls:6,alpha:a,
+        glow:26,glowColor:'rgba(200,30,30,0.55)',stroke:8,strokeColor:'rgba(5,8,13,0.95)'});
+    txt('NO TAKERS · 16 MONTHS AT SEA',540,1338,{size:24,color:C.redHi,font:S.MONO,align:'center',ls:3,alpha:a});
+  }
+
+  function shot1(p,t){
+    world(ATL,{landAlpha:0.16,oceanTop:0.24});
+    const cy=1120,len=780,hh=240;
+    shipSide(540,cy,len,hh,{stroke:'rgba(212,175,55,0.92)',body:'#0C1420',glow:16});
+    const fill=easeOut(clamp01(p/0.55));
+    /* 货舱内飞灰 */
+    ctx.save();
+    ctx.beginPath();ctx.rect(540-len/2+40,cy-hh*0.42+4,len-110,hh*0.42-6);ctx.clip();
+    const g=ctx.createLinearGradient(0,cy-hh*0.42,0,cy);
+    g.addColorStop(0,'rgba(120,124,130,0.75)');g.addColorStop(1,'rgba(58,60,66,0.95)');
+    ctx.fillStyle=g;
+    const topY=cy-hh*0.42+ (hh*0.42)*(1-fill);
+    ctx.beginPath();ctx.moveTo(540-len/2+40,cy);
+    ctx.lineTo(540-len/2+40,topY+18);
+    ctx.quadraticCurveTo(540-120,topY-26,540+40,topY+4);
+    ctx.quadraticCurveTo(540+220,topY+30,540+len/2-70,topY-10);
+    ctx.lineTo(540+len/2-70,cy);ctx.closePath();ctx.fill();
+    for(let i=0;i<70;i++){
+      const x=540-len/2+50+seed(i*3.1)* (len-140);
+      const y=topY+8+seed(i*7.7)*(cy-topY-6);
+      ctx.fillStyle='rgba(200,204,210,'+(0.10+0.14*seed(i))*(fill)+')';
+      ctx.fillRect(x,y,2.6,2.6);
+    }
+    ctx.restore();
+    /* 落灰流 */
+    for(let i=0;i<26;i++){
+      const yy=cy-hh*0.42-280+((t*260+i*37)%300);
+      const xx=282+8*Math.sin(t*3+i);
+      ctx.fillStyle='rgba(206,210,214,'+(0.10+0.30*seed(i)*fill)+')';
+      ctx.fillRect(xx,yy,3,5);
+    }
+    /* 货舱虚线框 + 标注 */
+    ctx.save();ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(255,107,90,0.55)';ctx.lineWidth=1.6;
+    ctx.strokeRect(540-len/2+50,cy-hh*0.42-6,len-140,hh*0.42+8);ctx.restore();
+    line(540+len/2-60,cy-hh*0.42-40,540+len/2+40,cy-hh*1.1,'rgba(255,107,90,0.5)',1.4,0.9,[7,7]);
+    tag('HOLD / 货舱',1000,cy-hh*1.1,{color:C.redHi,size:20,align:'right'});
+    /* 主数字 */
+    const num=Math.round(14000*easeOut(clamp01(p/0.6)));
+    txt(fmt(num),524,486,{size:120,color:C.amberHi,font:S.MONO,align:'right',weight:'700',glow:26,glowColor:'rgba(212,175,55,0.45)'});
+    txt('t',548,470,{size:60,color:C.amber,font:S.MONO,weight:'700'});
+    txt('TOXIC INCINERATOR ASH',560,532,{size:26,color:C.redHi,font:S.MONO,ls:3});
+    txt('剧毒焚烧飞灰 · 费城多家焚烧厂',72,600,{size:28,color:C.white,ls:1});
+    line(72,628,540,628,'rgba(212,175,55,0.28)',1);
+    tag('MANIFEST 1986.08.31',72,414,{color:C.amber,size:20});
+    tag('吃水线下沉 · 满舱',540,1318,{color:'rgba(244,237,226,0.55)',size:24,align:'center'});
+  }
+
+  function shot2(p,t){
+    world(ATL,{landAlpha:0.30,oceanTop:0.30});
+    grain(t,0.055);
+    const k=Math.min(1,p/0.26),a=Math.min(1,p/0.12);
+    const sc=lerp(1.85,1,easeOutBack(k));
+    const bh=S.stamp('10,000 t\nGONE AT SEA',540,796,{size:84,rot:-0.105,scale:sc,alpha:a,color:C.redHi});
+    S.stamp('NO RECORD',812,1120,{size:32,rot:0.13,scale:sc*0.95,alpha:a*0.92,color:C.red});
+    S.stamp('CARGO = 0',198,1136,{size:28,rot:-0.16,scale:sc*0.95,alpha:a*0.8,color:'rgba(255,107,90,0.85)'});
+    txt('1988.11 · 公海 · 舱内归零',540,1240,{size:36,color:C.white,align:'center',alpha:a,ls:2});
+    txt('VANISHED WITH NO PAPER TRAIL',540,1300,{size:22,color:C.dim,font:S.MONO,align:'center',alpha:a,ls:3});
+    for(let i=0;i<6;i++){
+      const yy=430+seed(i*2.3)*760;
+      ctx.save();ctx.globalAlpha*=a*(0.10+0.10*seed(i*5.1));
+      ctx.fillStyle=C.red;ctx.fillRect(0,yy,W,2+3*seed(i));ctx.restore();
+    }
+  }
+
+  function draw(i,p,t){
+    bg();
+    hud('ARCHIVE LOG // EP.09','ATLANTIC · 1986—1988','KHIAN SEA / 基安海号 · 毒灰折返航线');
+    if(i===0)shot0(p,t);else if(i===1)shot1(p,t);else shot2(p,t);
+  }
+  bind({nShots:3,cuts:cuts,draw:draw});
+})();
+</script>
+</body></html>

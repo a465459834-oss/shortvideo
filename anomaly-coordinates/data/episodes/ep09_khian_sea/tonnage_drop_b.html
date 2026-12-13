@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>EP09 · MOTION B · TONNAGE CLIFF</title>
+<style>html,body{margin:0;background:#05080d;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="./scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const {W,H,ctx,C,QS,bind,txt,line,arrow,tag,panel,rr,bg,hud,world,grain,
+         project,node,rings,cross,stamp,route,easeOut,easeOutBack,clamp01,lerp,seed,fmt,shipSide,tonBar}=S;
+  const cuts=(QS.get('cuts')||'').split(',').filter(v=>v!=='');
+  const MODE=QS.get('mode')||'vanish';
+
+  const CH={x0:186,x1:968,y0:470,y1:1150};
+  const MX1=27, VMAX=15000;
+  const px=m=>CH.x0+(m/MX1)*(CH.x1-CH.x0);
+  const py=v=>CH.y1-(v/VMAX)*(CH.y1-CH.y0);
+  const PTS=[[0,14000],[16.6,14000],[17,10000],[26.6,10000],[27,0]];
+  function drawCurve(frac,o){
+    o=o||{};
+    const seg=[];let total=0;
+    for(let i=1;i<PTS.length;i++){
+      const a=[px(PTS[i-1][0]),py(PTS[i-1][1])],b=[px(PTS[i][0]),py(PTS[i][1])];
+      const L=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,L});total+=L;
+    }
+    let need=total*clamp01(frac),first=true;
+    ctx.save();ctx.strokeStyle=o.color||C.redHi;ctx.lineWidth=o.w||5;
+    ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.shadowColor=o.color||C.redHi;ctx.shadowBlur=o.glow==null?18:o.glow;
+    ctx.beginPath();
+    for(const sg of seg){
+      if(need<=0)break;
+      const f=Math.min(1,need/sg.L);
+      if(first){ctx.moveTo(sg.a[0],sg.a[1]);first=false;}else ctx.lineTo(sg.a[0],sg.a[1]);
+      ctx.lineTo(sg.a[0]+(sg.b[0]-sg.a[0])*f,sg.a[1]+(sg.b[1]-sg.a[1])*f);
+      need-=sg.L*f;
+    }
+    ctx.stroke();ctx.restore();
+    return total;
+  }
+  function axes(a){
+    a=a==null?1:a;
+    ctx.save();ctx.globalAlpha*=a;
+    line(CH.x0,CH.y0-16,CH.x0,CH.y1,'rgba(212,175,55,0.55)',1.6);
+    line(CH.x0,CH.y1,CH.x1+8,CH.y1,'rgba(212,175,55,0.55)',1.6);
+    for(let v=0;v<=15000;v+=5000){
+      const y=py(v);
+      line(CH.x0-10,y,CH.x0,y,'rgba(212,175,55,0.5)',1.4);
+      txt(fmt(v),CH.x0-20,y,{size:17,color:C.dim,font:S.MONO,align:'right'});
+      line(CH.x0,y,CH.x1,y,'rgba(212,175,55,0.09)',1);
+    }
+    [[0,'1986.08'],[12,'1987.08'],[17,'1988.01'],[27,'1988.11']].forEach(v=>{
+      const x=px(v[0]);
+      line(x,CH.y1,x,CH.y1+9,'rgba(212,175,55,0.5)',1.4);
+      txt(v[1],x,CH.y1+32,{size:17,color:C.dim,font:S.MONO,align:'center'});
+    });
+    txt('TONNES / 吨',CH.x0-20,CH.y0-44,{size:16,color:C.dim,font:S.MONO});
+    ctx.restore();
+  }
+  function curveFrac(i,p){
+    if(i===0)return p*0.30;
+    if(i===1)return 0.30+p*0.36;
+    if(i===2)return 0.66+p*0.34;
+    return 1;
+  }
+  function marker(m,v,label,o){
+    o=o||{};const x=px(m),y=py(v);
+    ctx.save();ctx.fillStyle=o.color||C.redHi;ctx.shadowColor=o.color||C.redHi;ctx.shadowBlur=20;
+    ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.restore();
+    tag(label,x+(o.dx==null?18:o.dx),y+(o.dy==null?-34:o.dy),
+        {color:o.color||C.redHi,size:o.size||20,align:o.align||'left'});
+  }
+  function vanish(i,p,t){
+    hud('ARCHIVE LOG // EP.09','CARGO LEDGER · 1986—1988','TONNAGE / 一万四千吨的两次断崖');
+    if(i===4)return vanishDump(p,t);
+    if(i===5)return vanishGap(p,t);
+    if(i<4){
+      panel(72,368,936,880,{color:'rgba(212,175,55,0.30)',fill:'rgba(8,13,20,0.55)'});
+      tag('CARGO CURVE / 载货曲线',100,408,{color:C.amber,size:20});
+      tag('SOURCE: COURT & PRESS RECORDS',948,408,{color:C.dim,size:16,align:'right'});
+      axes(1);
+      drawCurve(curveFrac(i,p),{});
+      if(i>=1)marker(17,10000,'1988.01 海地 −4,000 t',{dy:44,dx:-6,align:'center'});
+      if(i>=2)marker(27,0,'1988.11 归零',{dy:-34,dx:-10,align:'right'});
+      marker(0,14000,'14,000 t 装船',{dy:-34});
+    }
+    if(i===0){
+      txt('第一次断崖前，船已经跑了 16 个月',540,1250,{size:30,color:C.white,align:'center'});
+      tag('16 MONTHS · 7 PORTS REFUSED',540,1320,{color:C.redHi,size:20,align:'center'});
+      return;
+    }
+    if(i===1){
+      txt('海地卸掉四千吨，舱里还剩一万吨',540,1250,{size:30,color:C.white,align:'center'});
+      tag('4,000 t OFFLOADED · 10,000 t REMAINING',540,1320,{color:C.redHi,size:20,align:'center'});
+      return;
+    }
+    if(i===2){
+      txt('新加坡开往斯里兰卡，中途归零',540,1250,{size:30,color:C.white,align:'center'});
+      tag('SINGAPORE → SRI LANKA · 1988.11',540,1320,{color:C.redHi,size:20,align:'center'});
+      return;
+    }
+    /* i===3 空舱 */
+    const cy=760,len=780,hh=240;
+    shipSide(540,cy,len,hh,{stroke:'rgba(212,175,55,0.9)',body:'#0A121C',glow:14});
+    ctx.save();ctx.setLineDash([9,9]);ctx.strokeStyle='rgba(255,107,90,0.75)';ctx.lineWidth=2;
+    ctx.strokeRect(540-len/2+50,cy-hh*0.42-8,len-140,hh*0.42+10);ctx.restore();
+    tag('HOLD / 空舱',540,cy-hh*0.42-44,{color:C.redHi,size:20,align:'center'});
+    txt('0',540,1000,{size:230,color:C.redHi,font:S.MONO,align:'center',weight:'700',glow:30});
+    txt('t',720,1000,{size:64,color:C.red,font:S.MONO,weight:'700'});
+    txt('CARGO / 舱内货物',540,1120,{size:26,color:C.dim,font:S.MONO,align:'center',ls:3});
+    txt('只剩压载水 · 没有一张倾倒记录',540,1240,{size:32,color:C.white,align:'center'});
+    tag('NO MANIFEST · NO PORT · NO WITNESS',540,1310,{color:C.redHi,size:20,align:'center'});
+    return;
+  }
+  /* ---------- vanish 4/5：两个倾倒区 / 公海缺口 ---------- */
+  const CMAP={lon:22,lat:8,s:4.6};
+  function vanishDump(p,t){
+    world(CMAP,{landAlpha:0.75,oceanTop:0.5});
+    const track=[[-75.16,39.95],[-77.4,25],[-69.9,18.5],[-87.2,15.2],[-79.5,9],[-64.7,32.3],
+                 [-15.2,11.8],[16,43.3],[32.5,30],[103.8,1.35]].map(v=>project(v[0],v[1],CMAP));
+    route(track,1,{color:'rgba(212,175,55,0.35)',w:2.4,dash:[10,12],glow:8,flow:t*26});
+    const a=Math.min(1,p/0.25);
+    const atl=project(-38,24,CMAP), ind=project(68,-6,CMAP);
+    S.stipple(-38,24,CMAP,150,'rgba(255,107,90,0.85)',0.55,t);
+    S.stipple(68,-6,CMAP,150,'rgba(255,107,90,0.85)',0.55,t);
+    S.stipple(-38,24,CMAP,240,'rgba(255,107,90,0.35)',0.35,t);
+    arrow(project(-60,32,CMAP)[0],project(-60,32,CMAP)[1],atl[0]-20,atl[1]-18,'rgba(255,107,90,0.9)',3,a,14);
+    arrow(project(96,14,CMAP)[0],project(96,14,CMAP)[1],ind[0]+18,ind[1]-14,'rgba(255,107,90,0.9)',3,a,14);
+    tag('ATLANTIC / 大西洋',atl[0],atl[1]-72,{color:C.redHi,size:22,align:'center'});
+    tag('INDIAN / 印度洋',ind[0],ind[1]+66,{color:C.redHi,size:22,align:'center'});
+    tag('船长的说法 · 无坐标无日期',540,600,{color:C.dim,size:20,align:'center'});
+    txt('一万吨，分成两片海',540,672,{size:56,color:C.white,align:'center',weight:'800',ls:2});
+    tag('10,000 t DISPERSED',540,744,{color:C.amberHi,size:22,align:'center'});
+    panel(96,1240,888,168,{color:'rgba(200,30,30,0.5)',fill:'rgba(20,8,8,0.72)'});
+    txt('“倒进大西洋，还有一部分沉入印度洋。”',540,1300,{size:28,color:C.white,align:'center'});
+    txt('— 船长供述 · 1990s',540,1352,{size:20,color:C.dim,align:'center'});
+  }
+  function vanishGap(p,t){
+    const cam={lon:-30,lat:24,s:7.2};
+    world(cam,{landAlpha:0.82,oceanTop:0.5});
+    const a=Math.min(1,p/0.22);
+    ctx.save();ctx.globalAlpha*=a;
+    ctx.beginPath();ctx.rect(120,620,860,520);ctx.clip();
+    ctx.fillStyle='rgba(200,30,30,0.06)';ctx.fillRect(120,620,860,520);
+    ctx.strokeStyle='rgba(255,107,90,0.16)';ctx.lineWidth=1.6;
+    for(let k=-520;k<1220;k+=26){
+      ctx.beginPath();ctx.moveTo(120+k,1140);ctx.lineTo(120+k+520,620);ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();ctx.setLineDash([12,12]);ctx.strokeStyle='rgba(255,107,90,'+(0.85*a)+')';
+    ctx.lineWidth=2.4;ctx.strokeRect(120,620,860,520);ctx.restore();
+    tag('HIGH SEAS / 公海',540,676,{color:C.redHi,size:26,align:'center',alpha:a});
+    S.hullV(540,880,120,32,0.1,{stroke:'rgba(212,175,55,0.95)',glow:12,alpha:a});
+    rings(540,880,'rgba(212,175,55,0.5)',t,40);
+    txt('旗国不管 · 沿岸国管不着',540,1000,{size:38,color:C.white,align:'center',alpha:a,ls:1});
+    tag('NO STATE’S JURISDICTION',540,1064,{color:C.dim,size:20,align:'center',alpha:a});
+    txt('公海不是“法外之地”',540,1216,{size:30,color:C.white,align:'center',alpha:a});
+    txt('但 1988 年，没有人能在这片海上执法',540,1272,{size:26,color:C.redHi,align:'center',alpha:a});
+    tag('FLAG STATE DUTY / 旗国责任 · 当时形同虚设',540,1340,{color:C.amber,size:20,align:'center',alpha:a});
+  }
+  /* ---------- MODE: after ---------- */
+  const CM={lon:-72,lat:30,s:15};
+  function courtCard(p,t){
+    panel(96,420,888,860,{color:'rgba(212,175,55,0.42)',fill:'rgba(9,14,22,0.9)'});
+    tag('U.S. DISTRICT COURT · 1993',132,472,{color:C.amber,size:18});
+    line(132,504,948,504,'rgba(212,175,55,0.25)',1);
+    txt('PERJURY',132,596,{size:96,color:C.redHi,font:S.MONO,weight:'700',ls:3,glow:18});
+    txt('伪证罪 · 两名船东',132,672,{size:36,color:C.white,ls:1});
+    ['SHIPOWNER · 01','SHIPOWNER · 02'].forEach((s,k)=>{
+      const y=760+k*96,a=clamp01((p-k*0.12)/0.3);
+      ctx.save();ctx.globalAlpha*=a;
+      tag(s,132,y,{color:'rgba(244,237,226,0.75)',size:20});
+      tag('GUILTY',760,y,{color:C.redHi,size:22});
+      line(132,y+34,948,y+34,'rgba(212,175,55,0.18)',1);
+      ctx.restore();
+    });
+    tag('定罪不等于倾倒 · 法庭只认“作伪证”',132,952,{color:C.amberHi,size:21});
+    tag('NO ONE CONVICTED FOR THE DUMPING ITSELF',132,1000,{color:'rgba(255,107,90,0.8)',size:17});
+    const k=clamp01((p-0.5)/0.3);
+    if(k>0)stamp('CONVICTED',790,1112,{size:34,rot:0.10,scale:lerp(1.4,1,easeOutBack(k)),alpha:k});
+    tag('1993 · 案件结束，海上的灰没人负责',540,1232,{color:C.dim,size:19,align:'center'});
+  }
+  function scrap(p,t){
+    const cut=easeOut(clamp01(p/0.45));
+    S.shipSide(470,900,640,215,{stroke:'rgba(212,175,55,0.9)',body:'#0A121C',glow:12});
+    for(let k=0;k<3;k++){
+      const x=300+k*170;
+      line(x,690,x,900,'rgba(255,107,90,'+(0.8*cut)+')',2.4,1,[9,9]);
+    }
+    for(let k=0;k<14;k++){
+      const a=seed(k*3.3)*Math.PI*2,r=60+seed(k*7.1)*160;
+      const x=760+Math.cos(a)*r*cut+cut*90,y=860+Math.sin(a)*r*0.6;
+      ctx.save();ctx.globalAlpha*=cut*(0.5+0.4*seed(k));
+      ctx.fillStyle='#1A2432';ctx.strokeStyle='rgba(212,175,55,0.7)';ctx.lineWidth=1.4;
+      ctx.translate(x,y);ctx.rotate(a);
+      ctx.beginPath();ctx.moveTo(-14,-8);ctx.lineTo(14,-4);ctx.lineTo(8,9);ctx.lineTo(-12,6);ctx.closePath();
+      ctx.fill();ctx.stroke();ctx.restore();
+    }
+    const k=Math.min(1,p/0.25);
+    stamp('1992',300,620,{size:62,rot:-0.1,scale:lerp(1.4,1,easeOutBack(k)),alpha:k});
+    txt('拆成废铁',132,1160,{size:52,color:C.white,weight:'800',ls:2});
+    txt('船没了，账也就断了',132,1232,{size:26,color:C.dim});
+    tag('BROKEN UP · 船籍终止',760,1160,{color:C.redHi,size:20,align:'center'});
+    tag('SCRAP YARD / 拆船场',760,1216,{color:C.amber,size:18,align:'center'});
+  }
+  function evidence(p,t){
+    ctx.save();ctx.translate(540,860);ctx.rotate(-0.018);
+    panel(-400,-350,800,700,{color:'rgba(244,237,226,0.35)',fill:'rgba(230,226,218,0.06)',r:4,lw:2});
+    ctx.save();ctx.beginPath();ctx.rect(-368,-300,736,540);ctx.clip();
+    const g=ctx.createLinearGradient(0,-300,0,240);
+    g.addColorStop(0,'rgba(60,66,72,0.95)');g.addColorStop(1,'rgba(28,30,34,0.98)');
+    ctx.fillStyle=g;ctx.fillRect(-368,-300,736,540);
+    ctx.fillStyle='rgba(40,56,64,0.9)';ctx.fillRect(-368,-40,736,120);
+    ctx.fillStyle='rgba(70,62,46,0.95)';ctx.fillRect(-368,80,736,160);
+    ctx.beginPath();ctx.moveTo(-120,240);ctx.quadraticCurveTo(-30,80,90,240);ctx.closePath();
+    const pg=ctx.createLinearGradient(0,80,0,240);
+    pg.addColorStop(0,'rgba(170,170,172,0.95)');pg.addColorStop(1,'rgba(96,96,100,0.98)');
+    ctx.fillStyle=pg;ctx.fill();
+    for(let k=0;k<420;k++){
+      const x=-368+seed(k*1.3)*736,y=-300+seed(k*2.9)*540;
+      ctx.fillStyle='rgba(255,255,255,'+(0.03+0.06*seed(k*4.7))+')';ctx.fillRect(x,y,1.8,1.8);
+    }
+    ctx.restore();
+    txt('GONAÏVES · HAITI · 1988',-368,276,{size:22,color:'rgba(244,237,226,0.85)',font:S.MONO});
+    txt('GREENPEACE / 证据照片',-368,314,{size:20,color:'rgba(212,175,55,0.9)'});
+    ctx.restore();
+    const k=clamp01((p-0.45)/0.3);
+    if(k>0)stamp('EVIDENCE',800,600,{size:32,rot:0.10,scale:lerp(1.4,1,easeOutBack(k)),alpha:k});
+    tag('照片比供词更难消失',540,1300,{size:30,color:C.white,align:'center'});
+  }
+  function returnArc(p,t){
+    world(CM,{landAlpha:0.85,oceanTop:0.5});
+    const gon=project(-72.7,19.5,CM),fla=project(-80.3,27.4,CM);
+    node(CM,-72.7,19.5,'GONAÏVES',{pop:1,color:C.redHi,t:t,dx:20,dy:34,size:19});
+    const f=easeOut(clamp01(p/0.5));
+    const ctrl=[(gon[0]+fla[0])/2-70,(gon[1]+fla[1])/2+40];
+    ctx.save();ctx.strokeStyle=C.amberHi;ctx.lineWidth=4;ctx.setLineDash([12,11]);
+    ctx.lineDashOffset=-t*40;ctx.shadowColor=C.amberHi;ctx.shadowBlur=16;
+    ctx.beginPath();ctx.moveTo(gon[0],gon[1]);
+    for(let s=0;s<=f;s+=0.02){
+      const x=(1-s)*(1-s)*gon[0]+2*(1-s)*s*ctrl[0]+s*s*fla[0];
+      const y=(1-s)*(1-s)*gon[1]+2*(1-s)*s*ctrl[1]+s*s*fla[1];
+      ctx.lineTo(x,y);
+    }
+    ctx.stroke();ctx.restore();
+    node(CM,-80.3,27.4,'FLORIDA',{pop:Math.max(0.2,f),color:C.amberHi,t:t,dx:24,dy:-30,size:19,alpha:Math.max(0.3,f)});
+    if(f>0.6){
+      const k=clamp01((f-0.6)/0.4);
+      S.ship(fla[0]+74,fla[1]+30,74,22,0.5,{stroke:'rgba(212,175,55,0.95)',glow:10,alpha:k});
+      tag('BARGE · SANTA LUCIA',fla[0]+74,fla[1]+88,{color:C.amberHi,size:18,align:'center',alpha:k});
+    }
+    const k=Math.min(1,p/0.25);
+    stamp('2000',300,600,{size:60,rot:-0.1,scale:lerp(1.4,1,easeOutBack(k)),alpha:k});
+    txt('两千五百吨，装回美国',132,1140,{size:44,color:C.white,weight:'800'});
+    tag('2,500 t RETURNED · 12 YEARS LATER',540,1246,{color:C.redHi,size:20,align:'center'});
+  }
+  function landfill(p,t){
+    world(CM,{landAlpha:0.7,oceanTop:0.42});
+    const fla=project(-80.3,27.4,CM),pa=project(-77.7,40.0,CM);
+    node(CM,-80.3,27.4,'FLORIDA',{pop:1,color:'rgba(212,175,55,0.8)',t:t,dx:22,dy:-28,size:18});
+    const f=easeOut(clamp01(p/0.55));
+    ctx.save();ctx.strokeStyle=C.amberHi;ctx.lineWidth=3.4;ctx.setLineDash([11,10]);
+    ctx.lineDashOffset=-t*36;ctx.shadowColor=C.amberHi;ctx.shadowBlur=14;
+    ctx.beginPath();ctx.moveTo(fla[0],fla[1]);ctx.lineTo(fla[0]+24,fla[1]-44);
+    ctx.lineTo(pa[0]-26,pa[1]+64);ctx.lineTo(pa[0],pa[1]);ctx.stroke();ctx.restore();
+    node(CM,-77.7,40.0,'PENNSYLVANIA',{pop:Math.max(0.2,f),color:C.amberHi,t:t,dx:26,dy:-26,size:18,alpha:Math.max(0.3,f)});
+    const lx=770,ly=940,k=Math.min(1,p/0.3);
+    ctx.save();ctx.globalAlpha*=k;
+    panel(lx-156,ly-96,312,210,{color:'rgba(212,175,55,0.5)',fill:'rgba(8,13,20,0.86)'});
+    ctx.fillStyle='rgba(58,50,36,0.92)';ctx.fillRect(lx-132,ly-56,264,120);
+    ctx.fillStyle='rgba(126,126,130,0.95)';
+    ctx.beginPath();ctx.moveTo(lx-112,ly+62);ctx.quadraticCurveTo(lx-20,ly-52,lx+92,ly+62);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(127,232,220,0.7)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(lx-114,ly+64);ctx.quadraticCurveTo(lx-20,ly-52,lx+94,ly+64);ctx.stroke();
+    tag('LINER + LEACHATE',lx,ly+92,{color:C.cyanHi,size:16,align:'center'});
+    ctx.restore();
+    txt('二零零二年，送进宾州填埋场',132,1140,{size:42,color:C.white,weight:'800'});
+    tag('MOUNTAIN VIEW RECLAMATION · FRANKLIN CO., PA',540,1250,{color:C.redHi,size:19,align:'center'});
+    const k2=Math.min(1,p/0.25);
+    stamp('2002',300,600,{size:60,rot:-0.1,scale:lerp(1.4,1,easeOutBack(k2)),alpha:k2});
+  }
+  function timeline(p,t){
+    const x0=110,x1=970;
+    const X=yr=>x0+((yr-1986)/(2002.6-1986))*(x1-x0);
+    tag('1986 → 2002 · THE FULL CHAIN',540,470,{color:C.amber,size:20,align:'center'});
+    txt('一条船，十六年，绕回原点',540,548,{size:46,color:C.white,align:'center',weight:'800',ls:1});
+    line(x0,860,x1,860,'rgba(212,175,55,0.45)',2);
+    for(let yr=1986;yr<=2002;yr+=2){
+      line(X(yr),850,X(yr),870,'rgba(212,175,55,0.35)',1.4);
+      txt(String(yr),X(yr),898,{size:16,color:C.dim,font:S.MONO,align:'center'});
+    }
+    const MS=[[1986.66,'1986.08','装船 1.4 万 t',1],[1988.08,'1988.01','海地 −4,000 t',-1],
+              [1988.92,'1988.11','公海归零',1],[1992.4,'1992','拆解',-1],
+              [1993.5,'1993','伪证罪',1],[2000.4,'2000','2,500 t 装回',-1],
+              [2002.4,'2002','宾州填埋',1]];
+    MS.forEach((m,k)=>{
+      const a=clamp01((p-k*0.07)/0.2);
+      if(a<=0)return;
+      const x=X(m[0]),up=m[3];
+      const yEnd=up?762:958;
+      ctx.save();ctx.globalAlpha*=a;
+      line(x,860,x,yEnd,'rgba(212,175,55,'+(0.55*a)+')',1.6);
+      ctx.fillStyle=k<3?C.redHi:C.amberHi;ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=18;
+      ctx.beginPath();ctx.arc(x,860,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      tag(m[1],x,up?yEnd-28:yEnd+28,{color:'rgba(244,237,226,0.85)',size:17,align:'center'});
+      txt(m[2],x,up?yEnd-58:yEnd+58,{size:19,color:k<3?C.redHi:C.amberHi,align:'center'});
+      ctx.restore();
+    });
+    ctx.save();ctx.strokeStyle='rgba(212,175,55,0.5)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(x0,1096);ctx.lineTo(x1,1096);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0,1088);ctx.lineTo(x0,1104);ctx.moveTo(x1,1088);ctx.lineTo(x1,1104);ctx.stroke();
+    ctx.restore();
+    txt('16 YEARS',540,1146,{size:42,color:C.amberHi,font:S.MONO,align:'center',weight:'700',ls:6});
+    txt('一船灰，从费城出发，又回到宾州',540,1240,{size:34,color:C.white,align:'center'});
+    tag('SHIPPED 1986 · BURIED 2002',540,1312,{color:C.redHi,size:20,align:'center'});
+  }
+  function after(i,p,t){
+    hud('ARCHIVE LOG // EP.09',i<3?'AFTERMATH · 1992—1993':'RETURN LEG · 2000—2002','EPILOGUE / 余波与闭环');
+    if(i===0)return courtCard(p,t);
+    if(i===1)return scrap(p,t);
+    if(i===2)return evidence(p,t);
+    if(i===3)return returnArc(p,t);
+    if(i===4)return landfill(p,t);
+    return timeline(p,t);
+  }
+  function draw(i,p,t){
+    bg();
+    if(MODE==='after')return after(i,p,t);
+    return vanish(i,p,t);
+  }
+  bind({nShots:Number(QS.get('n')||6),cuts:cuts,draw:draw,mode:MODE});
+})();
+</script>
+</body></html>

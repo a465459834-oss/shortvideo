@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP08 v3 S04 - Red Sea & Med Satellite Anchorages 400+ Ships + Top-Zone Dual-Axis Curve</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; filter: brightness(0.82); }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    #vignette {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background:
+        linear-gradient(180deg,
+          rgba(3, 8, 18, 0.96) 0%,
+          rgba(3, 8, 18, 0.93) 27%,
+          rgba(3, 8, 18, 0.42) 33%,
+          rgba(3, 8, 18, 0.08) 42%,
+          rgba(3, 8, 18, 0.08) 72%,
+          rgba(3, 8, 18, 0.92) 85%,
+          rgba(3, 8, 18, 0.96) 100%);
+    }
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    #top-bar {
+      position: absolute; top: 96px; left: 64px; right: 162px; z-index: 16;
+      border-top: 2px solid rgba(255, 184, 0, 0.88); padding-top: 10px;
+    }
+    .kicker { font: 700 18px/1 Consolas, monospace; letter-spacing: 3px; color: #FFB800; text-shadow: 0 2px 10px #000; }
+    .title  { margin-top: 6px; font: 900 32px/1.15 "Microsoft YaHei", sans-serif; color: #FFFFFF; text-shadow: 0 4px 18px #000; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="vignette"></div>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+    <div id="top-bar">
+      <div class="kicker">GLOBAL MARITIME JAM // 400+ SHIPS · $57.6B FROZEN</div>
+      <div class="title">南北双海大堵船 · 六天冻结 576 亿美元</div>
+    </div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len"))     || 19.17;
+    const T_D3     = Number(qs.get("t_d3"))    || 2.45;
+    const T_D6     = Number(qs.get("t_d6"))    || 5.34;
+    const T_MONEY  = Number(qs.get("t_money")) || 8.27;
+    const T_TOTAL  = Number(qs.get("t_total")) || 11.76;
+    const T_CLEAR  = Number(qs.get("t_clear")) || 16.04;
+
+    const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', sans-serif";
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    function rng(seed = 20210323) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+    const KM151 = [32.58, 30.01];
+    // Generate 420 deterministic anchored ship positions in real Mediterranean (North of Port Said) & Gulf of Suez (South of Suez)!
+    const R = rng(20210329);
+    const SHIPS = [];
+    for (let i = 0; i < 420; i++) {
+      if (i % 2 === 0) {
+        // North Mediterranean anchorage off Port Said (lat 31.32..32.05, lon 31.85..32.75)
+        const ang = R() * Math.PI * 2, rad = Math.sqrt(R());
+        SHIPS.push([32.30 + Math.cos(ang) * 0.42 * rad, 31.62 + Math.sin(ang) * 0.28 * rad]);
+      } else {
+        // South Gulf of Suez anchorage (lat 29.05..29.90, lon 32.42..32.78)
+        const u = R();
+        const lonCenter = lerp(32.55, 32.72, u);
+        SHIPS.push([lonCenter + (R() - 0.5) * 0.22, lerp(29.88, 29.05, u)]);
+      }
+    }
+
+    const map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: {
+        version: 8,
+        sources: {
+          sat: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256, maxzoom: 12
+          }
+        },
+        layers: [{
+          id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.05, "raster-brightness-max": 0.94, "raster-saturation": 0.06, "raster-contrast": 0.22 }
+        }]
+      },
+      // Centered slightly north so Mediterranean + Suez + Gulf of Suez all sit cleanly inside Middle Zone (Y: 560..1480)!
+      center: [32.55, 30.85], zoom: 7.35, pitch: 34, bearing: -4
+    });
+
+    function getCamera(t) {
+      const k = clamp(t / PAGE_LEN, 0, 1);
+      return {
+        center: [32.55, lerp(30.92, 30.72, k)],
+        zoom: lerp(7.45, 7.05, k),
+        pitch: lerp(34, 38, k),
+        bearing: lerp(-4, 3, k)
+      };
+    }
+
+    function drawTopDualCurve(t, shipCount) {
+      const curveK = easeOutCubic(clamp(t / Math.max(1.0, T_TOTAL + 1.5), 0, 1));
+      const moneyK = easeOutCubic(clamp((t - T_MONEY) / 1.4, 0, 1));
+      const totalK = easeOutCubic(clamp((t - T_TOTAL) / 1.2, 0, 1));
+      const clearK = easeOutCubic(clamp((t - T_CLEAR) / 1.2, 0, 1));
+
+      ctx.save();
+      // Subtle hairline divider between Top Data Zone (Y: 160..545) and Middle Satellite Map
+      ctx.strokeStyle = "rgba(255, 184, 0, 0.22)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(64, 548); ctx.lineTo(1016, 548); ctx.stroke();
+
+      // TOP-LEFT: Glowing Dual-Axis Curve (Ships 63 -> 369 -> 420 & Frozen Trade $96亿/日 -> $576亿)
+      const x0 = 64, x1 = 540, yBase = 505, ySpan = 215;
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.moveTo(x0, yBase); ctx.lineTo(x1, yBase); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pts = [[0,0.08],[0.18,0.16],[0.45,0.88],[0.78,1.0],[1.0,1.0]];
+      ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.shadowColor = "#FFB800"; ctx.shadowBlur = 16;
+      ctx.beginPath();
+      for (let i = 0; i <= 36; i++) {
+        const u = (i / 36) * curveK;
+        let yv = 0;
+        for (let k = 0; k < pts.length - 1; k++) {
+          if (u >= pts[k][0] && u <= pts[k+1][0]) {
+            yv = lerp(pts[k][1], pts[k+1][1], (u - pts[k][0]) / (pts[k+1][0] - pts[k][0]));
+            break;
+          }
+        }
+        const x = lerp(x0, x1, u), y = yBase - yv * ySpan;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Hero Ship Count above curve
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+      ctx.font = `900 58px ${MONO}`; ctx.fillStyle = "#FFB800";
+      ctx.fillText(`${shipCount}${shipCount >= 400 ? "+" : ""} 艘`, 64, 248);
+      ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillText("南北两海滞留排队货轮", 64, 278);
+
+      // TOP-RIGHT: Financial Loss Escalation ($96亿/日 -> $576亿 -> +5天清空)
+      ctx.textAlign = "right";
+      if (moneyK > 0.01) {
+        ctx.save(); ctx.globalAlpha = moneyK;
+        ctx.font = `900 42px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("$96 亿 / 天", 1016, 248);
+        ctx.font = `700 20px ${SANS}`; ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillText("每日冻结全球货物价值", 1016, 278);
+        ctx.restore();
+      }
+      if (totalK > 0.01) {
+        ctx.save(); ctx.globalAlpha = totalK;
+        ctx.font = `900 72px ${MONO}`; ctx.fillStyle = "#FF3B30";
+        ctx.fillText("$576 亿", 1016, 398);
+        ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("6 天累计冻结贸易额", 1016, 434);
+        ctx.restore();
+      }
+      if (clearK > 0.01) {
+        ctx.save(); ctx.globalAlpha = clearK;
+        ctx.font = `800 24px ${MONO}`; ctx.fillStyle = "#00E5A8";
+        ctx.fillText("复航后清空队列 · 又用 5 天", 1016, 492);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(t) {
+      ctx.clearRect(0, 0, 1080, 1920);
+      // Compute live anchored ship count: 63 -> 369 (at T_D3) -> 420 (at T_D6)
+      let shipCount = 63;
+      if (t < T_D3) {
+        shipCount = Math.round(lerp(42, 160, clamp(t / T_D3, 0, 1)));
+      } else if (t < T_D6) {
+        shipCount = Math.round(lerp(160, 369, easeOutCubic((t - T_D3) / Math.max(0.5, T_D6 - T_D3))));
+      } else {
+        shipCount = Math.round(lerp(369, 420, easeOutCubic(clamp((t - T_D6) / 1.5, 0, 1))));
+      }
+
+      drawTopDualCurve(t, shipCount);
+
+      // MIDDLE ZONE: Light up 400+ glowing amber cargo ship dots on REAL Mediterranean & Red Sea waters!
+      ctx.save();
+      for (let i = 0; i < Math.min(SHIPS.length, shipCount); i++) {
+        const sp = map.project(SHIPS[i]);
+        if (sp.y < 555 || sp.y > 1495) continue;
+        const twinkle = 0.72 + 0.28 * Math.sin(t * 4.0 + i);
+        ctx.fillStyle = `rgba(255, 184, 0, ${twinkle})`;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Blocked KM 151 epicenter + North/South anchorage callouts
+      const pKM = map.project(KM151);
+      const pulse = (t * 1.8) % 1;
+      ctx.strokeStyle = `rgba(255, 59, 48, ${1 - pulse})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(pKM.x, pKM.y, 12 + pulse * 44, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#FF3B30"; ctx.beginPath(); ctx.arc(pKM.x, pKM.y, 8, 0, Math.PI * 2); ctx.fill();
+
+      const pMed = map.project([32.30, 31.72]);
+      const pRed = map.project([32.65, 29.42]);
+      ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 14;
+      ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "left";
+      ctx.fillText("地中海北口锚地（塞得港）", pMed.x + 115, pMed.y);
+      ctx.fillText("红海南口锚地（苏伊士湾）", pRed.x + 88, pRed.y);
+      ctx.restore();
+    }
+
+    let ready = false;
+    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    window.seekTo = (sec) => {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      drawHUD(t);
+    };
+    window.__SEEK__ = window.seekTo;
+    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
+      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+      }, 60);
+    });
+  </script>
+</body>
+</html>

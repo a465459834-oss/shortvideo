@@ -31,6 +31,13 @@
   const easeOut=v=>{v=clamp01(v);return 1-Math.pow(1-v,3);};
   const lerp=(a,b,t)=>a+(b-a)*t;
   let T=0;
+  const satImg=new Image();
+  let satReady=false;
+  const satPromise=new Promise(res=>{
+    satImg.onload=()=>{satReady=true;res(true);};
+    satImg.onerror=()=>res(true);
+    satImg.src='bg_suez_isthmus.jpg';
+  });
 
   function shotAt(t){let i=0;while(i<CUTS_T.length&&t>=CUTS_T[i])i++;return i;}
   function shotP(t){const i=shotAt(t);const a=i===0?0:CUTS_T[i-1];const b=i<CUTS_T.length?CUTS_T[i]:PAGE_LEN;return clamp01((t-a)/Math.max(0.001,b-a));}
@@ -92,9 +99,12 @@
     const g=ctx.createLinearGradient(0,0,0,H);
     g.addColorStop(0,'#0A111B');g.addColorStop(0.55,'#080C13');g.addColorStop(1,'#05080D');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    if(satReady){
+      ctx.save();ctx.globalAlpha=0.58;ctx.drawImage(satImg,0,0,W,H);ctx.restore();
+    }
     grid();
-    const vg=ctx.createRadialGradient(W/2,H*0.44,H*0.16,W/2,H*0.5,H*0.8);
-    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.6)');
+    const vg=ctx.createRadialGradient(W/2,H*0.44,H*0.16,W/2,H*0.5,H*0.78);
+    vg.addColorStop(0,'rgba(4,8,14,0.18)');vg.addColorStop(1,'rgba(4,8,14,0.82)');
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   }
   function hud(left,right){
@@ -228,8 +238,9 @@
 
   window.__SEEK__=function(t){T=Math.max(0,Math.min(PAGE_LEN,Number(t)||0));draw();return true;};
   window.__SIM_LEN__=PAGE_LEN;
-  window.__WAIT_TILES__=function(){return Promise.resolve(true);};
+  window.__WAIT_TILES__=function(){return satPromise;};
   window.__READY__=true;
+  satPromise.then(()=>window.__SEEK__(T));
   window.__SEEK__(0);
 })();
 </script>

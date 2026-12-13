@@ -10,6 +10,7 @@
 """
 import asyncio
 import difflib
+import hashlib
 import http.server
 import json
 import os
@@ -29,13 +30,13 @@ ROOT = Path(__file__).resolve().parent.parent
 EP_DIR = ROOT / "data" / "episodes" / "ep08_suez_ever_given"
 STORYBOARD_PATH = EP_DIR / "storyboard.json"
 TEMPLATES_DIR = ROOT / "templates"
-TTS_DIR = EP_DIR / "audio" / "tts_v1"
-BUILD_DIR = ROOT / "output" / "ep08_suez_build_v1"
+TTS_DIR = EP_DIR / "audio" / "tts_v5"
+BUILD_DIR = ROOT / "output" / "ep08_suez_build_v5"
 OUT_DIR = ROOT / "output"
 
-FINAL_VIDEO = OUT_DIR / os.environ.get("JW_FINAL_NAME", "ep08_suez_ever_given_v1.mp4")
-QA_PNG = EP_DIR / "qa_ep08_v1_9frames.png"
-SUB_SRT = EP_DIR / "subtitles_v1.srt"
+FINAL_VIDEO = OUT_DIR / os.environ.get("JW_FINAL_NAME", "ep08_suez_ever_given_v5.mp4")
+QA_PNG = EP_DIR / "qa_ep08_v5_9frames.png"
+SUB_SRT = EP_DIR / "subtitles_v5.srt"
 
 TTS_DIR.mkdir(parents=True, exist_ok=True)
 BUILD_DIR.mkdir(parents=True, exist_ok=True)
@@ -161,17 +162,16 @@ async def synth_scene_tts(scene: dict, voice: str, pitch: str) -> dict:
             [
                 FFMPEG, "-y", "-v", "error", "-i", str(raw_mp3),
                 "-af",
-                "silenceremove=start_periods=1:start_duration=0:start_threshold=-52dB,"
-                "areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-52dB,areverse,"
-                "silenceremove=stop_periods=-1:stop_duration=0.20:stop_threshold=-46dB,"
-                "apad=pad_dur=0.10",
+                "silenceremove=start_periods=1:start_duration=0:start_threshold=-56dB,"
+                "areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-56dB,areverse,"
+                "apad=pad_dur=0.30",
                 "-ar", "44100", "-ac", "2", str(clean_wav),
             ],
             check=True,
         )
         vo_dur = probe_duration(clean_wav)
         brand_at = round(0.06 + vo_dur + 0.14, 3)
-        brand_hold = float(scene.get("brand_hold", scene.get("tail_pause", 1.20)))
+        brand_hold = float(scene.get("brand_hold", 1.25))
         scene_dur = round(brand_at + brand_hold, 3)
         lead_trim = 0.0
     else:
@@ -191,9 +191,9 @@ async def synth_scene_tts(scene: dict, voice: str, pitch: str) -> dict:
             [
                 FFMPEG, "-y", "-v", "error", "-i", str(raw_mp3),
                 "-af",
-                "silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB,"
-                "areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB,areverse,"
-                "apad=pad_dur=0.06",
+                "silenceremove=start_periods=1:start_duration=0:start_threshold=-54dB,"
+                "areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-54dB,areverse,"
+                "apad=pad_dur=0.12",
                 "-ar", "44100", "-ac", "2", str(clean_wav),
             ],
             check=True,
@@ -203,7 +203,8 @@ async def synth_scene_tts(scene: dict, voice: str, pitch: str) -> dict:
         scene_dur = round(VOICE_LEAD + vo_dur + tail_pad, 3)
         brand_at = 0.0
 
-    log(f"[VOX] {sid:18s} vo={vo_dur:.2f}s -> scene={scene_dur:.2f}s (boundaries={len(boundaries)})")
+    md5_hex = hashlib.md5(clean_wav.read_bytes()).hexdigest()[:12]
+    log(f"[VOX] {sid:18s} VOICE={voice} rate={rate} pitch={pitch} vo={vo_dur:.2f}s -> scene={scene_dur:.2f}s (boundaries={len(boundaries)}) MD5={md5_hex}")
     return {
         "id": sid,
         "scene": scene,
@@ -291,84 +292,76 @@ def cuts_from(row: dict, keywords: list[str]) -> str:
 
 
 def build_scene_cues(row: dict) -> dict:
-    """每个镜头页面的 query 参数（?len=&cuts=/&mode=/&brand=...）"""
+    """EP08 v3 精确毫秒级 WordBoundary 词边界卡点（与 EP07 v6 完全同构）。"""
     sid = row["id"]
     L = row["dur"]
     q = {"len": f"{L:.3f}"}
 
     if sid == "S01_HOOK":
-        q["cuts"] = cuts_from(row, ["每过一个小时", "冻结四亿美元"])
+        q["t_lock"]  = f"{find_cue(row, '卡住一条运河', False, 0.30):.3f}"
+        q["t_stamp"] = f"{find_cue(row, '冻结四亿美元', False, 0.65):.3f}"
         return q
 
     if sid == "S02_SCALE":
-        q["mode"] = "scale"
-        q["cuts"] = cuts_from(row, [
-            "二零二一年三月二十三日", "单向航道", "航道只有", "巨轮却有", "排在船队第五", "后面还压着",
-        ])
+        q["t_single"] = f"{find_cue(row, '单向航道', False, 0.25):.3f}"
+        q["t_prof"]   = f"{find_cue(row, '二百零五米宽', False, 0.48):.3f}"
+        q["t_len400"] = f"{find_cue(row, '四百米长', False, 0.64):.3f}"
+        q["t_convoy"] = f"{find_cue(row, '排在船队第五', False, 0.76):.3f}"
+        q["t_15"]     = f"{find_cue(row, '十五艘满载船', False, 0.86):.3f}"
         return q
 
     if sid == "S03_BANK_EFFECT":
-        q["mode"] = "physics"
-        q["cuts"] = cuts_from(row, ["船尾被低压", "船头偏一点", "四十节横风", "甩尾横卡"])
+        q["t_suck"]  = f"{find_cue(row, '船尾被低压', False, 0.22):.3f}"
+        q["t_yaw"]   = f"{find_cue(row, '船头偏一点', False, 0.44):.3f}"
+        q["t_wind"]  = f"{find_cue(row, '四十节横风', False, 0.68):.3f}"
+        q["t_stuck"] = f"{find_cue(row, '甩尾横卡', False, 0.84):.3f}"
         return q
 
     if sid == "S04_DOMINO_CURVE":
-        q["mode"] = "curve"
-        q["cuts"] = cuts_from(row, ["第三天", "复航那天", "每天九十六亿", "六天，就是", "复航后"])
+        q["t_d3"]    = f"{find_cue(row, '第三天', False, 0.16):.3f}"
+        q["t_d6"]    = f"{find_cue(row, '复航那天', False, 0.30):.3f}"
+        q["t_money"] = f"{find_cue(row, '每天九十六亿', False, 0.46):.3f}"
+        q["t_total"] = f"{find_cue(row, '六天', False, 0.64):.3f}"
+        q["t_clear"] = f"{find_cue(row, '复航后', False, 0.84):.3f}"
         return q
 
     if sid == "S05_DETOUR":
-        q["mode"] = "detour"
-        q["cuts"] = cuts_from(row, ["绕行好望角", "要多走九千公里", "每一艘改道的船", "运河通行费"])
+        q["t_cape"] = f"{find_cue(row, '绕行好望角', False, 0.28):.3f}"
+        q["t_km"]   = f"{find_cue(row, '六千五百公里', False, 0.46):.3f}"
+        q["t_fuel"] = f"{find_cue(row, '改道的船', False, 0.62):.3f}"
+        q["t_toll"] = f"{find_cue(row, '运河通行费', False, 0.82):.3f}"
         return q
 
     if sid == "S06_RESCUE":
-        q["cuts"] = cuts_from(row, ["燃油和九千吨", "超级月亮", "十四艘拖船", "船身终于摆正"])
+        q["t_dredge"]  = f"{find_cue(row, '挖泥船先清出', False, 0.28):.3f}"
+        q["t_ballast"] = f"{find_cue(row, '九千吨压载水', False, 0.48):.3f}"
+        q["t_moon"]    = f"{find_cue(row, '超级月亮', False, 0.64):.3f}"
+        q["t_tugs"]    = f"{find_cue(row, '十四艘拖船', False, 0.78):.3f}"
+        q["t_free"]    = f"{find_cue(row, '终于摆正', False, 0.90):.3f}"
         return q
 
     if sid == "S07_VERDICT":
-        q["cuts"] = cuts_from(row, ["是那条只允许", "全球供应链最怕", "从来不是远", "而是某个节点", "一个节点卡住"])
+        q["t_line2"] = f"{find_cue(row, '全球供应链最怕', False, 0.38):.3f}"
+        q["t_line3"] = f"{find_cue(row, '一个节点卡住', False, 0.72):.3f}"
+        q["t_clear"] = f"{max(0.5, L - 0.50):.3f}"
         return q
 
     if sid.endswith("_OUTRO"):
         p = dict(row["scene"].get("outro_params") or {})
+        q.update({k: str(v) for k, v in p.items()})
+        q["len"] = f"{L:.3f}"
         q["brand"] = f"{float(row.get('brand_at') or 3.30):.3f}"
-        q["orig_lon"] = f"{float(p.get('orig_lng', 32.58)):.4f}"
-        q["orig_lat"] = f"{float(p.get('orig_lat', 30.01)):.4f}"
-        q["orig_name"] = str(p.get("orig_name", "苏伊士运河"))
-        q["tgt_lon"] = f"{float(p.get('target_lng', -72.33)):.4f}"
-        q["tgt_lat"] = f"{float(p.get('target_lat', 18.55)):.4f}"
-        q["tgt_name"] = str(p.get("target_name", "加勒比海 · 海地"))
-        q["top_log"] = str(p.get("top_log", "ARCHIVE LOG // EP.09"))
-        q["kicker"] = str(p.get("kicker", "NEXT FILE // 1986"))
-        q["title"] = str(p.get("title", "基安海号 · 毒灰漂流"))
-        q["hook1"] = str(p.get("hook1", "一艘载着毒灰的船"))
-        q["hook2"] = str(p.get("hook2", "被四大洋拒之门外"))
-        q["brand_txt"] = str(p.get("brand_txt", "时空多米诺"))
         return q
 
     return q
 
 
-
 def build_scene_srt(row: dict) -> Path:
-    """为单镜生成精准单行短句字幕（<=13字/行，片尾严格在品牌落版前消失）。"""
+    """为单镜生成精准单行短句字幕（<=14字/行，片尾严格在品牌落版前消失）。"""
     sid = row["id"]
     srt_path = BUILD_DIR / f"{sid}.srt"
     text = row["scene"]["narration"]
 
-    if sid.endswith("_OUTRO"):
-        brand_at = float(row.get("brand_at") or 3.30)
-        end_t = min(brand_at - 0.12, 0.06 + row["vo_dur"])
-        mid_t = 0.06 + row["vo_dur"] * 0.62
-        lines = [
-            "1", f"{fmt_srt(0.06)} --> {fmt_srt(mid_t - 0.04)}", "下一份卷宗 · 1986 年", "",
-            "2", f"{fmt_srt(mid_t)} --> {fmt_srt(end_t)}", "加勒比海 · 海地", "",
-        ]
-        srt_path.write_text("\n".join(lines), encoding="utf-8")
-        return srt_path
-
-    # 优先使用 storyboard.json 中人工语义切分好的 sub_segs（彻底杜绝半字/断词）
     segs = list(row["scene"].get("sub_segs") or [])
     if not segs:
         raw_segs = [s.strip() for s in re.split(r"[，。？！、；：]+", text) if s.strip()]
@@ -379,6 +372,20 @@ def build_scene_srt(row: dict) -> Path:
                 half = len(s) // 2
                 segs.append(s[:half])
                 segs.append(s[half:])
+
+    if sid.endswith("_OUTRO"):
+        brand_at = float(row.get("brand_at") or 3.30)
+        vo_end = min(brand_at - 0.12, 0.06 + row["vo_dur"] - 0.12)
+        weights = [max(1, len(_spoken_chars(s))) for s in segs]
+        tot_w = float(sum(weights))
+        lines, acc = [], 0.0
+        for idx, (seg, w) in enumerate(zip(segs, weights), 1):
+            t0 = 0.06 + (vo_end - 0.06) * (acc / tot_w)
+            acc += w
+            t1 = 0.06 + (vo_end - 0.06) * (acc / tot_w) - (0.03 if idx < len(segs) else 0.0)
+            lines += [str(idx), f"{fmt_srt(t0)} --> {fmt_srt(max(t0 + 0.15, t1))}", seg, ""]
+        srt_path.write_text("\n".join(lines), encoding="utf-8")
+        return srt_path
 
     # 按语义短句字数占比在真实语音区间内平滑分配，确保每句完整且绝不越入呼吸停顿期
     vo_end = VOICE_LEAD + row["vo_dur"]
@@ -522,20 +529,31 @@ def mux_scene_av(row: dict, raw_mp4: Path, srt_path: Path) -> Path:
     sfx_chain = ""
     mix_in = "[vo][bgm]"
     n_in = 2
+    # 深海战情室低频环境铺底音（-26dB）+ 暖声均衡人声（130Hz +3dB 胸腔低频, 4.5kHz -4dB 去齿音）
+    amb_chain = (
+        f"aevalsrc='0.032*sin(2*PI*52*t)+0.018*sin(2*PI*78*t+0.4)':s=44100:d={L:.3f},"
+        f"lowpass=f=180,volume=-26dB[amb];"
+    )
     if is_outro:
         brand_ms = int(round(float(row.get("brand_at") or 3.30) * 1000))
         sfx_chain = (
-            f"aevalsrc='0.14*sin(2*PI*880*t)*exp(-14*t)+0.09*sin(2*PI*1320*t)*exp(-18*t)':s=44100:d=0.45,"
-            f"adelay=1800|1800,apad=whole_dur={L:.3f}[ping];"
-            f"aevalsrc='0.28*sin(2*PI*(64-28*t)*t)*exp(-4.5*t)':s=44100:d=0.85,"
-            f"adelay={brand_ms}|{brand_ms},apad=whole_dur={L:.3f}[thud];"
+            amb_chain
+            + f"aevalsrc='0.14*sin(2*PI*880*t)*exp(-14*t)+0.09*sin(2*PI*1320*t)*exp(-18*t)':s=44100:d=0.45,"
+            + f"adelay=1800|1800,apad=whole_dur={L:.3f}[ping];"
+            + f"aevalsrc='0.28*sin(2*PI*(64-28*t)*t)*exp(-4.5*t)':s=44100:d=0.85,"
+            + f"adelay={brand_ms}|{brand_ms},apad=whole_dur={L:.3f}[thud];"
         )
-        mix_in = "[vo][bgm][ping][thud]"
-        n_in = 4
+        mix_in = "[vo][bgm][amb][ping][thud]"
+        n_in = 5
+    else:
+        sfx_chain = amb_chain
+        mix_in = "[vo][bgm][amb]"
+        n_in = 3
 
     audio_m4a = BUILD_DIR / f"{sid}_audio.m4a"
     filt = (
         f"[0:a]aresample=44100,aformat=channel_layouts=stereo,"
+        f"equalizer=f=130:width_type=h:width=100:g=3,equalizer=f=4500:width_type=h:width=1500:g=-4,"
         f"adelay={lead_ms}|{lead_ms},apad=whole_dur={L:.3f},volume=1.18[vo];"
         + bgm_chain + sfx_chain
         + f"{mix_in}amix=inputs={n_in}:duration=first:normalize=0,"

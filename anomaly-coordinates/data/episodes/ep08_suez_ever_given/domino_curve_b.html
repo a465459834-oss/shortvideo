@@ -150,34 +150,59 @@
     tag('复航后 120 小时',PX0+14,PY0+36,{color:'rgba(79,209,232,0.9)',size:16,align:'left'});
   }
 
-  const SU={x:296,y:1146}, RT={x:772,y:700};
+  // Real Eurasia-Africa satellite backdrop for S05 mapBase [100, 620, 880, 680]
+  const eaSat=new Image();
+  let eaSatReady=false;
+  eaSat.onload=()=>{eaSatReady=true;if(window.__SEEK__)window.__SEEK__(0);};
+  eaSat.src='bg_eurasia_africa.jpg';
+
+  // Exact Web Mercator pixel coords on bg_eurasia_africa.jpg (placed at x0=100, y0=620):
+  // Rotterdam (51.92N, 4.48E) -> (429, 670), Gibraltar (36N, -5.5E) -> (372, 797),
+  // Suez (30.01N, 32.58E) -> (589, 838), Bab el-Mandeb (12.6N, 43.3E) -> (650, 945),
+  // Cape of Good Hope REAL southern tip of Africa (34.35S, 18.47E) -> (509, 1226)
+  const SU={x:589,y:838}, RT={x:429,y:670}, CAPE={x:509,y:1226};
   function mapBase(){
-    panel(100,620,880,680,{color:'rgba(79,209,232,0.18)',fill:'rgba(6,12,20,0.5)'});
+    ctx.save();
+    rr(100,620,880,680,12);ctx.clip();
+    if(eaSatReady){
+      ctx.drawImage(eaSat,100,620,880,680);
+      ctx.fillStyle='rgba(6,12,20,0.34)';ctx.fillRect(100,620,880,680);
+    }else{
+      ctx.fillStyle='rgba(6,12,20,0.6)';ctx.fillRect(100,620,880,680);
+    }
+    ctx.restore();
+    panel(100,620,880,680,{color:'rgba(79,209,232,0.32)',fill:'rgba(6,12,20,0.0)'});
     for(let x=140;x<980;x+=80)line(x,624,x,1296,'rgba(79,209,232,0.05)',1);
     for(let y=650;y<1296;y+=80)line(104,y,976,y,'rgba(79,209,232,0.05)',1);
-    txt('EURASIA / 航线示意',140,650,{size:13,color:'rgba(91,107,124,0.6)',font:S.MONO,ls:2});
+    txt('EURASIA–AFRICA // SATELLITE ROUTE',124,648,{size:14,color:'rgba(244,237,226,0.72)',font:S.MONO,ls:2});
   }
   function routeDirect(a,dash){
-    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.amber;ctx.lineWidth=4;
+    // Suez -> Mediterranean -> Gibraltar -> Atlantic -> Rotterdam
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.amber;ctx.lineWidth=4.5;
     if(dash)ctx.setLineDash(dash);
     ctx.beginPath();ctx.moveTo(SU.x,SU.y);
-    ctx.lineTo(430,1010);ctx.lineTo(556,876);ctx.lineTo(660,792);ctx.lineTo(RT.x,RT.y);
+    ctx.quadraticCurveTo(478,805,372,797);
+    ctx.quadraticCurveTo(356,730,RT.x,RT.y);
     ctx.stroke();ctx.restore();
   }
   function routeCape(a,dash,off){
-    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.cyanHi;ctx.lineWidth=4;
+    // Red Sea / Bab el-Mandeb -> East Africa -> REAL Cape of Good Hope (34.35S, 18.47E) -> West Africa -> Rotterdam
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=C.cyanHi;ctx.lineWidth=4.5;
     if(dash)ctx.setLineDash(dash);ctx.lineDashOffset=off||0;
     ctx.beginPath();ctx.moveTo(SU.x,SU.y);
-    ctx.bezierCurveTo(316,1310,872,1284,900,1010);
-    ctx.bezierCurveTo(910,862,852,742,RT.x,RT.y);
+    ctx.lineTo(650,945);
+    ctx.bezierCurveTo(680,1095,620,1235,CAPE.x,CAPE.y);
+    ctx.bezierCurveTo(395,1215,288,1050,304,933);
+    ctx.bezierCurveTo(320,820,360,728,RT.x,RT.y);
     ctx.stroke();ctx.restore();
   }
   function ports(){
     glowDot(SU.x,SU.y,9,C.amber,0,0.2);
     glowDot(RT.x,RT.y,9,C.amber,0,1.6);
-    tag('苏伊士 SUEZ',SU.x-6,SU.y+46,{color:C.amber,size:18,align:'center'});
-    tag('鹿特丹 ROTTERDAM',RT.x+14,RT.y-40,{color:C.amber,size:18,align:'left'});
-    tag('好望角 CAPE',706,1264,{color:C.cyanHi,size:18,align:'center'});
+    glowDot(CAPE.x,CAPE.y,9,C.cyanHi,0,0.9);
+    tag('苏伊士 SUEZ',SU.x+16,SU.y-12,{color:C.amber,size:17,align:'left'});
+    tag('鹿特丹 ROTTERDAM',RT.x+18,RT.y+6,{color:C.amber,size:17,align:'left'});
+    tag('好望角 CAPE · 34.35°S, 18.47°E',CAPE.x,CAPE.y+36,{color:C.cyanHi,size:17,align:'center'});
   }
 
   function detour0(p,t){
@@ -200,28 +225,28 @@
 
   function detour1(p,t){
     const e=easeOut(p);
-    headline('绕行','好望角','多走 9,000 公里 · 多烧 10 天');
+    headline('绕行','好望角','多走 6,500 公里 · 多烧 10 天');
     mapBase();
-    routeDirect(0.85,[12,12]);
-    routeCape(1,[14,16],-t*40);
+    routeDirect(0.88,[12,10]);
+    routeCape(1,[14,14],-t*40);
     ports();
-    tag('DIRECT 直航',470,946,{color:C.amber,size:17,align:'center'});
-    tag('CAPE 绕行',860,1180,{color:C.cyanHi,size:17,align:'center'});
-    txt('多走',200,860,{size:18,color:C.dim,align:'left'});
-    txt('9,000',200,902,{size:40,color:C.redHi,font:S.MONO,weight:'700',align:'left',glow:14,glowColor:C.red,alpha:e});
-    txt('km',240,938,{size:16,color:C.dim,font:S.MONO,align:'left'});
+    tag('DIRECT 直航',480,762,{color:C.amber,size:16,align:'center'});
+    tag('CAPE 绕行',720,1085,{color:C.cyanHi,size:16,align:'left'});
+    txt('多走',142,1080,{size:18,color:C.white,align:'left'});
+    txt('6,500',142,1124,{size:42,color:C.redHi,font:S.MONO,weight:'700',align:'left',glow:14,glowColor:C.red,alpha:e});
+    txt('km',210,1160,{size:16,color:C.dim,font:S.MONO,align:'left'});
   }
 
   function detour2(p,t){
     const e=easeOut(p);
-    headline('+9,000','km','每一艘改道的船，都要多走这一段',C.redHi);
+    headline('+6,500','km','每一艘改道的船，都要多走这一段',C.redHi);
     mapBase();
-    routeDirect(0.30,[10,14]);
+    routeDirect(0.32,[10,14]);
     routeCape(1,null,0);
     ports();
-    line(884,1034,782,1012,'rgba(168,240,255,0.55)',1.5,0.85,[4,6]);
-    tag('+9,000 km',772,1008,{color:C.cyanHi,size:20,align:'right'});
-    txt('绕行段',772,956,{size:17,color:C.dim,align:'right',alpha:e});
+    line(626,1120,736,1094,'rgba(168,240,255,0.65)',1.5,0.9,[4,6]);
+    tag('+6,500 km',742,1090,{color:C.cyanHi,size:20,align:'left'});
+    txt('绕行好望角',742,1044,{size:17,color:C.white,align:'left',alpha:e});
   }
 
   function detour3(p,t){
@@ -276,7 +301,7 @@
   }
   S.bind({
     nShots:N,
-    hud: IS_D?['S05 // DETOUR','30.01°N 32.58°E','CAPE +9,000 KM / +10 DAYS']
+    hud: IS_D?['S05 // DETOUR','30.01°N 32.58°E','CAPE +6,500 KM / +10 DAYS']
              :['S04 // QUEUE & LOSS','30.01°N 32.58°E','369 → 400+ / $576 亿'],
     draw:draw,
     footer: IS_D?'S05 / DETOUR':'S04 / DOMINO CURVE'

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>EP09 · S08 VERDICT</title>
+<style>html,body{margin:0;background:#05080d;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script src="./scene_common.js"></script>
+<script>
+(function(){
+  "use strict";
+  const S=window.SC;
+  const {W,H,ctx,C,QS,bind,txt,line,arrow,tag,panel,rr,bg,hud,world,grain,
+         project,node,rings,cross,stamp,route,easeOut,easeOutBack,easeInOut,
+         clamp01,lerp,seed,fmt,shipSide}=S;
+  const cuts=(QS.get('cuts')||'').split(',').filter(v=>v!=='');
+  const BRAND=Number(QS.get('brand')||1e9);
+
+  function notSunk(p,t){
+    shipSide(540,800,700,235,{stroke:'rgba(212,175,55,0.9)',body:'#0A121C',glow:14});
+    const k=Math.min(1,p/0.22);
+    ['SUNK?','HIJACKED?'].forEach((s,i)=>{
+      const x=i?724:356,y=520;
+      txt(s,x,y,{size:44,color:'rgba(244,237,226,0.55)',font:S.MONO,align:'center',weight:'700',ls:2});
+      const w=s.length*27;
+      line(x-w/2-6,y,x+w/2+6,y,'rgba(200,30,30,0.95)',5,Math.min(1,p/0.3));
+      tag(i?'NO':'NO',x,y+58,{color:C.redHi,size:24,align:'center'});
+    });
+    txt('既没沉，也没被劫',540,1010,{size:54,color:C.white,align:'center',weight:'800',ls:2,alpha:k});
+    tag('CASE STATUS / 案件状态',540,1080,{color:C.dim,size:18,align:'center',alpha:k});
+    panel(96,1120,888,190,{color:'rgba(212,175,55,0.35)',fill:'rgba(8,13,20,0.82)',alpha:k});
+    [['HULL / 船体','INTACT 完好'],['CARGO / 货物','MISSING 失踪'],['CREW / 船员','NO COMMENT 不表态']].forEach((r,i)=>{
+      const y=1166+i*44;
+      txt(r[0],132,y,{size:20,color:C.dim});
+      txt(r[1],948,y,{size:20,color:i===1?C.redHi:C.amberHi,font:S.MONO,align:'right'});
+    });
+    tag('船在，灰没了 —— 这才是最难查的部分',540,1370,{color:'rgba(244,237,226,0.8)',size:24,align:'center',alpha:k});
+  }
+  function highSeas(p,t){
+    const cam={lon:-32,lat:21,s:8.0};
+    world(cam,{landAlpha:0.8,oceanTop:0.5});
+    const a=Math.min(1,p/0.22);
+    ctx.save();ctx.globalAlpha*=a;
+    ctx.beginPath();ctx.rect(120,556,860,580);ctx.clip();
+    ctx.fillStyle='rgba(200,30,30,0.055)';ctx.fillRect(120,556,860,580);
+    ctx.strokeStyle='rgba(255,107,90,0.15)';ctx.lineWidth=1.6;
+    for(let k=-580;k<1220;k+=28){ctx.beginPath();ctx.moveTo(120+k,1136);ctx.lineTo(120+k+580,556);ctx.stroke();}
+    ctx.restore();
+    ctx.save();ctx.setLineDash([12,12]);ctx.strokeStyle='rgba(255,107,90,'+(0.8*a)+')';
+    ctx.lineWidth=2.4;ctx.strokeRect(120,556,860,580);ctx.restore();
+    tag('HIGH SEAS / 公海',540,610,{color:C.redHi,size:24,align:'center',alpha:a});
+    txt('公海',540,860,{size:210,color:'rgba(244,237,226,0.10)',align:'center',weight:'900',ls:12});
+    txt('那一段，没人管',540,860,{size:48,color:C.white,align:'center',weight:'800',alpha:a,ls:1});
+    tag('NO FLAG STATE ENFORCEMENT',540,928,{color:C.dim,size:20,align:'center',alpha:a});
+    tag('旗国不查 · 沿岸国够不着',540,1000,{color:C.amberHi,size:22,align:'center',alpha:a});
+    txt('一万吨灰，就消失在这段空白里',540,1240,{size:30,color:C.white,align:'center',alpha:a});
+    tag('1988 · NOBODY STOPPED IT',540,1312,{color:C.redHi,size:20,align:'center',alpha:a});
+  }
+  function basel(p,t){
+    ctx.save();ctx.translate(540,820);ctx.rotate(-0.012);
+    panel(-400,-380,800,760,{color:'rgba(244,237,226,0.30)',fill:'rgba(232,228,220,0.05)',r:4,lw:2});
+    tag('UNITED NATIONS',-368,-330,{color:'rgba(244,237,226,0.6)',size:18});
+    line(-368,-296,368,-296,'rgba(244,237,226,0.25)',1);
+    txt('BASEL',-368,-196,{size:104,color:C.amberHi,font:S.MONO,weight:'700',ls:4,glow:14});
+    txt('CONVENTION',-368,-108,{size:52,color:'rgba(244,237,226,0.9)',font:S.MONO,weight:'700',ls:3});
+    txt('1989.03.22 · 瑞士 巴塞尔',-368,-40,{size:26,color:C.white,ls:1});
+    line(-368,10,368,10,'rgba(212,175,55,0.35)',1);
+    txt('控制危险废物越境转移',-368,72,{size:34,color:C.white});
+    txt('及其处置公约',-368,124,{size:34,color:C.white});
+    txt('危险废物过境，必须事先知情同意',-368,196,{size:22,color:C.dim});
+    txt('PRIOR INFORMED CONSENT / 事先知情同意',-368,240,{size:19,color:C.amber,font:S.MONO,ls:1});
+    line(-368,286,368,286,'rgba(244,237,226,0.22)',1);
+    txt('1989 ADOPTED · 1992 IN FORCE',-368,330,{size:20,color:'rgba(244,237,226,0.6)',font:S.MONO});
+    ctx.restore();
+    const k=clamp01((p-0.4)/0.3);
+    if(k>0)stamp('SIGNED\n1989',812,566,{size:32,rot:0.10,scale:lerp(1.5,1,easeOutBack(k)),alpha:k});
+    tag('一条船逼出一部公约',540,1300,{size:30,color:C.white,align:'center'});
+  }
+  /* ---------- 03 三道同意 / 04 Centralia / 05 品牌 ---------- */
+  function consent(p,t){
+    txt('越境，要三道同意',540,540,{size:50,color:C.white,align:'center',weight:'800',ls:1});
+    tag('PRIOR INFORMED CONSENT / 事先知情同意',540,606,{color:C.amber,size:19,align:'center'});
+    const G=[['① 出口国 · 申报','EXPORTING STATE NOTIFIED'],
+             ['② 进口国 · 书面同意','IMPORTING STATE CONSENTS'],
+             ['③ 许可证 · 随船同行','PERMIT ON BOARD']];
+    G.forEach((g,i)=>{
+      const y=700+i*196,a=clamp01((p-i*0.1)/0.28);
+      if(a<=0)return;
+      ctx.save();ctx.globalAlpha*=a;
+      panel(120,y-72,720,144,{color:'rgba(212,175,55,0.55)',fill:'rgba(10,16,25,0.85)'});
+      txt(g[0],164,y-16,{size:34,color:C.white});
+      txt(g[1],164,y+34,{size:18,color:C.dim,font:S.MONO,ls:1});
+      tag('OK',900-70,y,{color:C.green,size:24,align:'center'});
+      ctx.restore();
+      if(i<2){
+        const ay=y+80,by=y+196-80;
+        arrow(480,ay,480,by,'rgba(212,175,55,0.6)',3,clamp01((p-i*0.1-0.05)/0.3),14);
+      }
+    });
+    const k=clamp01((p-0.55)/0.3);
+    if(k>0){
+      panel(120,1268,840,150,{color:'rgba(200,30,30,0.85)',fill:'rgba(24,8,8,0.82)',alpha:k});
+      txt('缺任何一项 = 非法越境',540,1320,{size:36,color:C.redHi,align:'center',weight:'800',alpha:k});
+      txt('船可扣 · 货可退 · 人可以判',540,1372,{size:24,color:'rgba(244,237,226,0.85)',align:'center',alpha:k});
+    }
+  }
+  function teaser(p,t){
+    const cx=540,cy=880;
+    const g=ctx.createRadialGradient(cx,cy,10,cx,cy,420);
+    g.addColorStop(0,'rgba(200,60,30,0.22)');g.addColorStop(0.55,'rgba(120,40,20,0.10)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(60,500,960,760);
+    for(let r=1;r<=7;r++){
+      ctx.beginPath();
+      for(let a=0;a<=64;a++){
+        const th=a/64*Math.PI*2;
+        const rad=r*54+22*Math.sin(th*3+r)+12*seed(r*7+a);
+        const x=cx+Math.cos(th)*rad*1.35,y=cy+Math.sin(th)*rad*0.85;
+        a?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle='rgba(212,175,55,'+(0.22-r*0.02)+')';ctx.lineWidth=1.4;ctx.stroke();
+    }
+    for(let k=0;k<9;k++){
+      const a=-Math.PI/2+seed(k*3.1)*Math.PI*2;
+      ctx.save();ctx.strokeStyle='rgba(255,90,50,'+(0.35+0.35*seed(k*5.7))+')';
+      ctx.lineWidth=1.6+2*seed(k*9.1);ctx.shadowColor='rgba(255,90,50,0.9)';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.moveTo(cx,cy);
+      for(let s=1;s<=6;s++){
+        const rr=s*34,r2=rr*(0.8+0.5*seed(k*11+s));
+        ctx.lineTo(cx+Math.cos(a+0.4*seed(k+s))*r2,cy+Math.sin(a+0.4*seed(k+s))*r2*0.8);
+      }
+      ctx.stroke();ctx.restore();
+    }
+    for(let k=0;k<7;k++){
+      const x=200+seed(k*4.3)*680,y=620+seed(k*7.9)*520;
+      ctx.save();ctx.globalAlpha*=0.55;
+      const sg=ctx.createLinearGradient(0,y-70,0,y);
+      sg.addColorStop(0,'rgba(120,126,132,0)');sg.addColorStop(1,'rgba(150,156,162,0.35)');
+      ctx.fillStyle=sg;ctx.beginPath();ctx.moveTo(x-26,y);ctx.quadraticCurveTo(x-6,y-90,x+22,y-140);
+      ctx.quadraticCurveTo(x+8,y-70,x+26,y);ctx.closePath();ctx.fill();ctx.restore();
+    }
+    ctx.save();ctx.fillStyle=C.redHi;ctx.shadowColor=C.redHi;ctx.shadowBlur=26;
+    ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();ctx.restore();
+    rings(cx,cy,'rgba(255,107,90,0.6)',t,30);
+    tag('CENTRALIA · 40.80°N 76.34°W',cx,cy-64,{color:C.redHi,size:21,align:'center'});
+    tag('NEXT / EP.10',72,376,{color:C.amber,size:20});
+    txt('下一站：一个从地图上被抹掉的小镇',540,1220,{size:34,color:C.white,align:'center'});
+    txt('地下煤火，烧了六十多年',540,1300,{size:44,color:C.amberHi,align:'center',weight:'800'});
+    tag('ZIP 17927 · REVOKED 2002',540,1380,{color:C.redHi,size:20,align:'center'});
+  }
+  function brandCard(k,t){
+    ctx.save();ctx.globalAlpha*=k;
+    ctx.fillStyle='rgba(4,7,12,0.94)';ctx.fillRect(0,0,W,H);
+    const g=ctx.createRadialGradient(540,880,20,540,880,520);
+    g.addColorStop(0,'rgba(212,175,55,0.14)');g.addColorStop(1,'rgba(212,175,55,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,380,1080,1040);
+    ctx.strokeStyle='rgba(212,175,55,0.35)';ctx.lineWidth=1.6;
+    ctx.strokeRect(80,700,920,520);
+    ctx.strokeStyle='rgba(212,175,55,0.5)';ctx.lineWidth=2;
+    [[80,700],[1000,700],[80,1220],[1000,1220]].forEach(pt=>{
+      ctx.beginPath();ctx.moveTo(pt[0]-14,pt[1]);ctx.lineTo(pt[0]+14,pt[1]);
+      ctx.moveTo(pt[0],pt[1]-14);ctx.lineTo(pt[0],pt[1]+14);ctx.stroke();
+    });
+    txt('经纬卷宗',540,790,{size:34,color:C.amber,align:'center',ls:10});
+    txt('时空多米诺',540,900,{size:96,color:C.white,align:'center',weight:'900',ls:6,glow:24,
+        glowColor:'rgba(212,175,55,0.5)'});
+    line(380,968,700,968,'rgba(212,175,55,0.6)',2);
+    txt('EP.10 · CENTRALIA, PA',540,1042,{size:28,color:C.amberHi,font:S.MONO,align:'center',ls:3});
+    txt('40.80°N / 76.34°W',540,1092,{size:22,color:C.dim,font:S.MONO,align:'center',ls:2});
+    txt('EP.09 · KHIAN SEA · 1986—2002',540,1176,{size:16,color:'rgba(91,107,124,0.8)',font:S.MONO,align:'center',ls:2});
+    ctx.restore();
+  }
+  function outro(p,t){
+    teaser(1,t);
+    const k=clamp01((t-BRAND)/0.55);
+    if(k>0)brandCard(k,t);
+  }
+  function draw(i,p,t){
+    bg();
+    hud('ARCHIVE LOG // EP.09','VERDICT / BASEL · 1989','CASE CLOSED? / 结案陈词');
+    if(i===0)notSunk(p,t);
+    else if(i===1)highSeas(p,t);
+    else if(i===2)basel(p,t);
+    else if(i===3)consent(p,t);
+    else if(i===4)teaser(p,t);
+    else outro(p,t);
+  }
+  bind({nShots:6,cuts:cuts,draw:draw});
+})();
+</script>
+</body></html>
