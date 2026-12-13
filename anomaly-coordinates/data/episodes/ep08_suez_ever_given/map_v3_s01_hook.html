@@ -162,22 +162,28 @@
           drawHull(p.x, p.y, shipLen, shipWid, -0.733); // 42° wedged across canal
         }
 
-        // Coordinate tag fixed cleanly at TOP-RIGHT corner of reticle box (ZERO collision with lower headline!)
-        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 16;
-        const tx = p.x + r + 18, ty = p.y - r + 18;
-        ctx.font = `800 21px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "left";
-        ctx.fillText("30.01°N, 32.58°E // KM 151", tx, ty);
-        ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("400m 巨轮横卡 205m 窄水道", tx, ty + 32);
+        // Coordinate tag appears cleanly ONLY after reticle settles (eliminates t=0..1.5s faint ghost flash!)
+        const tagK = easeOutCubic(clamp((t - (T_LOCK + 0.42)) / 0.35, 0, 1));
+        if (tagK > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = tagK;
+          ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 16;
+          const tx = p.x + r + 18, ty = p.y - r + 18;
+          ctx.font = `800 21px ${MONO}`; ctx.fillStyle = "#FFB800"; ctx.textAlign = "left";
+          ctx.fillText("30.01°N, 32.58°E // KM 151", tx, ty);
+          ctx.font = `800 24px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("400m 巨轮横卡 205m 窄水道", tx, ty + 32);
+          ctx.restore();
+        }
         ctx.restore();
       }
 
-      // 2. Borderless Crimson Impact Headline placed independently 80px BELOW reticle box (ZERO overlap!)
+      // 2. Borderless Crimson Impact Headline placed independently +60px lower below reticle box (ZERO overlap!)
       if (stampK > 0.01) {
         ctx.save();
         ctx.globalAlpha = stampK;
         const sc = lerp(1.14, 1.0, stampK);
-        const yHeadline = Math.max(1225, p.y + 132 + 108);
+        const yHeadline = Math.max(1290, p.y + 132 + 168);
         ctx.translate(540, yHeadline);
         ctx.scale(sc, sc);
         ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 24;

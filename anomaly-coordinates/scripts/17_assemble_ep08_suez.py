@@ -30,13 +30,13 @@ ROOT = Path(__file__).resolve().parent.parent
 EP_DIR = ROOT / "data" / "episodes" / "ep08_suez_ever_given"
 STORYBOARD_PATH = EP_DIR / "storyboard.json"
 TEMPLATES_DIR = ROOT / "templates"
-TTS_DIR = EP_DIR / "audio" / "tts_v5"
-BUILD_DIR = ROOT / "output" / "ep08_suez_build_v5"
+TTS_DIR = EP_DIR / "audio" / "tts_final"
+BUILD_DIR = ROOT / "output" / "ep08_suez_build_final"
 OUT_DIR = ROOT / "output"
 
-FINAL_VIDEO = OUT_DIR / os.environ.get("JW_FINAL_NAME", "ep08_suez_ever_given_v5.mp4")
-QA_PNG = EP_DIR / "qa_ep08_v5_9frames.png"
-SUB_SRT = EP_DIR / "subtitles_v5.srt"
+FINAL_VIDEO = OUT_DIR / os.environ.get("JW_FINAL_NAME", "ep08_suez_ever_given_final.mp4")
+QA_PNG = EP_DIR / "qa_ep08_final_9frames.png"
+SUB_SRT = EP_DIR / "subtitles_final.srt"
 
 TTS_DIR.mkdir(parents=True, exist_ok=True)
 BUILD_DIR.mkdir(parents=True, exist_ok=True)
@@ -312,7 +312,7 @@ def build_scene_cues(row: dict) -> dict:
 
     if sid == "S03_BANK_EFFECT":
         q["t_suck"]  = f"{find_cue(row, '船尾被低压', False, 0.22):.3f}"
-        q["t_yaw"]   = f"{find_cue(row, '船头偏一点', False, 0.44):.3f}"
+        q["t_yaw"]   = f"{find_cue(row, '船头只要偏一点', False, 0.44):.3f}"
         q["t_wind"]  = f"{find_cue(row, '四十节横风', False, 0.68):.3f}"
         q["t_stuck"] = f"{find_cue(row, '甩尾横卡', False, 0.84):.3f}"
         return q
@@ -471,13 +471,27 @@ async def render_scene_video(page, port: int, row: dict, cues: dict) -> Path:
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
-    await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-    await page.wait_for_function("() => window.__READY__ === true", timeout=45000)
-
-    # 预热关键时间节点瓦片
-    for frac in (0.0, 0.25, 0.5, 0.75, 0.95):
-        await page.evaluate(f"window.__SEEK__({L * frac:.4f})")
-        await page.evaluate("window.__WAIT_TILES__(10000)")
+    # 预热关键时间节点瓦片 + 像素亮度自检（严防 ArcGIS 限流/WebGL 丢帧导致黑屏或白屏）
+    from PIL import Image
+    import io
+    for attempt in range(3):
+        await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        await page.wait_for_function("() => window.__READY__ === true", timeout=45000)
+        for frac in (0.0, 0.25, 0.5, 0.75, 0.95):
+            await page.evaluate(f"window.__SEEK__({L * frac:.4f})")
+            await page.evaluate("window.__WAIT_TILES__(15000)")
+            await page.wait_for_timeout(350)
+        await page.evaluate(f"window.__SEEK__({L * 0.5:.4f})")
+        await page.evaluate("window.__WAIT_TILES__(8000)")
+        await page.wait_for_timeout(400)
+        chk_buf = await page.screenshot(type="jpeg", quality=75)
+        im = Image.open(io.BytesIO(chk_buf)).convert("L").crop((140, 500, 940, 1400))
+        px = list(im.getdata())
+        mean_luma = sum(px) / max(1, len(px))
+        if 12.0 <= mean_luma <= 215.0:
+            break
+        log(f"  [RETRY] {sid} 瓦片未就绪 (mean_luma={mean_luma:.1f})，第 {attempt+1}/3 次重试...")
+        await page.wait_for_timeout(2000)
 
     t_start = time.time()
     for i in range(total_frames):

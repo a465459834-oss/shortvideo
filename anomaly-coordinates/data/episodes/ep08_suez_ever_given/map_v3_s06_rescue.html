@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-  <title>EP08 v3 S06 - KM 151 Satellite Aerial Dredging + Supermoon Spring Tide + 14 Tugs Refloat</title>
+  <title>EP08 final S06 - Dual-Layer Preloaded KM 151 Satellite Cross-Dissolve + Bow Sandstone Draft Ruler</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 1080px; height: 1920px; overflow: hidden; background: #040914; font-family: "Microsoft YaHei", sans-serif; }
     #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
-    #map { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    #map-mid, #map-close { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    #map-mid   { z-index: 1; }
+    #map-close { z-index: 2; opacity: 0; }
     .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
     #vignette {
       position: absolute; inset: 0; pointer-events: none; z-index: 8;
@@ -29,23 +31,29 @@
 </head>
 <body>
   <div id="stage">
-    <div id="map"></div>
+    <div id="map-mid"></div>
+    <div id="map-close"></div>
     <div id="vignette"></div>
     <canvas id="hud" width="1080" height="1920"></canvas>
     <div id="top-bar">
       <div class="kicker" id="kicker">SALVAGE DILEMMA // 22万吨巨轮深陷东岸砂岩 · 常规拖船无法拽动</div>
-      <div class="title" id="title">22 万吨巨轮死死扎进东岸砂岩</div>
+      <div class="title" id="title">22 万吨船首死死扎进西奈东岸砂岩</div>
     </div>
   </div>
   <script>
     const qs = new URLSearchParams(location.search);
-    const PAGE_LEN  = Number(qs.get("len"))       || 17.50;
-    const T_DREDGE  = Number(qs.get("t_dredge"))  || 5.10;
-    const T_BALLAST = Number(qs.get("t_ballast")) || 8.50;
-    const T_MOON    = Number(qs.get("t_moon"))    || 11.20;
-    const T_TUGS    = Number(qs.get("t_tugs"))    || 13.40;
-    const T_FREE    = Number(qs.get("t_free"))    || 16.10;
+    const PAGE_LEN  = Number(qs.get("len"))       || 18.00;
+    const T_DREDGE  = Number(qs.get("t_dredge"))  || 5.50;
+    const T_BALLAST = Number(qs.get("t_ballast")) || 9.20;
+    const T_MOON    = Number(qs.get("t_moon"))    || 11.90;
+    const T_TUGS    = Number(qs.get("t_tugs"))    || 14.10;
+    const T_FREE    = Number(qs.get("t_free"))    || 16.80;
 
+    // 2-stage sharp preloaded satellite transition (ZERO cross-zoom blur, ZERO west-desert drift!)
+    const T_XSTART  = 1.20; // 0.00..1.20s: sharp medium Suez Isthmus (zoom 9.2 -> 9.85, max scale <= 1.35x)
+    const T_XEND    = 1.50; // 1.20..1.50s: 0.30s smooth cross-dissolve directly into preloaded KM 151 Zoom 14.9!
+
+    const mapCloseEl = document.getElementById("map-close");
     const kickerEl = document.getElementById("kicker");
     const titleEl  = document.getElementById("title");
     const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
@@ -55,43 +63,51 @@
     const lerp  = (a, b, t) => a + (b - a) * t;
     const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
+    // Exact Suez Canal KM 151 coordinate (30.0176°N, 32.5802°E) — strictly locked on center!
     const KM151 = [32.5802, 30.0176];
 
-    const map = new maplibregl.Map({
-      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
-      style: {
+    function makeSatStyle(maxz, brightMax) {
+      return {
         version: 8,
         sources: {
           sat: {
             type: "raster",
             tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256, maxzoom: 17
+            tileSize: 256, maxzoom: maxz
           }
         },
         layers: [{
           id: "sat", type: "raster", source: "sat",
-          paint: { "raster-brightness-min": 0.05, "raster-brightness-max": 0.94, "raster-saturation": 0.10, "raster-contrast": 0.24 }
+          paint: { "raster-brightness-min": 0.05, "raster-brightness-max": brightMax, "raster-saturation": 0.09, "raster-contrast": 0.24 }
         }]
-      },
+      };
+    }
+
+    // Layer 1: Preloaded Medium Shot of Suez Isthmus (Zoom 9.2..9.85, maxzoom 10 -> razor sharp, uniform color!)
+    const mapMid = new maplibregl.Map({
+      container: "map-mid", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: makeSatStyle(10, 0.88),
+      center: KM151, zoom: 9.2, pitch: 30, bearing: -8
+    });
+
+    // Layer 2: Preloaded Close-Up of Suez KM 151 (Zoom 14.95..14.35, maxzoom 17 -> identical source to 01:17!)
+    const mapClose = new maplibregl.Map({
+      container: "map-close", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: makeSatStyle(17, 0.94),
       center: KM151, zoom: 14.95, pitch: 34, bearing: -12
     });
 
-    // Smooth continuous dive from Eurasia-Africa high altitude (zoom 3.8) -> KM 151 close-up (zoom 15.0) during opening dilemma sentence!
-    function getCamera(t) {
-      if (t < T_DREDGE) {
-        const diveK = easeOutCubic(clamp(t / Math.max(1.0, T_DREDGE), 0, 1));
-        return {
-          center: [lerp(24.0, KM151[0], diveK), lerp(18.0, KM151[1], diveK)],
-          zoom: lerp(3.6, 15.05, diveK),
-          pitch: lerp(20, 36, diveK),
-          bearing: lerp(0, -12, diveK)
-        };
-      }
-      const k = clamp((t - T_DREDGE) / Math.max(1.0, PAGE_LEN - T_DREDGE), 0, 1);
+    function getMidCamera(t) {
+      const k = easeOutCubic(clamp(t / T_XEND, 0, 1));
+      return { center: KM151, zoom: lerp(9.25, 9.88, k), pitch: lerp(28, 34, k), bearing: lerp(-8, -11, k) };
+    }
+
+    function getCloseCamera(t) {
+      const k = clamp((t - T_XSTART) / Math.max(1.0, PAGE_LEN - T_XSTART), 0, 1);
       return {
-        center: [KM151[0], lerp(30.0176, 30.0192, k)],
-        zoom: lerp(15.05, 14.35, k),
-        pitch: lerp(36, 28, k),
+        center: [KM151[0], lerp(30.0176, 30.0190, k)],
+        zoom: lerp(14.95, 14.35, k),
+        pitch: lerp(35, 28, k),
         bearing: lerp(-12, -14, k)
       };
     }
@@ -126,11 +142,86 @@
       ctx.restore();
     }
 
+    // Minimalist borderless Bow-Sandstone Draft Depth Cross-Section Ruler in right desert area (01:17..01:28)
+    function drawDraftRuler(t, dredgeK, ballastK, moonK, freeK) {
+      const appear = easeOutCubic(clamp((t - T_DREDGE) / 0.55, 0, 1));
+      if (appear <= 0.02) return;
+      const rx = 742, ry = 830, rw = 284, rh = 340;
+      const waterBaseY = ry + 110;
+      const tideLiftPx = moonK * 30;            // +46cm astronomical spring tide lifting water surface
+      const waterY     = waterBaseY - tideLiftPx;
+      const hullLiftPx = ballastK * 14 + moonK * 28 + freeK * 18;
+      const keelY      = ry + 236 - hullLiftPx; // bow keel rises clear of east-bank sandstone!
+      const siltExc    = dredgeK * 88;          // 87% sandstone/silt carved away from bow
+
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 12;
+
+      // Top micro-label (borderless)
+      ctx.font = `700 17px ${MONO}`; ctx.fillStyle = "#00E5A8"; ctx.textAlign = "left";
+      ctx.fillText("BOW DRAFT // 船首吃水剖面", rx, ry - 12);
+
+      // Vertical depth scale axis
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(rx, ry + 16); ctx.lineTo(rx, ry + rh - 20); ctx.stroke();
+      [["0m", waterBaseY], ["-12m", ry + 206], ["-16m", ry + 258]].forEach(([lbl, yy]) => {
+        ctx.beginPath(); ctx.moveTo(rx - 6, yy); ctx.lineTo(rx + 6, yy); ctx.stroke();
+        ctx.font = `700 15px ${MONO}`; ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.fillText(lbl, rx + 10, yy + 5);
+      });
+
+      // Sinai East-Bank Sandstone Slope (recedes as dredgers carve 87% away)
+      const slopeStartX = rx + 128 + siltExc * 0.72;
+      ctx.fillStyle = "rgba(217, 155, 76, 0.34)";
+      ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(rx + rw, ry + 148);
+      ctx.lineTo(slopeStartX, ry + 212);
+      ctx.lineTo(slopeStartX - 18, ry + rh - 24);
+      ctx.lineTo(rx + rw, ry + rh - 24);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Waterline (rises +46cm on supermoon spring tide)
+      ctx.strokeStyle = moonK > 0.05 ? "#38BDF8" : "rgba(56, 189, 248, 0.75)";
+      ctx.lineWidth = moonK > 0.05 ? 3 : 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(rx + 56, waterY); ctx.lineTo(rx + rw, waterY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Hull Bow Profile (dark steel + amber/cyan outline)
+      const hullCol = freeK > 0.25 ? "#00E5A8" : (moonK > 0.25 ? "#38BDF8" : "#FFB800");
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.strokeStyle = hullCol; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(rx + 62, keelY - 122);
+      ctx.lineTo(rx + 184, keelY - 122);
+      ctx.lineTo(rx + 168, keelY);
+      ctx.lineTo(rx + 62, keelY);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Dynamic readout under cross-section
+      ctx.font = `800 19px ${SANS}`;
+      if (moonK > 0.15) {
+        ctx.fillStyle = "#38BDF8";
+        ctx.fillText(`大潮水位 +${Math.round(46 * moonK)}cm · 托起船底`, rx, ry + rh + 6);
+      } else if (ballastK > 0.15) {
+        ctx.fillStyle = "#38BDF8";
+        ctx.fillText(`抽水减重 · 船首上浮脱困中`, rx, ry + rh + 6);
+      } else {
+        ctx.fillStyle = "#FFB800";
+        ctx.fillText(`东岸砂岩剥离 ${Math.round(87 * dredgeK)}%`, rx, ry + rh + 6);
+      }
+      ctx.restore();
+    }
+
     function drawHUD(t) {
       ctx.clearRect(0, 0, 1080, 1920);
-      const p = map.project(KM151);
+      const xfade = easeOutCubic(clamp((t - T_XSTART) / (T_XEND - T_XSTART), 0, 1));
+      mapCloseEl.style.opacity = String(xfade);
 
-      const diveDone = clamp((t - (T_DREDGE - 1.2)) / 1.2, 0, 1);
       const dredgeK  = easeOutCubic(clamp((t - T_DREDGE) / Math.max(1.0, T_BALLAST - T_DREDGE), 0, 1));
       const ballastK = easeOutCubic(clamp((t - T_BALLAST) / 1.5, 0, 1));
       const moonK    = easeOutCubic(clamp((t - T_MOON)    / 1.8, 0, 1));
@@ -145,73 +236,100 @@
         titleEl.textContent  = "四重物理破局 · 22 万吨巨轮脱浅全流程";
       }
 
-      // Ship straightens from 0.72 rad diagonal stuck -> 0.0 rad aligned with canal & sails north!
-      const rot = lerp(0.72, 0.0, easeOutCubic(clamp((t - T_TUGS) / 2.6, 0, 1)));
-      const sy  = p.y - lerp(0, 140, freeK);
-      const bowX = p.x + Math.sin(rot) * 220, bowY = sy - Math.cos(rot) * 220;
-
-      // Red dilemma lock box around bow embedded in east bank sandstone during dive arrival
-      if (t < T_DREDGE && diveDone > 0.05) {
+      // Phase A (0.00..1.50s): Medium Shot KM 151 Red Target Pulse Ring locked strictly on canal!
+      if (xfade < 0.98) {
+        const pm = mapMid.project(KM151);
         ctx.save();
-        ctx.globalAlpha = diveDone;
-        ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 3.5;
-        ctx.strokeRect(bowX - 72, bowY - 72, 144, 144);
+        ctx.globalAlpha = 1 - xfade;
+        for (let k = 0; k < 3; k++) {
+          const ph = (t * 1.15 + k / 3) % 1;
+          ctx.strokeStyle = `rgba(255, 59, 48, ${(1 - ph) * 0.92})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(pm.x, pm.y, 18 + ph * 145, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = "#FF3B30";
+        ctx.beginPath(); ctx.arc(pm.x, pm.y, 8, 0, Math.PI * 2); ctx.fill();
         ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 14;
-        ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#FF3B30";
-        ctx.fillText("船首深陷砂岩 · 常规拖船拽不动", bowX - 140, bowY - 90);
+        ctx.font = `800 22px ${MONO}`; ctx.fillStyle = "#FFB800";
+        ctx.fillText("LOCK // 30.0176°N, 32.5802°E · KM 151", pm.x + 28, pm.y - 16);
         ctx.restore();
       }
 
-      // 1. Supermoon Astronomical Spring Tide Thermal Wave advancing north from Red Sea along real canal
-      if (moonK > 0.01) {
-        const waveY = lerp(1620, 420, moonK);
-        const tg = ctx.createLinearGradient(0, waveY - 120, 0, waveY + 420);
-        tg.addColorStop(0, "rgba(0, 229, 255, 0.0)");
-        tg.addColorStop(0.35, "rgba(0, 229, 255, 0.34)");
-        tg.addColorStop(1, "rgba(14, 165, 233, 0.14)");
-        ctx.save();
-        ctx.fillStyle = tg;
-        ctx.fillRect(p.x - 175, waveY - 120, 350, 540);
-        ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(p.x - 175, waveY); ctx.lineTo(p.x + 175, waveY); ctx.stroke();
-        ctx.restore();
-      }
+      // Phase B (1.20s..end): Preloaded Sharp KM 151 Canal Close-Up HUD
+      if (xfade > 0.02) {
+        const p = mapClose.project(KM151);
+        const rot = lerp(0.72, 0.0, easeOutCubic(clamp((t - T_TUGS) / 2.6, 0, 1)));
+        const sy  = p.y - lerp(0, 140, freeK);
+        const bowX = p.x + Math.sin(rot) * 220, bowY = sy - Math.cos(rot) * 220;
 
-      // 2. Dredging Excision Halo at Bow Embedded in Sinai Sandbank (T_DREDGE .. T_TUGS)
-      if (t >= T_DREDGE && t < T_TUGS) {
-        const a = 1 - easeOutCubic(clamp((t - T_MOON) / 1.0, 0, 1));
         ctx.save();
-        ctx.globalAlpha = a;
-        ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.arc(bowX, bowY, 76, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
+        ctx.globalAlpha = xfade;
 
-      // 3. 14 Tugboat Multi-Vector Pull Arrows around Bow & Stern
-      if (tugsK > 0.01 && freeK < 0.85) {
-        ctx.save();
-        ctx.globalAlpha = tugsK * (1 - freeK * 0.7);
-        for (let i = 0; i < 7; i++) {
-          const a = -Math.PI * 0.85 + i * 0.24;
-          drawArrow(bowX + Math.cos(a) * 58, bowY + Math.sin(a) * 58, bowX + Math.cos(a) * 142, bowY + Math.sin(a) * 142, "#00E5A8", 3.5);
+        // 1. Supermoon Astronomical Spring Tide Wave
+        if (moonK > 0.01) {
+          const waveY = lerp(1620, 420, moonK);
+          const tg = ctx.createLinearGradient(0, waveY - 120, 0, waveY + 420);
+          tg.addColorStop(0, "rgba(0, 229, 255, 0.0)");
+          tg.addColorStop(0.35, "rgba(0, 229, 255, 0.34)");
+          tg.addColorStop(1, "rgba(14, 165, 233, 0.14)");
+          ctx.save();
+          ctx.fillStyle = tg;
+          ctx.fillRect(p.x - 175, waveY - 120, 350, 540);
+          ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(p.x - 175, waveY); ctx.lineTo(p.x + 175, waveY); ctx.stroke();
+          ctx.restore();
         }
-        for (let i = 0; i < 7; i++) {
-          const stX = p.x - Math.sin(rot) * 210, stY = sy + Math.cos(rot) * 210;
-          const a = Math.PI * 0.15 + i * 0.24;
-          drawArrow(stX + Math.cos(a) * 58, stY + Math.sin(a) * 58, stX + Math.cos(a) * 142, stY + Math.sin(a) * 142, "#FFB800", 3.5);
-        }
-        ctx.restore();
-      }
 
-      // 4. Ever Given 400m Hull (fades in smoothly as dive nears KM 151)
-      if (diveDone > 0.05) {
-        ctx.save(); ctx.globalAlpha = diveDone;
+        // 2. Red Stress Zone Box around Bow Embedded in Sinai East-Bank Sandstone (1.20s..T_DREDGE)
+        if (t < T_DREDGE) {
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 59, 48, 0.22)";
+          ctx.strokeStyle = "#FF3B30"; ctx.lineWidth = 3.5;
+          ctx.fillRect(bowX - 74, bowY - 74, 148, 148);
+          ctx.strokeRect(bowX - 74, bowY - 74, 148, 148);
+          ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 14;
+          ctx.font = `800 22px ${SANS}`; ctx.fillStyle = "#FF3B30";
+          ctx.fillText("船首深陷东岸砂岩 · 常规拖船拽不动", bowX - 156, bowY - 92);
+          ctx.restore();
+        }
+
+        // 3. Dredging Excision Halo (T_DREDGE .. T_TUGS)
+        if (t >= T_DREDGE && t < T_TUGS) {
+          const a = 1 - easeOutCubic(clamp((t - T_MOON) / 1.0, 0, 1));
+          ctx.save();
+          ctx.globalAlpha = xfade * a;
+          ctx.strokeStyle = "#FFB800"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.arc(bowX, bowY, 76, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // 4. 14 Tugboat Pull Vectors
+        if (tugsK > 0.01 && freeK < 0.85) {
+          ctx.save();
+          ctx.globalAlpha = xfade * tugsK * (1 - freeK * 0.7);
+          for (let i = 0; i < 7; i++) {
+            const a = -Math.PI * 0.85 + i * 0.24;
+            drawArrow(bowX + Math.cos(a) * 58, bowY + Math.sin(a) * 58, bowX + Math.cos(a) * 142, bowY + Math.sin(a) * 142, "#00E5A8", 3.5);
+          }
+          for (let i = 0; i < 7; i++) {
+            const stX = p.x - Math.sin(rot) * 210, stY = sy + Math.cos(rot) * 210;
+            const a = Math.PI * 0.15 + i * 0.24;
+            drawArrow(stX + Math.cos(a) * 58, stY + Math.sin(a) * 58, stX + Math.cos(a) * 142, stY + Math.sin(a) * 142, "#FFB800", 3.5);
+          }
+          ctx.restore();
+        }
+
+        // 5. Ever Given 400m Hull
         drawHull(p.x, sy, 440, 66, rot, freeK > 0.3 ? "#00E5A8" : (t < T_DREDGE ? "#FF3B30" : "#FFB800"));
+
+        // 6. Right-Side Desert Blank Area Minimalist Bow-Sandstone Draft Depth Ruler
+        drawDraftRuler(t, dredgeK, ballastK, moonK, freeK);
+
         ctx.restore();
       }
 
-      // 5. Borderless Step-by-Step 4-Stage Salvage Progression (zero black boxes!)
+      // 7. Top-Left Borderless Step-by-Step Readout
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 16;
       if (t < T_DREDGE) {
@@ -226,36 +344,43 @@
         ctx.fillText("① 挖泥船剥离船首淤沙 87%", 64, 392);
       } else if (t < T_MOON) {
         ctx.font = `900 66px ${MONO}`; ctx.fillStyle = "#38BDF8";
-        ctx.fillText("-9,000 t", 64, 348);
+        ctx.fillText(`-${Math.round(9000 * ballastK).toLocaleString()} t`, 64, 348);
         ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
         ctx.fillText("② 抽空 9,000t 燃油与压载水减重", 64, 392);
       } else if (t < T_TUGS) {
-        ctx.font = `900 58px ${MONO}`; ctx.fillStyle = "#38BDF8";
-        ctx.fillText("SUPERMOON +46 cm", 64, 348);
+        ctx.font = `900 64px ${MONO}`; ctx.fillStyle = "#38BDF8";
+        ctx.fillText(`+${Math.round(46 * moonK)} cm`, 64, 348);
         ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
         ctx.fillText("③ 借势超级月亮大潮抬升水位 +46cm", 64, 392);
       } else {
-        ctx.font = `900 62px ${MONO}`; ctx.fillStyle = "#00E5A8";
-        ctx.fillText(freeK > 0.4 ? "REFLOATED // 脱浅复航" : "④ 14 艘拖船合力摆正", 64, 348);
+        ctx.font = `900 64px ${MONO}`; ctx.fillStyle = "#00E5A8";
+        ctx.fillText(freeK > 0.35 ? "REFLOATED" : "14 TUGS", 64, 348);
         ctx.font = `800 26px ${SANS}`; ctx.fillStyle = "#FFFFFF";
-        ctx.fillText(freeK > 0.4 ? "2021.03.29 15:05 · 22 万吨巨轮重返航道" : "14 艘大马力拖船同步发力拉回主航道", 64, 392);
+        ctx.fillText(freeK > 0.35 ? "④ 船身摆正脱浅 · 航道恢复通航" : "④ 14 艘拖船合力摆正船身", 64, 392);
       }
       ctx.restore();
     }
 
-    let ready = false;
-    map.on("load", () => { ready = true; window.__READY__ = true; window.seekTo(0); });
+    let rMid = false, rClose = false;
+    function checkReady() {
+      if (rMid && rClose) { window.__READY__ = true; window.seekTo(0); }
+    }
+    mapMid.on("load",   () => { rMid   = true; checkReady(); });
+    mapClose.on("load", () => { rClose = true; checkReady(); });
+
     window.seekTo = (sec) => {
       const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
-      if (ready) { map.jumpTo(getCamera(t)); if (map._render) map._render(); }
+      if (rMid)   { mapMid.jumpTo(getMidCamera(t));     if (mapMid._render)   mapMid._render(); }
+      if (rClose) { mapClose.jumpTo(getCloseCamera(t)); if (mapClose._render) mapClose._render(); }
       drawHUD(t);
     };
     window.__SEEK__ = window.seekTo;
-    window.__WAIT_TILES__ = (ms = 6000) => new Promise((res) => {
-      if (map.areTilesLoaded && map.areTilesLoaded()) return res(true);
+    window.__WAIT_TILES__ = (ms = 8000) => new Promise((res) => {
+      const both = () => (mapMid.areTilesLoaded && mapMid.areTilesLoaded()) && (mapClose.areTilesLoaded && mapClose.areTilesLoaded());
+      if (both()) return res(true);
       const t0 = performance.now();
       const iv = setInterval(() => {
-        if ((map.areTilesLoaded && map.areTilesLoaded()) || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
+        if (both() || performance.now() - t0 > ms) { clearInterval(iv); res(true); }
       }, 60);
     });
   </script>
