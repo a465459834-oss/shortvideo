@@ -258,6 +258,82 @@
       font-weight: 500;
     }
 
+    /* 主线大字（"原定防御重心 / 防御真空 / 阻力骤减"）：一整条信息要压得住全屏 */
+    .callout-anchor.big .callout-pill { padding: 15px 22px; border-left-width: 5px; }
+    .callout-anchor.big .callout-title { font-size: 33px; letter-spacing: 0.3px; line-height: 1.22; }
+    .callout-anchor.big .callout-sub { font-size: 21px; color: #e2e8f0; margin-top: 6px; }
+
+    /* 弱化标注（希腊 / 撒丁岛这类"配角"）：整体压灰，注意力回到主圈与主箭头 */
+    .callout-anchor.muted .callout-title { font-size: 23px; color: #94a3b8; }
+    .callout-anchor.muted .callout-sub { font-size: 17px; color: #64748b; }
+    .callout-anchor.muted .callout-pill {
+      background: rgba(7, 11, 20, 0.58);
+      border-color: rgba(148, 163, 184, 0.2);
+      border-left-color: #475569;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    .callout-anchor.muted .callout-dot {
+      border-color: #64748b;
+      box-shadow: 0 0 12px rgba(100, 116, 139, 0.55);
+    }
+    .callout-anchor.muted .callout-stem {
+      background: linear-gradient(180deg, rgba(148, 163, 184, 0.72), rgba(100, 116, 139, 0.3));
+    }
+
+    /* 向下展开标注（用于西西里正下方海域留白等场景，避免与上方卡片横向挤压） */
+    .callout-anchor.dir-down .callout-stem {
+      bottom: auto;
+      top: 7px;
+      background: linear-gradient(0deg, rgba(248, 250, 252, 0.95), rgba(245, 158, 11, 0.55));
+    }
+    .callout-anchor.dir-down.accent-cyan .callout-stem {
+      background: linear-gradient(0deg, rgba(248, 250, 252, 0.95), rgba(56, 189, 248, 0.65));
+    }
+    .callout-anchor.dir-down .callout-pill {
+      bottom: auto;
+      top: 74px;
+    }
+
+    /* 紧凑/冻结核销标签（如 × 增援冻结） */
+    .callout-anchor.compact .callout-pill {
+      min-width: auto;
+      padding: 7px 14px;
+      border-left-width: 3px;
+    }
+    .callout-anchor.compact .callout-title { font-size: 21px; }
+    .callout-anchor.compact .callout-sub { font-size: 15px; margin-top: 2px; }
+    .callout-anchor.frozen .callout-pill {
+      background: rgba(42, 8, 10, 0.90);
+      border: 1.5px solid rgba(239, 68, 68, 0.85);
+      border-left: 4px solid #ef4444;
+    }
+    .callout-anchor.frozen .callout-title { color: #fca5a5; letter-spacing: 1px; }
+    .callout-anchor.frozen .callout-dot { display: none; }
+    .callout-anchor.frozen .callout-stem { display: none; }
+
+    /* 王牌装甲师红色战术小标牌（S02 西西里纵深专用） */
+    .callout-anchor.unit-badge .callout-pill {
+      min-width: auto;
+      padding: 6px 13px;
+      background: rgba(34, 8, 12, 0.90);
+      border: 1.4px solid rgba(248, 113, 113, 0.85);
+      border-left: 4px solid #ef4444;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), 0 0 14px rgba(239, 68, 68, 0.28);
+    }
+    .callout-anchor.unit-badge .callout-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fee2e2;
+      letter-spacing: 0.4px;
+    }
+    .callout-anchor.unit-badge .callout-dot {
+      width: 10px;
+      height: 10px;
+      left: -5px;
+      top: -5px;
+      border-width: 2.5px;
+    }
+
     /* 极简左上角档案坐标条（不喧宾夺主，避让顶部安全区） */
     #minimal-hud {
       position: absolute;
@@ -699,13 +775,22 @@
         engine.calloutNodes = defs.map((c) => {
           const el = document.createElement("div");
           const acc = c.accent ? `accent-${c.accent}` : "";
-          el.className = `callout-anchor ${acc}`;
+          const extra = [
+            c.big ? "big" : "",
+            c.muted ? "muted" : "",
+            c.dir === "down" ? "dir-down" : "",
+            c.compact ? "compact" : "",
+            c.frozen ? "frozen" : "",
+            c.unit_badge ? "unit-badge" : ""
+          ].filter(Boolean).join(" ");
+          el.className = `callout-anchor ${acc} ${extra}`.replace(/\s+/g, " ").trim();
+          const subHtml = c.sub ? `<div class="callout-sub">${c.sub}</div>` : "";
           el.innerHTML = `
             <div class="callout-dot"></div>
             <div class="callout-stem"></div>
             <div class="callout-pill">
               <div class="callout-title">${c.title}</div>
-              <div class="callout-sub">${c.sub || ""}</div>
+              ${subHtml}
             </div>
           `;
           layer.appendChild(el);
@@ -718,17 +803,46 @@
       engine.calloutNodes.forEach(({ el, def }) => {
         const pt = engine.map.project(def.coords);
         const appear = Number(def.appear_at || 0);
-        const localAlpha = Math.max(0, Math.min(1, (progress01 - appear) / 0.14));
+        const fadeDur = Number(def.fade_dur || 0.06);
+        const localAlpha = Math.max(0, Math.min(1, (progress01 - appear) / fadeDur));
         const slideY = (1 - localAlpha) * 18;
         const pill = el.querySelector(".callout-pill");
+        // chip_lift（可选，px）：把卡片整体再抬高，杆子同步拉长。
+        // 用于"岛/环要露出来"的镜头：默认卡片底边只离锚点 74px，正好压住西西里这类小岛，
+        // 抬 70~90px 后卡片浮在海面上方、杆子仍连着锚点，圈线不再被挡住。
+        const lift = Number(def.chip_lift || 0);
+        const stemEl = el.querySelector(".callout-stem");
+        if (def.dir === "down") {
+          const drop = Number(def.chip_drop != null ? def.chip_drop : lift);
+          if (pill) {
+            pill.style.bottom = "auto";
+            pill.style.top = `${74 + drop}px`;
+          }
+          if (stemEl) stemEl.style.height = `${68 + drop}px`;
+        } else if (def.frozen) {
+          if (pill) {
+            pill.style.bottom = "auto";
+            pill.style.top = `${Number(def.offset_y || -22)}px`;
+          }
+        } else {
+          if (pill) pill.style.bottom = `${74 + lift}px`;
+          if (stemEl) stemEl.style.height = `${68 + lift}px`;
+        }
         if (pill) {
-          // 自动防裁切：当锚点靠近画面右侧时，标注卡片自动向左展开，绝不超出右边缘
-          if (pt.x > stageW * 0.62) {
-            pill.style.left = "auto";
-            pill.style.right = "-18px";
-          } else {
-            pill.style.left = "-18px";
+          const align = def.align || (pt.x > stageW * 0.62 ? "right" : "left");
+          const ox = Number(def.offset_x || 0);
+          if (align === "center") {
+            pill.style.left = `${ox}px`;
             pill.style.right = "auto";
+            pill.style.transform = "translateX(-50%)";
+          } else if (align === "right") {
+            pill.style.left = "auto";
+            pill.style.right = `${-18 - ox}px`;
+            pill.style.transform = "";
+          } else {
+            pill.style.left = `${-18 + ox}px`;
+            pill.style.right = "auto";
+            pill.style.transform = "";
           }
         }
         el.style.opacity = localAlpha.toFixed(3);
@@ -831,6 +945,114 @@
           canalSrc.setData({ type: "FeatureCollection", features: [] });
         }
       }
+      // 3.5) 剧情态势圈 + 多路箭头：plan 里没有 zone_rings / diversion_routes 字段时
+      //      两组数据恒为空，其它集数完全不受影响。
+      //      zone_rings       = [{center:[lon,lat], radius_m, color, width, opacity, dash, appear_at}]
+      //      diversion_routes = [{arc:[[lon,lat],[lon,lat]], bow, color, width, appear_at, head_deg}]
+      const ringSrc = map.getSource("zone-rings");
+      if (ringSrc) {
+        const rings = (Array.isArray(shot.zone_rings) ? shot.zone_rings : []).map((r) => {
+          const appear = Number(r.appear_at || 0);
+          let a = Math.max(0, Math.min(1, (progress01 - appear) / 0.06));
+          if (r.fade_out_at != null) {
+            const fo = Number(r.fade_out_at);
+            const fdur = Math.max(0.04, Number(r.fade_out_dur || 0.16));
+            a *= 1 - Math.max(0, Math.min(1, (progress01 - fo) / fdur));
+          }
+          const f = makeGeoCircle(r.center, Number(r.radius_m || 60000), 96);
+          f.properties = {
+            color: r.color || "#FF4D4D",
+            width: Number(r.width || 4),
+            opacity: Number(r.opacity == null ? 0.95 : r.opacity) * a,
+            dash: r.dash ? 1 : 0
+          };
+          return f;
+        });
+        ringSrc.setData({ type: "FeatureCollection", features: rings });
+      }
+
+      const divSrc = map.getSource("diversion-routes");
+      if (divSrc) {
+        const feats = [];
+        const defs = Array.isArray(shot.diversion_routes) ? shot.diversion_routes : [];
+        defs.forEach((d) => {
+          if (!Array.isArray(d.arc) || d.arc.length < 2) return;
+          const pts = makeFlightArc(d.arc[0], d.arc[1], 72, Number(d.bow || 0));
+          const appear = Number(d.appear_at || 0);
+          const grow = Math.max(0.02, Number(d.grow_at == null ? 0.22 : d.grow_at));
+          const p = Math.max(0, Math.min(1, (progress01 - appear) / grow));
+          const color = d.color || "#FF4D4D";
+          const width = Number(d.width || 5);
+          const baseOp = d.opacity == null ? 1 : Number(d.opacity);
+          const dashFlag = d.dash ? 1 : 0;
+          if (p <= 0.001) return;
+          const count = Math.max(2, Math.round(72 * p));
+          const line = [];
+          for (let i = 0; i <= count; i++) line.push(samplePolyline(pts, i / 72));
+          feats.push({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: line },
+            properties: { color, width, opacity: baseOp, dash: dashFlag }
+          });
+          // 箭尖 V 形翼：以末段方向的反向为轴，左右各偏 0.55rad，长度 head_deg（经度按 cos(lat) 校正）
+          const headDeg = Number(d.head_deg == null ? 0.16 : d.head_deg);
+          if (headDeg > 0 && line.length >= 2) {
+            const tip = line[line.length - 1];
+            const prev = line[Math.max(0, line.length - 4)];
+            const cosL = Math.cos((tip[1] * Math.PI) / 180) || 1;
+            let dx = (tip[0] - prev[0]) * cosL;
+            let dy = tip[1] - prev[1];
+            const len = Math.hypot(dx, dy) || 1;
+            dx /= len;
+            dy /= len;
+            [1, -1].forEach((sgn) => {
+              const ca = Math.cos(0.55);
+              const sa = Math.sin(0.55) * sgn;
+              const rx = -dx;
+              const ry = -dy;
+              const ux = rx * ca - ry * sa;
+              const uy = rx * sa + ry * ca;
+              const wing = [tip[0] + (ux * headDeg) / cosL, tip[1] + uy * headDeg];
+              feats.push({
+                type: "Feature",
+                geometry: { type: "LineString", coordinates: [tip, wing] },
+                properties: { color, width, opacity: baseOp, dash: 0 }
+              });
+            });
+          }
+          // 可选红叉（用于 S05 原增援箭头打叉冻结）
+          if (d.cross_x && p >= 0.65) {
+            const mid = samplePolyline(pts, 0.52);
+            const rDeg = Number(d.cross_deg || 0.34);
+            const cosM = Math.cos((mid[1] * Math.PI) / 180) || 1;
+            const cOp = Math.min(1, (p - 0.65) / 0.25);
+            feats.push({
+              type: "Feature",
+              geometry: {
+                type: "LineString",
+                coordinates: [
+                  [mid[0] - rDeg / cosM, mid[1] - rDeg],
+                  [mid[0] + rDeg / cosM, mid[1] + rDeg]
+                ]
+              },
+              properties: { color: "#EF4444", width: 7.5, opacity: cOp, dash: 0 }
+            });
+            feats.push({
+              type: "Feature",
+              geometry: {
+                type: "LineString",
+                coordinates: [
+                  [mid[0] - rDeg / cosM, mid[1] + rDeg],
+                  [mid[0] + rDeg / cosM, mid[1] - rDeg]
+                ]
+              },
+              properties: { color: "#EF4444", width: 7.5, opacity: cOp, dash: 0 }
+            });
+          }
+        });
+        divSrc.setData({ type: "FeatureCollection", features: feats });
+      }
+
       // 4) SOSUS 三角定位连线呼吸：0.34~0.62 之间缓慢起伏，模拟声呐反复校位，
       //    而不是一根死线（帧内用 elapsedSec 计算，逐帧抓帧仍完全确定）。
       if (map.getLayer("sosus-link-core")) {
@@ -1036,6 +1258,104 @@
             type: "line",
             source: "vortex-rings",
             paint: { "line-color": "#FF4D4D", "line-width": 3.2, "line-opacity": 0.92 }
+          });
+
+          // 剧情态势圈（zone_rings）：实线圈 = 重兵集结/防御重心，虚线圈 = 防御被抽空。
+          // 颜色/线宽/透明度都由 GeoJSON properties 逐帧驱动（plan 没写这组字段时数据恒为空，
+          // 其它集数的画面一像素都不变）。
+          map.addSource("zone-rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "zone-ring-solid-glow",
+            type: "line",
+            source: "zone-rings",
+            filter: ["==", ["get", "dash"], 0],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["*", ["get", "width"], 4.2],
+              "line-opacity": ["*", ["get", "opacity"], 0.22],
+              "line-blur": 6
+            }
+          });
+          map.addLayer({
+            id: "zone-ring-solid-core",
+            type: "line",
+            source: "zone-rings",
+            filter: ["==", ["get", "dash"], 0],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "width"],
+              "line-opacity": ["get", "opacity"]
+            }
+          });
+          map.addLayer({
+            id: "zone-ring-dash-glow",
+            type: "line",
+            source: "zone-rings",
+            filter: ["==", ["get", "dash"], 1],
+            layout: { "line-cap": "butt", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["*", ["get", "width"], 3.4],
+              "line-opacity": ["*", ["get", "opacity"], 0.18],
+              "line-blur": 6,
+              "line-dasharray": [2.6, 2.2]
+            }
+          });
+          map.addLayer({
+            id: "zone-ring-dash-core",
+            type: "line",
+            source: "zone-rings",
+            filter: ["==", ["get", "dash"], 1],
+            layout: { "line-cap": "butt", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "width"],
+              "line-opacity": ["get", "opacity"],
+              "line-dasharray": [2.6, 2.2]
+            }
+          });
+
+          // 多路箭头（diversion_routes）：佯攻 / 装甲师调防 / 登陆钳形。每路箭头按自己的
+          // appear_at 逐帧生长，箭尖带一对 V 形翼，读起来是"箭头"而不是"折线"。
+          map.addSource("diversion-routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: "diversion-glow",
+            type: "line",
+            source: "diversion-routes",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["*", ["get", "width"], 3.6],
+              "line-opacity": ["*", ["get", "opacity"], 0.2],
+              "line-blur": 5
+            }
+          });
+          map.addLayer({
+            id: "diversion-core",
+            type: "line",
+            source: "diversion-routes",
+            filter: ["!=", ["get", "dash"], 1],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "width"],
+              "line-opacity": ["get", "opacity"]
+            }
+          });
+          map.addLayer({
+            id: "diversion-core-dash",
+            type: "line",
+            source: "diversion-routes",
+            filter: ["==", ["get", "dash"], 1],
+            layout: { "line-cap": "butt", "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "width"],
+              "line-opacity": ["get", "opacity"],
+              "line-dasharray": [2.8, 2.0]
+            }
           });
 
           // 剧情跨区连线（如 1984 莫农湖 -> 1986 尼奥斯湖火山带 / 尼奥斯湖 -> 东非基伍湖预警航线）

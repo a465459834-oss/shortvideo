@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>EP05 · S05 放大镜检验（实拍微距 + 光学放大镜扫描）</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #04070c; }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+
+    .bg-video {
+      position: absolute; left: 0; top: 0;
+      width: 1080px; height: 1920px; object-fit: cover;
+      opacity: 0; transition: opacity 0.18s linear;
+      filter: saturate(0.86) contrast(1.06) brightness(0.96);
+    }
+    .bg-video.active { opacity: 1; }
+
+    /* 圆形光学放大镜：内部是同一段底片放大 2.5x，跟着扫描点移动 */
+    #lens {
+      position: absolute; width: 460px; height: 460px;
+      border-radius: 50%; overflow: hidden; z-index: 5; opacity: 0;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.85), 0 0 42px rgba(0, 0, 0, 0.85),
+                  inset 0 0 60px rgba(0, 0, 0, 0.55);
+    }
+    #lens-inner { position: absolute; }
+    #lens-inner video { width: 100%; height: 100%; object-fit: cover;
+                       filter: contrast(1.14) saturate(0.9) brightness(1.04); }
+
+    #lens-ring {
+      position: absolute; width: 460px; height: 460px; border-radius: 50%;
+      border: 2px dashed rgba(212, 175, 55, 0.55); z-index: 6; opacity: 0;
+    }
+    #lens-cross { position: absolute; width: 460px; height: 460px; z-index: 7; opacity: 0; }
+
+    #bottom-scrim {
+      position: absolute; left: 0; right: 0; top: 1180px; height: 740px; z-index: 8;
+      pointer-events: none;
+      background: linear-gradient(to bottom,
+        rgba(3, 6, 11, 0) 0%, rgba(3, 6, 11, 0.45) 38%,
+        rgba(3, 6, 11, 0.88) 72%, rgba(2, 4, 8, 0.96) 100%);
+    }
+
+    #hud-top {
+      position: absolute; left: 54px; top: 96px; z-index: 10;
+      border-left: 5px solid #d4af37; padding-left: 18px;
+    }
+    .hud-tag {
+      font-family: "JetBrains Mono", monospace; font-size: 19px;
+      color: #d4af37; letter-spacing: 2px; margin-bottom: 8px;
+    }
+    .hud-title {
+      font-family: "Microsoft YaHei", sans-serif; font-size: 46px; font-weight: 800;
+      color: #f4efe3; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+    }
+    .hud-meta {
+      position: absolute; right: 54px; top: 100px; z-index: 10; text-align: right;
+      font-family: "JetBrains Mono", monospace; font-size: 18px; line-height: 1.7;
+      color: #94a3b8;
+    }
+    .hud-meta span { color: #d4af37; }
+
+    .callout-card {
+      position: absolute; width: 440px;
+      background: rgba(8, 12, 18, 0.86); backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.6); border-left: 5px solid #d4af37;
+      padding: 18px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+      opacity: 0; transform: translateY(14px);
+      pointer-events: none; z-index: 10;
+    }
+    .callout-code {
+      font-family: "JetBrains Mono", monospace; font-size: 18px;
+      color: #d4af37; letter-spacing: 1.5px; margin-bottom: 6px;
+    }
+    .callout-name { font-size: 27px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .callout-desc { font-size: 20px; line-height: 1.48; color: #cbd5e1; }
+
+    #micro-status {
+      position: absolute; top: 1300px; left: 50%; transform: translateX(-50%);
+      width: 880px;
+      background: rgba(8, 12, 18, 0.9); backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.55); padding: 18px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+      opacity: 0; pointer-events: none; z-index: 10;
+    }
+    .status-label {
+      font-family: "JetBrains Mono", monospace; font-size: 21px;
+      color: #9aa5b4; white-space: nowrap;
+    }
+    .status-value {
+      font-family: "JetBrains Mono", monospace; font-size: 23px; font-weight: 800;
+      color: #2ecc71; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- 实拍底片 A：封舌夹层睫毛极端微距（archival_v2/02_eyelash_macro.mp4） -->
+    <video id="vid-eye" class="bg-video active" src="./archival_v2/02_eyelash_macro.mp4"
+           muted playsinline preload="auto"></video>
+    <!-- 实拍底片 B：海捞信封 / 公文包送检（archival_v2/01_soaked_envelope.mp4） -->
+    <video id="vid-env" class="bg-video" src="./archival_v2/01_soaked_envelope.mp4"
+           muted playsinline preload="auto"></video>
+
+    <!-- 圆形光学放大镜（内部放大 2.5x） -->
+    <div id="lens"><div id="lens-inner">
+      <video id="vid-lens" src="./archival_v2/02_eyelash_macro.mp4" muted playsinline
+             preload="auto"></video>
+    </div></div>
+    <div id="lens-ring"></div>
+    <svg id="lens-cross" viewBox="0 0 460 460">
+      <line x1="230" y1="150" x2="230" y2="310" stroke="rgba(255,82,82,0.7)"
+            stroke-width="1.4" stroke-dasharray="5 5" />
+      <line x1="150" y1="230" x2="310" y2="230" stroke="rgba(255,82,82,0.7)"
+            stroke-width="1.4" stroke-dasharray="5 5" />
+      <circle cx="230" cy="230" r="9" fill="none" stroke="#ff5252" stroke-width="2" />
+    </svg>
+
+    <!-- 主画面工程卡尺（折痕 0.5mm 位移基准） -->
+    <svg id="ruler" viewBox="0 0 1080 1920"
+         style="position:absolute;left:0;top:0;z-index:7;opacity:0">
+      <line x1="300" y1="1180" x2="780" y2="1180" stroke="rgba(212,175,55,0.75)" stroke-width="2" />
+      <line x1="300" y1="1160" x2="300" y2="1200" stroke="#d4af37" stroke-width="2" />
+      <line x1="780" y1="1160" x2="780" y2="1200" stroke="#d4af37" stroke-width="2" />
+      <text x="540" y="1150" fill="#d4af37" font-family="JetBrains Mono, monospace"
+            font-size="19" font-weight="bold" text-anchor="middle">CREASE OFFSET 0.50 mm</text>
+    </svg>
+
+    <div id="bottom-scrim"></div>
+
+    <div id="hud-top">
+      <div class="hud-tag">EXHIBIT 06 // ABWEHR OPTICAL INSPECTION</div>
+      <div class="hud-title" id="phase-title">放大镜下的折痕与睫毛</div>
+    </div>
+    <div class="hud-meta">
+      SPECIMEN: <span>ENVELOPE FLAP</span><br />
+      OPTICS: <span id="hud-optics">10x LUPE</span><br />
+      STATION: <span>MADRID ABWEHR</span>
+    </div>
+
+    <div class="callout-card" id="card-inspect" style="top: 300px; left: 64px;">
+      <div class="callout-code">09:30 AM // HUELVA BEACH</div>
+      <div class="callout-name">渔民捞尸 · 公文包送检</div>
+      <div class="callout-desc">西班牙法官把公文包移交德国情报站：特工用十倍放大镜逐条检验信纸折痕、火漆与封舌夹层。</div>
+    </div>
+
+    <div class="callout-card" id="card-verdict" style="top: 300px; right: 64px;">
+      <div class="callout-code">VERDICT // TRACE INTACT</div>
+      <div class="callout-name">折痕与睫毛完好无损</div>
+      <div class="callout-desc">位移 0.00mm、睫毛未脱落 —— 阿勃维尔据此判定信件从未被拆封，解密电报证实他们信了。</div>
+    </div>
+
+    <div id="micro-status">
+      <div class="status-label">CREASE OFFSET // 折痕位移</div>
+      <div class="status-value" id="drift-readout">0.00 mm [TRACE INTACT]</div>
+    </div>
+  </div>
+
+  <script>
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    const VID_EYE = document.getElementById("vid-eye");
+    const VID_ENV = document.getElementById("vid-env");
+    const VID_LENS = document.getElementById("vid-lens");
+    const LENS = document.getElementById("lens");
+    const LENS_INNER = document.getElementById("lens-inner");
+    const LENS_RING = document.getElementById("lens-ring");
+    const LENS_CROSS = document.getElementById("lens-cross");
+    const RULER = document.getElementById("ruler");
+    const PHASE_TITLE = document.getElementById("phase-title");
+    const HUD_OPTICS = document.getElementById("hud-optics");
+    const CARD_INSPECT = document.getElementById("card-inspect");
+    const CARD_VERDICT = document.getElementById("card-verdict");
+    const MICRO_STATUS = document.getElementById("micro-status");
+    const DRIFT = document.getElementById("drift-readout");
+
+    /**
+     * 总时长 12.0 秒
+     * 0.0 - 3.2s : 睫毛微距静置轻推（放大镜就位）
+     * 3.2 - 8.0s : 放大镜沿信纸折痕向下扫描（10x 卢佩 + 0.5mm 卡尺）
+     * 8.0 - 12.0s: 切 01_soaked_envelope.mp4 —— 公文包送进马德里情报站
+     */
+    const PAGE_LEN = 12.0;
+    const PHASE2_AT = 8.0;
+    const LENS_R = 230;
+    // 底片本身就是百微（已放大过的画面），这里只做 1.12x 的"卢佩玻璃"微放大：
+    // 放太大会把浅景深放大成一片糊，反而看不出"在看什么"。
+    const ZOOM = 1.12;
+
+    function setCard(el, op, dy = 0) {
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = `translateY(${dy.toFixed(1)}px)`;
+    }
+
+    // 放大镜圆心 (cx,cy)：内部那份 2.5x 底片要平移，使 (cx,cy) 落在镜片正中
+    function placeLens(cx, cy) {
+      LENS.style.left = (cx - LENS_R) + "px";
+      LENS.style.top = (cy - LENS_R) + "px";
+      LENS_RING.style.left = (cx - LENS_R) + "px";
+      LENS_RING.style.top = (cy - LENS_R) + "px";
+      LENS_CROSS.style.left = (cx - LENS_R) + "px";
+      LENS_CROSS.style.top = (cy - LENS_R) + "px";
+      LENS_INNER.style.width = (1080 * ZOOM) + "px";
+      LENS_INNER.style.height = (1920 * ZOOM) + "px";
+      LENS_INNER.style.left = (LENS_R - cx * ZOOM) + "px";
+      LENS_INNER.style.top = (LENS_R - cy * ZOOM) + "px";
+    }
+
+    function updateOverlay(t) {
+      const inspect = t < PHASE2_AT;
+      VID_EYE.classList.toggle("active", inspect);
+      VID_ENV.classList.toggle("active", !inspect);
+
+      if (inspect) {
+        PHASE_TITLE.textContent = "放大镜下的折痕与睫毛";
+        HUD_OPTICS.textContent = "10x LUPE";
+        let cx, cy;
+        if (t < 3.2) {
+          const p = easeInOut(clamp(t / 3.2, 0, 1));
+          cx = lerp(430, 455, p);
+          cy = lerp(860, 900, p);
+        } else {
+          const p = easeInOut(clamp((t - 3.2) / 4.8, 0, 1));
+          cx = lerp(455, 620, p);
+          cy = lerp(900, 1040, p);
+        }
+        const lensA = clamp((t - 0.35) / 0.7, 0, 1) * (1 - clamp((t - 7.3) / 0.55, 0, 1));
+        LENS.style.opacity = lensA.toFixed(3);
+        LENS_RING.style.opacity = (lensA * 0.9).toFixed(3);
+        LENS_CROSS.style.opacity = lensA.toFixed(3);
+        placeLens(cx, cy);
+        RULER.style.opacity = clamp((t - 1.0) / 0.8, 0, 1).toFixed(3);
+
+        const c1 = clamp(t / 0.9, 0, 1) * (1 - clamp((t - 6.9) / 0.7, 0, 1));
+        setCard(CARD_INSPECT, c1, (1 - c1) * 14);
+        setCard(CARD_VERDICT, 0, 14);
+        MICRO_STATUS.style.opacity = (
+          clamp((t - 1.2) / 0.8, 0, 1) * (1 - clamp((t - 7.2) / 0.6, 0, 1))).toFixed(3);
+        DRIFT.textContent = t > 6.4
+          ? "0.00 mm [TRACE INTACT / 未被拆封]"
+          : "0.00 mm [SCANNING...]";
+      } else {
+        const lt = t - PHASE2_AT;
+        PHASE_TITLE.textContent = "公文包送进马德里情报站";
+        HUD_OPTICS.textContent = "DOSSIER HANDOFF";
+        LENS.style.opacity = "0";
+        LENS_RING.style.opacity = "0";
+        LENS_CROSS.style.opacity = "0";
+        RULER.style.opacity = clamp(1 - lt / 0.4, 0, 1).toFixed(3);
+
+        const c2 = clamp((lt - 0.3) / 0.9, 0, 1);
+        setCard(CARD_INSPECT, 0, 14);
+        setCard(CARD_VERDICT, c2, (1 - c2) * 14);
+        MICRO_STATUS.style.opacity = clamp((lt - 0.4) / 0.8, 0, 1).toFixed(3);
+        DRIFT.textContent = "0.00 mm [TRACE INTACT / 未被拆封]";
+      }
+    }
+
+    /** 把 <video> seek 到指定秒并等 seeked（超时兜底，绝不卡住渲染）。 */
+    function seekVideo(video, seconds) {
+      return new Promise((resolve) => {
+        const dur = (isFinite(video.duration) && video.duration > 0.2) ? video.duration : 8.0;
+        const target = Math.max(0, Math.min(seconds, dur - 0.06));
+        if (video.readyState >= 2 && Math.abs(video.currentTime - target) < 1e-3) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const fin = () => {
+          if (done) return;
+          done = true;
+          video.removeEventListener("seeked", fin);
+          resolve();
+        };
+        video.addEventListener("seeked", fin);
+        try {
+          video.currentTime = target;
+        } catch (err) {
+          fin();
+        }
+        setTimeout(fin, 1500);
+      });
+    }
+
+    // 确定性录制接口（Playwright 逐帧调用）：同一个 t 永远同一帧
+    let manualMode = false;
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.setSimTime = async function (seconds) {
+      manualMode = true;
+      VID_EYE.pause();
+      VID_ENV.pause();
+      VID_LENS.pause();
+      const t = Math.max(0, Math.min(PAGE_LEN, Number(seconds) || 0));
+      const inspect = t < PHASE2_AT;
+      const eyeT = inspect ? t : 7.94;
+      await Promise.all([
+        seekVideo(VID_EYE, eyeT),
+        seekVideo(VID_LENS, eyeT),
+        seekVideo(VID_ENV, inspect ? 0.02 : 0.6 + (t - PHASE2_AT) * 0.5),
+      ]);
+      updateOverlay(t);
+      return t;
+    };
+
+    // 浏览器实时预览循环（?render=1 时不跑）
+    let startTs = null;
+    function loop(ts) {
+      if (manualMode) return;
+      if (!startTs) {
+        startTs = ts;
+        VID_EYE.play().catch(() => {});
+      }
+      const elapsed = ((ts - startTs) / 1000) % PAGE_LEN;
+      if (elapsed >= PHASE2_AT && VID_ENV.paused) {
+        VID_ENV.currentTime = 0;
+        VID_ENV.play().catch(() => {});
+      }
+      updateOverlay(elapsed);
+      requestAnimationFrame(loop);
+    }
+
+    // ready 契约：三段底片都拿到首帧（readyState >= 2）才允许抓帧
+    const readyList = [VID_EYE, VID_ENV, VID_LENS].map((v) => new Promise((resolve) => {
+      if (v.readyState >= 2) {
+        resolve();
+        return;
+      }
+      v.addEventListener("loadeddata", () => resolve(), { once: true });
+      v.addEventListener("error", () => {
+        window.__SIM_ERROR__ = "底片加载失败：" + v.getAttribute("src");
+        resolve();
+      }, { once: true });
+    }));
+    Promise.all(readyList).then(() => {
+      if (window.__SIM_ERROR__) return;
+      seekVideo(VID_EYE, 0.02).then(() => {
+        updateOverlay(0);
+        window.__SIM_READY__ = true;
+        if (!new URLSearchParams(location.search).get("render")) requestAnimationFrame(loop);
+      });
+    });
+  </script>
+</body>
+

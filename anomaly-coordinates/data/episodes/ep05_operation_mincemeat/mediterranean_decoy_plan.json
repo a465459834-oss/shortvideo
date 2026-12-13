@@ -1,0 +1,86 @@
+{
+  "ep_code": "ep05_operation_mincemeat",
+  "title": "1943 肉馅行动 · 兵力再分配",
+  "unit": "绝密博弈",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "chart_label": "增援落点",
+  "chart_unit": "列",
+  "chart_max": 6.0,
+  "hide_hud": false,
+  "zoom_cap": 6.2,
+  "pitch_cap": 58,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_berlin_greece",
+      "name": "柏林决策桌 → 希腊：增援列车转向",
+      "duration_sec": 5.8,
+      "from": { "center": [13.6, 47.6], "zoom": 3.4, "pitch": 20, "bearing": 0 },
+      "to": { "center": [19.4, 43.2], "zoom": 4.6, "pitch": 40, "bearing": -10 },
+      "ease": "sineInOut",
+      "hud_date": "1943.05 / ULTRA 解密",
+      "hud_loc": "柏林 → 希腊：增援优先级被彻底改写",
+      "depth_from": 6.0,
+      "depth_to": 3.0,
+      "chart_stage": 2,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "route_arc": [[13.40, 52.52], [23.73, 37.98]],
+      "route_bow": 5.5,
+      "route_head": true,
+      "callouts": [
+        {
+          "coords": [13.40, 52.52],
+          "title": "BERLIN",
+          "sub": "DECISION DESK · 1943",
+          "accent": "amber",
+          "appear_at": 0.04
+        },
+        {
+          "coords": [23.73, 37.98],
+          "title": "GREECE",
+          "sub": "增援列车转向 · 主攻方向？",
+          "accent": "amber",
+          "appear_at": 0.58
+        }
+      ]
+    },
+    {
+      "id": "shot_02_sardinia_sicily_zero",
+      "name": "撒丁岛获增援，西西里一兵未增",
+      "duration_sec": 6.0,
+      "from": { "center": [10.2, 42.6], "zoom": 4.2, "pitch": 32, "bearing": 8 },
+      "to": { "center": [13.4, 39.4], "zoom": 5.4, "pitch": 46, "bearing": 18 },
+      "ease": "cubicInOut",
+      "hud_date": "1943.07.10 / 登陆日",
+      "hud_loc": "撒丁岛获增援 · 西西里零增援",
+      "depth_from": 3.0,
+      "depth_to": 0.0,
+      "chart_stage": 4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "route_arc": [[13.40, 52.52], [9.11, 39.22]],
+      "route_bow": 4.0,
+      "route_head": true,
+      "callouts": [
+        {
+          "coords": [9.11, 39.22],
+          "title": "SARDINIA",
+          "sub": "增援转向撒丁岛",
+          "accent": "cyan",
+          "appear_at": 0.12
+        },
+        {
+          "coords": [14.15, 37.55],
+          "title": "SICILY // 0",
+          "sub": "西西里 · 一兵未增",
+          "accent": "emerald",
+          "appear_at": 0.46
+        }
+      ]
+    }
+  ]
+}

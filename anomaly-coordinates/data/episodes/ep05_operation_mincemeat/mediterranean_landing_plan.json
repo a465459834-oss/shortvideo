@@ -1,0 +1,111 @@
+{
+  "ep_code": "ep05_operation_mincemeat",
+  "title": "1943.07.10 登陆日 · 趁虚而入",
+  "unit": "绝密博弈",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "hide_hud": false,
+  "zoom_cap": 9.5,
+  "pitch_cap": 62,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_husky_landing",
+      "name": "高倍率俯冲西西里：双路钳形登陆突破虚线防线并定格至末帧",
+      "duration_sec": 18.0,
+      "from": { "center": [14.6, 37.75], "zoom": 5.2, "pitch": 22, "bearing": 0 },
+      "to": { "center": [14.45, 37.35], "zoom": 6.65, "pitch": 34, "bearing": 4 },
+      "ease": "cubicInOut",
+      "hud_date": "1943.07.10 / HUSKY 登陆日",
+      "hud_loc": "盟军十六万大军双路钳形登陆西西里",
+      "depth_from": 4.6,
+      "depth_to": 1.4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "zone_rings": [
+        {
+          "center": [14.25, 37.52],
+          "radius_m": 102000,
+          "color": "#991B1B",
+          "width": 3.8,
+          "opacity": 0.62,
+          "dash": true,
+          "appear_at": 0.015
+        }
+      ],
+      "diversion_routes": [
+        {
+          "arc": [[13.30, 36.46], [14.02, 37.02]],
+          "bow": 0.06,
+          "color": "#38BDF8",
+          "width": 6.2,
+          "appear_at": 0.015,
+          "grow_at": 0.14,
+          "head_deg": 0.085
+        },
+        {
+          "arc": [[14.32, 36.44], [14.48, 36.96]],
+          "bow": 0.03,
+          "color": "#38BDF8",
+          "width": 6.2,
+          "appear_at": 0.025,
+          "grow_at": 0.14,
+          "head_deg": 0.085
+        },
+        {
+          "arc": [[15.82, 37.08], [15.28, 37.23]],
+          "bow": 0.03,
+          "color": "#38BDF8",
+          "width": 6.2,
+          "appear_at": 0.035,
+          "grow_at": 0.14,
+          "head_deg": 0.085
+        }
+      ],
+      "callouts": [
+        {
+          "coords": [14.15, 37.58],
+          "title": "仅剩意军海岸师薄弱设防",
+          "muted": true,
+          "compact": true,
+          "align": "right",
+          "chip_lift": 8,
+          "appear_at": 0.015
+        },
+        {
+          "coords": [14.30, 38.06],
+          "title": "阻力骤减",
+          "sub": "伤亡远低于预期",
+          "accent": "emerald",
+          "big": true,
+          "align": "center",
+          "chip_lift": 96,
+          "appear_at": 0.025
+        },
+        {
+          "coords": [13.55, 36.56],
+          "title": "南岸滩头",
+          "sub": "美军第 7 集团军",
+          "accent": "cyan",
+          "compact": true,
+          "dir": "down",
+          "align": "right",
+          "chip_drop": 44,
+          "appear_at": 0.03
+        },
+        {
+          "coords": [15.56, 37.04],
+          "title": "东岸滩头",
+          "sub": "加军第 8 集团军",
+          "accent": "cyan",
+          "compact": true,
+          "dir": "down",
+          "align": "left",
+          "chip_drop": 44,
+          "appear_at": 0.035
+        }
+      ]
+    }
+  ]
+}

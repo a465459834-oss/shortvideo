@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP05 - S07 Realistic Satellite Earth (Weddell Sea 1914)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #02050c; user-select: none;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; }
+    #gl, #hud {
+      position: absolute; inset: 0; width: 1080px; height: 1920px; display: block;
+    }
+    #hud { pointer-events: none; z-index: 4; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <canvas id="hud" width="1080" height="1920"></canvas>
+  </div>
+
+  <script type="module">
+    import * as THREE from "../../../01_shell/vendor/three.module.min.js";
+
+    const W = 1080, H = 1920;
+    const glCanvas = document.getElementById("gl");
+    const hudCanvas = document.getElementById("hud");
+    const ctx = hudCanvas.getContext("2d");
+
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 15.0;
+    const BRAND_RATIO = Math.max(0.65, Math.min(0.96, Number(qs.get("brand_ratio")) || 0.89));
+    const BRAND_START = PAGE_LEN * BRAND_RATIO;
+
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const D2R = Math.PI / 180;
+    const MONO = "Consolas, 'JetBrains Mono', monospace";
+    const SANS = "'Microsoft YaHei', 'Noto Sans SC', sans-serif";
+    const AMBER = "#f59e0b", PAPER = "#ece4d4";
+
+    // Three.js WebGL 场景
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true
+    });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x02050c, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, W / H, 0.05, 100);
+
+    // 经纬度 -> Three.js 单位球坐标（与 SphereGeometry UV 精确对齐）
+    // SphereGeometry: phi=0 在 -X，u=0.5 在 +X（lon=0° 经线），lon=+90°E 在 -Z
+    function latLonToVec3(latDeg, lonDeg, radius = 1.0) {
+      const phi = (90 - latDeg) * D2R;
+      const theta = (lonDeg + 180) * D2R;
+      const x = -radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.cos(phi);
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    // 深空微弱星点
+    (function buildStars() {
+      let seed = 19140808;
+      const rnd = () => {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+      };
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const u = rnd() * 2 - 1;
+        const th = rnd() * Math.PI * 2;
+        const r = 18 + rnd() * 22;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        pos[i * 3] = r * s * Math.cos(th);
+        pos[i * 3 + 1] = r * u;
+        pos[i * 3 + 2] = r * s * Math.sin(th);
+        const b = 0.35 + rnd() * 0.55;
+        col[i * 3] = b * (i % 6 === 0 ? 0.80 : 0.96);
+        col[i * 3 + 1] = b * 0.96;
+        col[i * 3 + 2] = b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.085, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false
+      });
+      scene.add(new THREE.Points(geo, mat));
+    })();
+
+    // 加载本地高分辨率卫星纹理
+    function loadTex(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const tex = new THREE.Texture(img);
+          tex.needsUpdate = true;
+          tex.anisotropy = 8;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          resolve(tex);
+        };
+        img.onerror = () => reject(new Error("纹理加载失败: " + url));
+        img.src = url;
+      });
+    }
+
+    // 极细暗金色 3D 经纬刻度网格（贴合卫星地球表面）
+    function buildGraticule() {
+      const grp = new THREE.Group();
+      const matMain = new THREE.LineBasicMaterial({
+        color: 0xd4af37, transparent: true, opacity: 0.16, depthWrite: false
+      });
+      const matEq = new THREE.LineBasicMaterial({
+        color: 0xd4af37, transparent: true, opacity: 0.28, depthWrite: false
+      });
+      const R = 1.003;
+      for (let lon = -180; lon < 180; lon += 30) {
+        const pts = [];
+        for (let lat = -88; lat <= 88; lat += 3) pts.push(latLonToVec3(lat, lon, R));
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matMain));
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const pts = [];
+        for (let lon = -180; lon <= 180; lon += 3) pts.push(latLonToVec3(lat, lon, R));
+        grp.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          lat === 0 ? matEq : matMain
+        ));
+      }
+      return grp;
+    }
+
+    // 跨半球追踪大圆弧（地中海西西里 -> 南极威德尔海）
+    const SICILY = { lat: 37.35, lon: 14.45 };
+    const WEDDELL = { lat: -68.6, lon: -52.4 };
+    const ARC_N = 96;
+    const arcGeo = new THREE.BufferGeometry();
+    const arcPositions = new Float32Array((ARC_N + 1) * 3);
+    (function bakeArc() {
+      const v0 = latLonToVec3(SICILY.lat, SICILY.lon, 1.0).normalize();
+      const v1 = latLonToVec3(WEDDELL.lat, WEDDELL.lon, 1.0).normalize();
+      const omega = Math.acos(clamp(v0.dot(v1), -1, 1));
+      const sinOm = Math.sin(omega) || 1e-6;
+      for (let i = 0; i <= ARC_N; i++) {
+        const u = i / ARC_N;
+        const w0 = Math.sin((1 - u) * omega) / sinOm;
+        const w1 = Math.sin(u * omega) / sinOm;
+        const lift = 1.008 + 0.045 * Math.sin(Math.PI * u);
+        const p = new THREE.Vector3().addScaledVector(v0, w0).addScaledVector(v1, w1).normalize().multiplyScalar(lift);
+        arcPositions[i * 3] = p.x;
+        arcPositions[i * 3 + 1] = p.y;
+        arcPositions[i * 3 + 2] = p.z;
+      }
+      arcGeo.setAttribute("position", new THREE.BufferAttribute(arcPositions, 3));
+      arcGeo.setDrawRange(0, 0);
+    })();
+    const arcMat = new THREE.LineBasicMaterial({
+      color: 0xe6be5a, transparent: true, opacity: 0.85, depthWrite: false
+    });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+
+    const sunDir = new THREE.Vector3(0.55, -0.35, 0.75).normalize();
+    let earthMat = null;
+    let atmosMat = null;
+    let gratGrp = null;
+
+    // 相机轨迹：
+    // 0.0s - 1.8s: 精确对准 S06 结尾的西西里/地中海，高速垂直拉升至完整地球轨道
+    // 1.8s - 4.8s: 平滑跨半球旋转至南极威德尔海 (68.6°S, 52.4°W)
+    // 4.8s - end : 定格威德尔海坐标并极缓漂移
+    const vSicily = latLonToVec3(SICILY.lat, SICILY.lon, 1.0).normalize();
+    const vWeddell = latLonToVec3(WEDDELL.lat, WEDDELL.lon, 1.0).normalize();
+    const slerpOmega = Math.acos(clamp(vSicily.dot(vWeddell), -1, 1));
+    const slerpSin = Math.sin(slerpOmega) || 1e-6;
+
+    function slerpDir(u) {
+      const w0 = Math.sin((1 - u) * slerpOmega) / slerpSin;
+      const w1 = Math.sin(u * slerpOmega) / slerpSin;
+      return new THREE.Vector3().addScaledVector(vSicily, w0).addScaledVector(vWeddell, w1).normalize();
+    }
+
+    function updateCamera(t) {
+      let dir, dist;
+      if (t < 1.8) {
+        // 0.0s - 1.8s 高速垂直拉升：贴近地中海/西西里 -> 完整地球轨道（完整球体与冷蓝大气辉光尽收竖屏画框）
+        const u = easeOutCubic(clamp(t / 1.8, 0, 1));
+        dir = vSicily.clone();
+        dist = lerp(1.34, 4.95, u);
+      } else if (t < 4.8) {
+        // 1.8s - 4.8s 平滑跨半球旋转至威德尔海
+        const u = easeInOutCubic(clamp((t - 1.8) / 3.0, 0, 1));
+        dir = slerpDir(u);
+        dist = lerp(4.95, 4.65, u) + 0.35 * Math.sin(Math.PI * u);
+      } else {
+        // 4.8s 之后定格威德尔海并极缓轨道漂移
+        const drift = clamp((t - 4.8) / Math.max(1.0, PAGE_LEN - 4.8), 0, 1);
+        dir = latLonToVec3(WEDDELL.lat - 1.2 * drift, WEDDELL.lon - 3.5 * drift, 1.0).normalize();
+        dist = lerp(4.65, 4.42, drift);
+      }
+      camera.position.copy(dir).multiplyScalar(dist);
+      // 防止极点万向锁：在靠近南极时平滑倾斜 up 向量
+      const upRef = new THREE.Vector3(0, 1, 0);
+      if (Math.abs(dir.y) > 0.92) upRef.set(0.15, 0.35, -0.92).normalize();
+      camera.up.copy(upRef);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld(true);
+
+      // 让太阳光微微跟随视角侧前方，确保地中海与南极白色冰盖都清晰明亮且暗部可见微弱城市灯火
+      const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+      const camUp = new THREE.Vector3().crossVectors(dir, right).normalize();
+      sunDir.copy(dir).multiplyScalar(0.58).addScaledVector(right, -0.62).addScaledVector(camUp, 0.42).normalize();
+      if (earthMat) earthMat.uniforms.uSunDir.value.copy(sunDir);
+
+      return { dir, dist };
+    }
+
+    function project3D(vec3) {
+      const p = vec3.clone().project(camera);
+      const camDir = camera.position.clone().normalize();
+      const vis = vec3.clone().normalize().dot(camDir);
+      return {
+        x: (p.x * 0.5 + 0.5) * W,
+        y: (-p.y * 0.5 + 0.5) * H,
+        vis
+      };
+    }
+
+    function drawHud(t, camInfo) {
+      ctx.clearRect(0, 0, W, H);
+      const brandA = clamp((t - BRAND_START) / 0.38, 0, 1);
+
+      // 1. 顶部极克制冷灰等宽小字
+      const hdrA = clamp(t / 0.45, 0, 1) * (1 - 0.55 * brandA);
+      if (hdrA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = hdrA;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "600 20px " + MONO;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.80)";
+        ctx.fillText("ARCHIVE LOG // EP.06 COORDINATE LOCK", 540, 168);
+
+        const lg = ctx.createLinearGradient(240, 0, 840, 0);
+        lg.addColorStop(0, "rgba(148, 163, 184, 0)");
+        lg.addColorStop(0.5, "rgba(148, 163, 184, 0.34)");
+        lg.addColorStop(1, "rgba(148, 163, 184, 0)");
+        ctx.fillStyle = lg;
+        ctx.fillRect(240, 194, 600, 1);
+        ctx.restore();
+      }
+
+      // 2. 威德尔海雷达脉冲圈 + 单一标签 68.6°S, 52.4°W // WEDDELL SEA 1914
+      const lockA = clamp((t - 3.6) / 1.0, 0, 1) * (1 - 0.88 * brandA);
+      if (lockA > 0.01) {
+        const wp = project3D(latLonToVec3(WEDDELL.lat, WEDDELL.lon, 1.006));
+        if (wp.vis > 0.05) {
+          const a = lockA * clamp(wp.vis * 2.5, 0, 1);
+          ctx.save();
+          // 三层扩散雷达脉冲圈
+          const rp = (t * 0.48) % 1;
+          for (let i = 0; i < 3; i++) {
+            const ph = (rp + i / 3) % 1;
+            ctx.globalAlpha = a * (1 - ph) * 0.88;
+            ctx.strokeStyle = AMBER;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, 10 + ph * 68, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // 十字准星与中心高亮锚点
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = AMBER;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(wp.x - 28, wp.y); ctx.lineTo(wp.x - 13, wp.y);
+          ctx.moveTo(wp.x + 13, wp.y); ctx.lineTo(wp.x + 28, wp.y);
+          ctx.moveTo(wp.x, wp.y - 28); ctx.lineTo(wp.x, wp.y - 13);
+          ctx.moveTo(wp.x, wp.y + 13); ctx.lineTo(wp.x, wp.y + 28);
+          ctx.stroke();
+
+          ctx.fillStyle = AMBER;
+          ctx.shadowColor = AMBER;
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(wp.x, wp.y, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(wp.x, wp.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 单行坐标铭牌
+          const label = "68.6°S, 52.4°W // WEDDELL SEA 1914";
+          ctx.font = "700 22px " + MONO;
+          const tw = ctx.measureText(label).width;
+          const bw = tw + 34, bh = 46;
+          const bx = clamp(wp.x - bw / 2, 54, W - 54 - bw);
+          const by = wp.y - 96;
+
+          ctx.strokeStyle = AMBER;
+          ctx.globalAlpha = a * 0.78;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(wp.x, wp.y - 14);
+          ctx.lineTo(wp.x, by + bh);
+          ctx.stroke();
+
+          ctx.globalAlpha = a * 0.90;
+          ctx.fillStyle = "rgba(4, 10, 18, 0.88)";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = AMBER;
+          ctx.globalAlpha = a * 0.65;
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+          ctx.globalAlpha = a;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = PAPER;
+          ctx.fillText(label, bx + bw / 2, by + bh / 2 + 1);
+          ctx.restore();
+        }
+      }
+
+      // 3. 底部极简轨道遥测（不含品牌名，绝不与白字幕粘连）
+      const footA = clamp(t / 0.55, 0, 1) * (1 - 0.80 * brandA);
+      if (footA > 0.01) {
+        const y0 = 1700;
+        ctx.save();
+        ctx.globalAlpha = footA;
+        const fg = ctx.createLinearGradient(80, 0, 1000, 0);
+        fg.addColorStop(0, "rgba(148, 163, 184, 0.04)");
+        fg.addColorStop(0.5, "rgba(148, 163, 184, 0.28)");
+        fg.addColorStop(1, "rgba(148, 163, 184, 0.04)");
+        ctx.fillStyle = fg;
+        ctx.fillRect(80, y0, 920, 1);
+
+        const lat = Math.asin(clamp(camInfo.dir.y, -1, 1)) / D2R;
+        const lon = Math.atan2(camInfo.dir.z, -camInfo.dir.x) / D2R - 180;
+        const normLon = ((lon + 540) % 360) - 180;
+        const fmt = (v, pos, neg) => Math.abs(v).toFixed(1) + "°" + (v >= 0 ? pos : neg);
+        ctx.textAlign = "center";
+        ctx.font = "600 18px " + MONO;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.74)";
+        ctx.fillText(
+          "ORBITAL TRACK  ·  " + fmt(lat, "N", "S") + "  " + fmt(normLon, "E", "W") + "  ·  WEDDELL SEA 1914",
+          540, y0 + 42
+        );
+        ctx.restore();
+      }
+
+      // 4. 旁白与白色主字幕完全消失后，画面中央淡入暗金色品牌标题“时空多米诺”
+      //    地球本体与外缘微光已在 shader 中同步压暗至 25% 亮度，这里只叠加极轻中心聚焦暗角
+      if (brandA > 0.005) {
+        const e = easeOutCubic(brandA);
+        ctx.save();
+        ctx.globalAlpha = e;
+        const cy = 945;
+        const ruleW = 300 * e;
+        const rg = ctx.createLinearGradient(540 - ruleW, 0, 540 + ruleW, 0);
+        rg.addColorStop(0, "rgba(201, 162, 75, 0)");
+        rg.addColorStop(0.5, "rgba(201, 162, 75, 0.78)");
+        rg.addColorStop(1, "rgba(201, 162, 75, 0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(540 - ruleW, cy - 68, ruleW * 2, 1.5);
+        ctx.fillRect(540 - ruleW, cy + 62, ruleW * 2, 1.5);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.94)";
+        ctx.shadowBlur = 30;
+        ctx.font = "700 62px " + SANS;
+        ctx.fillStyle = "#C9A24B";
+        ctx.fillText("时空多米诺", 540, cy - 2);
+        ctx.restore();
+      }
+    }
+
+    function renderFrame(t) {
+      const camInfo = updateCamera(t);
+      const brandA = clamp((t - BRAND_START) / 0.38, 0, 1);
+      // 最后 1.2s 标题浮现时，将地球本体与外缘微光同步压暗至 25% 亮度
+      const dim = lerp(1.0, 0.25, easeOutCubic(brandA));
+      if (earthMat) earthMat.uniforms.uDim.value = dim;
+      if (atmosMat) atmosMat.uniforms.uDim.value = dim;
+      arcMat.opacity = 0.85 * dim;
+      if (gratGrp) {
+        gratGrp.children.forEach((ln) => {
+          if (ln.material) ln.material.opacity = (ln.userData.baseOp || 0.16) * dim;
+        });
+      }
+      const arcU = clamp((t - 1.6) / 3.2, 0, 1);
+      arcGeo.setDrawRange(0, Math.round((ARC_N + 1) * arcU));
+      renderer.render(scene, camera);
+      drawHud(t, camInfo);
+    }
+
+    Promise.all([
+      loadTex("./textures/earth_day.jpg"),
+      loadTex("./textures/earth_night.jpg"),
+      loadTex("./textures/earth_bump.png")
+    ]).then(([dayTex, nightTex, bumpTex]) => {
+      // 写实卫星地球自定义着色器：深海蔚蓝地形 + 真实陆地/南极白冰 + 暗部微弱城市灯火 + 极薄冷银蓝边缘微光
+      earthMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uDayTex: { value: dayTex },
+          uNightTex: { value: nightTex },
+          uBumpTex: { value: bumpTex },
+          uSunDir: { value: sunDir.clone() },
+          uDim: { value: 1.0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+          varying vec3 vPosW;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vPosW = wp.xyz;
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uDayTex;
+          uniform sampler2D uNightTex;
+          uniform sampler2D uBumpTex;
+          uniform vec3 uSunDir;
+          uniform float uDim;
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+          varying vec3 vPosW;
+          void main() {
+            vec3 N = normalize(vNormalW);
+            vec3 V = normalize(cameraPosition - vPosW);
+            vec3 L = normalize(uSunDir);
+
+            vec3 dayCol = texture2D(uDayTex, vUv).rgb;
+            vec3 nightCol = texture2D(uNightTex, vUv).rgb;
+            float elev = texture2D(uBumpTex, vUv).r;
+
+            dayCol = pow(dayCol, vec3(0.92)) * vec3(1.04, 1.06, 1.10);
+
+            float ndl = dot(N, L);
+            float dayMix = smoothstep(-0.22, 0.35, ndl);
+            float nightMix = smoothstep(0.18, -0.32, ndl);
+
+            vec3 litDay = dayCol * (0.30 + 0.85 * max(ndl, 0.0));
+
+            float isOcean = 1.0 - smoothstep(0.03, 0.14, elev);
+            vec3 H = normalize(L + V);
+            float spec = pow(max(dot(N, H), 0.0), 36.0) * isOcean * 0.22 * dayMix;
+
+            vec3 cityGlow = nightCol * vec3(1.25, 0.92, 0.55) * 0.65 * nightMix;
+
+            // 极克制冷银蓝内沿散射（避免硬蓝边，自然过渡入深空）
+            float rim = pow(1.0 - max(dot(N, V), 0.0), 4.2);
+            vec3 atmosRim = vec3(0.56, 0.76, 0.94) * rim * 0.20;
+
+            vec3 col = (litDay + vec3(0.55, 0.78, 1.0) * spec + cityGlow + atmosRim) * uDim;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+
+      const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 96, 64), earthMat);
+      scene.add(earthMesh);
+
+      // 外圈极薄（<= 8px）冷银蓝大气散射微光：外缘完全羽化至 alpha=0，最大透明度 <= 0.22
+      atmosMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uDim: { value: 1.0 }
+        },
+        side: THREE.BackSide,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 vNormalW;
+          varying vec3 vPosW;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vPosW = wp.xyz;
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uDim;
+          varying vec3 vNormalW;
+          varying vec3 vPosW;
+          void main() {
+            vec3 N = normalize(vNormalW);
+            vec3 V = normalize(cameraPosition - vPosW);
+            // BackSide 上外轮廓边缘 dot(N, -V) -> 0.0；用 smoothstep 强制最外缘彻底羽化为 0，零硬边
+            float d = clamp(dot(N, -V), 0.0, 1.0);
+            float outerFeather = smoothstep(0.0, 0.42, d);
+            float glow = outerFeather * pow(d, 1.8) * 0.21;
+            gl_FragColor = vec4(vec3(0.58, 0.78, 0.96) * uDim, clamp(glow, 0.0, 0.22));
+          }
+        `
+      });
+      const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(1.022, 96, 64), atmosMat);
+      scene.add(atmosMesh);
+
+      gratGrp = buildGraticule();
+      gratGrp.children.forEach((ln) => {
+        ln.userData.baseOp = ln.material ? ln.material.opacity : 0.16;
+      });
+      scene.add(gratGrp);
+      scene.add(arcLine);
+
+      window.__SIM_LEN__ = PAGE_LEN;
+      let manual = false;
+      window.setSimTime = function (seconds) {
+        manual = true;
+        renderFrame(clamp(Number(seconds) || 0, 0, PAGE_LEN));
+      };
+      renderFrame(0);
+      window.__SIM_READY__ = true;
+
+      let startTs = null;
+      function loop(ts) {
+        if (manual) return;
+        if (!startTs) startTs = ts;
+        renderFrame(((ts - startTs) / 1000) % PAGE_LEN);
+        requestAnimationFrame(loop);
+      }
+      if (!qs.get("render")) requestAnimationFrame(loop);
+    }).catch((err) => {
+      window.__SIM_ERROR__ = String(err && err.message ? err.message : err);
+    });
+  </script>
+</body>
+</html>

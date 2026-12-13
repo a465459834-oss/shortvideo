@@ -1,0 +1,146 @@
+{
+  "ep_code": "ep05_operation_mincemeat",
+  "title": "1943 地中海战区 · 西西里铁桶",
+  "unit": "绝密博弈",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "hide_hud": false,
+  "zoom_cap": 7.2,
+  "pitch_cap": 58,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_north_africa_to_sicily",
+      "name": "北非跳板 → 西西里：德意23万守军 + 两大王牌装甲师死守",
+      "duration_sec": 21.0,
+      "from": { "center": [12.4, 36.2], "zoom": 4.45, "pitch": 30, "bearing": -5 },
+      "to": { "center": [14.8, 37.6], "zoom": 4.95, "pitch": 40, "bearing": 4 },
+      "ease": "sineInOut",
+      "hud_date": "1943.05 / 战前原定铁桶布防",
+      "hud_loc": "北非集结 16 万 · 西西里重兵 23 万死守",
+      "depth_from": 5.6,
+      "depth_to": 2.6,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "zone_rings": [
+        {
+          "center": [14.2, 37.55],
+          "radius_m": 82000,
+          "color": "#FF3B30",
+          "width": 5.5,
+          "opacity": 0.96,
+          "appear_at": 0.015
+        },
+        {
+          "center": [14.2, 37.55],
+          "radius_m": 122000,
+          "color": "#FF3B30",
+          "width": 3.4,
+          "opacity": 0.68,
+          "appear_at": 0.025
+        },
+        {
+          "center": [14.2, 37.55],
+          "radius_m": 162000,
+          "color": "#FF3B30",
+          "width": 2.2,
+          "opacity": 0.42,
+          "appear_at": 0.035
+        }
+      ],
+      "diversion_routes": [
+        {
+          "arc": [[10.05, 36.0], [13.65, 37.30]],
+          "bow": 0.9,
+          "color": "#38BDF8",
+          "width": 5.5,
+          "appear_at": 0.015,
+          "grow_at": 0.14,
+          "head_deg": 0.24
+        },
+        {
+          "arc": [[16.1, 41.3], [14.75, 38.25]],
+          "bow": 0.5,
+          "color": "#FF4D4D",
+          "width": 4.8,
+          "dash": true,
+          "appear_at": 0.03,
+          "grow_at": 0.16,
+          "head_deg": 0.24
+        }
+      ],
+      "callouts": [
+        {
+          "coords": [9.6, 35.1],
+          "title": "盟军 160,000 人 · 登陆集结",
+          "sub": "北非 · 突尼斯",
+          "accent": "cyan",
+          "dir": "down",
+          "align": "left",
+          "chip_drop": 46,
+          "appear_at": 0.015
+        },
+        {
+          "coords": [14.2, 37.55],
+          "title": "原定防御重心",
+          "sub": "德意23万守军 + 装甲主力死守",
+          "big": true,
+          "align": "center",
+          "chip_lift": 245,
+          "appear_at": 0.015
+        },
+        {
+          "coords": [16.2, 40.8],
+          "title": "原计划继续增兵",
+          "compact": true,
+          "align": "left",
+          "offset_x": 36,
+          "chip_lift": 18,
+          "appear_at": 0.03
+        },
+        {
+          "coords": [9.0, 40.1],
+          "title": "撒丁岛",
+          "sub": "次要防区 · 兵力薄弱",
+          "muted": true,
+          "compact": true,
+          "align": "right",
+          "chip_lift": 14,
+          "appear_at": 0.03
+        },
+        {
+          "coords": [22.8, 38.0],
+          "title": "希腊",
+          "sub": "次要防区 · 兵力薄弱",
+          "muted": true,
+          "compact": true,
+          "align": "right",
+          "offset_x": 40,
+          "dir": "down",
+          "chip_drop": 32,
+          "appear_at": 0.03
+        },
+        {
+          "coords": [14.65, 37.46],
+          "title": "赫尔曼·戈林装甲师",
+          "unit_badge": true,
+          "dir": "down",
+          "align": "left",
+          "offset_x": 28,
+          "chip_drop": 26,
+          "appear_at": 0.46
+        },
+        {
+          "coords": [13.50, 37.68],
+          "title": "第15装甲掷弹兵师",
+          "unit_badge": true,
+          "align": "right",
+          "offset_x": -18,
+          "chip_lift": 16,
+          "appear_at": 0.54
+        }
+      ]
+    }
+  ]
+}

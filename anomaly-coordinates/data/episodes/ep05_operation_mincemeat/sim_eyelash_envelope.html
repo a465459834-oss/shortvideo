@@ -154,14 +154,29 @@
     }
     .status-label {
       font-family: "JetBrains Mono", monospace;
-      font-size: 21px;
+      font-size: 20px;
       color: #9aa5b4;
+      white-space: nowrap;
     }
     .status-value {
       font-family: "JetBrains Mono", monospace;
-      font-size: 24px;
+      font-size: 21px;
       font-weight: 800;
       color: #2ecc71;
+      white-space: nowrap;
+    }
+    /* 底部压边：实拍底片是浅米色纸面，白字直接压上去会糊，
+       这里给 1200~1920 铺一条由透明到近黑的渐变，字幕（MarginV 170）落在最暗的一段 */
+    #bottom-scrim {
+      position: absolute;
+      left: 0; right: 0; top: 1180px; height: 740px;
+      background: linear-gradient(to bottom,
+        rgba(3, 6, 11, 0) 0%,
+        rgba(3, 6, 11, 0.45) 38%,
+        rgba(3, 6, 11, 0.88) 72%,
+        rgba(2, 4, 8, 0.96) 100%);
+      pointer-events: none;
+      z-index: 6;
     }
   </style>
 </head>
@@ -173,6 +188,7 @@
     <video id="vid-eyelash" class="bg-video" src="./archival_v2/02_eyelash_macro.mp4" muted playsinline preload="auto"></video>
 
     <div id="vignette"></div>
+    <div id="bottom-scrim"></div>
 
     <!-- 工程标注引线与微距刻度 SVG -->
     <svg id="hud-svg" viewBox="0 0 1080 1920">
@@ -183,18 +199,18 @@
         <circle id="seal-ring" cx="510" cy="940" r="24" fill="none" stroke="#d4af37" stroke-width="2" stroke-dasharray="6 4" />
       </g>
 
-      <!-- 阶段 2：睫毛微距锁定与 0.5mm 游标卡尺 -->
+      <!-- 阶段 2：睫毛微距锁定与 0.5mm 游标卡尺（红点已按实拍帧校准到 395,975） -->
       <g id="lash-callout-svg" opacity="0">
-        <!-- 指向画面中心横跨纸缝的睫毛根部 -->
-        <polyline fill="none" stroke="#ff5252" stroke-width="2.6" points="455,890 680,630 680,520" />
-        <circle cx="455" cy="890" r="6" fill="#ff5252" />
-        <circle id="lash-ring" cx="455" cy="890" r="20" fill="none" stroke="#ff5252" stroke-width="2" />
+        <!-- 指向画面中睫毛根部（横跨纸缝）的引线 -->
+        <polyline fill="none" stroke="#ff5252" stroke-width="2.6" points="395,975 706,624 706,506" />
+        <circle cx="395" cy="975" r="7" fill="#ff5252" />
+        <circle id="lash-ring" cx="395" cy="975" r="20" fill="none" stroke="#ff5252" stroke-width="2" />
 
         <!-- 睫毛两侧精密测量标尺线 -->
         <line x1="330" y1="810" x2="330" y2="1120" stroke="rgba(255, 82, 82, 0.7)" stroke-width="1.5" stroke-dasharray="4 4" />
         <line x1="320" y1="810" x2="340" y2="810" stroke="#ff5252" stroke-width="2" />
         <line x1="320" y1="1120" x2="340" y2="1120" stroke="#ff5252" stroke-width="2" />
-        <text x="308" y="970" fill="#ff6b6b" font-family="JetBrains Mono, monospace" font-size="18" font-weight="bold" text-anchor="end">0.50 mm</text>
+        <text x="308" y="1058" fill="#ff6b6b" font-family="JetBrains Mono, monospace" font-size="22" font-weight="bold" text-anchor="end" stroke="#180505" stroke-width="4" paint-order="stroke" letter-spacing="1">0.50 mm</text>
 
         <!-- 光学微光扫描带 -->
         <rect id="scan-bar" x="240" y="760" width="600" height="4" fill="rgba(46, 204, 113, 0.75)" opacity="0" />
@@ -230,8 +246,8 @@
 
     <!-- 底部安全区上方状态条 -->
     <div id="micro-status">
-      <div class="status-label">FORENSIC VERDICT // 折痕睫毛位移检测</div>
-      <div class="status-value" id="drift-readout">0.00 mm [TRAP ARMED / 睫毛完整未动]</div>
+      <div class="status-label">FORENSIC VERDICT // 折痕位移</div>
+      <div class="status-value" id="drift-readout">0.00 mm [TRAP ARMED]</div>
     </div>
   </div>
 
@@ -259,20 +275,23 @@
     }
 
     /**
-     * 总时长 16.0 秒（完美匹配两段 8 秒实拍视频，也可按需调整剪切点）
-     * 0.0s - 8.0s  : 播放 01_soaked_envelope.mp4（海捞信封与船锚火漆推进）
-     * 8.0s - 16.0s : 切入 02_eyelash_macro.mp4（百微镜头切入封舌夹层睫毛）
+     * 总时长 16.0 秒（两段 8 秒实拍底片）
+     * 0.0s - 8.0s  : 01_soaked_envelope.mp4（西班牙法官送检的海捞信封与船锚火漆）
+     * 8.0s - 16.0s : 02_eyelash_macro.mp4（百微切进封舌夹层：真正的杀招在此）
+     * 视频不再"play() 让它自己走"：每帧由 setSimTime 把 currentTime seek 到目标位置
+     * 并等 seeked 事件 —— 同一个 t 永远同一帧，这是逐帧确定性渲染的前提。
      */
-    function renderFrame(t) {
-      const isPhase2 = t >= 8.0;
+    const PAGE_LEN = 16.0;
+    const PHASE2_AT = 8.0;
 
-      if (!isPhase2) {
-        vidEnvelope.classList.add("active");
-        vidEyelash.classList.remove("active");
-        if (Math.abs(vidEnvelope.currentTime - t) > 0.08) {
-          vidEnvelope.currentTime = clamp(t, 0, 7.95);
-        }
+    function updateOverlay(t) {
+      // 0~8s 海捞信封全貌（叙事：法官送检 / 信里写着主攻方向）
+      // 8~16s 睫毛微距（叙事：真正的杀招在折痕里的一根人体睫毛）
+      const phase2 = t >= PHASE2_AT;
+      vidEnvelope.classList.toggle("active", !phase2);
+      vidEyelash.classList.toggle("active", phase2);
 
+      if (!phase2) {
         phaseTitle.textContent = "海捞绝密信封实物检验";
         hudScale.textContent = "1.0x MACRO PUSH";
 
@@ -283,27 +302,22 @@
         sealSvg.setAttribute("opacity", c1Alpha.toFixed(3));
         sealRing.setAttribute("r", (22 + Math.sin(t * 5) * 4).toFixed(1));
         lashSvg.setAttribute("opacity", "0");
+        scanBar.setAttribute("opacity", "0");
         microStatus.style.opacity = "0";
       } else {
-        const localT = t - 8.0;
-        vidEnvelope.classList.remove("active");
-        vidEyelash.classList.add("active");
-        if (Math.abs(vidEyelash.currentTime - localT) > 0.08) {
-          vidEyelash.currentTime = clamp(localT, 0, 7.95);
-        }
-
+        const localT = t - PHASE2_AT;
         phaseTitle.textContent = "核心陷阱：0.5mm 防拆睫毛";
         hudScale.textContent = "100mm MACRO LENS";
 
         const c2Alpha = clamp(localT / 0.8, 0, 1);
-        setCardState(cardEnvelope, 0, 14);
         setCardState(cardEyelash, c2Alpha, (1 - c2Alpha) * 14);
+        setCardState(cardEnvelope, 0, 14);
 
         sealSvg.setAttribute("opacity", "0");
         lashSvg.setAttribute("opacity", c2Alpha.toFixed(3));
         lashRing.setAttribute("r", (18 + Math.sin(localT * 6) * 4).toFixed(1));
 
-        // 2.0s - 6.5s 光学扫描线自上而下扫过睫毛
+        // 切镜后 1.5s - 6.0s 光学扫描线自上而下扫过睫毛（扫完才宣告结论）
         const pScan = clamp((localT - 1.5) / 4.5, 0, 1);
         if (pScan > 0 && pScan < 1) {
           scanBar.setAttribute("opacity", "0.85");
@@ -314,34 +328,91 @@
 
         microStatus.style.opacity = clamp((localT - 0.6) / 0.8, 0, 1).toFixed(3);
         driftReadout.textContent = pScan > 0.85
-          ? "0.00 mm [VERIFIED BY ABWEHR / 德军确信未拆]"
-          : "0.00 mm [TRAP ARMED / 睫毛完整未动]";
+          ? "0.00 mm [VERIFIED BY ABWEHR]"
+          : "0.00 mm [TRAP ARMED]";
       }
+    }
+
+    /** 把 <video> seek 到指定秒并等 seeked（超时兜底，绝不卡住渲染）。 */
+    function seekVideo(video, seconds) {
+      return new Promise((resolve) => {
+        const dur = (isFinite(video.duration) && video.duration > 0.2) ? video.duration : 8.0;
+        const target = Math.max(0, Math.min(seconds, dur - 0.06));
+        if (video.readyState >= 2 && Math.abs(video.currentTime - target) < 1e-3) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const fin = () => {
+          if (done) return;
+          done = true;
+          video.removeEventListener("seeked", fin);
+          resolve();
+        };
+        video.addEventListener("seeked", fin);
+        try {
+          video.currentTime = target;
+        } catch (err) {
+          fin();
+        }
+        setTimeout(fin, 1500);
+      });
     }
 
     // 确定性录制接口（供 Playwright / FFmpeg 逐帧渲染调用）
     let manualMode = false;
-    window.setSimTime = function (seconds) {
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.setSimTime = async function (seconds) {
       manualMode = true;
       vidEnvelope.pause();
       vidEyelash.pause();
-      renderFrame(seconds);
+      const t = Math.max(0, Math.min(PAGE_LEN, Number(seconds) || 0));
+      const phase2 = t >= PHASE2_AT;
+      await Promise.all([
+        seekVideo(vidEnvelope, phase2 ? 7.94 : t),
+        seekVideo(vidEyelash, phase2 ? t - PHASE2_AT : 0.02),
+      ]);
+      updateOverlay(t);
+      return t;
     };
 
-    // 浏览器实时预览循环
+    // 浏览器实时预览循环（?render=1 时不跑，画面完全由 setSimTime 决定）
     let startTs = null;
     function loop(ts) {
       if (manualMode) return;
       if (!startTs) {
         startTs = ts;
         vidEnvelope.play().catch(() => {});
+      }
+      const elapsed = ((ts - startTs) / 1000) % PAGE_LEN;
+      if (elapsed >= PHASE2_AT && vidEyelash.paused) {
+        vidEyelash.currentTime = 0;
         vidEyelash.play().catch(() => {});
       }
-      const elapsed = ((ts - startTs) / 1000) % 16.0;
-      renderFrame(elapsed);
+      updateOverlay(elapsed);
       requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+
+    // ready 契约：两段底片都拿到首帧（readyState >= 2）才允许抓帧
+    const readyList = [vidEnvelope, vidEyelash].map((v) => new Promise((resolve) => {
+      if (v.readyState >= 2) {
+        resolve();
+        return;
+      }
+      v.addEventListener("loadeddata", () => resolve(), { once: true });
+      v.addEventListener("error", () => {
+        window.__SIM_ERROR__ = "底片加载失败：" + v.getAttribute("src");
+        resolve();
+      }, { once: true });
+    }));
+    Promise.all(readyList).then(() => {
+      if (window.__SIM_ERROR__) return;
+      seekVideo(vidEnvelope, 0.02).then(() => {
+        updateOverlay(0);
+        window.__SIM_READY__ = true;
+        if (!new URLSearchParams(location.search).get("render")) requestAnimationFrame(loop);
+      });
+    });
   </script>
 </body>
 </html>

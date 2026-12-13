@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP05 - S01 Archival Hook (ocean briefcase + forensic push-in)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; overflow: hidden;
+      background: #04060a;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e8e2d6; user-select: none;
+    }
+    #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+    /* 全程唯一实拍底片：00_ocean_briefcase.mp4（绝不复用 S04 的信封素材） */
+    .plate {
+      position: absolute; inset: 0; width: 1080px; height: 1920px;
+      object-fit: cover; opacity: 1;
+      transform-origin: 48% 58%;
+      will-change: transform, filter;
+    }
+    /* 冷蓝夜海基础调色 */
+    #grade {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        radial-gradient(120% 90% at 50% 38%, rgba(10, 32, 56, 0.10) 0%, rgba(4, 10, 20, 0.52) 72%, rgba(2, 5, 10, 0.78) 100%),
+        linear-gradient(180deg, rgba(8, 24, 44, 0.30) 0%, rgba(6, 18, 34, 0.08) 38%, rgba(3, 8, 16, 0.48) 82%, rgba(2, 4, 9, 0.72) 100%);
+    }
+    /* 后半段法医冷蓝滤镜层：讲到“下水前已死三个月”时平滑切入 */
+    #forensic-grade {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+      background:
+        radial-gradient(85% 65% at 48% 56%, rgba(14, 116, 144, 0.18) 0%, rgba(6, 36, 68, 0.46) 62%, rgba(2, 10, 24, 0.78) 100%),
+        repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.04) 0px, rgba(56, 189, 248, 0.04) 1px, transparent 1px, transparent 5px);
+    }
+    /* 字幕压边（S01 的 MarginV 200，字幕底边 y≈1720） */
+    #scrim {
+      position: absolute; left: 0; right: 0; top: 1180px; height: 740px; z-index: 4;
+      background: linear-gradient(to bottom,
+        rgba(2, 5, 10, 0) 0%, rgba(2, 5, 10, 0.34) 46%,
+        rgba(1, 3, 8, 0.72) 78%, rgba(1, 2, 6, 0.86) 100%);
+      pointer-events: none;
+    }
+    /* 顶部页眉 */
+    #topline {
+      position: absolute; top: 104px; left: 64px; right: 64px; z-index: 8;
+      border-top: 2px solid rgba(212, 175, 55, 0.78); padding-top: 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .tag {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 21px; letter-spacing: 3px; color: #d4af37;
+    }
+    .meta {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 20px; line-height: 1.55; color: #a8b4c2; text-align: right;
+    }
+    .meta b { color: #e8c366; font-weight: 700; }
+    .meta b.alert { color: #38bdf8; }
+    /* 红色动态钢印 */
+    .stamp {
+      position: absolute; z-index: 9; opacity: 0;
+      border: 5px double rgba(226, 60, 52, 0.92);
+      color: #ef4a41; padding: 10px 22px;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-weight: 800; letter-spacing: 4px;
+      text-shadow: 0 0 18px rgba(226, 60, 52, 0.55);
+      background: rgba(20, 4, 4, 0.28);
+      box-shadow: inset 0 0 26px rgba(226, 60, 52, 0.18), 0 10px 34px rgba(0, 0, 0, 0.65);
+      transform-origin: 50% 50%;
+    }
+    .stamp .cn { font-size: 40px; line-height: 1.18; letter-spacing: 6px; }
+    .stamp .en { font-size: 22px; letter-spacing: 3px; margin-top: 8px; opacity: 0.95; }
+    #stamp-unit { top: 540px; left: 92px; }
+    #stamp-age  { top: 1140px; left: 60px; }
+    #stamp-age .en { font-size: 28px; margin-top: 0; letter-spacing: 3.5px; }
+    /* 角标：档案卷号 */
+    #roll {
+      position: absolute; left: 64px; bottom: 96px; z-index: 8;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 19px; letter-spacing: 2.4px; color: rgba(180, 194, 210, 0.72);
+    }
+    #roll b { color: rgba(232, 195, 102, 0.9); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <video id="vid-ocean" class="plate" src="./archival_v2/00_ocean_briefcase.mp4"
+           muted playsinline preload="auto"></video>
+    <div id="grade"></div>
+    <div id="forensic-grade"></div>
+    <div id="scrim"></div>
+
+    <div id="topline">
+      <div>
+        <div class="tag" id="top-tag">ARCHIVE 01 // BODY RECOVERED</div>
+        <div class="meta" style="text-align:left; margin-top:10px; color:#f2ece1; font-size:34px; font-weight:800; letter-spacing:2px;">
+          一九四三 · 韦尔瓦外海
+        </div>
+      </div>
+      <div class="meta">
+        DROP: <b>37.18°N, 07.33°W</b><br />
+        STATUS: <b id="meta-status">FLOATING</b><br />
+        FILE: <b>005 // MINCEMEAT</b>
+      </div>
+    </div>
+
+    <div class="stamp" id="stamp-unit">
+      <div class="en" style="margin-top:0; font-size:26px; letter-spacing:2.5px;">UNIT: 绝密博弈 // 37.18°N, 07.33°W</div>
+    </div>
+
+    <div class="stamp" id="stamp-age">
+      <div class="en">CORPSE AGE: 3 MONTHS PRIOR</div>
+    </div>
+
+    <div id="roll">ARCHIVE ROLL <b>05</b> &nbsp;·&nbsp; DECLASSIFIED 1998 &nbsp;·&nbsp; FRAME <b id="roll-t">000</b></div>
+  </div>
+  <script>
+    /**
+     * S01 v5 时间轴（10.5s，全程 00_ocean_briefcase.mp4，零信封重复）：
+     *   0.0 ~ 5.6s : 暗夜海浪中的手腕与绝密公文包（绝密博弈钢印 0.55s 砸下）
+     *   5.6 ~ 10.5s: 讲到“下水前已经死了整整三个月”时，对海浪中的手腕与公文包执行
+     *                推进放大（scale 1.0 -> 1.38）+ 冷蓝法医滤镜切换 +
+     *                红色钢印 CORPSE AGE: 3 MONTHS PRIOR 砸下。
+     */
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || 6.8;
+    const FORENSIC_RATIO = Math.max(0.32, Math.min(0.68, Number(qs.get("forensic_at")) || 0.48));
+    const FORENSIC_AT = PAGE_LEN * FORENSIC_RATIO;
+
+    const vidOcean = document.getElementById("vid-ocean");
+    const forensicGrade = document.getElementById("forensic-grade");
+    const stampUnit = document.getElementById("stamp-unit");
+    const stampAge = document.getElementById("stamp-age");
+    const metaStatus = document.getElementById("meta-status");
+    const topTag = document.getElementById("top-tag");
+    const rollT = document.getElementById("roll-t");
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+    function slam(el, t, at, rot) {
+      const p = clamp((t - at) / 0.22, 0, 1);
+      if (p <= 0) {
+        el.style.opacity = "0";
+        el.style.transform = `rotate(${rot}deg) scale(1.85)`;
+        return;
+      }
+      const e = easeOutCubic(p);
+      el.style.opacity = clamp(p * 1.6, 0, 1).toFixed(3);
+      el.style.transform = `rotate(${rot}deg) scale(${(1.85 - 0.85 * e).toFixed(3)})`;
+    }
+
+    function updateOverlay(t) {
+      const fProg = clamp((t - FORENSIC_AT) / 0.55, 0, 1);
+      const zoomProg = clamp((t - FORENSIC_AT) / (PAGE_LEN - FORENSIC_AT), 0, 1);
+      const scale = 1.0 + 0.38 * easeOutCubic(zoomProg);
+      const tx = -22 * easeOutCubic(zoomProg);
+      const ty = -28 * easeOutCubic(zoomProg);
+
+      // 平滑推进放大 + 冷蓝法医滤镜切换
+      vidOcean.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      const sat = (1.0 - 0.42 * fProg).toFixed(3);
+      const con = (1.0 + 0.24 * fProg).toFixed(3);
+      const bri = (1.0 - 0.08 * fProg).toFixed(3);
+      const hue = (14 * fProg).toFixed(1);
+      vidOcean.style.filter = `saturate(${sat}) contrast(${con}) brightness(${bri}) hue-rotate(${hue}deg)`;
+      forensicGrade.style.opacity = (0.92 * fProg).toFixed(3);
+
+      const isForensic = t >= FORENSIC_AT;
+      metaStatus.textContent = isForensic ? "FORENSIC ANOMALY" : "FLOATING";
+      metaStatus.classList.toggle("alert", isForensic);
+      topTag.textContent = isForensic
+        ? "FORENSIC AUTOPSY // ANOMALY DETECTED"
+        : "ARCHIVE 01 // BODY RECOVERED";
+
+      if (!isForensic) {
+        slam(stampUnit, t, 0.25, -5.5);
+        stampAge.style.opacity = "0";
+      } else {
+        const unitOut = 1 - clamp((t - FORENSIC_AT) / 0.16, 0, 1);
+        stampUnit.style.opacity = unitOut.toFixed(3);
+        slam(stampAge, t, FORENSIC_AT + 0.18, -4.5);
+      }
+
+      rollT.textContent = String(Math.round(t * 24)).padStart(3, "0");
+    }
+
+    function seekVideo(video, seconds) {
+      return new Promise((resolve) => {
+        const dur = (isFinite(video.duration) && video.duration > 0.2) ? video.duration : 8.0;
+        const target = Math.max(0.02, Math.min(seconds, dur - 0.06));
+        if (video.readyState >= 2 && Math.abs(video.currentTime - target) < 1e-3) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const fin = () => {
+          if (done) return;
+          done = true;
+          video.removeEventListener("seeked", fin);
+          resolve();
+        };
+        video.addEventListener("seeked", fin);
+        try { video.currentTime = target; } catch (e) { fin(); }
+        setTimeout(fin, 1500);
+      });
+    }
+
+    let manual = false;
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.setSimTime = async function (seconds) {
+      manual = true;
+      vidOcean.pause();
+      const t = Math.max(0, Math.min(PAGE_LEN, Number(seconds) || 0));
+      const dur = (isFinite(vidOcean.duration) && vidOcean.duration > 0.2) ? vidOcean.duration : 8.0;
+      const vidT = (t / PAGE_LEN) * Math.max(0.2, dur - 0.08);
+      await seekVideo(vidOcean, vidT);
+      updateOverlay(t);
+      return t;
+    };
+
+    let startTs = null;
+    function loop(ts) {
+      if (manual) return;
+      if (!startTs) { startTs = ts; vidOcean.play().catch(() => {}); }
+      const elapsed = ((ts - startTs) / 1000) % PAGE_LEN;
+      updateOverlay(elapsed);
+      requestAnimationFrame(loop);
+    }
+
+    new Promise((resolve) => {
+      if (vidOcean.readyState >= 2) { resolve(); return; }
+      vidOcean.addEventListener("loadeddata", () => resolve(), { once: true });
+      vidOcean.addEventListener("error", () => {
+        window.__SIM_ERROR__ = "底片加载失败：" + vidOcean.getAttribute("src");
+        resolve();
+      }, { once: true });
+    }).then(() => {
+      if (window.__SIM_ERROR__) return;
+      seekVideo(vidOcean, 0.02).then(() => {
+        updateOverlay(0);
+        window.__SIM_READY__ = true;
+        if (!new URLSearchParams(location.search).get("render")) requestAnimationFrame(loop);
+      });
+    });
+  </script>
+</body>
+</html>

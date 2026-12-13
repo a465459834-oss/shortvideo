@@ -1,0 +1,101 @@
+{
+  "ep_code": "ep05_operation_mincemeat",
+  "title": "1943 肉馅行动 · 韦尔瓦外海投放区",
+  "unit": "绝密博弈",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "desert_amber",
+  "chart_label": "距岸距离",
+  "chart_unit": "km",
+  "chart_max": 12.0,
+  "hide_hud": false,
+  "zoom_cap": 9.4,
+  "pitch_cap": 62,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_atlantic_launch",
+      "name": "从大西洋拉起：西班牙西南岸",
+      "duration_sec": 4.6,
+      "from": { "center": [-10.2, 39.2], "zoom": 4.4, "pitch": 24, "bearing": -8 },
+      "to": { "center": [-8.0, 37.6], "zoom": 7.4, "pitch": 42, "bearing": -20 },
+      "ease": "sineInOut",
+      "hud_date": "1943.04.30 04:15",
+      "hud_loc": "大西洋 · 伊比利亚半岛西南岸",
+      "depth_from": 12.0,
+      "depth_to": 6.0,
+      "chart_stage": 2,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "callouts": [
+        {
+          "coords": [-7.33, 37.18],
+          "title": "DROP ZONE",
+          "sub": "37.18°N 7.33°W · 概略锚点",
+          "accent": "amber",
+          "appear_at": 0.42
+        }
+      ]
+    },
+    {
+      "id": "shot_02_huelva_lock",
+      "name": "锁定韦尔瓦海岸与德国情报站",
+      "duration_sec": 4.4,
+      "from": { "center": [-8.0, 37.6], "zoom": 7.4, "pitch": 42, "bearing": -20 },
+      "to": { "center": [-7.05, 37.22], "zoom": 9.0, "pitch": 54, "bearing": -30 },
+      "ease": "cubicInOut",
+      "hud_date": "1943.04.30 04:15",
+      "hud_loc": "西班牙 韦尔瓦 · 亲德情报站最活跃的岸段",
+      "depth_from": 6.0,
+      "depth_to": 1.6,
+      "chart_stage": 3,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "callouts": [
+        {
+          "coords": [-7.33, 37.18],
+          "title": "HMS SERAPH // DROP",
+          "sub": "04:15 · 距岸 1.6 km 水下释放",
+          "accent": "amber",
+          "appear_at": 0.18
+        },
+        {
+          "coords": [-6.95, 37.26],
+          "title": "HUELVA",
+          "sub": "ABWEHR STATION · 亲德情报站",
+          "accent": "cyan",
+          "appear_at": 0.52
+        }
+      ]
+    },
+    {
+      "id": "shot_03_onshore_drift",
+      "name": "向岸漂移：投放点到滩头",
+      "duration_sec": 4.2,
+      "from": { "center": [-7.12, 37.19], "zoom": 9.0, "pitch": 46, "bearing": -18 },
+      "to": { "center": [-7.02, 37.20], "zoom": 8.4, "pitch": 36, "bearing": -4 },
+      "ease": "sineInOut",
+      "hud_date": "1943.04.30 09:30",
+      "hud_loc": "韦尔瓦近岸 · 涨潮窗口把载体送上滩头",
+      "depth_from": 1.6,
+      "depth_to": 0.0,
+      "chart_stage": 4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": true,
+      "route_arc": [[-7.33, 37.18], [-6.95, 37.18]],
+      "route_bow": 0.35,
+      "route_head": true,
+      "callouts": [
+        {
+          "coords": [-6.95, 37.18],
+          "title": "LANDFALL",
+          "sub": "渔民发现点 · 约 09:30",
+          "accent": "emerald",
+          "appear_at": 0.55
+        }
+      ]
+    }
+  ]
+}

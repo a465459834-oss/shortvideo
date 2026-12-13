@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP05 - S01 Sealed Dossier Hook</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #05070b; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const W = 1080, H = 1920;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOut = (t) => {
+      const x = clamp(t, 0, 1);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    // 确定性纸面纤维：一次性生成，逐帧只做平移/缩放
+    const grain = [];
+    for (let i = 0; i < 2600; i++) {
+      grain.push({
+        x: (i * 137.77) % 1,
+        y: (i * 271.31) % 1,
+        a: 0.02 + ((i * 37) % 11) / 260,
+        r: 1 + (i % 3) * 0.6,
+      });
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function paperGrain(x, y, w, h, alpha) {
+      ctx.save();
+      for (const g of grain) {
+        ctx.globalAlpha = g.a * alpha;
+        ctx.fillStyle = "#e8dcc4";
+        ctx.beginPath();
+        ctx.arc(x + g.x * w, y + g.y * h, g.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function waterStain(cx, cy, r, alpha) {
+      const g = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+      g.addColorStop(0, `rgba(96, 84, 58, ${0.26 * alpha})`);
+      g.addColorStop(0.55, `rgba(120, 104, 68, ${0.16 * alpha})`);
+      g.addColorStop(1, "rgba(120, 104, 68, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * 0.78, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(150, 132, 92, ${0.22 * alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 0.97, r * 0.75, 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 背景：暗房桌面 + 顶部暖光
+    function drawDesk(t) {
+      const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      bg.addColorStop(0, "#0a0c11");
+      bg.addColorStop(0.45, "#070a10");
+      bg.addColorStop(1, "#04060a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(540, 520, 60, 540, 760, 900);
+      glow.addColorStop(0, "rgba(196, 148, 58, 0.20)");
+      glow.addColorStop(0.45, "rgba(120, 96, 40, 0.07)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 桌面木纹（极低对比斜纹）
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      for (let i = 0; i < 42; i++) {
+        const y = 60 + i * 46;
+        ctx.strokeStyle = i % 2 ? "rgba(140, 112, 70, 0.10)" : "rgba(10, 12, 18, 0.28)";
+        ctx.lineWidth = 2 + (i % 3);
+        ctx.beginPath();
+        ctx.moveTo(-40, y + Math.sin(i * 0.7 + t * 0.05) * 6);
+        ctx.bezierCurveTo(300, y - 18, 760, y + 22, W + 40, y - 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 精装卷宗（皮革 + 烫金双边框 + 编号铭牌 + 火漆封签）
+    function drawFolder(cx, cy, w, h, tilt, open) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.transform(1, 0, tilt, 1, 0, 0);
+      const hw = w / 2, hh = h / 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 60;
+      ctx.shadowOffsetY = 34;
+      ctx.fillStyle = "#0b0d13";
+      roundRect(-hw, -hh, w, h, 16);
+      ctx.fill();
+      ctx.restore();
+
+      const g = ctx.createLinearGradient(-hw, -hh, hw, hh);
+      g.addColorStop(0, "#191c25");
+      g.addColorStop(0.5, "#101319");
+      g.addColorStop(1, "#080a10");
+      ctx.fillStyle = g;
+      roundRect(-hw, -hh, w, h, 16);
+      ctx.fill();
+
+      ctx.save();
+      roundRect(-hw, -hh, w, h, 16);
+      ctx.clip();
+      paperGrain(-hw, -hh, w, h, 0.35);
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.82)";
+      ctx.lineWidth = 4;
+      roundRect(-hw + 26, -hh + 26, w - 52, h - 52, 10);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.32)";
+      ctx.lineWidth = 1.6;
+      roundRect(-hw + 40, -hh + 40, w - 80, h - 80, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(184, 145, 46, 0.92)";
+      roundRect(-160, hh - 132, 320, 74, 4);
+      ctx.fill();
+      ctx.fillStyle = "#0A0B0F";
+      ctx.font = "800 34px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("FILE NO. 005", 0, hh - 80);
+
+      ctx.fillStyle = "rgba(240, 210, 120, 0.95)";
+      ctx.font = "900 62px 'Microsoft YaHei', sans-serif";
+      ctx.fillText("肉 馅 行 动", 0, -hh + 152);
+      ctx.fillStyle = "rgba(212, 175, 55, 0.72)";
+      ctx.font = "700 24px Consolas, monospace";
+      ctx.fillText("OPERATION MINCEMEAT // 1943", 0, -hh + 196);
+
+      ctx.save();
+      ctx.translate(hw - 96, -hh + 96);
+      ctx.rotate(-0.18);
+      ctx.fillStyle = "#7d1a17";
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(226, 178, 92, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(240, 206, 150, 0.9)";
+      ctx.font = "800 22px Consolas, monospace";
+      ctx.fillText("SEALED", 0, 8);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 卷宗内页：三张叠放的文件纸（信封压在它们之上）
+    function drawSheetStack(cx, cy, p) {
+      if (p <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(cx, cy + (1 - easeOut(p)) * 40);
+      for (let i = 2; i >= 0; i--) {
+        const off = i * 16;
+        ctx.save();
+        ctx.rotate(-0.012 * (i + 1));
+        ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = i === 0 ? "#d8cbaa" : i === 1 ? "#cdbf9c" : "#c2b391";
+        roundRect(-330 + off * 0.4, -210 + off, 660, 400, 4);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = "rgba(70, 60, 42, 0.35)";
+        ctx.lineWidth = 1.6;
+        roundRect(-330 + off * 0.4, -210 + off, 660, 400, 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = p * 0.5;
+      ctx.strokeStyle = "rgba(58, 50, 36, 0.8)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-290, -170 + i * 26);
+        ctx.lineTo(60 - i * 70, -170 + i * 26);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 牛皮纸信封（海捞后）：本体 + 折痕 + 水渍 + 火漆船锚
+    function drawEnvelope(cx, cy, scale, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.rotate(-0.035);
+      const w = 640, h = 380;
+      const hw = w / 2, hh = h / 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      ctx.shadowBlur = 54;
+      ctx.shadowOffsetY = 26;
+      const g = ctx.createLinearGradient(-hw, -hh, hw, hh);
+      g.addColorStop(0, "#cdb98d");
+      g.addColorStop(0.45, "#bda878");
+      g.addColorStop(1, "#9d8a5f");
+      ctx.fillStyle = g;
+      roundRect(-hw, -hh, w, h, 6);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRect(-hw, -hh, w, h, 6);
+      ctx.clip();
+      paperGrain(-hw, -hh, w, h, 0.9);
+      waterStain(-120, 40, 190, 1);
+      waterStain(160, -60, 130, 0.85);
+      waterStain(60, 120, 90, 0.7);
+      ctx.strokeStyle = "rgba(120, 100, 66, 0.45)";
+      ctx.lineWidth = 10;
+      roundRect(-hw + 5, -hh + 5, w - 10, h - 10, 4);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(96, 80, 52, 0.55)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 8, -hh + 8);
+      ctx.lineTo(0, 46);
+      ctx.lineTo(hw - 8, -hh + 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(38, 32, 24, 0.82)";
+      ctx.textAlign = "left";
+      ctx.font = "700 26px Consolas, monospace";
+      ctx.fillText("MAJOR W. MARTIN", -hw + 46, 96);
+      ctx.font = "700 20px Consolas, monospace";
+      ctx.fillText("ROYAL MARINES // COMBINED OPS", -hw + 46, 130);
+      ctx.fillText("MOST SECRET", -hw + 46, 162);
+
+      // 火漆船锚封蜡
+      ctx.save();
+      ctx.translate(0, -18);
+      ctx.fillStyle = "#7d1a17";
+      ctx.beginPath();
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2;
+        const r = 54 + (i % 2 ? 7 : -5);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(238, 196, 128, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(246, 214, 160, 0.92)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, -26);
+      ctx.lineTo(0, 22);
+      ctx.moveTo(-18, -8);
+      ctx.lineTo(18, -8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 24, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -26, 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 钢印：UNIT 章 + 撞击闪光
+    function drawStamp(x, y, p) {
+      const drop = lerp(2.6, 1.0, easeOut(clamp(p / 0.34, 0, 1)));
+      const impact = clamp((p - 0.28) / 0.16, 0, 1);
+      const settle = 1 + (1 - easeOut(impact)) * 0.05;
+      const ink = 0.86 * clamp((p - 0.1) / 0.2, 0, 1);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.13);
+      ctx.scale(drop * settle, drop * settle);
+      ctx.globalAlpha = clamp(p / 0.12, 0, 1);
+
+      ctx.save();
+      ctx.globalAlpha = 0.5 * impact;
+      ctx.shadowColor = "rgba(220, 38, 38, 0.9)";
+      ctx.shadowBlur = 70 * impact;
+      ctx.fillStyle = "rgba(0,0,0,0.001)";
+      ctx.fillRect(-220, -100, 440, 200);
+      ctx.restore();
+
+      ctx.strokeStyle = `rgba(198, 32, 32, ${ink})`;
+      ctx.lineWidth = 8;
+      roundRect(-212, -92, 424, 184, 10);
+      ctx.stroke();
+      ctx.lineWidth = 2.6;
+      roundRect(-196, -76, 392, 152, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(214, 44, 44, ${ink + 0.02})`;
+      ctx.textAlign = "center";
+      ctx.font = "900 28px Consolas, monospace";
+      ctx.fillText("UNIT", 0, -42);
+      ctx.font = "900 70px 'Microsoft YaHei', sans-serif";
+      ctx.fillText("绝密博弈", 0, 26);
+      ctx.font = "800 20px Consolas, monospace";
+      ctx.fillText("CLASSIFIED // 1943", 0, 64);
+      ctx.restore();
+
+      if (impact > 0 && impact < 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = `rgba(255, 220, 180, ${0.30 * (1 - impact)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+
+    function drawMacroHud(t, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(212, 175, 55, 0.92)";
+      ctx.font = "700 24px Consolas, monospace";
+      ctx.fillText("EXHIBIT 00 // SEALED DOSSIER", 64, 124);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+      ctx.font = "600 22px Consolas, monospace";
+      ctx.fillText("37.18°N 7.33°W · HUELVA APPROX.", 64, 160);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(56, 189, 248, 0.9)";
+      ctx.font = "700 22px Consolas, monospace";
+      ctx.fillText("CHAIN OF CUSTODY", 1016, 124);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+      ctx.fillText(`T+${t.toFixed(2)}s  ·  FRAME SYNC`, 1016, 160);
+      ctx.restore();
+    }
+
+    function drawScanline(t, alpha) {
+      const y = -80 + ((t * 260) % (H + 160));
+      const g = ctx.createLinearGradient(0, y - 120, 0, y + 120);
+      g.addColorStop(0, "rgba(56, 189, 248, 0)");
+      g.addColorStop(0.5, `rgba(56, 189, 248, ${0.10 * alpha})`);
+      g.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y - 120, W, 240);
+    }
+
+    function drawCorners(alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+      ctx.lineWidth = 3;
+      const m = 44, l = 74;
+      [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * l, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + sy * l);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function renderFrame(t) {
+      drawDesk(t);
+
+      const pIn = easeOut(clamp(t / 1.4, 0, 1));
+      const folderY = lerp(1180, 1000, pIn);
+      const envP = easeInOut(clamp((t - 1.5) / 2.3, 0, 1));
+
+      drawFolder(540, folderY, 760, 980, 0.02, envP);
+      drawSheetStack(540, folderY + 26, clamp((t - 0.5) / 1.0, 0, 1));
+
+      // 1.5s 起信封带水渍浮起，6.6s 后随推镜整体放大
+      if (t > 1.45) {
+        const a = clamp((t - 1.45) / 0.7, 0, 1);
+        const zoom = 1 + 0.16 * easeInOut(clamp((t - 6.6) / 5.4, 0, 1));
+        const baseScale = lerp(0.44, 1.0, envP) * zoom;
+        const y = lerp(folderY + 40, 990, envP);
+        drawEnvelope(540, y, baseScale, a);
+      }
+
+      // 取景框（推镜参考）
+      const push = easeInOut(clamp((t - 6.6) / 5.0, 0, 1));
+      if (t > 6.6) {
+        ctx.save();
+        ctx.globalAlpha = 0.85 * push;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.30)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        roundRect(250 - push * 30, 740 - push * 26, 580 + push * 60, 370 + push * 52, 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      const stampP = clamp((t - 7.4) / 1.5, 0, 1);
+      if (stampP > 0) {
+        const shake = stampP < 0.34 ? 0 : Math.sin((stampP - 0.34) * 60) * (1 - stampP) * 7;
+        ctx.save();
+        ctx.translate(shake, shake * 0.4);
+        drawStamp(540, 1035, stampP);
+        ctx.restore();
+      }
+
+      drawScanline(t, 0.8);
+      drawMacroHud(t, clamp((t - 0.4) / 0.7, 0, 1));
+      drawCorners(clamp((t - 0.2) / 0.9, 0, 1));
+
+      const vig = ctx.createRadialGradient(540, 960, 520, 540, 960, 1180);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(2, 4, 8, 0.88)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    let manual = false;
+    window.__SIM_READY__ = true;
+    window.__SIM_LEN__ = 12.6;
+    window.setSimTime = function (seconds) {
+      manual = true;
+      renderFrame(Math.max(0, Math.min(12.6, Number(seconds) || 0)));
+    };
+    renderFrame(0);
+
+    let startTs = null;
+    function loop(ts) {
+      if (manual) return;
+      if (!startTs) startTs = ts;
+      renderFrame(((ts - startTs) / 1000) % 12.6);
+      requestAnimationFrame(loop);
+    }
+    if (!new URLSearchParams(location.search).get("render")) requestAnimationFrame(loop);
+
+  </script>
+</body>
+</html>

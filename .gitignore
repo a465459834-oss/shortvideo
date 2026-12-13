@@ -29,3 +29,11 @@ assets/
 *.sqlite
 *.sqlite3
 *.zip
+
+# Local binaries, agent scratch, QA probes & render logs
+tools/
+.workbuddy/
+_qa_ep*/
+_render_log_*.txt
+anomaly-coordinates/_landmask_src.json
+anomaly-coordinates/data/episodes/*/textures/

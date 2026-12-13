@@ -1,0 +1,123 @@
+{
+  "ep_code": "ep05_operation_mincemeat",
+  "title": "1943 肉馅行动 · 兵力大抽调",
+  "unit": "绝密博弈",
+  "brand": "经纬卷宗 · 时空多米诺",
+  "theme": "forensic_teal",
+  "hide_hud": false,
+  "zoom_cap": 7.2,
+  "pitch_cap": 58,
+  "tactical_grid": true,
+  "shots": [
+    {
+      "id": "shot_01_sicily_to_greece",
+      "name": "假信上钩：冻结西西里增援，装甲主力调往希腊与撒丁岛",
+      "duration_sec": 21.0,
+      "from": { "center": [15.4, 38.4], "zoom": 4.25, "pitch": 20, "bearing": -4 },
+      "to": { "center": [16.0, 38.6], "zoom": 4.45, "pitch": 26, "bearing": 4 },
+      "ease": "cubicInOut",
+      "hud_date": "1943.05 / ULTRA 解密 · 兵力大抽调",
+      "hud_loc": "增援冻结 · 精锐装甲主力支往假战场",
+      "depth_from": 5.6,
+      "depth_to": 2.4,
+      "show_vortex": false,
+      "show_canal_flow": false,
+      "show_telemetry": false,
+      "zone_rings": [
+        {
+          "center": [14.2, 37.55],
+          "radius_m": 102000,
+          "color": "#FF3B30",
+          "width": 5.5,
+          "opacity": 0.92,
+          "dash": false,
+          "appear_at": 0.0,
+          "fade_out_at": 0.06,
+          "fade_out_dur": 0.12
+        },
+        {
+          "center": [14.2, 37.55],
+          "radius_m": 102000,
+          "color": "#B91C1C",
+          "width": 4.5,
+          "opacity": 0.72,
+          "dash": true,
+          "appear_at": 0.05
+        }
+      ],
+      "diversion_routes": [
+        {
+          "arc": [[15.9, 41.3], [14.65, 38.25]],
+          "bow": 0.3,
+          "color": "#EF4444",
+          "width": 4.2,
+          "opacity": 0.65,
+          "dash": true,
+          "cross_x": true,
+          "cross_deg": 0.38,
+          "appear_at": 0.015,
+          "grow_at": 0.10,
+          "head_deg": 0.22
+        },
+        {
+          "arc": [[14.8, 38.1], [22.4, 38.8]],
+          "bow": 1.6,
+          "color": "#FF4D4D",
+          "width": 5.8,
+          "appear_at": 0.02,
+          "grow_at": 0.16,
+          "head_deg": 0.30
+        },
+        {
+          "arc": [[13.3, 38.1], [9.2, 40.1]],
+          "bow": 0.9,
+          "color": "#FF4D4D",
+          "width": 5.8,
+          "appear_at": 0.04,
+          "grow_at": 0.16,
+          "head_deg": 0.28
+        }
+      ],
+      "callouts": [
+        {
+          "coords": [15.4, 39.85],
+          "title": "× 增援冻结",
+          "frozen": true,
+          "compact": true,
+          "align": "center",
+          "offset_y": -18,
+          "appear_at": 0.02
+        },
+        {
+          "coords": [14.2, 37.1],
+          "title": "防御真空",
+          "sub": "装甲预备队抽调一空",
+          "accent": "amber",
+          "big": true,
+          "dir": "down",
+          "align": "center",
+          "chip_drop": 96,
+          "appear_at": 0.02
+        },
+        {
+          "coords": [22.4, 38.9],
+          "title": "主攻假目标 · 希腊",
+          "sub": "第1装甲师跨越1500km重兵增援",
+          "align": "right",
+          "offset_x": 140,
+          "chip_lift": 238,
+          "appear_at": 0.03
+        },
+        {
+          "coords": [9.0, 40.2],
+          "title": "次级假目标 · 撒丁岛",
+          "sub": "第90装甲掷弹兵师加码死守",
+          "align": "left",
+          "offset_x": -220,
+          "chip_lift": 86,
+          "appear_at": 0.04
+        }
+      ]
+    }
+  ]
+}
