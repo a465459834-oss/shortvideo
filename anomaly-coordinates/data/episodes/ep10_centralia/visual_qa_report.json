@@ -1,6 +1,6 @@
 {
   "episode_id": "ep10_centralia",
-  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep10_centralia_final.mp4",
+  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep10_centralia_release.mp4",
   "duration_sec": 193.0,
   "extracted_qa_frames": 103,
   "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep10_centralia\\qa_frames",

@@ -254,14 +254,18 @@
               ctx.restore();
             });
 
-            // Top-left Natural Chimney badge (fades out if Verdict banner takes center? Keep top-left clean, Verdict bottom-center!)
-            kit.drawStatPopup("天然烟囱供氧回路", "裂缝与旧通风井源源不断抽入氧气", 46, 108, {
-              size: 46, subSize: 22, color: COLORS.blue, alpha: a3,
-            });
+            // Top-left Natural Chimney badge fades out cleanly BEFORE the verdict banner arrives (zero overlap!)
+            const chimFadeOut = 1 - clamp((t - (tVerd - 1.85)) / 0.35, 0, 1);
+            if (chimFadeOut > 0.01) {
+              kit.drawStatPopup("天然烟囱供氧回路", "裂缝与旧通风井源源不断抽入氧气", 46, 108, {
+                size: 46, subSize: 22, color: COLORS.blue, alpha: a3 * chimFadeOut,
+              });
+            }
 
-            if (t >= tVerd - 0.9) {
-              const vk = clamp((t - (tVerd - 0.9)) / 0.35, 0, 1);
-              const vx = 86, vy = 396, vw = 768, vh = 104;
+            // Verdict banner cleanly positioned ABOVE the fire corridor & downward blue O2 arrows (Y: 54..152, >65px clear!)
+            if (t >= tVerd - 1.45) {
+              const vk = easeOut(clamp((t - (tVerd - 1.45)) / 0.35, 0, 1));
+              const vx = 76, vy = 54, vw = 800, vh = 98;
               kit.drawFrostedCard(vx, vy, vw, vh, {
                 bg: "rgba(32, 8, 8, 0.90)", border: COLORS.redHi, accent: COLORS.redHi, alpha: a3 * vk,
               });
@@ -270,10 +274,10 @@
               ctx.textAlign = "center";
               ctx.font = `900 34px ${SANS}`;
               ctx.fillStyle = COLORS.amberHi;
-              ctx.fillText("水浇不透 · 土埋不住 · 自己供氧燃烧", vx + vw / 2, vy + 46);
-              ctx.font = `800 21px ${SANS}`;
+              ctx.fillText("水浇不透，土埋不住，自己供氧燃烧", vx + vw / 2, vy + 46);
+              ctx.font = `800 20px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("百年采煤留下的地下迷宫已彻底失控", vx + vw / 2, vy + 84);
+              ctx.fillText("百年采煤留下的地下迷宫已彻底失控", vx + vw / 2, vy + 82);
               ctx.restore();
             }
           }
