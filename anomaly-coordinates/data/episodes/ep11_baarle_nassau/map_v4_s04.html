@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.11 S04 — 千年地契：中世纪领主土地交换与 1843《马斯特里赫特条约》</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME11;
+      const BAARLE = [4.930, 51.442];
+      const BREDA = [4.776, 51.571];   // Lord of Breda (North - Dutch Blue)
+      const BRABANT = [4.940, 51.315]; // Duke of Brabant (South - Belgian Gold)
+
+      // Patchwork grid of medieval farmlands around Baarle changing hands
+      const PARCELS = [];
+      for (let gx = -3; gx <= 3; gx++) {
+        for (let gy = -2; gy <= 2; gy++) {
+          const lon = BAARLE[0] + gx * 0.011;
+          const lat = BAARLE[1] + gy * 0.0068;
+          const isBe = ((gx * 7 + gy * 11 + 19) % 3) === 0;
+          PARCELS.push({
+            ring: [
+              [lon - 0.0046, lat - 0.0028], [lon + 0.0046, lat - 0.0028],
+              [lon + 0.0046, lat + 0.0028], [lon - 0.0046, lat + 0.0028],
+              [lon - 0.0046, lat - 0.0028],
+            ],
+            isBe,
+            idx: PARCELS.length,
+          });
+        }
+      }
+
+      window.DME11.initScene({
+        chapterIdx: 3,
+        epSub: "中世纪地契 → 1843《马斯特里赫特条约》",
+        defaultLen: 35.37,
+        maxzoom: 14,
+        brightMax: 0.78,
+        saturation: -0.36,
+        initCam: { center: BAARLE, zoom: 11.4, pitch: 30, bearing: -4 },
+        getCamera(t, L, qs) {
+          const t1830 = Number(qs.get("t_1830")) || 17.8;
+          if (t < t1830 - 0.6) {
+            const k = easeInOut(clamp(t / Math.max(2.0, t1830 - 0.6), 0, 1));
+            return {
+              center: [lerp(4.90, 4.93, k), lerp(51.45, 51.442, k)],
+              zoom: lerp(11.1, 12.1, k),
+              pitch: lerp(28, 36, k),
+              bearing: lerp(-4, 6, k),
+            };
+          }
+          const k = easeInOut(clamp((t - (t1830 - 0.6)) / Math.max(2.0, L - (t1830 - 0.6)), 0, 1));
+          return {
+            center: [lerp(4.93, 4.932, k), lerp(51.442, 51.440, k)],
+            zoom: lerp(12.1, 12.75, k),
+            pitch: lerp(36, 42, k),
+            bearing: lerp(6, 0, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tMed = Number(qs.get("t_med")) || 5.40;
+          const tSwap = Number(qs.get("t_swap")) || 10.60;
+          const t1830 = Number(qs.get("t_1830")) || 17.80;
+          const t1843 = Number(qs.get("t_1843")) || 26.80;
+          const tGavel = Number(qs.get("t_gavel")) || 28.20;
+
+          // Layer 2: Medieval checkerboard parcels lighting up sequentially across centuries
+          const parcelProg = easeOut(clamp((t - 1.5) / 11.5, 0, 1));
+          PARCELS.forEach((pc) => {
+            const tAt = (pc.idx / PARCELS.length) * 0.85;
+            const p = clamp((parcelProg - tAt) / 0.15, 0, 1);
+            if (p <= 0.01) return;
+            kit.drawEnclavePoly(pc.ring, p, {
+              fill: pc.isBe ? "rgba(245, 197, 66, 0.30)" : "rgba(56, 189, 248, 0.20)",
+              stroke: pc.isBe ? COLORS.gold : COLORS.nlBlue,
+              lineWidth: 2.0,
+              blur: 8,
+            });
+          });
+
+          // ========== ACT 1: Medieval Duke of Brabant <-> Lord of Breda Land Swaps (fades out cleanly before 1830!) ==========
+          const act1Out = 1 - clamp((t - (t1830 - 0.9)) / 0.40, 0, 1);
+          if (act1Out > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1Out;
+            if (t >= tMed - 0.6) {
+              const swP = easeOut(clamp((t - (tSwap - 1.5)) / 4.2, 0, 1));
+              kit.drawArc(BREDA, BAARLE, swP, { color: COLORS.nlBlue, width: 3.6, dashed: [8, 5], lift: 32, t, alpha: act1Out });
+              kit.drawArc(BRABANT, BAARLE, swP, { color: COLORS.gold, width: 3.6, dashed: [8, 5], lift: 32, t, alpha: act1Out });
+            }
+
+            const cx = 42, cy = 48, cw = 436, ch = 196;
+            kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("12—18 世纪 · 碎裂国界源头", cx + 20, cy + 32);
+            ctx.font = `900 32px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("中世纪领主土地交换", cx + 20, cy + 78);
+
+            // Two feudal factions
+            ctx.fillStyle = "rgba(245, 197, 66, 0.16)";
+            kit.rr(cx + 18, cy + 98, cw - 36, 38, 6); ctx.fill();
+            ctx.font = `800 19px ${SANS}`; ctx.fillStyle = COLORS.gold;
+            ctx.fillText("布拉班特公爵（今比利时侧）", cx + 30, cy + 123);
+
+            ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+            kit.rr(cx + 18, cy + 144, cw - 36, 38, 6); ctx.fill();
+            ctx.fillStyle = COLORS.nlBlue;
+            ctx.fillText("布雷达领主（今荷兰侧） · 农田买卖抵押", cx + 30, cy + 169);
+            ctx.restore();
+          }
+
+          // ========== ACT 2: 1830 Independence -> 1843 Treaty of Maastricht Gavel (zero overlap!) ==========
+          if (t >= t1830 - 0.35) {
+            const a2 = easeOut(clamp((t - (t1830 - 0.35)) / 0.45, 0, 1));
+
+            // Top Historical Timeline Card
+            const tx = 44, ty = 48, tw = 864, th = 112;
+            kit.drawFrostedCard(tx, ty, tw, th, { border: COLORS.gold, accent: COLORS.gold, alpha: a2 });
+            ctx.save();
+            ctx.globalAlpha = a2;
+            const lx0 = tx + 64, lx1 = tx + tw - 64, ly = ty + 54;
+            const tp = t < t1843 ? lerp(0.42, 0.78, clamp((t - t1830) / Math.max(1, t1843 - t1830), 0, 1)) : 1.0;
+            ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lx1, ly); ctx.stroke();
+            ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 4.4;
+            ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lerp(lx0, lx1, tp), ly); ctx.stroke();
+
+            [
+              { u: 0.0, yr: "中世纪", lbl: "领主土地交换", col: COLORS.amberHi },
+              { u: 0.50, yr: "1830", lbl: "比利时独立 · 逐块核契", col: COLORS.nlBlue },
+              { u: 1.0, yr: "1843", lbl: "《马斯特里赫特条约》定案", col: COLORS.gold },
+            ].forEach((m) => {
+              const mx = lerp(lx0, lx1, m.u), lit = tp >= m.u - 0.04;
+              ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.24)";
+              ctx.beginPath(); ctx.arc(mx, ly, 8, 0, Math.PI * 2); ctx.fill();
+              ctx.textAlign = "center";
+              ctx.font = `900 18px ${SANS}`; ctx.fillStyle = lit ? "#FFFFFF" : "rgba(255,255,255,0.35)";
+              ctx.fillText(m.yr, mx, ly - 16);
+              ctx.font = `800 18px ${SANS}`; ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.35)";
+              ctx.fillText(m.lbl, mx, ly + 30);
+            });
+            ctx.restore();
+
+            // 1843 Treaty of Maastricht Gavel Impact Stamp!
+            if (t >= tGavel - 0.35) {
+              const sk = clamp((t - (tGavel - 0.35)) / 0.32, 0, 1);
+              kit.drawStamp("1843《马斯特里赫特条约》\n尊重历史地契 · 飞地原样保留", 500, 326, {
+                size: 32,
+                rot: -0.05,
+                scale: lerp(1.55, 1.0, easeOutBack(sk)),
+                alpha: clamp(sk * 1.4, 0, 1) * a2,
+                color: COLORS.gold,
+              });
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

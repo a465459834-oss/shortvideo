@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.11 S02 — 三级渐进推进巴勒纳绍 + 落子式 22+3+8 俄罗斯套娃飞地叠加</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME11;
+      const BAARLE = [4.930, 51.443];
+
+      // Regional NL-BE border polyline (North Brabant / Antwerp)
+      const NL_BE_BORDER = [
+        [3.38, 51.37], [4.26, 51.37], [4.50, 51.45], [4.93, 51.44],
+        [5.35, 51.28], [5.72, 51.16], [5.85, 50.85],
+      ];
+
+      // Helper to build irregular cadastral parcel polygons around a geo center
+      function makePoly(lon, lat, rx, ry, seed) {
+        const pts = [];
+        const n = 6;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + seed * 0.4;
+          const rj = 0.78 + 0.36 * Math.abs(Math.sin(seed * 3.1 + i * 1.9));
+          pts.push([lon + Math.cos(a) * rx * rj, lat + Math.sin(a) * ry * rj]);
+        }
+        pts.push(pts[0]);
+        return pts;
+      }
+
+      // 22 Belgian Enclaves inside Dutch territory (anchored around real Baarle-Hertog H1..H22 geography!)
+      const BE_ENCLAVES = [
+        makePoly(4.9295, 51.4432, 0.0145, 0.0092, 1),  // H1 (main central enclave)
+        makePoly(4.9480, 51.4470, 0.0082, 0.0052, 2),  // H2
+        makePoly(4.9120, 51.4495, 0.0055, 0.0038, 3),  // H3
+        makePoly(4.9060, 51.4385, 0.0048, 0.0032, 4),  // H4
+        makePoly(4.9560, 51.4395, 0.0052, 0.0036, 5),  // H5
+        makePoly(4.9220, 51.4555, 0.0046, 0.0030, 6),  // H6
+        makePoly(4.9462, 51.4484, 0.0020, 0.0014, 7),  // H7 (smallest!)
+        makePoly(4.9180, 51.4310, 0.0050, 0.0034, 8),
+        makePoly(4.9385, 51.4342, 0.0045, 0.0030, 9),
+        makePoly(4.9620, 51.4465, 0.0042, 0.0028, 10),
+        makePoly(4.9010, 51.4450, 0.0040, 0.0026, 11),
+        makePoly(4.9335, 51.4565, 0.0044, 0.0029, 12),
+        makePoly(4.9510, 51.4545, 0.0038, 0.0025, 13),
+        makePoly(4.9110, 51.4560, 0.0036, 0.0024, 14),
+        makePoly(4.9660, 51.4355, 0.0040, 0.0026, 15),
+        makePoly(4.9250, 51.4265, 0.0042, 0.0027, 16),
+        makePoly(4.9450, 51.4280, 0.0038, 0.0025, 17),
+        makePoly(4.9040, 51.4315, 0.0035, 0.0023, 18),
+        makePoly(4.9570, 51.4315, 0.0036, 0.0024, 19),
+        makePoly(4.9175, 51.4415, 0.0034, 0.0022, 20),
+        makePoly(4.9410, 51.4525, 0.0032, 0.0021, 21),
+        makePoly(4.9355, 51.4255, 0.0034, 0.0022, 22),
+      ];
+      // 3 Border-straddling Belgian parcels south along the main border
+      const BE_BORDER3 = [
+        makePoly(4.908, 51.418, 0.0085, 0.0045, 23),
+        makePoly(4.932, 51.416, 0.0075, 0.0042, 24),
+        makePoly(4.956, 51.419, 0.0080, 0.0044, 25),
+      ];
+      // 8 Dutch Counter-Enclaves nested INSIDE Belgian enclaves (6 inside H1, 1 inside H2, 1 inside Zondereigen!)
+      const NL_COUNTER8 = [
+        makePoly(4.9245, 51.4452, 0.0026, 0.0017, 31),
+        makePoly(4.9310, 51.4460, 0.0024, 0.0016, 32),
+        makePoly(4.9345, 51.4422, 0.0026, 0.0017, 33),
+        makePoly(4.9275, 51.4402, 0.0025, 0.0016, 34),
+        makePoly(4.9228, 51.4422, 0.0022, 0.0015, 35),
+        makePoly(4.9332, 51.4395, 0.0023, 0.0015, 36),
+        makePoly(4.9482, 51.4470, 0.0025, 0.0016, 37), // Inside H2
+        makePoly(4.9320, 51.4160, 0.0026, 0.0017, 38), // Inside border parcel
+      ];
+
+      window.DME11.initScene({
+        chapterIdx: 1,
+        epSub: "22 块比利时飞地 · 8 块荷兰反向飞地",
+        defaultLen: 40.21,
+        maxzoom: 14,
+        initCam: { center: [4.8, 51.4], zoom: 4.7, pitch: 20, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Iron Law 10 — Stage 1 (0..2.2s: Western Europe Macro) -> Stage 2 (2.2..6.5s: North Brabant / Antwerp Border)!
+          const tPuz = Number(qs.get("t_puz")) || 8.0;
+          if (t < 2.2) {
+            const k1 = easeInOut(clamp(t / 2.2, 0, 1));
+            return {
+              center: [lerp(3.5, 4.93, k1), lerp(50.8, 51.44, k1)],
+              zoom: lerp(4.6, 5.4, k1),
+              pitch: lerp(18, 24, k1),
+              bearing: 0,
+            };
+          }
+          const k2 = easeInOut(clamp((t - 2.2) / Math.max(2.0, tPuz - 2.4), 0, 1));
+          return {
+            center: BAARLE,
+            zoom: lerp(5.4, 8.9, k2),
+            pitch: lerp(24, 34, k2),
+            bearing: lerp(0, 4, k2),
+          };
+        },
+        dualMap: {
+          // Iron Law 10 — Stage 3 (Preloaded Baarle-Nassau Town Satellite Close-Up, ZERO mosaic/black void!)
+          maxzoom: 14,
+          brightMax: 0.78,
+          saturation: -0.34,
+          initCam: { center: [4.933, 51.440], zoom: 12.35, pitch: 34, bearing: 4 },
+          getCameraAndOpacity(t, L, qs) {
+            const tPuz = Number(qs.get("t_puz")) || 8.0;
+            const tX0 = Math.max(5.5, tPuz - 1.2);
+            const tX1 = tX0 + 0.45;
+            const opacity = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+            if (t < tX0) {
+              return { opacity: 0, cam: { center: [4.933, 51.440], zoom: 12.35, pitch: 34, bearing: 4 } };
+            }
+            const k = easeInOut(clamp((t - tX0) / Math.max(2.0, L - tX0), 0, 1));
+            return {
+              opacity,
+              cam: {
+                center: [lerp(4.933, 4.931, k), lerp(51.440, 51.442, k)],
+                zoom: lerp(12.35, 13.05, k),
+                pitch: lerp(34, 42, k),
+                bearing: lerp(4, -6, k),
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs }) {
+          const tLock = Number(qs.get("t_lock")) || 5.80;
+          const tPuz = Number(qs.get("t_puz")) || 8.00;
+          const tBe26 = Number(qs.get("t_be26")) || 15.80;
+          const tBe22 = Number(qs.get("t_be22")) || 18.80;
+          const tNl8 = Number(qs.get("t_nl8")) || 28.80;
+          const tMat = Number(qs.get("t_mat")) || 35.80;
+
+          const tX0 = Math.max(5.5, tPuz - 1.2);
+          const tX1 = tX0 + 0.45;
+
+          // ========== STAGE 1 & 2 OVERLAY (on #map, fades out cleanly before Stage 3 crossfade!) ==========
+          const st12Out = 1 - clamp((t - (tX0 - 0.15)) / 0.35, 0, 1);
+          if (st12Out > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = st12Out;
+            kit.drawPolylineGeo(NL_BE_BORDER, easeOut(clamp((t - 0.4) / 2.2, 0, 1)), {
+              color: COLORS.gold, width: 3.4, dashed: [9, 6], t, alpha: st12Out,
+            });
+            const pB = map.project(BAARLE);
+            kit.drawPulse(pB.x, pB.y, COLORS.redHi, t, { maxR: 52, alpha: st12Out });
+            kit.drawPill(pB.x, pB.y, "巴勒纳绍 // 51.44°N 4.93°E", {
+              bg: COLORS.red, sub: "北布拉班特省 × 安特卫普省交界带", dx: 24, dy: -36, size: 20,
+              alpha: easeOut(clamp((t - 1.2) / 0.5, 0, 1)) * st12Out,
+            });
+            kit.drawStatPopup(t < 2.5 ? "西欧 · 荷比边境" : "省界交错带", "三级推近锁定巴勒纳绍坐标", 46, 110, {
+              size: 50, subSize: 22, color: COLORS.gold, alpha: easeOut(clamp(t / 0.4, 0, 1)) * st12Out,
+            });
+            ctx.restore();
+          }
+
+          // ========== STAGE 3: LAYER-BY-LAYER ("落子式") MATRYOSHKA ENCLAVE STACKING (on #map2!) ==========
+          const a3 = easeOut(clamp((t - tX1) / 0.40, 0, 1));
+          if (a3 <= 0.01) return;
+          const m2 = map2 || map;
+          const k2 = kit2 || kit;
+
+          // Layer 1 (0.3s+ clean Dutch sovereign satellite anchor): subtle blue sovereignty tag
+          const nlBaseTagOut = 1 - clamp((t - (tBe26 - 0.5)) / 0.35, 0, 1);
+          if (nlBaseTagOut > 0.01) {
+            k2.drawStatPopup("荷兰主权底图", "国界被彻底打碎成一地拼图", 46, 110, {
+              size: 48, subSize: 22, color: COLORS.nlBlue, alpha: a3 * nlBaseTagOut,
+            });
+          }
+
+          // Layer 2: Drop 22 Belgian Enclaves sequentially like chess pieces on "26块 / 22块"!
+          let droppedBe = 0;
+          if (t >= tBe26 - 0.3) {
+            const span = Math.max(4.5, tNl8 - tBe26 - 2.0);
+            BE_ENCLAVES.forEach((poly, idx) => {
+              const tAt = (tBe26 - 0.2) + (idx / BE_ENCLAVES.length) * span;
+              const p = clamp((t - tAt) / 0.32, 0, 1);
+              if (p > 0.01) {
+                droppedBe++;
+                k2.drawEnclavePoly(poly, p, {
+                  fill: "rgba(245, 197, 66, 0.36)",
+                  stroke: COLORS.gold,
+                  lineWidth: 2.4,
+                  alpha: a3,
+                });
+              }
+            });
+            // + 3 Border-straddling Belgian parcels
+            const tB3 = tBe22 + 3.2;
+            BE_BORDER3.forEach((poly, idx) => {
+              const p = clamp((t - (tB3 + idx * 0.28)) / 0.32, 0, 1);
+              if (p > 0.01) {
+                k2.drawEnclavePoly(poly, p, {
+                  fill: "rgba(255, 140, 0, 0.34)",
+                  stroke: COLORS.amberHi,
+                  lineWidth: 2.2,
+                  alpha: a3,
+                });
+              }
+            });
+          }
+
+          // Layer 3: Drop 8 Dutch Counter-Enclaves INSIDE Belgian enclaves (bright cyan-blue!) on "8块荷兰领土"!
+          let droppedNl = 0;
+          if (t >= tNl8 - 0.35) {
+            NL_COUNTER8.forEach((poly, idx) => {
+              const p = clamp((t - (tNl8 - 0.3 + idx * 0.30)) / 0.32, 0, 1);
+              if (p > 0.01) {
+                droppedNl++;
+                k2.drawEnclavePoly(poly, p, {
+                  fill: "rgba(56, 189, 248, 0.65)",
+                  stroke: "#E0F2FE",
+                  lineWidth: 2.2,
+                  alpha: a3,
+                });
+              }
+            });
+          }
+
+          // Layer 4: Left-Safe-Zone Live Chessboard Counter -> Clean Matryoshka Verdict Card!
+          if (t >= tBe26 - 0.3) {
+            const ca = easeOut(clamp((t - (tBe26 - 0.3)) / 0.4, 0, 1)) * a3;
+            const cx = 42, cy = 46, cw = 424, ch = droppedNl > 0 ? 228 : 154;
+            k2.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: ca });
+            ctx.save();
+            ctx.globalAlpha = ca;
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("巴勒纳绍 · 飞地落子计数", cx + 18, cy + 32);
+
+            // Row 1: Belgian Enclaves
+            k2.drawFlag("BE", cx + 18, cy + 52, 34, 22, ca);
+            ctx.font = `900 26px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText(`${droppedBe} / 22 块比利时飞地`, cx + 64, cy + 72);
+            ctx.font = `700 16px ${SANS}`;
+            ctx.fillStyle = COLORS.muted;
+            ctx.fillText("另有 3 块骑线地块（共 26 块独立地块）", cx + 18, cy + 106);
+
+            // Row 2: Dutch Counter-Enclaves
+            if (droppedNl > 0) {
+              ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+              k2.rr(cx + 16, cy + 126, cw - 32, 84, 8);
+              ctx.fill();
+              ctx.strokeStyle = COLORS.nlBlue;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              k2.drawFlag("NL", cx + 26, cy + 142, 34, 22, ca);
+              ctx.font = `900 26px ${SANS}`;
+              ctx.fillStyle = COLORS.nlBlue;
+              ctx.fillText(`+ ${droppedNl} / 8 块荷兰反向飞地`, cx + 70, cy + 162);
+              ctx.font = `800 17px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("飞地套飞地 · 俄罗斯套娃式国界！", cx + 26, cy + 194);
+            }
+            ctx.restore();
+          }
+
+          // Final Matryoshka Stamp bottom-right on "俄罗斯套娃"!
+          if (t >= tMat - 0.3) {
+            const sk = clamp((t - (tMat - 0.3)) / 0.32, 0, 1);
+            k2.drawStamp("26 块独立地块\n俄罗斯套娃式国界", 714, 418, {
+              size: 30,
+              rot: -0.06,
+              scale: lerp(1.55, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk * 1.4, 0, 1) * a3,
+              color: COLORS.gold,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

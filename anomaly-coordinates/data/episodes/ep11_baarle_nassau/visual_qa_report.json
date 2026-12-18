@@ -1,0 +1,19 @@
+{
+  "episode_id": "ep11_baarle_nassau",
+  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep11_baarle_nassau_final.mp4",
+  "duration_sec": 201.0,
+  "extracted_qa_frames": 107,
+  "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep11_baarle_nassau\\qa_frames",
+  "hard_checks": {
+    "decode_ok": true,
+    "dark_void_ok": true,
+    "dark_void_violations": [],
+    "static_5s_ok": true,
+    "static_5s_violations": [],
+    "loudness_ok": true,
+    "integrated_lufs": -13.9,
+    "lra_lu": 2.4,
+    "true_peak_dbfs": -1.0
+  },
+  "overall_status": "PASS"
+}

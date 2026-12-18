@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.11 S05 — 双国日常：两套国家系统与荷比合办图书馆</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.DME11;
+      const BAARLE = [4.9295, 51.4422];
+      const NL_HALL = [4.9284, 51.4440]; // Dutch Town Hall (Baarle-Nassau)
+      const BE_HALL = [4.9316, 51.4414]; // Belgian Town Hall (Baarle-Hertog)
+      const LIBRARY = [4.9301, 51.4428]; // Joint Dutch-Belgian Cultural Center & Library
+
+      window.DME11.initScene({
+        chapterIdx: 4,
+        epSub: "两套国家系统 · 荷比合办图书馆",
+        defaultLen: 39.13,
+        maxzoom: 16,
+        brightMax: 0.80,
+        saturation: -0.28,
+        initCam: { center: BAARLE, zoom: 14.5, pitch: 34, bearing: -4 },
+        getCamera(t, L, qs) {
+          const tLib = Number(qs.get("t_lib")) || 23.0;
+          if (t < tLib - 1.2) {
+            const k = easeInOut(clamp(t / Math.max(2.0, tLib - 1.2), 0, 1));
+            return {
+              center: [lerp(4.929, 4.930, k), lerp(51.442, 51.4426, k)],
+              zoom: lerp(14.5, 15.1, k),
+              pitch: lerp(34, 42, k),
+              bearing: lerp(-4, 8, k),
+            };
+          }
+          // Warm zoom right onto the Joint NL-BE Library!
+          const k = easeInOut(clamp((t - (tLib - 1.2)) / Math.max(2.0, L - (tLib - 1.2)), 0, 1));
+          return {
+            center: LIBRARY,
+            zoom: lerp(15.1, 15.9, k),
+            pitch: lerp(42, 36, k),
+            bearing: lerp(8, -2, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tDual = Number(qs.get("t_dual")) || 3.80;
+          const tHalls = Number(qs.get("t_halls")) || 7.20;
+          const tTax = Number(qs.get("t_tax")) || 12.80;
+          const tLib = Number(qs.get("t_lib")) || 23.00;
+          const tCoord = Number(qs.get("t_coord")) || 35.00;
+
+          // ========== ACT 1: Dual National Systems Layer-by-Layer Stacking (fades cleanly before Library!) ==========
+          const act1Out = 1 - clamp((t - (tLib - 2.6)) / 0.45, 0, 1);
+          if (act1Out > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1Out;
+
+            const pNL = map.project(NL_HALL);
+            const pBE = map.project(BE_HALL);
+            if (t >= tHalls - 0.4) {
+              const ha = easeOut(clamp((t - (tHalls - 0.4)) / 0.4, 0, 1)) * act1Out;
+              kit.drawPulse(pNL.x, pNL.y, COLORS.nlBlue, t, { maxR: 38, alpha: ha });
+              kit.drawPill(pNL.x, pNL.y, "荷兰市政厅 · 巴勒纳绍", { bg: COLORS.nlDeep, dx: 24, dy: -46, size: 19, alpha: ha });
+              kit.drawPulse(pBE.x, pBE.y, COLORS.gold, t, { maxR: 38, alpha: ha });
+              kit.drawPill(pBE.x, pBE.y, "比利时市政厅 · 巴勒赫尔托赫", { bg: "#B45309", dx: 24, dy: 42, size: 19, alpha: ha });
+            }
+
+            // Left Chessboard Dual-System Checklist Card
+            const cx = 42, cy = 48, cw = 430, ch = 294;
+            kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("不到 1 万人的小镇 · 同时运转两套国家系统", cx + 18, cy + 32);
+
+            const items = [
+              { tAt: tHalls - 0.3, title: "两座市政厅", sub: "NL 巴勒纳绍  ×  B 巴勒赫尔托赫", col: COLORS.gold },
+              { tAt: tHalls + 1.4, title: "两套警务巡逻", sub: "荷兰警察  ×  比利时警察联合值守", col: COLORS.nlBlue },
+              { tAt: tHalls + 2.8, title: "两个邮政体系", sub: "各自邮筒、邮编与派件系统", col: COLORS.amberHi },
+              { tAt: tTax - 0.4, title: "同街不同税率法规", sub: "左右两侧商铺执行不同营业时间", col: COLORS.redHi },
+            ];
+            items.forEach((it, idx) => {
+              const k = easeOut(clamp((t - it.tAt) / 0.35, 0, 1));
+              if (k <= 0.02) return;
+              const ry = cy + 52 + idx * 58;
+              ctx.save();
+              ctx.globalAlpha = act1Out * k;
+              ctx.fillStyle = "rgba(255,255,255,0.07)";
+              kit.rr(cx + 16, ry, cw - 32, 48, 7);
+              ctx.fill();
+              ctx.fillStyle = it.col;
+              ctx.fillRect(cx + 16, ry + 8, 4, 32);
+              ctx.font = `900 20px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText(it.title, cx + 30, ry + 22);
+              ctx.font = `700 15px ${SANS}`;
+              ctx.fillStyle = COLORS.muted;
+              ctx.fillText(it.sub, cx + 30, ry + 42);
+              ctx.restore();
+            });
+            ctx.restore();
+          }
+
+          // ========== ACT 2: Warm Joint NL–BE Library (荷比合办图书馆) + Brick Coordinates Conclusion ==========
+          if (t >= tLib - 2.0) {
+            const a2 = easeOut(clamp((t - (tLib - 2.0)) / 0.50, 0, 1));
+            const pL = map.project(LIBRARY);
+            kit.drawPulse(pL.x, pL.y, COLORS.cyan, t, { maxR: 56, alpha: a2 });
+            kit.drawPulse(pL.x, pL.y, COLORS.gold, t + 0.5, { maxR: 42, count: 2, alpha: a2 });
+
+            // Clean Joint Library Card (Top-Left)
+            const lx = 46, ly = 48, lw = 488, lh = 186;
+            kit.drawFrostedCard(lx, ly, lw, lh, { border: COLORS.cyan, accent: COLORS.cyan, alpha: a2 });
+            ctx.save();
+            ctx.globalAlpha = a2;
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.cyan;
+            ctx.fillText("镇中心温情奇观 · 跨国共建", lx + 20, ly + 32);
+            ctx.font = `900 36px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("荷比合办图书馆", lx + 20, ly + 82);
+
+            // Dual staff icons side-by-side (NL + BE)
+            kit.drawFlag("NL", lx + 20, ly + 106, 44, 28, a2);
+            kit.drawFlag("BE", lx + 76, ly + 106, 44, 28, a2);
+            ctx.font = `800 21px ${SANS}`;
+            ctx.fillStyle = COLORS.amberHi;
+            ctx.fillText("荷兰馆员 × 比利时馆员并肩上班", lx + 134, ly + 128);
+            ctx.font = `700 17px ${SANS}`;
+            ctx.fillStyle = COLORS.muted;
+            ctx.fillText("门里门外无缝协作 · 边界化作日常风景", lx + 20, ly + 164);
+            ctx.restore();
+
+            // Final Philosophical Quote Banner (above subtitles, zero overlap!)
+            if (t >= tCoord - 2.5) {
+              const qa = easeOut(clamp((t - (tCoord - 2.5)) / 0.45, 0, 1)) * a2;
+              const qx = 96, qy = 422, qw = 760, qh = 84;
+              kit.drawFrostedCard(qx, qy, qw, qh, { border: COLORS.gold, accent: COLORS.gold, alpha: qa });
+              ctx.save();
+              ctx.globalAlpha = qa;
+              ctx.textAlign = "center";
+              ctx.font = `900 30px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("在巴勒纳绍，国界只是一串嵌入砖缝的坐标", qx + qw / 2, qy + 52);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>
