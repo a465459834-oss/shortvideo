@@ -1,0 +1,354 @@
+{
+  "episode_id": "ep11_baarle_nassau",
+  "title": "荷比边境小镇巴勒纳绍 · 二十多块飞地套着八块反向飞地",
+  "chapters": [
+    "01 客厅国界",
+    "02 套娃飞地",
+    "03 铁钉门牌",
+    "04 千年地契",
+    "05 双国日常"
+  ],
+  "coordinates": {
+    "baarle_nassau": [
+      4.93,
+      51.44
+    ],
+    "aral_sea": [
+      59.0,
+      45.0
+    ]
+  },
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "S01_HOOK_LIVING_ROOM_BORDER",
+      "chapter": "01 客厅国界",
+      "title": "开篇钩子：国界穿过客厅厨房，走一步就出国",
+      "voice_lead_ms": 120,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S01_P1",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "你敢相信吗？|有一座欧洲小镇，国界线直接穿过居民的客厅和厨房——",
+          "tts_phrased": "你敢相信吗？|有一座欧洲小镇，国界线直接穿过居民的客厅和厨房——"
+        },
+        {
+          "part_id": "S01_P2",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 450,
+          "sfx_after": "opening_sonar_horn",
+          "atomic_segment": true,
+          "display_phrased": "早上在荷兰端起咖啡，|迈出一步就在比利时坐下喝完，|连你归哪个国家，都要看大门朝哪边开！",
+          "tts_phrased": "早上在荷兰端起咖啡，|迈出一步就在比利时坐下喝完，|连你归哪个国家，都要看大门朝哪边开！"
+        },
+        {
+          "part_id": "S01_P3",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "这里，被称为世界上国界最复杂的飞地迷宫。",
+          "tts_phrased": "这里，被称为世界上国界最复杂的飞地迷宫。"
+        }
+      ],
+      "triggers": {
+        "hook_living_room": "客厅和厨房",
+        "hook_step_belgium": "比利时",
+        "hook_front_door": "大门朝哪边开",
+        "hook_enclave_maze": "飞地迷宫"
+      }
+    },
+    {
+      "id": "S02",
+      "code": "S02_MATRYOSHKA_ENCLAVES",
+      "chapter": "02 套娃飞地",
+      "title": "三级推近荷比边境与 22+3+8 俄罗斯套娃飞地拼图",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S02_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "把镜头推近西欧，|锁定荷兰北布拉班特省与比利时安特卫普省交界带——|小镇巴勒纳绍。",
+          "tts_phrased": "把镜头推近西欧，|锁定荷兰北布拉班特省与比利时安特卫普省交界带——|小镇巴勒纳哨。"
+        },
+        {
+          "part_id": "S02_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "摊开卫星地图你会瞬间看呆：|这里的国界根本不是一条线，|而是彻底打碎的一地拼图！",
+          "tts_phrased": "摊开卫星地图你会瞬间看呆：|这里的国界根本不是一条线，|而是彻底打碎的一地拼图！"
+        },
+        {
+          "part_id": "S02_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "比利时在这里拥有26块独立地块，|其中整整22块比利时飞地，被荷兰领土团团围住，|另有3块直接卡在边境线上。",
+          "tts_phrased": "比利时在这里拥有26块独立地块，|其中整整22块比利时飞地，被荷兰领土团团围住，|另有3块直接卡在边境线上。"
+        },
+        {
+          "part_id": "S02_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "更离谱的还在后面：|荷兰竟然又在这批比利时飞地里面，|反向嵌回了8块荷兰领土！",
+          "tts_phrased": "更离谱的还在后面：|荷兰竟然又在这批比利时飞地里面，|反向嵌回了8块荷兰领土！"
+        },
+        {
+          "part_id": "S02_P5",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "国中有国，飞地再套飞地，|就像一层套一层的俄罗斯套娃！",
+          "tts_phrased": "国中有国，飞地再套飞地，|就像一层套一层的俄罗斯套娃！"
+        }
+      ],
+      "triggers": {
+        "baarle_lock": "巴勒纳绍",
+        "shattered_puzzle": "一地拼图",
+        "be_26_blocks": "26块",
+        "be_22_enclaves": "22块",
+        "nl_8_counter": "8块荷兰领土",
+        "matryoshka_verdict": "俄罗斯套娃"
+      }
+    },
+    {
+      "id": "S03",
+      "code": "S03_MINI_ENCLAVE_AND_DOOR_RULE",
+      "chapter": "03 铁钉门牌",
+      "title": "2,469 ㎡ 最小飞地 H7、路面铁钉与前门国籍法则",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S03_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "这些飞地究竟能小到什么程度？|最小的一块编号H7，|面积只有2,469平方米——",
+          "tts_phrased": "这些飞地究竟能小到什么程度？|最小的一块编号H7，|面积只有2469平方米——"
+        },
+        {
+          "part_id": "S03_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "大约只相当于三分之一个标准足球场，|散步不到一分钟就能把整个国土绕完一圈！",
+          "tts_phrased": "大约只相当于三分之一个标准足球场，|散步不到一分钟就能把整个国土绕完一圈！"
+        },
+        {
+          "part_id": "S03_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "走进镇上的街道，你看不到任何围墙或铁丝网，|只有一排排白色十字砖和金属铁钉钉在路面，|左边写着荷兰，右边写着比利时。",
+          "tts_phrased": "走进镇上的街道，你看不到任何围墙或铁丝网，|只有一排排白色十字砖和金属铁钉钉在路面，|左边写着荷兰，右边写着比利时。"
+        },
+        {
+          "part_id": "S03_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "可一旦国界线把一栋房子劈成两半，|户主究竟该给哪个国家缴税、上户口？",
+          "tts_phrased": "可一旦国界线把一栋房子劈成两半，|户主究竟该给哪个国家缴税、上户口？"
+        },
+        {
+          "part_id": "S03_P5",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "当地定下了一条极简的“前门法则”：|大门开在哪个国家，门牌就挂哪国国旗，|整栋房子就彻底归谁管！",
+          "tts_phrased": "当地定下了一条极简的“前门法则”：|大门开在哪个国家，门牌就挂哪国国旗，|整栋房子就彻底归谁管！"
+        }
+      ],
+      "triggers": {
+        "min_h7": "H7",
+        "area_2469": "2,469平方米",
+        "third_field": "三分之一个标准足球场",
+        "iron_pins": "金属铁钉",
+        "house_split": "劈成两半",
+        "front_door_rule": "前门法则"
+      }
+    },
+    {
+      "id": "S04",
+      "code": "S04_MEDIEVAL_DEEDS_1843",
+      "chapter": "04 千年地契",
+      "title": "中世纪领主土地交易与 1843 年《马斯特里赫特条约》",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S04_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "如此荒诞的锯齿国界，|绝不是现代人随手画出的恶作剧。",
+          "tts_phrased": "如此荒诞的锯齿国界，|绝不是现代人随手画出的恶作剧。"
+        },
+        {
+          "part_id": "S04_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "它的源头可以追溯到中世纪，|当时的布拉班特公爵与布雷达领主之间，|经历过几百年的土地买卖、封赏与协议交换，|把农田和林地切得犬牙交错。",
+          "tts_phrased": "它的源头可以追溯到中世纪，|当时的布拉班特公爵与布雷达领主之间，|经历过几百年的土地买卖、封赏与协议交换，|把农田和林地切得犬牙交错。"
+        },
+        {
+          "part_id": "S04_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "1830年比利时宣告独立后，|两国测绘官对着发黄的中世纪地契逐块核对，|整整谈了十几年。",
+          "tts_phrased": "1830年比利时宣告独立后，|两国测绘官对着发黄的中世纪地契逐块核对，|整整谈了十几年。"
+        },
+        {
+          "part_id": "S04_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "1843年，《马斯特里赫特条约》正式落锤定案：|尊重历史地契，全部飞地原样保留！",
+          "tts_phrased": "1843年，《马斯特里赫特条约》正式落锤定案：|尊重历史地契，全部飞地原样保留！"
+        }
+      ],
+      "triggers": {
+        "medieval_origin": "中世纪",
+        "land_swaps": "土地买卖",
+        "belgium_1830": "1830年",
+        "treaty_1843": "1843年",
+        "maastricht_gavel": "马斯特里赫特条约"
+      }
+    },
+    {
+      "id": "S05",
+      "code": "S05_DUAL_SOVEREIGNTY_LIFE",
+      "chapter": "05 双国日常",
+      "title": "两套政府、两国合办图书馆与日常跨境的神奇秩序",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S05_P1",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "直到今天，这座常住人口不到一万人的小镇，|竟然同时运转着两套完整的国家系统：",
+          "tts_phrased": "直到今天，这座常住人口不到一万人的小镇，|竟然同时运转着两套完整的国家系统："
+        },
+        {
+          "part_id": "S05_P2",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "两座市政厅、两套警务巡逻、两个邮政体系，|同一条街道左右两侧的商铺，|适用着不同的税率与营业法规。",
+          "tts_phrased": "两座市政厅、两套警务巡逻、两个邮政体系，|同一条街道左右两侧的商铺，|适用着不同的税率与营业法规。"
+        },
+        {
+          "part_id": "S05_P3",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "但更令人意外的是，两国并没有把这里变成死锁的铁幕，|镇中心甚至建起了一座荷比合办图书馆，|荷兰馆员与比利时馆员每天并肩上班。",
+          "tts_phrased": "但更令人意外的是，两国并没有把这里变成死锁的铁幕，|镇中心甚至建起了一座河比合办图书馆，|荷兰馆员与比利时馆员每天并肩上班。"
+        },
+        {
+          "part_id": "S05_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "在世界绝大多数角落，国界意味着高墙与隔阂；|而在巴勒纳绍，国界只是一串嵌入砖缝的坐标。",
+          "tts_phrased": "在世界绝大多数角落，国界意味着高墙与隔阂；|而在巴勒纳哨，国界只是一串嵌入砖缝的坐标。"
+        }
+      ],
+      "triggers": {
+        "dual_systems": "两套完整的国家系统",
+        "dual_halls": "两座市政厅",
+        "diff_taxes": "不同的税率",
+        "joint_library": "合办图书馆",
+        "brick_coords": "嵌入砖缝的坐标"
+      }
+    },
+    {
+      "id": "S06",
+      "code": "S06_INTERACTIVE_AND_EP12_ARAL",
+      "chapter": "下期卷宗",
+      "title": "互动收尾、1.4s 归档缓冲、EP.12 咸海预告与 0.8s 品牌余韵",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 800,
+      "parts": [
+        {
+          "part_id": "S06_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "如果换作是你，|你会为了享受较低税率把自家大门改朝另一国开，",
+          "tts_phrased": "如果换作是你，|你会为了享受较低税率把自家大门改朝另一国开，"
+        },
+        {
+          "part_id": "S06_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 1400,
+          "sfx_after": "dossier_archive_switch",
+          "atomic_segment": true,
+          "display_phrased": "还是觉得在家走两步就出国实在太折腾？",
+          "tts_phrased": "还是觉得在家走两步就出国实在太折腾？"
+        },
+        {
+          "part_id": "S06_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "下一份卷宗：中亚咸海——",
+          "tts_phrased": "下一份卷宗：中亚咸海——"
+        },
+        {
+          "part_id": "S06_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "曾是面积六万八千平方公里的世界第四大湖，|却在几十年间萎缩到只剩一成，|成排渔船搁浅在荒漠深处！",
+          "tts_phrased": "曾是面积六万八千平方公里的世界第四大湖，|却在几十年间萎缩到只剩一成，|成排渔船搁浅在荒漠深处！"
+        }
+      ],
+      "triggers": {
+        "interactive_door": "改朝另一国开",
+        "interactive_end": "太折腾",
+        "outro_next_file": "下一份卷宗",
+        "outro_aral_lock": "中亚咸海",
+        "outro_shrink_10pct": "只剩一成",
+        "outro_ships_desert": "荒漠深处"
+      }
+    }
+  ]
+}
