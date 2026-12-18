@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.12 S01 — 黄金钩子：1960 蔚蓝咸海 vs 2014 荒漠船坟场左右硬对比</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, GEO } = window.DME12;
+
+      window.DME12.initAffineScene({
+        chapterIdx: 0,
+        epSub: "中亚咸海 · 45.00°N 59.00°E",
+        defaultLen: 23.16,
+        maxzoom: 14,
+        brightMax: 0.80,
+        saturation: -0.25,
+        stages: [
+          { center: GEO.ARAL_CENTER, zoom: 6.10, pitch: 24, bearing: 0 },
+        ],
+        getStageStates(t, L) {
+          const k = easeInOut(clamp(t / Math.max(2, L), 0, 1));
+          return [
+            { idx: 0, alpha: 1, scale: lerp(1.00, 1.18, k), panX: lerp(-12, 12, k), panY: lerp(6, -6, k) },
+          ];
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tShrink = Number(qs.get("t_shrink")) || 9.20;
+          const tShips = Number(qs.get("t_ships")) || 12.60;
+          const tSfx = Number(qs.get("t_sfx")) || 17.40;
+
+          // Animated vertical split line (sweeps slightly to emphasize 1960 vs 2014 contrast!)
+          const splitX = STAGE_W * 0.50 + Math.sin(t * 0.7) * 28;
+
+          // ========== LEFT HALF: 1960 Vast Turquoise Aral Sea (68,000 km2) ==========
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, splitX, STAGE_H);
+          ctx.clip();
+          // Cool ocean atmospheric wash
+          ctx.fillStyle = "rgba(8, 52, 74, 0.24)";
+          ctx.fillRect(0, 0, splitX, STAGE_H);
+          // Full 1960 Aral Sea glowing water body
+          kit.drawPolyGeo(GEO.SHORE_1960, {
+            fill: "rgba(20, 184, 166, 0.56)",
+            stroke: COLORS.waterBright,
+            lineWidth: 3.0,
+            blur: 16,
+          });
+          // Subtle animated water shimmer ripples on left side
+          const pC = map.project(GEO.ARAL_CENTER);
+          for (let i = 0; i < 4; i++) {
+            const wy = pC.y - 70 + i * 44;
+            ctx.strokeStyle = "rgba(186, 230, 253, 0.34)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pC.x - 140 + Math.sin(t * 2 + i) * 14, wy);
+            ctx.lineTo(pC.x - 20 + Math.sin(t * 2 + i) * 14, wy);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // ========== RIGHT HALF: 2014 Desiccated Salt Flat & Stranded Steel Trawler Graveyard ==========
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(splitX, 0, STAGE_W - splitX, STAGE_H);
+          ctx.clip();
+          // Dry warm desert-dust wash
+          ctx.fillStyle = "rgba(68, 38, 16, 0.24)";
+          ctx.fillRect(splitX, 0, STAGE_W - splitX, STAGE_H);
+          // Pale cracked salt-bed inside historic 1960 footprint
+          kit.drawPolyGeo(GEO.SHORE_1960, {
+            fill: "rgba(229, 222, 201, 0.32)",
+            hatch: "rgba(255, 224, 130, 0.26)",
+            stroke: COLORS.sand,
+            lineWidth: 2.2,
+            dashed: [8, 6],
+            blur: 6,
+          });
+          // Tiny red remnant puddle
+          kit.drawPolyGeo(GEO.WEST_2007, {
+            fill: "rgba(255, 66, 56, 0.44)",
+            stroke: COLORS.redHi,
+            lineWidth: 2.0,
+          });
+          // Stranded steel fishing vessels tilted on dry salt dunes!
+          const shipA = easeOut(clamp((t - Math.max(1.2, tShips - 6.0)) / 0.6, 0, 1));
+          const shipSpots = [
+            [splitX + 95, 340, 1.35, -0.18],
+            [splitX + 215, 386, 1.15, 0.14],
+            [splitX + 325, 326, 1.05, -0.10],
+          ];
+          shipSpots.forEach(([sx, sy, sc, rot]) => {
+            kit.drawShipIcon(sx, sy, sc, { rot, fill: "#9A3412", stroke: COLORS.amberHi, alpha: shipA });
+          });
+          ctx.restore();
+
+          // ========== CENTER GLOWING VERTICAL SPLIT DIVIDER ==========
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 3.2;
+          ctx.shadowColor = COLORS.gold;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(splitX, 0);
+          ctx.lineTo(splitX, STAGE_H);
+          ctx.stroke();
+          ctx.restore();
+
+          // ========== TOP-LEFT 1960 CARD & TOP-RIGHT 2014 CARD (Immediate zero-void impact!) ==========
+          const cardIn = easeOut(clamp(t / 0.45, 0, 1));
+          // Left card: 1960
+          kit.drawFrostedCard(38, 128, 396, 118, { border: COLORS.waterBright, accent: COLORS.waterBright, alpha: cardIn });
+          ctx.save();
+          ctx.globalAlpha = cardIn;
+          ctx.font = `900 20px ${SANS}`;
+          ctx.fillStyle = COLORS.waterBright;
+          ctx.fillText("1960 · 烟波浩渺的内陆大湖", 56, 160);
+          ctx.font = `900 34px ${SANS}`;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("68,000 km²", 56, 200);
+          ctx.font = `800 20px ${SANS}`;
+          ctx.fillStyle = COLORS.amberHi;
+          ctx.fillText("世界第四大湖 · 蓄水 1,100 km³", 56, 232);
+          ctx.restore();
+
+          // Right card: 2014 (kept strictly inside safe zone x1 <= 916!)
+          const rIn = easeOut(clamp((t - 1.2) / 0.45, 0, 1));
+          kit.drawFrostedCard(566, 128, 350, 118, { border: COLORS.redHi, accent: COLORS.redHi, alpha: rIn });
+          ctx.save();
+          ctx.globalAlpha = rIn;
+          ctx.font = `900 20px ${SANS}`;
+          ctx.fillStyle = COLORS.redHi;
+          ctx.fillText("2014 · 裸露盐漠与船坟场", 584, 160);
+          ctx.font = `900 34px ${SANS}`;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("仅剩约 10%", 584, 200);
+          ctx.font = `800 20px ${SANS}`;
+          ctx.fillStyle = COLORS.amberHi;
+          ctx.fillText("渔船搁浅沙丘 · 距岸数十公里", 584, 232);
+          ctx.restore();
+
+          // ========== RED IMPACT VERDICT BANNER ON OPENING SONAR BEAT ==========
+          if (t >= tShrink - 0.5) {
+            const sk = clamp((t - (tShrink - 0.5)) / 0.34, 0, 1);
+            const sx = 128, sy = 38, sw = 824, sh = 62;
+            kit.drawFrostedCard(sx, sy, sw, sh, {
+              bg: "rgba(185, 28, 28, 0.92)", border: COLORS.amberHi, alpha: clamp(sk * 1.4, 0, 1),
+            });
+            ctx.save();
+            ctx.globalAlpha = clamp(sk * 1.4, 0, 1);
+            ctx.textAlign = "center";
+            ctx.font = `900 32px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("萎缩至 10% · 船队搁浅沙丘", sx + sw / 2, sy + 42);
+            ctx.restore();
+          }
+
+          // Opening sonar shock ring
+          if (t >= tSfx && t <= tSfx + 0.95) {
+            const sp = (t - tSfx) / 0.95;
+            ctx.save();
+            ctx.strokeStyle = `rgba(245, 197, 66, ${(1 - sp) * 0.92})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(splitX, STAGE_H * 0.5, 24 + easeOut(sp) * 240, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

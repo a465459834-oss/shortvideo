@@ -1,0 +1,359 @@
+{
+  "episode_id": "ep12_aral_sea",
+  "title": "中亚咸海消失记 · 世界第四大湖如何萎缩至一成与北咸海逆转",
+  "chapters": [
+    "01 荒漠巨轮",
+    "02 改道断水",
+    "03 湖海坍塌",
+    "04 船坟盐荒",
+    "05 筑坝回生"
+  ],
+  "coordinates": {
+    "aral_sea": [
+      59.0,
+      45.0
+    ],
+    "moynaq": [
+      59.03,
+      43.77
+    ],
+    "aralsk": [
+      61.67,
+      46.80
+    ],
+    "kok_aral_dam": [
+      60.79,
+      46.09
+    ],
+    "kola_borehole": [
+      30.64,
+      69.38
+    ]
+  },
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "S01_HOOK_DESERT_SHIPS",
+      "chapter": "01 荒漠巨轮",
+      "title": "黄金钩子：世界第四大湖萎缩至一成，成排巨轮搁浅荒漠",
+      "voice_lead_ms": 120,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S01_P1",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "你敢相信吗？|一座曾经排名世界第四、总面积68,000平方公里的内陆大湖——",
+          "tts_phrased": "你敢相信吗？|一座曾经排名世界第四、总面积六万八千平方公里的内陆大湖——"
+        },
+        {
+          "part_id": "S01_P2",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 450,
+          "sfx_after": "opening_sonar_horn",
+          "atomic_segment": true,
+          "display_phrased": "短短几十年间竟然萎缩到只剩一成，|成排钢铁渔轮被永久搁浅在滚烫的沙丘上，|距离海岸线足足几十公里！",
+          "tts_phrased": "短短几十年间竟然萎缩到只剩一成，|成排钢铁渔轮被永久搁浅在滚烫的沙丘上，|距离海岸线足足几十公里！"
+        },
+        {
+          "part_id": "S01_P3",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "这，就是地球卫星地图上最震撼的一道生态伤疤。",
+          "tts_phrased": "这，就是地球卫星地图上最震撼的一道生态伤疤。"
+        }
+      ],
+      "triggers": {
+        "hook_fourth_lake": "世界第四",
+        "hook_shrink_10pct": "只剩一成",
+        "hook_desert_ships": "搁浅在滚烫的沙丘",
+        "hook_eco_scar": "生态伤疤"
+      }
+    },
+    {
+      "id": "S02",
+      "code": "S02_RIVER_DIVERSION",
+      "chapter": "02 改道断水",
+      "title": "三级推近中亚咸海：1960年代阿姆河与锡尔河改道灌溉",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S02_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "把镜头推近中亚腹地，|锁定哈萨克斯坦与乌兹别克斯坦交界带——|中亚咸海。",
+          "tts_phrased": "把镜头推近中亚腹地，|锁定哈萨克斯坦与乌兹别克斯坦交界带——|中亚咸海。"
+        },
+        {
+          "part_id": "S02_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "1960年代以前，这里烟波浩渺，|68,000平方公里的水面蓄水量约1,100立方公里，|全靠南边的阿姆河与北边的锡尔河源源不断补水。",
+          "tts_phrased": "1960年代以前，这里烟波浩渺，|六万八千平方公里的水面蓄水量约一千一百立方公里，|全靠南边的阿姆河与北边的锡尔河源源不断补水。"
+        },
+        {
+          "part_id": "S02_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "1960年代，苏联在中亚启动庞大的沙漠棉花灌溉工程，|修筑密密麻麻的引水渠，|把两条入湖大河拦腰改道引向干旱棉田。",
+          "tts_phrased": "1960年代，苏联在中亚启动庞大的沙漠棉花灌溉工程，|修筑密密麻麻的引水渠，|把两条入湖大河拦腰改道引向干旱棉田。"
+        },
+        {
+          "part_id": "S02_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "被称为“白金”的棉花迎来大丰收，|可咸海的生命线，却被彻底掐断了！",
+          "tts_phrased": "被称为“白金”的棉花迎来大丰收，|可咸海的生命线，却被彻底掐断了！"
+        }
+      ],
+      "triggers": {
+        "aral_lock": "中亚咸海",
+        "area_68000": "68,000平方公里",
+        "two_rivers": "阿姆河",
+        "divert_1960s": "1960年代",
+        "cotton_white_gold": "白金",
+        "lifeline_cut": "彻底掐断"
+      }
+    },
+    {
+      "id": "S03",
+      "code": "S03_COLLAPSE_AND_SALINITY",
+      "chapter": "03 湖海坍塌",
+      "title": "面积断崖曲线、2014 东盆地化漠与盐度飙升至 30 g/L",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S03_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "看这条触目惊心的面积坍塌曲线：",
+          "tts_phrased": "看这条触目惊心的面积坍塌曲线："
+        },
+        {
+          "part_id": "S03_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "1987年，水位暴跌让整座咸海拦腰裂成南北两半；|1998年，面积缩水到28,687平方公里，从世界第四跌落第八。",
+          "tts_phrased": "1987年，水位暴跌让整座咸海拦腰裂成南北两半；|1998年，面积缩水到两万八千六百八十七平方公里，从世界第四跌落第八。"
+        },
+        {
+          "part_id": "S03_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "到了2007年，总水域只剩原始面积的约一成，碎裂成四块孤水；|2014年8月，卫星影像确认东盆地彻底干涸，|裸露的湖底变成全新的“阿拉尔库姆沙漠”！",
+          "tts_phrased": "到了2007年，总水域只剩原始面积的约一成，碎裂成四块孤水；|2014年8月，卫星影像确认东盆地彻底干涸，|裸露的湖底变成全新的“阿拉尔库姆沙漠”！"
+        },
+        {
+          "part_id": "S03_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "随着湖水疯狂蒸发，盐度从每升10克一路飙升到30克，|直逼每升35克的大洋海水，|原生鱼群几乎全军覆没！",
+          "tts_phrased": "随着湖水疯狂蒸发，盐度从每升十克一路飙升到三十克，|直逼每升三十五克的大洋海水，|原生鱼群几乎全军覆没！"
+        }
+      ],
+      "triggers": {
+        "collapse_curve": "面积坍塌曲线",
+        "split_1987": "1987年",
+        "area_1998": "1998年",
+        "remnant_2007": "2007年",
+        "aralkum_2014": "2014年8月",
+        "salinity_30": "飙升到30克",
+        "fish_wiped": "全军覆没"
+      }
+    },
+    {
+      "id": "S04",
+      "code": "S04_SHIP_GRAVEYARD",
+      "chapter": "04 船坟盐荒",
+      "title": "穆伊纳克与阿拉尔斯克港口搁浅：三万渔民与荒漠船坟场",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S04_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "大湖飞速退场，|昔日繁忙的湖岸渔港瞬间被抛在旱地深处。",
+          "tts_phrased": "大湖飞速退场，|昔日繁忙的湖岸渔港瞬间被抛在旱地深处。"
+        },
+        {
+          "part_id": "S04_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "乌兹别克斯坦的穆伊纳克港，|曾经有约三万人靠捕鱼和鱼罐头厂维生，|如今距离水岸远达30到90公里；",
+          "tts_phrased": "乌兹别克斯坦的穆伊纳克港，|曾经有约三万人靠捕鱼和鱼罐头厂维生，|如今距离水岸远达三十到九十公里；"
+        },
+        {
+          "part_id": "S04_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "北岸的阿拉尔斯克港，也退离湖边约15公里。",
+          "tts_phrased": "北岸的阿拉尔斯克港，也退离湖边约十五公里。"
+        },
+        {
+          "part_id": "S04_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "无水可航的钢铁渔船被永久弃置在干涸沙床，|狂风卷起夹杂农药与盐粒的毒沙暴，|把繁华渔港吹成了震撼世界的“荒漠船坟场”！",
+          "tts_phrased": "无水可航的钢铁渔船被永久弃置在干涸沙床，|狂风卷起夹杂农药与盐粒的毒沙暴，|把繁华渔港吹成了震撼世界的“荒漠船坟场”！"
+        }
+      ],
+      "triggers": {
+        "moynaq_port": "穆伊纳克港",
+        "fishery_30k": "三万人",
+        "retreat_90km": "30到90公里",
+        "aralsk_15km": "阿拉尔斯克港",
+        "ship_graveyard": "荒漠船坟场"
+      }
+    },
+    {
+      "id": "S05",
+      "code": "S05_KOK_ARAL_REVIVAL",
+      "chapter": "05 筑坝回生",
+      "title": "2005 科卡拉尔大坝合龙：北咸海面积、水深与生态奇迹反弹",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S05_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "但咸海的命运，并没有在沙漠里彻底画上句号！",
+          "tts_phrased": "但咸海的命运，并没有在沙漠里彻底画上句号！"
+        },
+        {
+          "part_id": "S05_P2",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "2005年，哈萨克斯坦在南北咸海之间筑起科卡拉尔大坝，|果断截留锡尔河来水，集中全力抢救北咸海。",
+          "tts_phrased": "2005年，哈萨克斯坦在南北咸海之间筑起科卡拉尔大坝，|果断截留锡尔河来水，集中全力抢救北咸海。"
+        },
+        {
+          "part_id": "S05_P3",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "短短几年，反向奇迹真的发生了：|2003到2008年，北咸海面积从2,550回升到3,300平方公里，|最大水深从30米涨回42米！",
+          "tts_phrased": "短短几年，反向奇迹真的发生了：|2003到2008年，北咸海面积从两千五百五十回升到三千三百平方公里，|最大水深从三十米涨回四十二米！"
+        },
+        {
+          "part_id": "S05_P4",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "修复区平均盐度从30克骤降回每升8克，|约24种淡水鱼重新游回湖中，|久违的渔船再次扬帆起航！",
+          "tts_phrased": "修复区平均盐度从三十克骤降回每升八克，|约二十四种淡水鱼重新游回湖中，|久违的渔船再次扬帆起航！"
+        },
+        {
+          "part_id": "S05_P5",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "同一个地理坐标，南边仍在沦为沙漠，|北边却重新泛起湖水。",
+          "tts_phrased": "同一个地理坐标，南边仍在沦为沙漠，|北边却重新泛起湖水。"
+        }
+      ],
+      "triggers": {
+        "dam_2005": "2005年",
+        "kok_aral_dam": "科卡拉尔大坝",
+        "area_rebound": "3,300平方公里",
+        "depth_42m": "42米",
+        "salinity_8g": "每升8克",
+        "fish_24_return": "24种淡水鱼",
+        "two_fates": "泛起湖水"
+      }
+    },
+    {
+      "id": "S06",
+      "code": "S06_INTERACTIVE_AND_S02_KOLA",
+      "chapter": "下期卷宗",
+      "title": "互动留白、1.4s 归档缓冲、第二季 EP.01 科拉超深钻孔预告与品牌落版",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 800,
+      "parts": [
+        {
+          "part_id": "S06_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "一边是换来巨额棉花产值的灌溉工程，|一边是大湖消失的百年生态代价。",
+          "tts_phrased": "一边是换来巨额棉花产值的灌溉工程，|一边是大湖消失的百年生态代价。"
+        },
+        {
+          "part_id": "S06_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 1400,
+          "sfx_after": "dossier_archive_switch",
+          "atomic_segment": true,
+          "display_phrased": "如果回到1960年代，你会按下那道引水改道的闸门吗？",
+          "tts_phrased": "如果回到1960年代，你会按下那道引水改道的闸门吗？"
+        },
+        {
+          "part_id": "S06_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "下一份卷宗，开启第二季：|俄罗斯科拉半岛，世界最深科学钻井——",
+          "tts_phrased": "下一份卷宗，开启第二季：|俄罗斯科拉半岛，世界最深科学钻井——"
+        },
+        {
+          "part_id": "S06_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "人类垂直钻入地下12,262米，|却在地下近12公里处遭遇180度高温，|坚硬的岩石竟像塑料一样流动，最终被迫永久封井！",
+          "tts_phrased": "人类垂直钻入地下一万两千两百六十二米，|却在地下近十二公里处遭遇一百八十度高温，|坚硬的岩石竟像塑料一样流动，最终被迫永久封井！"
+        }
+      ],
+      "triggers": {
+        "interactive_gate": "引水改道的闸门",
+        "outro_next_file": "下一份卷宗",
+        "outro_kola_lock": "科拉半岛",
+        "outro_depth_12262": "12,262米",
+        "outro_temp_180": "180度高温"
+      }
+    }
+  ]
+}
