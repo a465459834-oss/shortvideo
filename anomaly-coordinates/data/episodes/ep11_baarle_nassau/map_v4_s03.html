@@ -22,41 +22,44 @@
         [4.9278, 51.4414], [4.9290, 51.4420], [4.9301, 51.4425], [4.9314, 51.4430],
       ];
 
-      window.DME11.initScene({
+      window.DME11.initAffineScene({
         chapterIdx: 2,
         epSub: "编号 H7 · 路面铁钉与前门法则",
         defaultLen: 43.26,
-        maxzoom: 16,
+        maxzoom: 17,
         brightMax: 0.78,
         saturation: -0.32,
-        initCam: { center: H7, zoom: 15.6, pitch: 38, bearing: -8 },
-        getCamera(t, L, qs) {
-          const tPins = Number(qs.get("t_pins")) || 17.0;
-          if (t < tPins - 1.2) {
-            const k = easeInOut(clamp(t / Math.max(2.0, tPins - 1.2), 0, 1));
-            return {
-              center: H7,
-              zoom: lerp(15.5, 16.3, k),
-              pitch: lerp(36, 44, k),
-              bearing: lerp(-8, 12, k),
-            };
+        stages: [
+          { center: H7, zoom: 15.65, pitch: 38, bearing: -4 },
+          { center: STREET, zoom: 15.85, pitch: 38, bearing: 2 },
+        ],
+        getStageStates(t, L, qs) {
+          const tPins = Number(qs.get("t_pins")) || 17.20;
+          const tX0 = tPins - 1.35;
+          const tX1 = tX0 + 0.50;
+          const out = [];
+          if (t < tX1 + 0.05) {
+            const k0 = easeInOut(clamp(t / Math.max(2.0, tX1), 0, 1));
+            const a0 = 1 - easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.26, k0), focusLL: H7, panX: lerp(-12, 10, k0), panY: 0 });
           }
-          // Smooth slide west to central town street for iron pins & Front Door Rule!
-          const k = easeInOut(clamp((t - (tPins - 1.2)) / 2.2, 0, 1));
-          const d = clamp((t - (tPins + 1.0)) / Math.max(2.0, L - (tPins + 1.0)), 0, 1);
-          return {
-            center: [lerp(H7[0], STREET[0], k), lerp(H7[1], STREET[1], k)],
-            zoom: lerp(16.3, 15.9, k) + d * 0.45,
-            pitch: lerp(44, 38, k),
-            bearing: lerp(12, -4, k),
-          };
+          if (t >= tX0 - 0.05) {
+            const k1 = easeInOut(clamp((t - tX0) / Math.max(2.0, L - tX0), 0, 1));
+            const a1 = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+            out.push({ idx: 1, alpha: a1, scale: lerp(1.00, 1.24, k1), focusLL: STREET, panX: lerp(14, -14, k1), panY: lerp(-8, 8, k1) });
+          }
+          return out;
         },
-        draw(t, { ctx, map, kit, qs }) {
+        draw(t, { ctx, stages, qs }) {
           const tH7 = Number(qs.get("t_h7")) || 3.40;
           const tField = Number(qs.get("t_field")) || 9.80;
           const tPins = Number(qs.get("t_pins")) || 17.20;
           const tSplit = Number(qs.get("t_split")) || 28.00;
           const tDoor = Number(qs.get("t_door")) || 34.50;
+          const st0 = stages[0];
+          const st1 = stages[1];
+          const kit0 = st0.kit;
+          const kit1 = st1.kit;
 
           // ========== ACT 1: Smallest Enclave H7 (2,469 m2 = ~1/3 Standard Football Field) ==========
           const act1Out = 1 - clamp((t - (tPins - 1.5)) / 0.45, 0, 1);
@@ -64,7 +67,7 @@
             ctx.save();
             ctx.globalAlpha = act1Out;
             const dropK = clamp((t - 0.3) / 0.5, 0, 1);
-            kit.drawEnclavePoly(H7_POLY, dropK, {
+            kit0.drawEnclavePoly(H7_POLY, dropK, {
               fill: "rgba(245, 197, 66, 0.36)", stroke: COLORS.gold, lineWidth: 3.4, alpha: act1Out,
             });
             // Animated walking dot circling the tiny country perimeter!
@@ -76,12 +79,12 @@
               lerp(H7_POLY[si][0], H7_POLY[si + 1][0], sr),
               lerp(H7_POLY[si][1], H7_POLY[si + 1][1], sr),
             ];
-            const pw = map.project(wLL);
-            kit.drawPulse(pw.x, pw.y, COLORS.cyan, t, { maxR: 26, count: 2, alpha: act1Out });
+            const pw = st0.project(wLL);
+            kit0.drawPulse(pw.x, pw.y, COLORS.cyan, t, { maxR: 26, count: 2, alpha: act1Out });
 
             // Top-Left Enlarged H7 Stat Card
             const cx = 42, cy = 48, cw = 480, ch = 152;
-            kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
+            kit0.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
             ctx.font = `800 18px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
             ctx.fillText("世界最小跨国飞地之一 · 比利时地块", cx + 20, cy + 32);
@@ -92,33 +95,61 @@
             ctx.fillStyle = COLORS.amberHi;
             ctx.fillText("约 1/3 个标准足球场 · 散步 1 分钟绕全国", cx + 20, cy + 126);
 
-            // Visual Football Pitch 1/3 Scale Comparison Bar (bottom-left above subtitles)
+            // Visual FIFA Football Pitch Wireframe with Glowing Left 1/3 Highlight (NO redundant text!)
             if (t >= tField - 0.6) {
               const fa = easeOut(clamp((t - (tField - 0.6)) / 0.45, 0, 1)) * act1Out;
-              const fx = 42, fy = 384, fw = 410, fh = 112;
-              kit.drawFrostedCard(fx, fy, fw, fh, { border: COLORS.green, accent: COLORS.green, alpha: fa });
+              const fx = 42, fy = 362, fw = 368, fh = 140;
+              kit0.drawFrostedCard(fx, fy, fw, fh, { border: COLORS.green, accent: COLORS.green, alpha: fa });
               ctx.save();
               ctx.globalAlpha = fa;
-              const px0 = fx + 22, py0 = fy + 24, pw0 = 220, ph0 = 64;
-              // Full football pitch outline (green)
-              ctx.strokeStyle = COLORS.green;
-              ctx.lineWidth = 2;
-              ctx.strokeRect(px0, py0, pw0, ph0);
-              ctx.beginPath(); ctx.moveTo(px0 + pw0 / 2, py0); ctx.lineTo(px0 + pw0 / 2, py0 + ph0); ctx.stroke();
-              ctx.beginPath(); ctx.arc(px0 + pw0 / 2, py0 + ph0 / 2, 14, 0, Math.PI * 2); ctx.stroke();
-              // H7 = 34.5% of pitch highlighted in gold!
-              ctx.fillStyle = "rgba(245, 197, 66, 0.55)";
-              ctx.fillRect(px0, py0, pw0 * 0.345, ph0);
-              ctx.strokeStyle = COLORS.gold;
-              ctx.lineWidth = 2.4;
-              ctx.strokeRect(px0, py0, pw0 * 0.345, ph0);
+              const px0 = fx + 24, py0 = fy + 22, pw0 = 248, ph0 = 96;
+              const thirdW = pw0 * 0.345;
 
-              ctx.font = `900 24px ${SANS}`;
+              // Subtle green turf wash & crisp FIFA wireframe markings
+              ctx.fillStyle = "rgba(69, 196, 102, 0.10)";
+              ctx.fillRect(px0, py0, pw0, ph0);
+              ctx.strokeStyle = "rgba(69, 196, 102, 0.92)";
+              ctx.lineWidth = 2.0;
+              ctx.strokeRect(px0, py0, pw0, ph0);
+              // Halfway line & center circle + center spot
+              ctx.beginPath(); ctx.moveTo(px0 + pw0 / 2, py0); ctx.lineTo(px0 + pw0 / 2, py0 + ph0); ctx.stroke();
+              ctx.beginPath(); ctx.arc(px0 + pw0 / 2, py0 + ph0 / 2, 18, 0, Math.PI * 2); ctx.stroke();
+              ctx.fillStyle = COLORS.green;
+              ctx.beginPath(); ctx.arc(px0 + pw0 / 2, py0 + ph0 / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+              // Left & right penalty boxes + 6-yard goal areas
+              ctx.strokeRect(px0, py0 + ph0 * 0.22, 34, ph0 * 0.56);
+              ctx.strokeRect(px0, py0 + ph0 * 0.36, 13, ph0 * 0.28);
+              ctx.strokeRect(px0 + pw0 - 34, py0 + ph0 * 0.22, 34, ph0 * 0.56);
+              ctx.strokeRect(px0 + pw0 - 13, py0 + ph0 * 0.36, 13, ph0 * 0.28);
+
+              // Glowing Amber-Gold 1/3 Highlight Zone (H7 Footprint)
+              const pulseG = 0.42 + 0.14 * Math.sin(t * 4.5);
+              ctx.fillStyle = `rgba(245, 197, 66, ${pulseG.toFixed(3)})`;
+              ctx.fillRect(px0, py0, thirdW, ph0);
+              // Diagonal hatch lines inside H7 1/3 slice for high visual legibility
+              ctx.save();
+              ctx.beginPath(); ctx.rect(px0, py0, thirdW, ph0); ctx.clip();
+              ctx.strokeStyle = "rgba(255, 224, 130, 0.45)";
+              ctx.lineWidth = 1.4;
+              for (let d = -ph0; d < thirdW + ph0; d += 12) {
+                ctx.beginPath(); ctx.moveTo(px0 + d, py0); ctx.lineTo(px0 + d - ph0 * 0.65, py0 + ph0); ctx.stroke();
+              }
+              ctx.restore();
+              ctx.strokeStyle = COLORS.gold;
+              ctx.lineWidth = 2.8;
+              ctx.shadowColor = COLORS.gold;
+              ctx.shadowBlur = 12;
+              ctx.strokeRect(px0, py0, thirdW, ph0);
+              ctx.shadowBlur = 0;
+
+              // Minimal visual ratio badge on right (no repeated text!)
+              ctx.textAlign = "center";
+              ctx.font = `900 32px ${MONO}`;
               ctx.fillStyle = COLORS.gold;
-              ctx.fillText("H7 ≈ 1/3", px0 + pw0 + 18, py0 + 30);
-              ctx.font = `700 17px ${SANS}`;
+              ctx.fillText("1/3", px0 + pw0 + 48, py0 + 46);
+              ctx.font = `900 18px ${MONO}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("标准足球场", px0 + pw0 + 18, py0 + 58);
+              ctx.fillText("H7", px0 + pw0 + 48, py0 + 74);
               ctx.restore();
             }
             ctx.restore();
@@ -132,7 +163,7 @@
             ctx.save();
             ctx.globalAlpha = act2A;
             const prog = easeOut(clamp((t - (tPins - 0.3)) / 2.2, 0, 1));
-            kit.drawPolylineGeo(STREET_BORDER, prog, {
+            kit1.drawPolylineGeo(STREET_BORDER, prog, {
               color: "#FFFFFF", width: 4.5, dashed: [10, 12], t, alpha: act2A,
             });
             // Draw metallic iron pins & white '+' crosses along street line!
@@ -144,16 +175,16 @@
                 lerp(STREET_BORDER[sIdx][0], STREET_BORDER[sIdx + 1][0], sRem),
                 lerp(STREET_BORDER[sIdx][1], STREET_BORDER[sIdx + 1][1], sRem),
               ];
-              const p = map.project(ll);
+              const p = st1.project(ll);
               ctx.fillStyle = "#FFFFFF";
               ctx.fillRect(p.x - 6, p.y - 2, 12, 4);
               ctx.fillRect(p.x - 2, p.y - 6, 4, 12);
             }
-            const pM = map.project(STREET);
-            kit.drawPill(pM.x, pM.y, "NL · 荷兰侧", { bg: COLORS.nlDeep, dx: -36, dy: -46, size: 20, alpha: act2A });
-            kit.drawPill(pM.x, pM.y, "B · 比利时侧", { bg: "#B45309", dx: 36, dy: 42, size: 20, alpha: act2A });
+            const pM = st1.project(STREET);
+            kit1.drawPill(pM.x, pM.y, "NL · 荷兰侧", { bg: COLORS.nlDeep, dx: -36, dy: -46, size: 20, alpha: act2A });
+            kit1.drawPill(pM.x, pM.y, "B · 比利时侧", { bg: "#B45309", dx: 36, dy: 42, size: 20, alpha: act2A });
 
-            kit.drawStatPopup("无围墙 · 无铁丝网", "白色十字砖与金属铁钉直接标出国界", 46, 110, {
+            kit1.drawStatPopup("无围墙 · 无铁丝网", "白色十字砖与金属铁钉直接标出国界", 46, 110, {
               size: 48, subSize: 22, color: "#FFFFFF", alpha: act2A,
             });
             ctx.restore();
@@ -165,7 +196,7 @@
             const cx = 140, cy = 78, cw = 800, ch = 376;
             const midX = cx + cw / 2;
 
-            kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: a3 });
+            kit1.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: a3 });
             ctx.save();
             ctx.globalAlpha = a3;
 
@@ -197,19 +228,19 @@
             ctx.setLineDash([]);
 
             ctx.textAlign = "left";
-            kit.drawFlag("NL", hx + 18, hy + 18, 42, 26, a3);
+            kit1.drawFlag("NL", hx + 18, hy + 18, 42, 26, a3);
             ctx.font = `900 22px ${SANS}`; ctx.fillStyle = COLORS.nlBlue;
             ctx.fillText("荷兰 NL", hx + 72, hy + 38);
 
             ctx.textAlign = "right";
-            kit.drawFlag("BE", hx + hw - 60, hy + 18, 42, 26, a3);
+            kit1.drawFlag("BE", hx + hw - 60, hy + 18, 42, 26, a3);
             ctx.fillStyle = COLORS.gold;
             ctx.fillText("比利时 B", hx + hw - 72, hy + 38);
 
             // Active Front Door + Official Flagged House-Number Plate!
             const dx = isBE ? midX + 110 : midX - 110;
             ctx.fillStyle = isBE ? COLORS.gold : COLORS.nlBlue;
-            kit.rr(dx - 44, hy + hh - 46, 88, 36, 6);
+            kit1.rr(dx - 44, hy + hh - 46, 88, 36, 6);
             ctx.fill();
             ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
             ctx.textAlign = "center";
@@ -220,7 +251,7 @@
             // Verdict strip at bottom of card
             const col = isBE ? COLORS.gold : COLORS.nlBlue;
             ctx.fillStyle = isBE ? "rgba(245, 197, 66, 0.22)" : "rgba(56, 189, 248, 0.22)";
-            kit.rr(cx + 80, cy + 314, cw - 160, 44, 8);
+            kit1.rr(cx + 80, cy + 314, cw - 160, 44, 8);
             ctx.fill();
             ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
             ctx.font = `900 22px ${SANS}`;

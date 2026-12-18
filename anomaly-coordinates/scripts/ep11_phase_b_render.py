@@ -78,10 +78,34 @@ SCENE_HTML_MAP = {
 }
 
 REQUIRED_SUB_TERMS = [
-    "巴勒纳绍", "荷比合办图书馆", "马斯特里赫特条约", "中亚咸海",
-    "2,469平方米", "前门法则", "22块", "8块荷兰领土",
+    "小镇巴勒纳绍",
+    "大约只相当于三分之一个标准足球场",
+    "可一旦国界线把一栋房子劈成两半",
+    "当地定下了一条极简的“前门法则”",
+    "把农田和林地切得犬牙交错",
+    "两国测绘官对着发黄的中世纪地契逐块核对",
+    "整整谈了十几年",
+    "1843年，《马斯特里赫特条约》正式落锤定案",
+    "尊重历史地契，全部飞地原样保留",
+    "直到今天，这座常住人口不到一万人的小镇",
+    "镇中心甚至建起了一座荷比合办图书馆",
+    "荷兰馆员与比利时馆员每天并肩上班",
+    "而在巴勒纳绍，国界只是一串嵌入砖缝的坐标",
+    "却在几十年间萎缩到只剩一成",
+    "成排渔船搁浅在荒漠深处",
+    "2,469平方米",
+    "22块",
+    "8块荷兰领土",
+    "中亚咸海",
 ]
-FORBIDDEN_SUB_TERMS = ["巴勒纳哨", "巴勒纳肖", "巴勒纳少", "河比", "河半", "Everything is possible"]
+FORBIDDEN_SUB_TERMS = [
+    "巴勒纳哨", "巴勒纳肖", "巴勒纳少", "巴勒納少",
+    "河比", "河半", "和比", "和半",
+    "大越", "披成", "潜门", "界牙", "交錯", "側會", "地氣", "落垂", "非地", "常駐", "陣中心", "專奉", "只剩一层",
+    "Everything is possible",
+]
+# Any Traditional Chinese characters that must NEVER appear in Simplified Chinese hard subtitles
+TRADITIONAL_SAMPLE_CHARS = "國線鎮錯駐陣專廳圖書館員條約塊對這與點實則還從樣萬兩際門開處發黃氣納"
 
 
 def log(msg: str):
@@ -171,12 +195,21 @@ def build_query_from_timeline(sc: dict, timeline: dict) -> dict:
             "t_coord": sec("brick_coords", 35.0),
         })
     elif sid == "S06":
-        # 1.50s clean dark-gold 时空多米诺 brand close after last word & hard subtitle clear
-        brand_local_ms = max(sc["vo_end_local_ms"] - 620, sc["duration_ms"] - 1500)
+        # Exact zero-ghosting brand close timing:
+        #   - Top-right eyebrow reveals Aral Sea at 03:07.00 global (local = 10.23s), ZERO premature spoiler at 02:57!
+        #   - Cards + map + bottom subtitles fade completely to opacity=0 by 03:18.80 global (local = 22.03s)
+        #   - 0.20s pure black breathing gap (03:18.80 - 03:19.00)
+        #   - Independent dark-gold 时空多米诺 brand fade-in at 03:19.00 global (local = 22.23s) through 03:20.99!
+        s6_start_ms = sc["start_ms"]
+        reveal_local_ms = max(0, 187000 - s6_start_ms)   # 03:07.00 global
+        clear_local_ms = max(0, 198800 - s6_start_ms)    # 03:18.80 global
+        brand_local_ms = max(0, 199000 - s6_start_ms)    # 03:19.00 global
         q.update({
-            "t_next": sec("outro_next_file", 11.4),
-            "t_aral": sec("outro_aral_lock", 13.0),
-            "t_shrink": sec("outro_shrink_10pct", 18.2),
+            "t_next": sec("outro_next_file", 11.36),
+            "t_reveal": f"{reveal_local_ms / 1000.0:.3f}",
+            "t_aral": sec("outro_aral_lock", 13.00),
+            "t_shrink": sec("outro_shrink_10pct", 18.20),
+            "t_clear": f"{clear_local_ms / 1000.0:.3f}",
             "brand": f"{brand_local_ms / 1000.0:.3f}",
         })
     return q
@@ -184,8 +217,8 @@ def build_query_from_timeline(sc: dict, timeline: dict) -> dict:
 
 def build_verified_final_srt(timeline: dict) -> Path:
     out_srt = BUILD_DIR / "ep11_final_verified.srt"
-    s6 = timeline["scenes"][-1]
-    brand_global_ms = s6["start_ms"] + max(s6["vo_end_local_ms"] - 620, s6["duration_ms"] - 1500)
+    # Clamp S06 final hard subtitle cue strictly <= 03:18.75 (198,750ms) so ZERO subtitle ghosting at 03:18.80!
+    clear_global_ms = 198750
 
     lines = []
     idx = 1
@@ -193,14 +226,26 @@ def build_verified_final_srt(timeline: dict) -> Path:
         for cue in sc["sub_cues"]:
             t0 = int(cue["global_start_ms"])
             t1 = int(cue["global_end_ms"])
+            txt = cue["text"]
             if sc["id"] == "S06":
-                t1 = min(t1, brand_global_ms - 80)
+                t1 = min(t1, clear_global_ms)
             if t1 <= t0 + 80:
                 continue
-            lines += [str(idx), f"{fmt_srt(t0)} --> {fmt_srt(t1)}", cue["text"], ""]
+            lines += [str(idx), f"{fmt_srt(t0)} --> {fmt_srt(t1)}", txt, ""]
             idx += 1
 
     content = "\n".join(lines)
+    # Optional zhconv strict Simplified Chinese verification if available
+    try:
+        import zhconv
+        converted = zhconv.convert(content, "zh-cn")
+        if converted != content:
+            raise AssertionError("Detected Traditional Chinese characters in SRT via zhconv!")
+    except ImportError:
+        pass
+    found_trad = [ch for ch in TRADITIONAL_SAMPLE_CHARS if ch in content]
+    if found_trad:
+        raise AssertionError(f"Traditional Chinese char(s) detected in SRT: {found_trad}")
     for req in REQUIRED_SUB_TERMS:
         if req not in content:
             raise AssertionError(f"Missing required subtitle term: {req!r}")
@@ -208,7 +253,7 @@ def build_verified_final_srt(timeline: dict) -> Path:
         if bad in content:
             raise AssertionError(f"Forbidden subtitle term found: {bad!r}")
     out_srt.write_text(content, encoding="utf-8")
-    log(f"[SUB OK] Verified {idx - 1} cues -> {out_srt.name} (all {len(REQUIRED_SUB_TERMS)} required terms present, 0 forbidden terms)")
+    log(f"[SUB OK] Verified {idx - 1} pure Simplified Chinese cues -> {out_srt.name} (all {len(REQUIRED_SUB_TERMS)} terms present, 0 forbidden/Traditional)")
     return out_srt
 
 

@@ -79,6 +79,13 @@ window.DME11 = (function () {
         position: relative; width: 1080px; height: 1920px; overflow: hidden;
         background: #05070B;
       }
+      #stage-bin {
+        position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+        z-index: 0; pointer-events: none; overflow: hidden;
+      }
+      #chrome-cover {
+        position: absolute; inset: 0; z-index: 2; background: #05070B;
+      }
       #ep-eyebrow {
         position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
         display: flex; align-items: center; justify-content: space-between;
@@ -111,7 +118,7 @@ window.DME11 = (function () {
       }
       #stage-16x9 {
         position: absolute; left: 0; top: 656px; width: 1080px; height: 608px;
-        overflow: hidden; background: #0B1018;
+        overflow: hidden; background: #05070B;
         border-top: 1px solid rgba(245, 197, 66, 0.30);
         border-bottom: 1px solid rgba(245, 197, 66, 0.30);
       }
@@ -122,6 +129,10 @@ window.DME11 = (function () {
       #map, #map2 { position: absolute; inset: 0; width: 1080px; height: 608px; }
       #map { z-index: 1; }
       #map2 { z-index: 2; opacity: 0; pointer-events: none; }
+      #bg-canvas {
+        position: absolute; inset: 0; width: 1080px; height: 608px;
+        z-index: 3; display: none; pointer-events: none;
+      }
       .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
       #vignette {
         position: absolute; inset: 0; z-index: 5; pointer-events: none;
@@ -161,23 +172,27 @@ window.DME11 = (function () {
 
     document.body.innerHTML = `
       <div id="frame-9x16">
-        <div id="ep-eyebrow">
-          <span>经纬卷宗 · 第 11 期</span>
-          <span>${epSub || "荷比边境巴勒纳绍 · 51.44°N 4.93°E"}</span>
-        </div>
-        <div id="chapter-bar">${barHtml}</div>
-        <div id="stage-16x9">
-          <div id="scene-layer">
-            <div id="map"></div>
-            <div id="map2"></div>
-            <div id="vignette"></div>
-            <canvas id="hud" width="${STAGE_W}" height="${STAGE_H}"></canvas>
-            <div id="watermark">经纬卷宗 · 时空多米诺</div>
+        <div id="stage-bin"></div>
+        <div id="chrome-cover">
+          <div id="ep-eyebrow">
+            <span>经纬卷宗 · 第 11 期</span>
+            <span id="ep-sub">${epSub || "荷比边境巴勒纳绍 · 51.44°N 4.93°E"}</span>
           </div>
-          <div id="brand-layer">
-            <div class="brand-line"></div>
-            <div class="brand-title">时空多米诺</div>
-            <div class="brand-line"></div>
+          <div id="chapter-bar">${barHtml}</div>
+          <div id="stage-16x9">
+            <div id="scene-layer">
+              <div id="map"></div>
+              <div id="map2"></div>
+              <canvas id="bg-canvas" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+              <div id="vignette"></div>
+              <canvas id="hud" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+              <div id="watermark">经纬卷宗 · 时空多米诺</div>
+            </div>
+            <div id="brand-layer">
+              <div class="brand-line"></div>
+              <div class="brand-title">时空多米诺</div>
+              <div class="brand-line"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -535,6 +550,252 @@ window.DME11 = (function () {
     };
   }
 
+  function makeSatStyle(maxz, brightMax, saturation, contrast) {
+    return {
+      version: 8,
+      sources: {
+        sat: {
+          type: "raster",
+          tiles: [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          ],
+          tileSize: 256,
+          maxzoom: maxz || 16,
+        },
+      },
+      layers: [
+        {
+          id: "sat",
+          type: "raster",
+          source: "sat",
+          paint: {
+            "raster-brightness-min": 0.06,
+            "raster-brightness-max": brightMax == null ? 0.80 : brightMax,
+            "raster-saturation": saturation == null ? -0.30 : saturation,
+            "raster-contrast": contrast == null ? 0.22 : contrast,
+          },
+        },
+      ],
+    };
+  }
+
+  function initAffineScene(cfg) {
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || cfg.defaultLen || 20.0;
+    injectChromeDOM(cfg.chapterIdx || 0, cfg.epSub);
+
+    const mapEl = document.getElementById("map");
+    const map2El = document.getElementById("map2");
+    if (mapEl) mapEl.style.display = "none";
+    if (map2El) map2El.style.display = "none";
+
+    const bgCv = document.getElementById("bg-canvas");
+    bgCv.style.display = "block";
+    const bgCtx = bgCv.getContext("2d");
+
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const sceneLayer = document.getElementById("scene-layer");
+    const brandLayer = document.getElementById("brand-layer");
+    const epSubEl = document.getElementById("ep-sub");
+    const stageBin = document.getElementById("stage-bin");
+
+    // Supersampled 1920x1080 frozen stage bitmaps + IEEE-754 float affine transform (ZERO 1px raster/polygon jitter!)
+    const SRC_W = 1920;
+    const SRC_H = 1080;
+    const BLEED = cfg.bleed == null ? 1.12 : cfg.bleed;
+    const BASE_EFF = (STAGE_H / SRC_H) * BLEED;
+    const ZOOM_COMP = Math.log2(1 / BASE_EFF);
+
+    window.__ERR__ = "";
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__READY__ = false;
+
+    const stages = [];
+
+    function sampleMeanLuma(canvas) {
+      const sCtx = canvas.getContext("2d", { willReadFrequently: true });
+      const data = sCtx.getImageData(0, 0, SRC_W, SRC_H).data;
+      let sum = 0;
+      let cnt = 0;
+      for (let y = 120; y < SRC_H - 120; y += 64) {
+        for (let x = 120; x < SRC_W - 120; x += 64) {
+          const idx = (y * SRC_W + x) * 4;
+          sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          cnt++;
+        }
+      }
+      return cnt ? sum / cnt : 0;
+    }
+
+    function waitMs(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    function waitRaf() {
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+
+    async function buildStage(sd, idx) {
+      const div = document.createElement("div");
+      div.id = `aff-stage-${idx}`;
+      div.style.cssText = `position:absolute;left:0;top:0;width:${SRC_W}px;height:${SRC_H}px;`;
+      stageBin.appendChild(div);
+
+      const maxz = sd.maxzoom == null ? (cfg.maxzoom == null ? 17 : cfg.maxzoom) : sd.maxzoom;
+      const map = new maplibregl.Map({
+        container: div,
+        interactive: false,
+        attributionControl: false,
+        fadeDuration: 0,
+        preserveDrawingBuffer: true,
+        antialias: true,
+        style: makeSatStyle(
+          maxz,
+          sd.brightMax == null ? cfg.brightMax : sd.brightMax,
+          sd.saturation == null ? cfg.saturation : sd.saturation,
+          sd.contrast == null ? cfg.contrast : sd.contrast
+        ),
+        center: sd.center,
+        zoom: Math.min(maxz - 0.05, sd.zoom + ZOOM_COMP),
+        pitch: sd.pitch == null ? 26 : sd.pitch,
+        bearing: sd.bearing == null ? 0 : sd.bearing,
+      });
+
+      await new Promise((resolve) => {
+        if (map.loaded()) return resolve();
+        map.once("load", resolve);
+        setTimeout(resolve, 15000);
+      });
+
+      // Wait until all Esri raster tiles are 100% loaded
+      const t0 = performance.now();
+      while (performance.now() - t0 < 18000) {
+        if (!map.areTilesLoaded || map.areTilesLoaded()) break;
+        await waitMs(80);
+      }
+      await waitMs(450);
+
+      const snap = document.createElement("canvas");
+      snap.width = SRC_W;
+      snap.height = SRC_H;
+      const sCtx = snap.getContext("2d");
+
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (map._render) map._render();
+        await waitRaf();
+        sCtx.clearRect(0, 0, SRC_W, SRC_H);
+        sCtx.drawImage(map.getCanvas(), 0, 0, SRC_W, SRC_H);
+        const luma = sampleMeanLuma(snap);
+        if (luma >= 10.0) break;
+        await waitMs(850);
+      }
+
+      const st = {
+        idx,
+        map,
+        snap,
+        curEff: BASE_EFF,
+        curTx: STAGE_W / 2 - (SRC_W / 2) * BASE_EFF,
+        curTy: STAGE_H / 2 - (SRC_H / 2) * BASE_EFF,
+        project(ll) {
+          const raw = map.project(ll);
+          return { x: raw.x * st.curEff + st.curTx, y: raw.y * st.curEff + st.curTy };
+        },
+      };
+      st.kit = makeKit(ctx, st);
+      return st;
+    }
+
+    function applyAffineState(st, item) {
+      const sc = Math.max(1.0, Number(item.scale) || 1.0);
+      const eff = BASE_EFF * sc;
+      let ax = SRC_W / 2;
+      let ay = SRC_H / 2;
+      if (item.focusLL) {
+        const raw = st.map.project(item.focusLL);
+        ax = raw.x;
+        ay = raw.y;
+      }
+      const panX = Number(item.panX) || 0;
+      const panY = Number(item.panY) || 0;
+      const rawTx = STAGE_W / 2 + panX - ax * eff;
+      const rawTy = STAGE_H / 2 + panY - ay * eff;
+      // Strict edge clamp guarantees ZERO black margin while keeping full IEEE-754 float precision
+      const minTx = STAGE_W - SRC_W * eff;
+      const minTy = STAGE_H - SRC_H * eff;
+      st.curEff = eff;
+      st.curTx = clamp(rawTx, minTx, 0);
+      st.curTy = clamp(rawTy, minTy, 0);
+    }
+
+    function seek(sec) {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      try {
+        if (window.__READY__) {
+          const stateList = cfg.getStageStates(t, PAGE_LEN, qs) || [];
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+          bgCtx.fillStyle = "#080C14";
+          bgCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+          bgCtx.imageSmoothingEnabled = true;
+          bgCtx.imageSmoothingQuality = "high";
+
+          let primary = stages[0];
+          for (let i = 0; i < stateList.length; i++) {
+            const item = stateList[i];
+            const st = stages[item.idx];
+            if (!st) continue;
+            applyAffineState(st, item);
+            const alpha = clamp(item.alpha == null ? 1 : item.alpha, 0, 1);
+            if (alpha > 0.002) {
+              bgCtx.setTransform(st.curEff, 0, 0, st.curEff, st.curTx, st.curTy);
+              bgCtx.globalAlpha = alpha;
+              bgCtx.drawImage(st.snap, 0, 0);
+              if (alpha >= 0.5) primary = st;
+            }
+          }
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+          cfg.draw(t, {
+            ctx,
+            stages,
+            map: primary,
+            kit: primary ? primary.kit : null,
+            qs,
+            PAGE_LEN,
+            sceneLayer,
+            brandLayer,
+            epSubEl,
+          });
+        }
+      } catch (e) {
+        window.__ERR__ = String(e && e.stack ? e.stack : e);
+      }
+    }
+
+    window.seekTo = seek;
+    window.__SEEK__ = seek;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+
+    (async () => {
+      try {
+        const defs = cfg.stages || [];
+        for (let i = 0; i < defs.length; i++) {
+          stages.push(await buildStage(defs[i], i));
+        }
+        window.__READY__ = true;
+        seek(0);
+      } catch (e) {
+        window.__ERR__ = String(e && e.stack ? e.stack : e);
+      }
+    })();
+  }
+
   function initScene(cfg) {
     const qs = new URLSearchParams(location.search);
     const PAGE_LEN = Number(qs.get("len")) || cfg.defaultLen || 20.0;
@@ -544,35 +805,7 @@ window.DME11 = (function () {
     const ctx = cv.getContext("2d");
     const sceneLayer = document.getElementById("scene-layer");
     const brandLayer = document.getElementById("brand-layer");
-
-    function makeSatStyle(maxz, brightMax, saturation, contrast) {
-      return {
-        version: 8,
-        sources: {
-          sat: {
-            type: "raster",
-            tiles: [
-              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            ],
-            tileSize: 256,
-            maxzoom: maxz || 15,
-          },
-        },
-        layers: [
-          {
-            id: "sat",
-            type: "raster",
-            source: "sat",
-            paint: {
-              "raster-brightness-min": 0.06,
-              "raster-brightness-max": brightMax == null ? 0.80 : brightMax,
-              "raster-saturation": saturation == null ? -0.30 : saturation,
-              "raster-contrast": contrast == null ? 0.22 : contrast,
-            },
-          },
-        ],
-      };
-    }
+    const epSubEl = document.getElementById("ep-sub");
 
     const map = new maplibregl.Map({
       container: "map",
@@ -636,7 +869,7 @@ window.DME11 = (function () {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, STAGE_W, STAGE_H);
-        cfg.draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer });
+        cfg.draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer, epSubEl });
       } catch (e) {
         window.__ERR__ = String(e && e.stack ? e.stack : e);
       }
@@ -674,6 +907,6 @@ window.DME11 = (function () {
   return {
     STAGE_W, STAGE_H, SAFE, COLORS, SANS, MONO,
     clamp, lerp, easeOut, easeInOut, easeOutBack, slerpGeo,
-    initScene,
+    initScene, initAffineScene,
   };
 })();

@@ -76,59 +76,49 @@
         makePoly(4.9320, 51.4160, 0.0026, 0.0017, 38), // Inside border parcel
       ];
 
-      window.DME11.initScene({
+      window.DME11.initAffineScene({
         chapterIdx: 1,
         epSub: "22 块比利时飞地 · 8 块荷兰反向飞地",
         defaultLen: 40.21,
-        maxzoom: 14,
-        initCam: { center: [4.8, 51.4], zoom: 4.7, pitch: 20, bearing: 0 },
-        getCamera(t, L, qs) {
-          // Iron Law 10 — Stage 1 (0..2.2s: Western Europe Macro) -> Stage 2 (2.2..6.5s: North Brabant / Antwerp Border)!
+        maxzoom: 16,
+        stages: [
+          // Stage 0: Western Europe Macro
+          { center: [4.65, 51.25], zoom: 4.85, pitch: 20, bearing: 0, maxzoom: 12 },
+          // Stage 1: North Brabant / Antwerp Border Zone
+          { center: BAARLE, zoom: 8.35, pitch: 28, bearing: 2, maxzoom: 14 },
+          // Stage 2: Baarle-Nassau Town Satellite Close-Up
+          { center: [4.932, 51.441], zoom: 12.40, pitch: 35, bearing: 2, maxzoom: 16, brightMax: 0.78, saturation: -0.34 },
+        ],
+        getStageStates(t, L, qs) {
           const tPuz = Number(qs.get("t_puz")) || 8.0;
-          if (t < 2.2) {
-            const k1 = easeInOut(clamp(t / 2.2, 0, 1));
-            return {
-              center: [lerp(3.5, 4.93, k1), lerp(50.8, 51.44, k1)],
-              zoom: lerp(4.6, 5.4, k1),
-              pitch: lerp(18, 24, k1),
-              bearing: 0,
-            };
+          const tS1Start = 2.45;
+          const tS1End = 2.95;
+          const tX0 = Math.max(5.5, tPuz - 1.2);
+          const tX1 = tX0 + 0.50;
+
+          const out = [];
+          // Stage 0 (0 .. tS1End): Smooth sub-pixel zoom into Benelux
+          if (t < tS1End + 0.05) {
+            const k0 = easeInOut(clamp(t / tS1End, 0, 1));
+            const a0 = 1 - easeInOut(clamp((t - tS1Start) / (tS1End - tS1Start), 0, 1));
+            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.48, k0), focusLL: BAARLE, panX: 0, panY: 0 });
           }
-          const k2 = easeInOut(clamp((t - 2.2) / Math.max(2.0, tPuz - 2.4), 0, 1));
-          return {
-            center: BAARLE,
-            zoom: lerp(5.4, 8.9, k2),
-            pitch: lerp(24, 34, k2),
-            bearing: lerp(0, 4, k2),
-          };
+          // Stage 1 (tS1Start .. tX1): Smooth sub-pixel zoom into North Brabant / Antwerp border
+          if (t >= tS1Start - 0.05 && t < tX1 + 0.05) {
+            const k1 = easeInOut(clamp((t - tS1Start) / Math.max(1.5, tX1 - tS1Start), 0, 1));
+            const aIn = easeInOut(clamp((t - tS1Start) / (tS1End - tS1Start), 0, 1));
+            const aOut = 1 - easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+            out.push({ idx: 1, alpha: Math.min(aIn, aOut), scale: lerp(1.00, 1.54, k1), focusLL: BAARLE, panX: 0, panY: 0 });
+          }
+          // Stage 2 (tX0 .. L): Ultra-smooth sub-pixel float affine zoom across 22+3+8 enclave stacking (ZERO 1px jitter!)
+          if (t >= tX0 - 0.05) {
+            const k2 = easeInOut(clamp((t - tX0) / Math.max(2.0, L - tX0), 0, 1));
+            const a2 = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+            out.push({ idx: 2, alpha: a2, scale: lerp(1.00, 1.24, k2), panX: lerp(-18, 16, k2), panY: lerp(10, -10, k2) });
+          }
+          return out;
         },
-        dualMap: {
-          // Iron Law 10 — Stage 3 (Preloaded Baarle-Nassau Town Satellite Close-Up, ZERO mosaic/black void!)
-          maxzoom: 14,
-          brightMax: 0.78,
-          saturation: -0.34,
-          initCam: { center: [4.933, 51.440], zoom: 12.35, pitch: 34, bearing: 4 },
-          getCameraAndOpacity(t, L, qs) {
-            const tPuz = Number(qs.get("t_puz")) || 8.0;
-            const tX0 = Math.max(5.5, tPuz - 1.2);
-            const tX1 = tX0 + 0.45;
-            const opacity = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            if (t < tX0) {
-              return { opacity: 0, cam: { center: [4.933, 51.440], zoom: 12.35, pitch: 34, bearing: 4 } };
-            }
-            const k = easeInOut(clamp((t - tX0) / Math.max(2.0, L - tX0), 0, 1));
-            return {
-              opacity,
-              cam: {
-                center: [lerp(4.933, 4.931, k), lerp(51.440, 51.442, k)],
-                zoom: lerp(12.35, 13.05, k),
-                pitch: lerp(34, 42, k),
-                bearing: lerp(4, -6, k),
-              },
-            };
-          },
-        },
-        draw(t, { ctx, map, map2, kit, kit2, qs }) {
+        draw(t, { ctx, stages, qs }) {
           const tLock = Number(qs.get("t_lock")) || 5.80;
           const tPuz = Number(qs.get("t_puz")) || 8.00;
           const tBe26 = Number(qs.get("t_be26")) || 15.80;
@@ -136,34 +126,37 @@
           const tNl8 = Number(qs.get("t_nl8")) || 28.80;
           const tMat = Number(qs.get("t_mat")) || 35.80;
 
+          const tS1Mid = 2.70;
           const tX0 = Math.max(5.5, tPuz - 1.2);
-          const tX1 = tX0 + 0.45;
+          const tX1 = tX0 + 0.50;
 
-          // ========== STAGE 1 & 2 OVERLAY (on #map, fades out cleanly before Stage 3 crossfade!) ==========
+          // ========== STAGE 1 & 2 OVERLAY (exact sub-pixel match to Stage 0 / Stage 1!) ==========
           const st12Out = 1 - clamp((t - (tX0 - 0.15)) / 0.35, 0, 1);
           if (st12Out > 0.01) {
+            const stCur = t < tS1Mid ? stages[0] : stages[1];
+            const kCur = stCur.kit;
             ctx.save();
             ctx.globalAlpha = st12Out;
-            kit.drawPolylineGeo(NL_BE_BORDER, easeOut(clamp((t - 0.4) / 2.2, 0, 1)), {
+            kCur.drawPolylineGeo(NL_BE_BORDER, easeOut(clamp((t - 0.4) / 2.2, 0, 1)), {
               color: COLORS.gold, width: 3.4, dashed: [9, 6], t, alpha: st12Out,
             });
-            const pB = map.project(BAARLE);
-            kit.drawPulse(pB.x, pB.y, COLORS.redHi, t, { maxR: 52, alpha: st12Out });
-            kit.drawPill(pB.x, pB.y, "巴勒纳绍 // 51.44°N 4.93°E", {
+            const pB = stCur.project(BAARLE);
+            kCur.drawPulse(pB.x, pB.y, COLORS.redHi, t, { maxR: 52, alpha: st12Out });
+            kCur.drawPill(pB.x, pB.y, "巴勒纳绍 // 51.44°N 4.93°E", {
               bg: COLORS.red, sub: "北布拉班特省 × 安特卫普省交界带", dx: 24, dy: -36, size: 20,
               alpha: easeOut(clamp((t - 1.2) / 0.5, 0, 1)) * st12Out,
             });
-            kit.drawStatPopup(t < 2.5 ? "西欧 · 荷比边境" : "省界交错带", "三级推近锁定巴勒纳绍坐标", 46, 110, {
+            kCur.drawStatPopup(t < tS1Mid ? "西欧 · 荷比边境" : "省界交错带", "三级推近锁定巴勒纳绍坐标", 46, 110, {
               size: 50, subSize: 22, color: COLORS.gold, alpha: easeOut(clamp(t / 0.4, 0, 1)) * st12Out,
             });
             ctx.restore();
           }
 
-          // ========== STAGE 3: LAYER-BY-LAYER ("落子式") MATRYOSHKA ENCLAVE STACKING (on #map2!) ==========
+          // ========== STAGE 3: LAYER-BY-LAYER ("落子式") MATRYOSHKA ENCLAVE STACKING (exact sub-pixel lock to Stage 2!) ==========
           const a3 = easeOut(clamp((t - tX1) / 0.40, 0, 1));
           if (a3 <= 0.01) return;
-          const m2 = map2 || map;
-          const k2 = kit2 || kit;
+          const m2 = stages[2];
+          const k2 = m2.kit;
 
           // Layer 1 (0.3s+ clean Dutch sovereign satellite anchor): subtle blue sovereignty tag
           const nlBaseTagOut = 1 - clamp((t - (tBe26 - 0.5)) / 0.35, 0, 1);

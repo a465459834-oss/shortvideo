@@ -14,22 +14,21 @@
       const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME11;
       const BAARLE = [4.9295, 51.4422];
 
-      window.DME11.initScene({
+      window.DME11.initAffineScene({
         chapterIdx: 0,
         epSub: "荷比边境巴勒纳绍 · 51.44°N 4.93°E",
         defaultLen: 18.80,
-        maxzoom: 16,
+        maxzoom: 17,
         brightMax: 0.72,
         saturation: -0.38,
-        initCam: { center: BAARLE, zoom: 15.2, pitch: 34, bearing: -6 },
-        getCamera(t, L) {
+        stages: [
+          { center: BAARLE, zoom: 15.25, pitch: 34, bearing: -4 },
+        ],
+        getStageStates(t, L) {
           const k = easeInOut(clamp(t / Math.max(1, L), 0, 1));
-          return {
-            center: [lerp(BAARLE[0] - 0.0005, BAARLE[0] + 0.0006, k), lerp(BAARLE[1] - 0.0003, BAARLE[1] + 0.0004, k)],
-            zoom: lerp(15.2, 15.85, k),
-            pitch: lerp(34, 42, k),
-            bearing: lerp(-6, 6, k),
-          };
+          return [
+            { idx: 0, alpha: 1, scale: lerp(1.00, 1.20, k), panX: lerp(-24, 24, k), panY: lerp(12, -12, k) },
+          ];
         },
         draw(t, { ctx, kit, qs }) {
           const tLiv = Number(qs.get("t_liv")) || 4.10;
