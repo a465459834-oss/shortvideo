@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.10 S06 — 互动收尾、1.4s 归档缓冲、EP.11 巴勒纳绍飞线与时空多米诺落版</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.DME10;
+      const CENTRALIA = [-76.3405, 40.8043];
+      const BAARLE = [4.93, 51.44]; // Baarle-Nassau / Baarle-Hertog (NL-BE border enclave maze)
+
+      window.DME10.initScene({
+        chapterIdx: 4,
+        epSub: "下期卷宗 · 荷比边境巴勒纳绍",
+        defaultLen: 28.20,
+        maxzoom: 13,
+        brightMax: 0.78,
+        saturation: -0.34,
+        initCam: { center: CENTRALIA, zoom: 12.8, pitch: 38, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Layer 1 (#map): Centralia local pull-out during Act 1 + rapid macro pullback in the 1.4s archive buffer!
+          const tNext = Number(qs.get("t_next")) || 13.6;
+          const tArch0 = Math.max(4.0, tNext - 1.40);
+          if (t < tArch0) {
+            const k = easeInOut(clamp(t / Math.max(2.0, tArch0), 0, 1));
+            return {
+              center: [lerp(CENTRALIA[0], -76.34, k), lerp(CENTRALIA[1], 40.80, k)],
+              zoom: lerp(12.8, 10.6, k),
+              pitch: lerp(38, 28, k),
+              bearing: lerp(0, -6, k),
+            };
+          }
+          // Rapid pullback during the 1.4s dossier archive buffer!
+          const k = easeInOut(clamp((t - tArch0) / 1.10, 0, 1));
+          return {
+            center: [lerp(-76.34, -58.0, k), lerp(40.80, 44.0, k)],
+            zoom: lerp(10.6, 3.2, k),
+            pitch: lerp(28, 18, k),
+            bearing: lerp(-6, 0, k),
+          };
+        },
+        dualMap: {
+          // Layer 2 (#map2): Preloaded Transatlantic Macro View (US East Coast + Western Europe both visible -> ZERO dark ocean void!)
+          // Crossfades in cleanly during the second half of the 1.4s archive buffer, then tracks Domino arc straight to Baarle-Nassau!
+          maxzoom: 11,
+          brightMax: 0.80,
+          saturation: -0.34,
+          initCam: { center: [-34.0, 46.5], zoom: 2.25, pitch: 20, bearing: 0 },
+          getCameraAndOpacity(t, L, qs) {
+            const tNext = Number(qs.get("t_next")) || 13.6;
+            const tBaarle = Number(qs.get("t_baarle")) || 15.8;
+            const tBrand = Number(qs.get("brand")) || (L - 1.35);
+            const tArch0 = Math.max(4.0, tNext - 1.40);
+            const tX0 = tArch0 + 0.55; // Crossfade starts right on the +0.6s archive-switch SFX beat!
+            const tX1 = tX0 + 0.45;
+            const opacity = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+
+            if (t < tNext) {
+              return {
+                opacity,
+                cam: { center: [-34.0, 46.5], zoom: 2.25, pitch: 20, bearing: 0 },
+              };
+            }
+            // Smoothly follow Domino ballistic arc across Atlantic -> zoom into Netherlands-Belgium border!
+            const k = easeInOut(clamp((t - tNext) / Math.max(2.5, tBrand - tNext - 0.5), 0, 1));
+            return {
+              opacity: 1,
+              cam: {
+                center: [lerp(-34.0, BAARLE[0], k), lerp(46.5, BAARLE[1], k)],
+                zoom: lerp(2.25, 5.75, k),
+                pitch: lerp(20, 34, k),
+                bearing: lerp(0, 4, k),
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const tQ = Number(qs.get("t_q")) || 8.5;
+          const tNext = Number(qs.get("t_next")) || 13.6;
+          const tBaarle = Number(qs.get("t_baarle")) || 15.8;
+          const tEnc = Number(qs.get("t_enc")) || 19.6;
+          const tBrand = Number(qs.get("brand")) || (PAGE_LEN - 1.35);
+          const tArch0 = Math.max(4.0, tNext - 1.40);
+
+          // ========== BRAND CLOSE (last ~1.35s: dim/blur scene to 12%, fade in dark-gold 时空多米诺!) ==========
+          const brandA = easeOut(clamp((t - tBrand) / 0.42, 0, 1));
+          if (sceneLayer) {
+            const br = lerp(1.0, 0.12, brandA);
+            const bl = lerp(0, 6, brandA);
+            sceneLayer.style.filter = brandA > 0.01 ? `brightness(${br.toFixed(3)}) blur(${bl.toFixed(1)}px)` : "";
+          }
+          if (brandLayer) {
+            brandLayer.style.opacity = String(brandA);
+          }
+
+          // ========== ACT 1: Centralia Closing & Interactive Question (clears 100% at start of 1.4s archive buffer!) ==========
+          const act1Out = 1 - clamp((t - tArch0) / 0.35, 0, 1);
+          if (act1Out > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1Out;
+            const pC = map.project(CENTRALIA);
+            kit.drawEmberGlow(pC.x, pC.y, 120, 0.72 * act1Out, t);
+            kit.drawSmokePlume(pC.x, pC.y, 150, 0.75 * act1Out, t, 21);
+
+            if (t < tQ - 4.2) {
+              const a1 = easeOut(clamp(t / 0.45, 0, 1)) * act1Out;
+              kit.drawStatPopup("无人禁区", "人类百年采煤亲手挖出的地下通氧迷宫", 46, 114, {
+                size: 54, subSize: 22, color: COLORS.ember, alpha: a1,
+              });
+            } else {
+              const qa = easeOut(clamp((t - (tQ - 4.2)) / 0.45, 0, 1)) * act1Out;
+              const qx = 96, qy = 196, qw = 760, qh = 154;
+              kit.drawFrostedCard(qx, qy, qw, qh, { border: COLORS.gold, accent: COLORS.gold, alpha: qa });
+              ctx.save();
+              ctx.globalAlpha = qa;
+              ctx.textAlign = "center";
+              ctx.font = `800 21px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("卷宗留白 · 如果换作是你", qx + qw / 2, qy + 42);
+              ctx.font = `900 32px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("你会选择拿补偿款离开故土，", qx + qw / 2, qy + 92);
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.fillText("还是像最后那位老人一样守到最后？", qx + qw / 2, qy + 132);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // ========== 1.4s DOSSIER ARCHIVE SWITCH PULSE (at +0.60s inside buffer!) ==========
+          const tSfx = tArch0 + 0.60;
+          if (t >= tSfx && t <= tSfx + 0.75) {
+            const sp = (t - tSfx) / 0.75;
+            ctx.save();
+            ctx.strokeStyle = `rgba(245, 197, 66, ${(1 - sp) * 0.85})`;
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.arc(STAGE_W / 2, STAGE_H / 2, 24 + easeOut(sp) * 260, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // ========== ACT 2: Exact-Frame Domino Ballistic Arc -> EP.11 Baarle-Nassau (fades out cleanly before brand!) ==========
+          const act2FadeOut = 1 - clamp((t - (tBrand - 0.30)) / 0.28, 0, 1);
+          if (t >= tNext - 0.05 && act2FadeOut > 0.01) {
+            const a2 = easeOut(clamp((t - (tNext - 0.05)) / 0.35, 0, 1)) * act2FadeOut;
+            const m2 = map2 || map;
+            const k2 = kit2 || kit;
+
+            const arcP = easeOut(clamp((t - tNext) / Math.max(1.8, tBaarle - tNext + 1.2), 0, 1));
+            k2.drawArc(CENTRALIA, BAARLE, arcP, {
+              color: COLORS.gold, width: 4.4, lift: 72, comet: arcP < 0.99, t, alpha: a2,
+            });
+
+            const pB = m2.project(BAARLE);
+            if (arcP > 0.55) {
+              const ba = easeOut(clamp((arcP - 0.55) / 0.45, 0, 1)) * a2;
+              k2.drawPulse(pB.x, pB.y, COLORS.gold, t, { maxR: 54, alpha: ba });
+
+              // Stylized nested enclave mini-squares glowing around Baarle-Nassau on "二十多块飞地套着八块反向飞地"
+              if (t >= tEnc - 0.5) {
+                const ea = easeOut(clamp((t - (tEnc - 0.5)) / 0.5, 0, 1)) * ba;
+                ctx.save();
+                ctx.globalAlpha = ea;
+                // Belgian enclaves in NL (red/gold) with Dutch counter-enclaves inside (blue)!
+                const boxes = [
+                  [-38, -28, 30, 22, true], [14, -34, 24, 20, false], [-22, 16, 36, 24, true], [22, 14, 22, 18, false],
+                ];
+                boxes.forEach(([dx, dy, bw, bh, hasInner]) => {
+                  ctx.fillStyle = "rgba(245, 197, 66, 0.28)";
+                  ctx.strokeStyle = COLORS.gold;
+                  ctx.lineWidth = 2;
+                  ctx.fillRect(pB.x + dx, pB.y + dy, bw, bh);
+                  ctx.strokeRect(pB.x + dx, pB.y + dy, bw, bh);
+                  if (hasInner) {
+                    ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.strokeStyle = COLORS.blue;
+                    ctx.fillRect(pB.x + dx + 8, pB.y + dy + 6, bw - 16, bh - 12);
+                    ctx.strokeRect(pB.x + dx + 8, pB.y + dy + 6, bw - 16, bh - 12);
+                  }
+                });
+                ctx.restore();
+              }
+
+              // Clean centered safe-zone Next File teaser card (above subtitles, zero overlap!)
+              const cx = 64, cy = 48, cw = 824, ch = 122;
+              k2.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: ba });
+              ctx.save();
+              ctx.globalAlpha = ba;
+              ctx.textAlign = "center";
+              ctx.font = `800 20px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("NEXT FILE // 荷比边境 · 巴勒纳绍 (51.44°N, 4.93°E)", cx + cw / 2, cy + 38);
+              ctx.font = `900 32px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("20+ 块飞地套 8 块反向飞地 · 门牌决定国籍", cx + cw / 2, cy + 88);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

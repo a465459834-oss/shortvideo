@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.10 S01 — 1962 vs 2024 左右分屏开场与《寂静岭》原型</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME10;
+      const CENTRALIA = [-76.3405, 40.8043];
+
+      // Synthetic 1962 town street & building blocks mapped on Centralia's real road grid
+      const BLOCKS_1962 = [];
+      for (let gx = -5; gx <= 4; gx++) {
+        for (let gy = -3; gy <= 3; gy++) {
+          if (Math.abs(gx) + Math.abs(gy) > 6) continue;
+          BLOCKS_1962.push([
+            CENTRALIA[0] + gx * 0.00145 + (gy % 2) * 0.0002,
+            CENTRALIA[1] + gy * 0.00095,
+          ]);
+        }
+      }
+
+      window.DME10.initScene({
+        chapterIdx: 0,
+        epSub: "美国宾州森特勒利亚 · 40.80°N 76.34°W",
+        defaultLen: 17.43,
+        maxzoom: 15,
+        brightMax: 0.84,
+        saturation: -0.22,
+        initCam: { center: CENTRALIA, zoom: 13.7, pitch: 34, bearing: -8 },
+        getCamera(t, L) {
+          const k = easeInOut(clamp(t / Math.max(1, L), 0, 1));
+          return {
+            center: [lerp(CENTRALIA[0] - 0.001, CENTRALIA[0] + 0.0012, k), lerp(CENTRALIA[1] - 0.0005, CENTRALIA[1] + 0.0008, k)],
+            zoom: lerp(13.65, 14.35, k),
+            pitch: lerp(32, 42, k),
+            bearing: lerp(-8, 6, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const t60y = Number(qs.get("t_60y")) || 3.80;
+          const tLast = Number(qs.get("t_last")) || 8.30;
+          const tZip = Number(qs.get("t_zip")) || 10.60;
+          const tSfx = Number(qs.get("t_sfx")) || 12.10;
+          const tSH = Number(qs.get("t_sh")) || 14.10;
+
+          // Split divider position: starts centered (540), sweeps smoothly right->left on "烧到只剩最后一个人" to show town erasure!
+          const sweepK = easeInOut(clamp((t - (tLast - 1.2)) / 3.8, 0, 1));
+          const splitX = lerp(540, 310, sweepK);
+          const splitFadeOut = 1 - clamp((t - (tSH - 0.95)) / 0.40, 0, 1);
+
+          // ========== ACT 1: 1962 vs 2024 Live Split-Screen Comparison over real Centralia satellite ==========
+          if (splitFadeOut > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = splitFadeOut;
+
+            // Left Half (1962 Vibrant Coal Town Tint + Amber Street Grid & Building Blocks)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, splitX, STAGE_H);
+            ctx.clip();
+            ctx.fillStyle = "rgba(245, 175, 45, 0.14)";
+            ctx.fillRect(0, 0, splitX, STAGE_H);
+
+            BLOCKS_1962.forEach((ll, i) => {
+              const p = map.project(ll);
+              if (p.x > splitX + 20) return;
+              ctx.fillStyle = "rgba(245, 197, 66, 0.72)";
+              ctx.fillRect(p.x - 8, p.y - 5, 16, 10);
+              ctx.strokeStyle = "rgba(255, 240, 180, 0.85)";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(p.x - 8, p.y - 5, 16, 10);
+            });
+            ctx.restore();
+
+            // Right Half (2024 Desolate Ash Ghost Town + Subterranean Ember Glow + Drifting Smoke)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(splitX, 0, STAGE_W - splitX, STAGE_H);
+            ctx.clip();
+            ctx.fillStyle = "rgba(18, 22, 30, 0.34)";
+            ctx.fillRect(splitX, 0, STAGE_W - splitX, STAGE_H);
+            const pC = map.project(CENTRALIA);
+            kit.drawEmberGlow(pC.x + 80, pC.y + 20, 170, 0.82 * splitFadeOut, t);
+            kit.drawSmokePlume(pC.x + 40, pC.y + 30, 180, 0.95 * splitFadeOut, t, 1);
+            kit.drawSmokePlume(pC.x + 170, pC.y - 10, 150, 0.85 * splitFadeOut, t, 2);
+            kit.drawSmokePlume(pC.x + 270, pC.y + 60, 140, 0.75 * splitFadeOut, t, 3);
+            ctx.restore();
+
+            // Glowing vertical split divider
+            ctx.save();
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 3.2;
+            ctx.shadowColor = COLORS.gold;
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.moveTo(splitX, 0);
+            ctx.lineTo(splitX, STAGE_H);
+            ctx.stroke();
+            ctx.restore();
+
+            // Left Top Label (1962)
+            const aIn = easeOut(clamp(t / 0.45, 0, 1)) * splitFadeOut;
+            kit.drawFrostedCard(38, 46, 250, 102, { border: COLORS.gold, accent: COLORS.gold, alpha: aIn });
+            ctx.save();
+            ctx.globalAlpha = aIn;
+            ctx.font = `900 34px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("1962 年", 56, 92);
+            ctx.font = `800 20px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("1,500 人 · 繁华煤镇", 56, 128);
+            ctx.restore();
+
+            // Right Top Label (2024)
+            const rx = 640;
+            kit.drawFrostedCard(rx, 46, 290, 102, { border: COLORS.redHi, accent: COLORS.redHi, alpha: aIn });
+            ctx.save();
+            ctx.globalAlpha = aIn;
+            ctx.font = `900 34px ${SANS}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("2024 年", rx + 18, 92);
+            ctx.font = `800 20px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("仅剩 1 人 · 邮编注销", rx + 18, 128);
+            ctx.restore();
+
+            // 60+ Years burning counter badge (bottom-left above subtitle)
+            if (t >= t60y - 0.2 && t < tZip - 0.1) {
+              const a60 = easeOut(clamp((t - (t60y - 0.2)) / 0.4, 0, 1)) * splitFadeOut;
+              kit.drawStatPopup("连烧 60+ 年", "地下无烟煤火至今未灭", 46, 444, {
+                size: 56, subSize: 22, color: COLORS.ember, alpha: a60,
+              });
+            }
+
+            // Zip Revoked impact stamp + opening rumble shockwave!
+            if (t >= tZip - 0.2) {
+              const sk = clamp((t - (tZip - 0.2)) / 0.30, 0, 1);
+              kit.drawStamp("ZIP 17927\n永久注销", 690, 310, {
+                size: 38,
+                rot: -0.08,
+                scale: lerp(1.65, 1.0, easeOutBack(sk)),
+                alpha: clamp(sk * 1.5, 0, 1) * splitFadeOut,
+                color: COLORS.redHi,
+              });
+            }
+            if (t >= tSfx && t <= tSfx + 0.90) {
+              const sp = (t - tSfx) / 0.90;
+              const pC = map.project(CENTRALIA);
+              ctx.save();
+              ctx.strokeStyle = `rgba(255, 94, 26, ${(1 - sp) * 0.92 * splitFadeOut})`;
+              ctx.lineWidth = 4.5;
+              ctx.beginPath();
+              ctx.arc(pC.x, pC.y, 24 + easeOut(sp) * 240, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            ctx.restore();
+          }
+
+          // ========== ACT 2: Silent Hill Real-Life Prototype Reveal (zero overlap — split cleared!) ==========
+          if (t >= tSH - 0.55) {
+            const aSH = easeOut(clamp((t - (tSH - 0.55)) / 0.45, 0, 1));
+            const pC = map.project(CENTRALIA);
+
+            // Drifting eerie ash mist & crimson ember glow
+            ctx.save();
+            ctx.fillStyle = `rgba(8, 12, 18, ${0.42 * aSH})`;
+            ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+            ctx.restore();
+            kit.drawEmberGlow(pC.x, pC.y, 240, 0.85 * aSH, t);
+            kit.drawSmokePlume(pC.x - 160, pC.y + 120, 260, 0.9 * aSH, t, 4);
+            kit.drawSmokePlume(pC.x + 140, pC.y + 90, 240, 0.9 * aSH, t, 5);
+
+            // Clean center title slam
+            const sk = clamp((t - (tSH - 0.35)) / 0.38, 0, 1);
+            const sc = lerp(1.18, 1.0, easeOut(sk));
+            ctx.save();
+            ctx.globalAlpha = aSH;
+            ctx.translate(STAGE_W / 2, 265);
+            ctx.scale(sc, sc);
+            ctx.textAlign = "center";
+            ctx.shadowColor = "rgba(0,0,0,0.98)";
+            ctx.shadowBlur = 26;
+            ctx.font = `900 72px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("《寂静岭》", 0, -10);
+            ctx.font = `900 36px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("现 实 世 界 真 实 原 型", 0, 48);
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

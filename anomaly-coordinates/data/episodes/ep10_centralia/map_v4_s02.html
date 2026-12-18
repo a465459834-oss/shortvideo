@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.10 S02 — 火种入地：双图层切入宾州森特勒利亚与 1962 矿道复燃</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME10;
+
+      const CENTRALIA = [-76.3405, 40.8043];
+      const LANDFILL = [-76.3368, 40.7998]; // Odd Fellows Cemetery / 1962 landfill pit south-east edge
+      const PA_POLY = [
+        [-80.52, 42.26], [-79.76, 42.26], [-79.76, 42.00], [-75.36, 42.00],
+        [-74.70, 41.35], [-75.14, 40.68], [-74.75, 40.15], [-75.15, 39.88],
+        [-75.78, 39.72], [-80.52, 39.72], [-80.52, 42.26],
+      ];
+      // Pennsylvania Anthracite Coal Belt rough outline
+      const ANTHRACITE_BELT = [
+        [-76.85, 40.55], [-76.25, 40.72], [-75.65, 41.35], [-75.48, 41.58],
+        [-75.85, 41.48], [-76.45, 40.98], [-76.95, 40.68], [-76.85, 40.55],
+      ];
+      // Subterranean abandoned mine shaft branches radiating from landfill pit under town
+      const SHAFTS = [
+        [LANDFILL, [-76.3390, 40.8022], [-76.3422, 40.8048], [-76.3480, 40.8075]],
+        [LANDFILL, [-76.3425, 40.8005], [-76.3490, 40.8012], [-76.3560, 40.8024]],
+        [LANDFILL, [-76.3330, 40.8030], [-76.3270, 40.8062]],
+        [[-76.3422, 40.8048], [-76.3395, 40.8085], [-76.3350, 40.8115]],
+      ];
+
+      window.DME10.initScene({
+        chapterIdx: 1,
+        epSub: "宾州无烟煤产区 · 1962 年 5 月",
+        defaultLen: 38.39,
+        maxzoom: 15,
+        initCam: { center: [-77.1, 40.85], zoom: 5.9, pitch: 26, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Layer 1 (#map): Crisp US Mid-Atlantic & Pennsylvania Anthracite Region medium shot
+          const tMay27 = Number(qs.get("t_may27")) || 6.90;
+          const k = easeInOut(clamp(t / Math.max(2.0, tMay27), 0, 1));
+          return {
+            center: [lerp(-77.1, -76.34, k), lerp(40.85, 40.80, k)],
+            zoom: lerp(5.9, 7.6, k),
+            pitch: lerp(26, 34, k),
+            bearing: 0,
+          };
+        },
+        dualMap: {
+          // Layer 2 (#map2): Preloaded high-res Centralia town & landfill satellite view!
+          // Cross-dissolves smoothly on "5月27日" (zero black sea, zero blurry intermediate tiles!)
+          maxzoom: 15,
+          brightMax: 0.84,
+          saturation: -0.24,
+          initCam: { center: LANDFILL, zoom: 13.4, pitch: 34, bearing: -6 },
+          getCameraAndOpacity(t, L, qs) {
+            const tMay27 = Number(qs.get("t_may27")) || 6.90;
+            const tShaft = Number(qs.get("t_shaft")) || 29.0;
+            const tX0 = Math.max(4.8, tMay27 - 0.55);
+            const tX1 = tX0 + 0.40;
+            const opacity = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+
+            if (t < tX0) {
+              return { opacity: 0, cam: { center: LANDFILL, zoom: 13.4, pitch: 34, bearing: -6 } };
+            }
+            if (t < tShaft - 1.0) {
+              const k = easeInOut(clamp((t - tX0) / Math.max(2.0, tShaft - 1.0 - tX0), 0, 1));
+              return {
+                opacity,
+                cam: {
+                  center: [lerp(LANDFILL[0], CENTRALIA[0], k), lerp(LANDFILL[1], CENTRALIA[1], k)],
+                  zoom: lerp(13.4, 14.1, k),
+                  pitch: lerp(34, 42, k),
+                  bearing: lerp(-6, 8, k),
+                },
+              };
+            }
+            // Pull slightly out & tilt deeper to reveal subterranean shaft network under entire town
+            const k = easeInOut(clamp((t - (tShaft - 1.0)) / Math.max(2.0, L - (tShaft - 1.0)), 0, 1));
+            return {
+              opacity: 1,
+              cam: {
+                center: [lerp(CENTRALIA[0], -76.341, k), lerp(CENTRALIA[1], 40.8035, k)],
+                zoom: lerp(14.1, 13.15, k),
+                pitch: lerp(42, 46, k),
+                bearing: lerp(8, 16, k),
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs }) {
+          const tLock = Number(qs.get("t_lock")) || 5.20;
+          const tMay27 = Number(qs.get("t_may27")) || 6.90;
+          const tMay29 = Number(qs.get("t_may29")) || 20.50;
+          const tShaft = Number(qs.get("t_shaft")) || 29.00;
+          const tSeam = Number(qs.get("t_seam")) || 35.20;
+
+          const tX0 = Math.max(4.8, tMay27 - 0.55);
+          const tX1 = tX0 + 0.40;
+
+          // ========== ACT 1: Pennsylvania Anthracite Coal Belt Overview (on #map, clears cleanly before crossfade) ==========
+          const act1Fade = 1 - clamp((t - (tX0 - 0.10)) / 0.35, 0, 1);
+          if (act1Fade > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1Fade;
+            kit.drawRegionGlow(PA_POLY, {
+              fill: "rgba(245, 197, 66, 0.16)", stroke: COLORS.gold, lineWidth: 2.6, alpha: act1Fade,
+            });
+            kit.drawRegionGlow(ANTHRACITE_BELT, {
+              fill: "rgba(255, 94, 26, 0.34)", stroke: COLORS.ember, lineWidth: 2.8, alpha: act1Fade,
+            });
+            const pC = map.project(CENTRALIA);
+            kit.drawPulse(pC.x, pC.y, COLORS.redHi, t, { maxR: 52, alpha: act1Fade });
+            kit.drawPill(pC.x, pC.y, "森特勒利亚 // 1962.05", {
+              bg: COLORS.red, sub: "宾夕法尼亚州 · 无烟煤产区", dx: 24, dy: -36, size: 21,
+              alpha: easeOut(clamp((t - 0.5) / 0.5, 0, 1)) * act1Fade,
+            });
+            kit.drawStatPopup("1962 年 5 月", "美国宾夕法尼亚 · 无烟煤核心带", 46, 110, {
+              size: 52, subSize: 22, color: COLORS.gold, alpha: easeOut(clamp(t / 0.45, 0, 1)) * act1Fade,
+            });
+            ctx.restore();
+          }
+
+          // ========== ACT 2: Centralia Landfill Pit Burn -> Extinguish -> May 29 Re-ignition -> Shaft Entry (on #map2) ==========
+          const a2 = easeOut(clamp((t - tX1) / 0.40, 0, 1));
+          if (a2 <= 0.01) return;
+          const m2 = map2 || map;
+          const k2 = kit2 || kit;
+
+          const pPit = m2.project(LANDFILL);
+          const pTown = m2.project(CENTRALIA);
+
+          // Town center reference marker
+          k2.drawPill(pTown.x, pTown.y, "森特勒利亚镇中心", {
+            bg: "rgba(15, 23, 42, 0.88)", sub: "40.80°N · 76.34°W", dx: -24, dy: -40, size: 18, alpha: a2 * 0.9,
+          });
+
+          // Phase 2A (May 27 burn + water extinguish)
+          const extinguishStart = tMay29 - 3.6;
+          const isExtinguished = t >= extinguishStart && t < tMay29 - 0.15;
+          const isReignited = t >= tMay29 - 0.15;
+
+          if (!isExtinguished) {
+            k2.drawEmberGlow(pPit.x, pPit.y, isReignited ? 118 : 74, a2, t);
+            k2.drawSmokePlume(pPit.x, pPit.y, isReignited ? 150 : 95, a2, t, 7);
+          } else {
+            // Brief blue water suppression wave on "明火很快被水浇灭"
+            k2.drawPulse(pPit.x, pPit.y, COLORS.blue, t, { maxR: 54, alpha: a2 });
+            k2.drawSmokePlume(pPit.x, pPit.y, 65, a2 * 0.55, t, 7);
+          }
+
+          k2.drawPill(pPit.x, pPit.y, isReignited ? "坑壁深处复燃！" : "镇垃圾填埋坑", {
+            bg: isReignited ? COLORS.red : isExtinguished ? "#0284C7" : "#D97706",
+            sub: isReignited ? "1962.05.29 · 两天后钻出地火" : isExtinguished ? "消防水浇灭地表明火" : "1962.05.27 · 清理焚烧作业",
+            dx: 24, dy: 28, size: 20, alpha: a2,
+          });
+
+          // Left timeline card (clears cleanly when Shaft Network kicks in? No, stays top-left away from shafts!)
+          const cardA = a2 * (1 - clamp((t - (tShaft - 0.8)) / 0.40, 0, 1));
+          if (cardA > 0.01) {
+            const cx = 42, cy = 48, cw = 390, ch = 228;
+            k2.drawFrostedCard(cx, cy, cw, ch, {
+              border: isReignited ? COLORS.redHi : COLORS.gold,
+              accent: isReignited ? COLORS.redHi : COLORS.gold,
+              alpha: cardA,
+            });
+            ctx.save();
+            ctx.globalAlpha = cardA;
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("1962 垃圾坑起火时间线", cx + 18, cy + 32);
+
+            ctx.font = `900 24px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("05.27  垃圾坑焚烧作业", cx + 18, cy + 78);
+            ctx.font = `700 17px ${SANS}`;
+            ctx.fillStyle = COLORS.muted;
+            ctx.fillText("原始起因有争议 · 当晚用水扑灭明火", cx + 18, cy + 106);
+
+            if (isReignited) {
+              const rk = easeOut(clamp((t - (tMay29 - 0.15)) / 0.35, 0, 1));
+              ctx.globalAlpha = cardA * rk;
+              ctx.fillStyle = "rgba(217, 56, 41, 0.22)";
+              k2.rr(cx + 16, cy + 128, cw - 32, 82, 8);
+              ctx.fill();
+              ctx.strokeStyle = COLORS.redHi;
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.font = `900 28px ${SANS}`;
+              ctx.fillStyle = COLORS.redHi;
+              ctx.fillText("05.29  两天后坑壁复燃！", cx + 28, cy + 166);
+              ctx.font = `700 17px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("地底暗火早已点燃下方煤层", cx + 28, cy + 196);
+            }
+            ctx.restore();
+          }
+
+          // Phase 2B: Subterranean Abandoned Mine Shaft Network Illuminating Under Town!
+          if (t >= tShaft - 0.35) {
+            const shA = easeOut(clamp((t - (tShaft - 0.35)) / 0.50, 0, 1));
+            const prog = easeOut(clamp((t - (tShaft - 0.20)) / Math.max(2.5, tSeam - tShaft + 2.2), 0, 1));
+            SHAFTS.forEach((coords, idx) => {
+              const p = clamp(prog * 1.35 - idx * 0.14, 0, 1);
+              if (p <= 0.01) return;
+              const h = k2.drawPolylineGeo(coords, p, {
+                color: idx % 2 === 0 ? COLORS.ember : COLORS.redHi,
+                width: 4.4,
+                dashed: [10, 6],
+                t,
+                alpha: shA,
+              });
+              if (h) k2.drawEmberGlow(h.x, h.y, 44, shA * 0.85, t);
+            });
+
+            k2.drawStatPopup("未封死废弃矿口", "火种直贯地下百年无烟煤层", 46, 112, {
+              size: 48, subSize: 22, color: COLORS.ember, alpha: shA,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

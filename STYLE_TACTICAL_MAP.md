@@ -132,6 +132,7 @@ templates/domino_arc_outro.html
 2. **锁定演播室暗室母带处理链与 `-14 LUFS` 响度标准**：
    - 干声自动挂载：`equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12`；
    - 全程混入 `-25dB` 纯谐波深海低频悬疑底噪，所有多轨 `amix` 强制关闭自动衰减（`normalize=0`），最后一句落音后自动保留 **`0.8s` 自然余韵底噪缓冲**；
+   - **正片与下期预告 `1.4s` 卷宗归档缓冲带（EP.10 起全系列硬性规范）**：正片收尾句落音与“下一份卷宗……”开口之间，必须强制插入 **`1400ms`（1.4 秒）物理静音停顿**，并在停顿第 **`0.6s`** 处混入克制的**档案合拢/雷达切换 SFX（`-16dB`）**；Phase B 同步在这 `1.4s` 窗口内将上一案局部地图快速拉远回全球宏观视角并清空旧标签，待 `1.4s` 人声念出“下一份卷宗”同一帧射出下期琥珀金多米诺飞线；
    - Phase A 母带（`epXX_master.mp3`）与 Phase B 成片音频链最末端一律强制挂载 `alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7`（目标响度 `-14 LUFS`，真峰值上限 `-1.0 dBTP`，对齐抖音外放响度且不破音）。
 3. **自动质检与局部自修改闭环（Self-Healing Audio Pipeline）**：
    - Phase A 按自然意群分句合成独立切片（`audio/segments/seg_001.mp3` ...），切勿把多句粘连成无标点长串，便于单句精确重录；

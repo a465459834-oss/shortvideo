@@ -328,10 +328,11 @@
           "part_id": "S06_P2",
           "rate": "-4%",
           "pause_before_ms": 0,
-          "pause_after_ms": 550,
+          "pause_after_ms": 1400,
+          "sfx_after": "dossier_archive_switch",
           "atomic_segment": true,
-          "display_phrased": "如果换作是你，你会拿补偿款离开故土，|还是像最后那位老人一样守到最后？",
-          "tts_phrased": "如果换作是你，你会拿补偿款离开故土，|还是像最后那位老人一样守到最后？"
+          "display_phrased": "如果换作是你，你会选择拿补偿款离开故土，|还是像最后那位老人一样守到最后？",
+          "tts_phrased": "如果换作是你，你会选择拿补偿款离开故土，|还是像最后那位老人一样守到最后？"
         },
         {
           "part_id": "S06_P3",
@@ -340,7 +341,7 @@
           "pause_after_ms": 350,
           "atomic_segment": true,
           "display_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍——",
-          "tts_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍——"
+          "tts_phrased": "下一份卷宗：河比边境小镇巴勒纳绍——"
         },
         {
           "part_id": "S06_P4",
@@ -355,6 +356,7 @@
       "triggers": {
         "no_mans_land": "无人禁区",
         "interactive_q": "守到最后",
+        "outro_next_file": "下一份卷宗",
         "outro_baarle_lock": "巴勒纳绍",
         "outro_enclaves": "反向飞地",
         "outro_doorplate": "哪个国家"

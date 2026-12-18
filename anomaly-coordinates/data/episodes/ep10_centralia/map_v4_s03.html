@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.10 S03 — 地下迷宫：30 层楼深透明剖面 + 2,100 个足球场火海 + 天然烟囱</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME10;
+      const CENTRALIA = [-76.3405, 40.8043];
+      // 8-mile (13km) burning Buck Mountain coal corridor (~3,700 acres)
+      const FIRE_CORRIDOR = [
+        [-76.415, 40.782], [-76.375, 40.794], [-76.338, 40.804], [-76.292, 40.818],
+        [-76.278, 40.806], [-76.322, 40.790], [-76.368, 40.778], [-76.408, 40.768],
+        [-76.415, 40.782],
+      ];
+      const SEAM_LINE = [[-76.410, 40.775], [-76.372, 40.788], [-76.3405, 40.8043], [-76.286, 40.812]];
+
+      window.DME10.initScene({
+        chapterIdx: 2,
+        epSub: "地下 300 英尺 · 3,700 英亩火区",
+        defaultLen: 30.52,
+        maxzoom: 14,
+        brightMax: 0.78,
+        saturation: -0.34,
+        initCam: { center: CENTRALIA, zoom: 13.4, pitch: 44, bearing: 10 },
+        getCamera(t, L, qs) {
+          const tBelt = Number(qs.get("t_belt")) || 8.0;
+          const tChim = Number(qs.get("t_chimney")) || 19.6;
+          // Act 1 (0..tBelt-0.5): Slow zoom over Centralia backing the transparent 30-story underground cutaway
+          if (t < tBelt - 0.5) {
+            const k = easeInOut(clamp(t / Math.max(1.5, tBelt - 0.5), 0, 1));
+            return {
+              center: [lerp(CENTRALIA[0], -76.338, k), lerp(CENTRALIA[1], 40.803, k)],
+              zoom: lerp(13.4, 13.8, k),
+              pitch: lerp(44, 48, k),
+              bearing: lerp(10, 18, k),
+            };
+          }
+          // Act 2 (tBelt-0.5..tChim-0.5): Pull up to reveal full 8-mile / 3,700-acre burning anthracite corridor!
+          if (t < tChim - 0.5) {
+            const k = easeInOut(clamp((t - (tBelt - 0.5)) / 3.2, 0, 1));
+            return {
+              center: [lerp(-76.338, -76.345, k), lerp(40.803, 40.796, k)],
+              zoom: lerp(13.8, 11.45, k),
+              pitch: lerp(48, 36, k),
+              bearing: lerp(18, 0, k),
+            };
+          }
+          // Act 3 (tChim-0.5..end): Push back into burning ridge showing oxygen fissures & smoke vents
+          const k = easeInOut(clamp((t - (tChim - 0.5)) / Math.max(2.0, L - (tChim - 0.5)), 0, 1));
+          return {
+            center: [lerp(-76.345, -76.340, k), lerp(40.796, 40.803, k)],
+            zoom: lerp(11.45, 12.6, k),
+            pitch: lerp(36, 44, k),
+            bearing: lerp(0, -10, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const t300 = Number(qs.get("t_300ft")) || 1.60;
+          const t30f = Number(qs.get("t_30f")) || 3.80;
+          const tBelt = Number(qs.get("t_belt")) || 8.00;
+          const tArea = Number(qs.get("t_area")) || 11.20;
+          const tFields = Number(qs.get("t_fields")) || 14.50;
+          const tChim = Number(qs.get("t_chimney")) || 19.60;
+          const tVerd = Number(qs.get("t_verdict")) || 27.00;
+
+          // ========== ACT 1: Transparent 300ft (30-Story) Underground Coal Seam Cutaway (clears before Act 2!) ==========
+          const act1Out = 1 - clamp((t - (tBelt - 0.85)) / 0.40, 0, 1);
+          const act1A = easeOut(clamp(t / 0.45, 0, 1)) * act1Out;
+          if (act1A > 0.01) {
+            const x0 = 54, y0 = 66, w = 856, h = 442;
+            const surfY = y0 + 78;
+            const deepY = y0 + 392;
+            const depthProg = easeOut(clamp((t - 0.25) / Math.max(1.8, t30f + 1.2), 0, 1));
+
+            ctx.save();
+            ctx.globalAlpha = act1A;
+
+            // Sleek translucent geological blueprint panel (lets real satellite show dimly behind!)
+            ctx.fillStyle = "rgba(8, 12, 20, 0.72)";
+            kit.rr(x0, y0, w, h, 12);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // Surface ground line & tiny town silhouettes
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 24, surfY);
+            ctx.lineTo(x0 + w - 24, surfY);
+            ctx.stroke();
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("地表 · 森特勒利亚镇区 (0 m)", x0 + 30, surfY - 14);
+
+            // Stylized surface houses
+            [180, 260, 360, 470, 560].forEach((hx) => {
+              ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+              ctx.fillRect(x0 + hx, surfY - 18, 22, 18);
+              ctx.beginPath();
+              ctx.moveTo(x0 + hx - 3, surfY - 18);
+              ctx.lineTo(x0 + hx + 11, surfY - 30);
+              ctx.lineTo(x0 + hx + 25, surfY - 18);
+              ctx.closePath();
+              ctx.fill();
+            });
+
+            // Horizontal rock strata dashed lines
+            [0.25, 0.50, 0.75, 1.0].forEach((frac, idx) => {
+              const ly = lerp(surfY, deepY, frac);
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([6, 6]);
+              ctx.beginPath();
+              ctx.moveTo(x0 + 24, ly);
+              ctx.lineTo(x0 + w - 24, ly);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.font = `700 15px ${MONO}`;
+              ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+              ctx.fillText(`-${Math.round(frac * 90)} m`, x0 + w - 82, ly - 5);
+            });
+
+            // Glowing burning Buck Mountain coal tunnel diving down to 300ft (90m)
+            const curDepthY = lerp(surfY + 12, deepY, depthProg);
+            ctx.strokeStyle = COLORS.ember;
+            ctx.lineWidth = 10;
+            ctx.lineCap = "round";
+            ctx.shadowColor = COLORS.redHi;
+            ctx.shadowBlur = 22;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 200, surfY);
+            ctx.lineTo(x0 + 240, lerp(surfY, curDepthY, 0.35));
+            ctx.lineTo(x0 + 390, lerp(surfY, curDepthY, 0.68));
+            ctx.lineTo(x0 + 540, curDepthY);
+            ctx.lineTo(x0 + 700, curDepthY - 12);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Ember core glowing at deepest fire front
+            kit.drawEmberGlow(x0 + 540, curDepthY, 64, act1A, t);
+            kit.drawEmberGlow(x0 + 700, curDepthY - 12, 50, act1A * depthProg, t);
+
+            // 30-Story Skyscraper Visual Depth Ruler on Left!
+            const bldX = x0 + 68, bldW = 68, bldH = (deepY - surfY) * easeOut(clamp((t - (t30f - 0.5)) / 1.0, 0, 1));
+            if (bldH > 8) {
+              ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+              ctx.strokeStyle = COLORS.blue;
+              ctx.lineWidth = 2.0;
+              ctx.fillRect(bldX, surfY, bldW, bldH);
+              ctx.strokeRect(bldX, surfY, bldW, bldH);
+              // Floor ticks (30 floors)
+              const floors = Math.floor((bldH / (deepY - surfY)) * 30);
+              for (let fl = 1; fl <= floors; fl++) {
+                const fy = surfY + (fl / 30) * (deepY - surfY);
+                ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+                ctx.fillRect(bldX + 10, fy - 4, 16, 3);
+                ctx.fillRect(bldX + 40, fy - 4, 16, 3);
+              }
+            }
+
+            // Massive 1.4x Chinese Depth Readout (Top-Right inside blueprint)
+            const curFt = Math.round(300 * depthProg);
+            const curFloors = Math.round(30 * depthProg);
+            kit.drawStatPopup(`${curFt} 英尺深`, `约 90 米 · 相当于整整 ${curFloors} 层楼深`, x0 + w - 34, y0 + 150, {
+              align: "right", size: 58, subSize: 23, color: COLORS.ember, alpha: act1A,
+            });
+            ctx.restore();
+          }
+
+          // ========== ACT 2: Full 8-Mile / 3,700-Acre Burning Corridor = 2,100 Football Fields (clears before Act 3!) ==========
+          const act2In = easeOut(clamp((t - (tBelt - 0.35)) / 0.45, 0, 1));
+          const act2Out = 1 - clamp((t - (tChim - 0.80)) / 0.40, 0, 1);
+          const act2A = act2In * act2Out;
+          if (act2A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act2A;
+            kit.drawRegionGlow(FIRE_CORRIDOR, {
+              fill: "rgba(255, 72, 24, 0.30)", stroke: COLORS.ember, lineWidth: 3.2, alpha: act2A,
+            });
+            const seamP = easeOut(clamp((t - (tBelt - 0.2)) / 2.8, 0, 1));
+            const head = kit.drawPolylineGeo(SEAM_LINE, seamP, {
+              color: COLORS.gold, width: 4.5, dashed: [10, 6], t, alpha: act2A,
+            });
+            if (head) kit.drawEmberGlow(head.x, head.y, 70, act2A, t);
+
+            // Top-left bold 1.4x stats
+            kit.drawStatPopup("8 英里 · 3,700 英亩", "约 13 公里长 · 15 平方公里地下火带", 46, 114, {
+              size: 50, subSize: 22, color: COLORS.gold, alpha: act2A,
+            });
+
+            // 2,100 Football Fields impact comparison card bottom-left (right on tFields!)
+            if (t >= tFields - 0.2) {
+              const fa = easeOut(clamp((t - (tFields - 0.2)) / 0.40, 0, 1)) * act2A;
+              const fx = 46, fy = 368, fw = 520, fh = 128;
+              kit.drawFrostedCard(fx, fy, fw, fh, {
+                bg: "rgba(38, 10, 8, 0.88)", border: COLORS.ember, accent: COLORS.ember, alpha: fa,
+              });
+              ctx.save();
+              ctx.globalAlpha = fa;
+              ctx.font = `900 44px ${SANS}`;
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.fillText("= 2,100 个标准足球场", fx + 22, fy + 62);
+              ctx.font = `800 21px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("整片地下无烟煤层全在阴燃扩张！", fx + 22, fy + 104);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // ========== ACT 3: Natural Oxygen Chimney Circuit + Verdict Stamp ==========
+          if (t >= tChim - 0.35) {
+            const a3 = easeOut(clamp((t - (tChim - 0.35)) / 0.45, 0, 1));
+            kit.drawRegionGlow(FIRE_CORRIDOR, {
+              fill: "rgba(255, 72, 24, 0.24)", stroke: COLORS.ember, lineWidth: 2.6, alpha: a3,
+            });
+
+            // Animated blue oxygen intake arrows + rising smoke vents over Centralia
+            const vents = [
+              [-76.355, 40.796], [-76.3405, 40.8043], [-76.322, 40.808],
+            ];
+            vents.forEach((ll, idx) => {
+              const p = map.project(ll);
+              kit.drawEmberGlow(p.x, p.y, 68, a3 * 0.85, t);
+              kit.drawSmokePlume(p.x + 14, p.y - 6, 130, a3, t, idx + 10);
+              // Downward blue O2 intake arrow
+              const drop = ((t * 1.4 + idx * 0.33) % 1) * 44;
+              ctx.save();
+              ctx.globalAlpha = a3 * (1 - drop / 56);
+              ctx.strokeStyle = COLORS.blue;
+              ctx.fillStyle = COLORS.blue;
+              ctx.lineWidth = 3.2;
+              ctx.beginPath();
+              ctx.moveTo(p.x - 24, p.y - 78 + drop);
+              ctx.lineTo(p.x - 24, p.y - 42 + drop);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(p.x - 24, p.y - 34 + drop);
+              ctx.lineTo(p.x - 31, p.y - 46 + drop);
+              ctx.lineTo(p.x - 17, p.y - 46 + drop);
+              ctx.closePath();
+              ctx.fill();
+              ctx.font = `800 15px ${MONO}`;
+              ctx.fillText("O2", p.x - 42, p.y - 84 + drop);
+              ctx.restore();
+            });
+
+            // Top-left Natural Chimney badge (fades out if Verdict banner takes center? Keep top-left clean, Verdict bottom-center!)
+            kit.drawStatPopup("天然烟囱供氧回路", "裂缝与旧通风井源源不断抽入氧气", 46, 108, {
+              size: 46, subSize: 22, color: COLORS.blue, alpha: a3,
+            });
+
+            if (t >= tVerd - 0.9) {
+              const vk = clamp((t - (tVerd - 0.9)) / 0.35, 0, 1);
+              const vx = 86, vy = 396, vw = 768, vh = 104;
+              kit.drawFrostedCard(vx, vy, vw, vh, {
+                bg: "rgba(32, 8, 8, 0.90)", border: COLORS.redHi, accent: COLORS.redHi, alpha: a3 * vk,
+              });
+              ctx.save();
+              ctx.globalAlpha = a3 * vk;
+              ctx.textAlign = "center";
+              ctx.font = `900 34px ${SANS}`;
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.fillText("水浇不透 · 土埋不住 · 自己供氧燃烧", vx + vw / 2, vy + 46);
+              ctx.font = `800 21px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("百年采煤留下的地下迷宫已彻底失控", vx + vw / 2, vy + 84);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

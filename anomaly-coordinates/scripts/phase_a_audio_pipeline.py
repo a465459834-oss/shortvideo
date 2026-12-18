@@ -103,6 +103,9 @@ def load_global_audio_config() -> dict:
         "vocal_makeup_db": float(mastering.get("vocal_makeup_db", 8.5)),
         "ambient_bed_db": float(mastering.get("ambient_bed_db", -25)),
         "outro_tail_ambient_ms": int(mastering.get("outro_tail_ambient_ms", 800)),
+        "next_file_transition_ms": int(mastering.get("next_file_transition_ms", 1400)),
+        "next_file_sfx_offset_ms": int(mastering.get("next_file_sfx_offset_ms", 600)),
+        "next_file_sfx_db": float(mastering.get("next_file_sfx_db", -16)),
         "amix_normalize": int(mastering.get("amix_normalize", 0)),
         "limiter": mastering.get("limiter", "alimiter=limit=0.84:level=disabled"),
         "loudnorm": mastering.get("loudnorm", "loudnorm=I=-14:TP=-1.0:LRA=7"),
@@ -595,7 +598,7 @@ def build_char_timeline_ms(disp_txt: str, tts_txt: str, vo_dur_ms: float, lead_t
     return disp, [base_ms + t for t in times]
 
 
-async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", use_whisper: bool = True):
+async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", use_whisper: bool = True, rerecord_ids: set[str] | None = None):
     acfg = load_global_audio_config()
     ep_dir = ROOT / "data" / "episodes" / ep_id
     sb_path = ep_dir / storyboard_name
@@ -606,9 +609,24 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
     seg_dir = audio_dir / "segments"
     work_dir = audio_dir / "_phase_a_work"
 
-    if acfg["force_clean_cache"] and audio_dir.exists():
+    partial_mode = bool(rerecord_ids)
+    prev_bnds_map = {}
+    prev_qa_map = {}
+    bnds_cache_path = seg_dir / "segments_boundaries.json"
+    qa_report_path = audio_dir / acfg["qa_report_name"]
+
+    if partial_mode:
+        if bnds_cache_path.exists():
+            prev_bnds_map = json.loads(bnds_cache_path.read_text(encoding="utf-8"))
+        if qa_report_path.exists():
+            prev_qa = json.loads(qa_report_path.read_text(encoding="utf-8"))
+            prev_qa_map = {s["seg_id"]: s for s in (prev_qa.get("segments") or [])}
+        if work_dir.exists():
+            shutil.rmtree(work_dir)
+    elif acfg["force_clean_cache"] and audio_dir.exists():
         for item in audio_dir.iterdir():
             shutil.rmtree(item) if item.is_dir() else item.unlink()
+
     audio_dir.mkdir(parents=True, exist_ok=True)
     seg_dir.mkdir(parents=True, exist_ok=True)
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -616,7 +634,6 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
     master_mp3 = audio_dir / f"{prefix}_master.mp3"
     timeline_json = audio_dir / f"{prefix}_timeline.json"
     sub_srt = audio_dir / f"{prefix}_v4.srt"
-    qa_report_path = audio_dir / acfg["qa_report_name"]
     fps = acfg["timeline_fps"]
 
     # ========== STEP 1: 按自然意群分句，合成所有独立切片 seg_001.mp3, seg_002.mp3... ==========
@@ -662,8 +679,16 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
                     **ps,
                 })
 
-    log(f"[STEP 1/3] Synthesizing {len(all_segments)} independent sentence segments -> {seg_dir}")
+    log(f"[STEP 1/3] Synthesizing segments ({'partial: ' + ','.join(sorted(rerecord_ids)) if partial_mode else f'all {len(all_segments)}'}) -> {seg_dir}")
     for seg in all_segments:
+        sid_key = seg["seg_id"]
+        if partial_mode and (sid_key not in rerecord_ids) and seg["mp3_path"].exists():
+            seg["boundaries"] = prev_bnds_map.get(sid_key, [])
+            seg["effective_tts"] = prev_qa_map.get(sid_key, {}).get("effective_tts", seg["tts_text"])
+            seg["effective_rate"] = prev_qa_map.get(sid_key, {}).get("effective_rate", seg["rate"])
+            seg["reused"] = True
+            continue
+        seg["reused"] = False
         bnds = await synth_segment_chunks(
             [seg["tts_text"]],
             acfg["voice"],
@@ -689,6 +714,15 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
         log(f"[STEP 2/3] Running faster-whisper ({acfg['whisper_model']}, {whisper_device_used}) QA across {len(all_segments)} segments...")
 
         for seg in all_segments:
+            if seg.get("reused") and seg["seg_id"] in prev_qa_map:
+                old_q = prev_qa_map[seg["seg_id"]]
+                seg["qa_status"] = old_q.get("status", "PASS")
+                if seg["qa_status"] == "SELF_HEALED":
+                    self_healed += 1
+                else:
+                    passed_first += 1
+                qa_entries.append(old_q)
+                continue
             heard = transcribe_segment(model, seg["mp3_path"], acfg["whisper_language"])
             ev = evaluate_transcript(seg["tts_text"], heard, acfg)
             healing_history = []
@@ -812,6 +846,10 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
         "segments": qa_entries,
     }
     qa_report_path.write_text(json.dumps(qa_summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    bnds_cache_path.write_text(
+        json.dumps({s["seg_id"]: s["boundaries"] for s in all_segments}, ensure_ascii=False),
+        encoding="utf-8",
+    )
     log(
         f"[QA SUMMARY] total={len(all_segments)} | pass_1st={passed_first} | healed={self_healed} | "
         f"alerts={flagged_review} -> {qa_report_path.name}"
@@ -1077,6 +1115,21 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
                 f"adelay={delay_ms}|{delay_ms},apad=whole_dur={total_sec:.4f}[sfx{idx}];"
             )
             mix_inputs.append(f"[sfx{idx}]")
+        elif ev_id == "dossier_archive_switch":
+            # Restrained archive-folder close thump + radar lock pulse at +600ms inside the 1.4s buffer (-16dB, 0.55s)
+            sfx_delay = delay_ms + acfg["next_file_sfx_offset_ms"]
+            expr = (
+                "0.36*sin(2*PI*(88-36*t)*t)*exp(-14*t)"
+                "+0.28*sin(2*PI*740*max(0,t-0.14))*exp(-11*max(0,t-0.14))*gt(t,0.14)"
+                "+0.18*sin(2*PI*1110*max(0,t-0.14))*exp(-13*max(0,t-0.14))*gt(t,0.14)"
+            )
+            sfx_chains.append(
+                f"aevalsrc='{expr}':s=44100:d=0.55,"
+                f"aformat=channel_layouts=stereo,lowpass=f=2400,"
+                f"afade=t=out:st=0.40:d=0.15,volume={acfg['next_file_sfx_db']}dB,"
+                f"adelay={sfx_delay}|{sfx_delay},apad=whole_dur={total_sec:.4f}[sfx{idx}];"
+            )
+            mix_inputs.append(f"[sfx{idx}]")
 
     # Pass 1: Mix vocals + ambient + SFX -> lossless pre-master WAV
     pre_master_wav = work_dir / "pre_master.wav"
@@ -1211,6 +1264,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="《经纬卷宗 · 时空多米诺》Phase A 自愈音轨与时间轴生成流水线")
     ap.add_argument("--ep", required=True, help="Episode folder name under data/episodes/, e.g. ep10_centralia")
     ap.add_argument("--storyboard", default="storyboard_v4.json")
+    ap.add_argument("--rerecord", default="", help="Comma-separated segment IDs to surgically re-record (e.g. seg_024,seg_025,seg_026), or 'none' to only remaster existing verified segments")
     ap.add_argument("--no-whisper", action="store_true", help="Skip faster-whisper reverse-ASR QA (debug only)")
     args = ap.parse_args()
-    asyncio.run(run_phase_a(args.ep, args.storyboard, use_whisper=(not args.no_whisper)))
+    if args.rerecord.strip().lower() == "none":
+        rr_set = {"__NONE__"}
+    else:
+        rr_set = {s.strip() for s in args.rerecord.split(",") if s.strip()} or None
+    asyncio.run(run_phase_a(args.ep, args.storyboard, use_whisper=(not args.no_whisper), rerecord_ids=rr_set))
