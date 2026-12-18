@@ -1,12 +1,12 @@
 {
   "episode_id": "ep10_centralia",
-  "title": "1962 森特勒利亚地下煤火 · 燃烧六十多年的空城",
+  "title": "1962 森特勒利亚地下煤火 · 《寂静岭》的现实原型",
   "chapters": [
-    "01 地底余烬",
-    "02 矿道迷宫",
-    "03 地裂毒烟",
-    "04 邮编注销",
-    "05 百年孤城"
+    "01 寂静岭原型",
+    "02 火种入地",
+    "03 地下迷宫",
+    "04 地表反扑",
+    "05 行政抹除"
   ],
   "coordinates": {
     "centralia": [
@@ -21,174 +21,340 @@
   "scenes": [
     {
       "id": "S01",
-      "code": "S01_HOOK_LANDFILL",
-      "chapter": "01 地底余烬",
-      "title": "黄金开场与 1962 垃圾坑复燃",
+      "code": "S01_HOOK_SILENT_HILL",
+      "chapter": "01 寂静岭原型",
+      "title": "开篇钩子：垃圾坑小火烧成《寂静岭》原型",
       "voice_lead_ms": 120,
-      "tail_pause_ms": 340,
+      "tail_pause_ms": 550,
       "parts": [
         {
-          "part_id": "S01A_HOOK",
-          "prosody_role": "urgent",
+          "part_id": "S01_P1",
+          "rate": "+2%",
+          "pause_before_ms": 0,
           "pause_after_ms": 350,
-          "sfx_after": "opening_deep_rumble",
-          "display_phrased": "一场看似不起眼的垃圾坑小火|竟然在地下连烧了六十多年|把一座上千人的美国小镇|硬生生烧到只剩一个人|连邮政编码都被永久注销了？",
-          "tts_phrased": "一场看似不起眼的垃圾坑小火|竟然在地下连烧了六十多年|把一座上千人的美国小镇|硬生生烧到只剩一个人|连邮政编码都被永久注销了？"
+          "atomic_segment": true,
+          "display_phrased": "一场看似不起眼的垃圾坑小火，|竟然在地下连烧了六十多年——",
+          "tts_phrased": "一场看似不起眼的垃圾坑小火，|竟然在地下连烧了六十多年——"
         },
         {
-          "part_id": "S01B_CENTRALIA",
-          "prosody_role": "base",
-          "display_phrased": "故事的起点|是1962年5月的美国宾夕法尼亚州|无烟煤产区小镇森特勒利亚|5月27日|镇政府为了清理垃圾填埋坑|组织了一次焚烧作业|尽管最初起火的确切成因至今仍有争议|但明火被水浇灭仅仅两天后|5月29日|火焰再次从坑壁深处钻了出来！",
-          "tts_phrased": "故事的起点|是1962年5月的美国宾夕法尼亚州|无烟煤产区小镇森特勒利亚|5月27日|镇政府为了清理垃圾填埋坑|组织了一次焚烧作业|尽管最初起火的确切成因至今仍有争议|但明火被水浇灭仅仅两天后|5月29日|火焰再次从坑壁深处钻了出来！"
+          "part_id": "S01_P2",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 450,
+          "sfx_after": "opening_deep_rumble",
+          "atomic_segment": true,
+          "display_phrased": "把一座上千人的美国小镇，|硬生生烧到只剩最后一个人，|连邮政编码都被永久注销了！",
+          "tts_phrased": "把一座上千人的美国小镇，|硬生生烧到只剩最后一个人，|连邮政编码都被永久注销了！"
+        },
+        {
+          "part_id": "S01_P3",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "它，就是著名恐怖电影《寂静岭》的现实原型。",
+          "tts_phrased": "它，就是著名恐怖电影《寂静岭》的现实原型。"
         }
       ],
       "triggers": {
         "hook_60y_fire": "六十多年",
-        "hook_one_person": "只剩一个人",
+        "hook_last_person": "最后一个人",
         "hook_zip_revoked": "永久注销了",
-        "centralia_lock": "森特勒利亚",
-        "landfill_may27": "5月27日",
-        "reignite_may29": "5月29日"
+        "hook_silent_hill": "寂静岭"
       }
     },
     {
       "id": "S02",
-      "code": "S02_COAL_LABYRINTH",
-      "chapter": "02 矿道迷宫",
-      "title": "300 英尺深地下矿道与天然烟囱机理",
-      "voice_lead_ms": 220,
-      "tail_pause_ms": 340,
+      "code": "S02_SPARK_UNDERGROUND",
+      "chapter": "02 火种入地",
+      "title": "1962.05 宾州森特勒利亚垃圾坑焚烧与矿道复燃",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
       "parts": [
         {
-          "part_id": "S02A_SEAM",
-          "prosody_role": "base",
-          "display_phrased": "消防员当时并不知道|这座垃圾坑正下方|就是百年采煤留下的废弃矿道入口|火种顺着未封死的坑道|一头扎进了地下无烟煤层|火线最深钻到地下三百英尺|也就是约九十米深|沿着八英里长的地下煤脉一路啃噬|覆盖面积高达三千七百英亩|地表无数塌陷缝隙与旧通风井|变成了源源不断输送氧气的天然烟囱",
-          "tts_phrased": "消防员当时并不知道|这座垃圾坑正下方|就是百年采煤留下的废弃矿道入口|火种顺着未封死的坑道|一头扎进了地下无烟煤层|火线最深钻到地下三百英尺|也就是约九十米深|沿着八英里长的地下煤脉一路啃噬|覆盖面积高达三千七百英亩|地表无数塌陷缝隙与旧通风井|变成了源源不断输送氧气的天然烟囱"
+          "part_id": "S02_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "故事的起点，是1962年5月的美国宾夕法尼亚州|无烟煤产区小镇——森特勒利亚。",
+          "tts_phrased": "故事的起点，是1962年5月的美国宾夕法尼亚州|无烟煤产区小镇——森特勒利亚。"
         },
         {
-          "part_id": "S02B_VERDICT",
-          "prosody_role": "verdict",
-          "pause_before_ms": 350,
-          "display_phrased": "水浇不透|土埋不住|地下迷宫正在自己供氧燃烧！",
-          "tts_phrased": "水浇不透|土埋不住|地下迷宫正在自己供氧燃烧！"
+          "part_id": "S02_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "5月27日，镇政府为了清理垃圾填埋坑，|组织了一次焚烧作业。|尽管最初起火的确切成因至今仍有争议，|但明火很快被水浇灭；",
+          "tts_phrased": "5月27日，镇政府为了清理垃圾填埋坑，|组织了一次焚烧作业。|尽管最初起火的确切成因至今仍有争议，|但明火很快被水浇灭；"
+        },
+        {
+          "part_id": "S02_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "可仅仅两天后，5月29日，|火焰再次从坑壁深处钻了出来！",
+          "tts_phrased": "可仅仅两天后，5月29日，|火焰再次从坑壁深处钻了出来！"
+        },
+        {
+          "part_id": "S02_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "消防员当时并不知道，|这座垃圾坑正下方，就是百年采煤留下的废弃矿道入口。|火种顺着未封死的坑道，|一头扎进了地下无烟煤层。",
+          "tts_phrased": "消防员当时并不知道，|这座垃圾坑正下方，就是百年采煤留下的废弃矿道入口。|火种顺着未封死的坑道，|一头扎进了地下无烟煤层。"
         }
       ],
       "triggers": {
+        "centralia_lock": "森特勒利亚",
+        "landfill_may27": "5月27日",
+        "reignite_may29": "5月29日",
         "abandoned_shaft": "废弃矿道",
-        "depth_300ft": "三百英尺",
-        "belt_8miles": "八英里",
-        "area_3700acres": "三千七百英亩",
+        "coal_seam_entry": "无烟煤层"
+      }
+    },
+    {
+      "id": "S03",
+      "code": "S03_UNDERGROUND_LABYRINTH",
+      "chapter": "03 地下迷宫",
+      "title": "300 英尺深、3,700 英亩自供氧燃烧迷宫",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
+      "parts": [
+        {
+          "part_id": "S03_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 300,
+          "atomic_segment": true,
+          "display_phrased": "火线最深钻到地下300英尺，",
+          "tts_phrased": "火线最深钻到地下300英尺，"
+        },
+        {
+          "part_id": "S03_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "相当于整整30层楼深，|继续向下延伸着！",
+          "tts_phrased": "相当于整整30层楼深，|继续向下延伸着！"
+        },
+        {
+          "part_id": "S03_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "顺着8英里长的地下煤脉一路啃噬，|覆盖面积高达3,700英亩——",
+          "tts_phrased": "顺着8英里长的地下煤脉一路啃噬，|覆盖面积高达3700英亩——"
+        },
+        {
+          "part_id": "S03_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "相当于2,100个标准足球场的地下全在燃烧！",
+          "tts_phrased": "相当于2100个标准足球场的地下全在燃烧！"
+        },
+        {
+          "part_id": "S03_P5",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "地表无数塌陷缝隙与旧通风井，|变成了源源不断输送氧气的天然烟囱。",
+          "tts_phrased": "地表无数塌陷缝隙与旧通风井，|变成了源源不断输送氧气的天然烟囱。"
+        },
+        {
+          "part_id": "S03_P6",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "水浇不透、土埋不住，|这座地下迷宫正在自己供氧燃烧！",
+          "tts_phrased": "水浇不透、土埋不住，|这座地下迷宫正在自己供氧燃烧！"
+        }
+      ],
+      "triggers": {
+        "depth_300ft": "300英尺",
+        "depth_30floors": "30层楼",
+        "belt_8miles": "8英里",
+        "area_3700acres": "3,700英亩",
+        "fields_2100": "2,100个",
         "chimney_oxygen": "天然烟囱",
         "self_burning_verdict": "自己供氧燃烧"
       }
     },
     {
-      "id": "S03",
-      "code": "S03_FISSURES_CO_CRISIS",
-      "chapter": "03 地裂毒烟",
-      "title": "一氧化碳泄漏、地面塌陷与 61 号公路废弃",
-      "voice_lead_ms": 220,
-      "tail_pause_ms": 350,
+      "id": "S04",
+      "code": "S04_SURFACE_BACKLASH",
+      "chapter": "04 地表反扑",
+      "title": "一氧化碳泄漏、61 号公路封闭与灭火全败",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
       "parts": [
         {
-          "part_id": "S03A_CRISIS",
-          "prosody_role": "urgent",
-          "display_phrased": "很快|地下烈火开始向地表反扑！|1962年7月|镇上教堂就飘进刺鼻气味|紧接着柏油路面裂开|滚烫白烟从地缝里不断涌出|检测仪直接拉响警报|裂隙气体中的一氧化碳浓度|完全符合地下煤层剧烈燃烧的特征！|此后十几年里|地下油罐被烤到异常滚烫|居民后院甚至突然塌出冒烟深坑|穿越小镇的61号公路被烤得扭曲龟裂|最终彻底封闭改道",
-          "tts_phrased": "很快|地下烈火开始向地表反扑！|1962年7月|镇上教堂就飘进刺鼻气味|紧接着柏油路面裂开|滚烫白烟从地缝里不断涌出|检测仪直接拉响警报|裂隙气体中的一氧化碳浓度|完全符合地下煤层剧烈燃烧的特征！|此后十几年里|地下油罐被烤到异常滚烫|居民后院甚至突然塌出冒烟深坑|穿越小镇的61号公路被烤得扭曲龟裂|最终彻底封闭改道"
+          "part_id": "S04_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "很快，地下烈火开始向地表反扑！",
+          "tts_phrased": "很快，地下烈火开始向地表反扑！"
         },
         {
-          "part_id": "S03B_FAIL",
-          "prosody_role": "base",
-          "display_phrased": "政府先后尝试开挖隔离沟、灌注灰浆与钻孔灭火|可每次工程还没追上火头|火焰就已经绕道窜进了更深的煤层",
-          "tts_phrased": "政府先后尝试开挖隔离沟、灌注灰浆与钻孔灭火|可每次工程还没追上火头|火焰就已经绕道窜进了更深的煤层"
+          "part_id": "S04_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 420,
+          "atomic_segment": true,
+          "display_phrased": "1962年7月，镇上教堂就飘进刺鼻的一氧化碳毒气；|紧接着，地下油罐被烤到异常滚烫，|居民后院突然塌出冒烟深坑，|穿镇而过的61号公路被烤得扭曲皲裂，|最终彻底封闭改道。",
+          "tts_phrased": "1962年7月，镇上教堂就飘进刺鼻的一氧化碳毒气；|紧接着，地下油罐被烤到异常滚烫，|居民后院突然塌出冒烟深坑，|穿镇而过的61号公路被烤得扭曲皲裂，|最终彻底封闭改道。"
+        },
+        {
+          "part_id": "S04_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "政府先后尝试开挖隔离沟、灌注灰浆与钻孔灭火，",
+          "tts_phrased": "政府先后尝试开挖隔离沟、灌注灰浆与钻孔灭火，"
+        },
+        {
+          "part_id": "S04_P4",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "可每次工程还没追上火头，|火焰就已经绕道窜进了更深的煤层！",
+          "tts_phrased": "可每次工程还没追上火头，|火焰就已经绕道窜进了更深的煤层！"
         }
       ],
       "triggers": {
         "church_july1962": "1962年7月",
-        "road_crack_smoke": "柏油路面裂开",
-        "co_alarm": "一氧化碳",
+        "co_toxic_gas": "一氧化碳",
+        "oil_tank_hot": "地下油罐",
         "sinkhole_collapse": "冒烟深坑",
         "route61_closed": "61号公路",
         "trench_failed": "绕道窜进"
       }
     },
     {
-      "id": "S04",
-      "code": "S04_POPULATION_CLIFF_ZIP",
-      "chapter": "04 邮编注销",
-      "title": "人口垂直断崖与 17927 邮编永久撤销",
-      "voice_lead_ms": 220,
-      "tail_pause_ms": 360,
+      "id": "S05",
+      "code": "S05_ERASED_AND_LAST_RESIDENT",
+      "chapter": "05 行政抹除",
+      "title": "4,200 万搬迁、邮编 17927 撤销与 250 年燃烧倒计时",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 550,
       "parts": [
         {
-          "part_id": "S04A_CLIFF",
-          "prosody_role": "base",
-          "display_phrased": "回头看这条令人窒息的人口曲线|1962年起火时|森特勒利亚还有约一千五百名居民|到了1984年|美国国会干脆放弃彻底灭火|直接拨款超过四千二百万美元|资助全镇居民集体搬迁|1992年|宾州政府行使征用权收回全部房产|学校关门|教堂停用|街道两旁的房屋被一座接一座推平",
-          "tts_phrased": "回头看这条令人窒息的人口曲线|1962年起火时|森特勒利亚还有约一千五百名居民|到了1984年|美国国会干脆放弃彻底灭火|直接拨款超过四千二百万美元|资助全镇居民集体搬迁|1992年|宾州政府行使征用权收回全部房产|学校关门|教堂停用|街道两旁的房屋被一座接一座推平"
+          "part_id": "S05_P1",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "1984年，美国国会干脆放弃彻底灭火，|直接拨款超过4,200万美元资助全镇集体搬迁；",
+          "tts_phrased": "1984年，美国国会干脆放弃彻底灭火，|直接拨款超过4200万美元资助全镇集体搬迁；"
         },
         {
-          "part_id": "S04B_ZIP_VERDICT",
-          "prosody_role": "verdict",
-          "pause_before_ms": 350,
-          "display_phrased": "2002年|美国邮政正式撤销邮编17927|森特勒利亚|在行政意义上被彻底抹除！",
-          "tts_phrased": "2002年|美国邮政正式撤销邮编一七九二七|森特勒利亚|在行政意义上被彻底抹除！"
+          "part_id": "S05_P2",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 400,
+          "atomic_segment": true,
+          "display_phrased": "1992年，宾州政府行使征用权，|将街道两旁的房屋一座接一座推平；",
+          "tts_phrased": "1992年，宾州政府行使征用权，|将街道两旁的房屋一座接一座推平；"
+        },
+        {
+          "part_id": "S05_P3",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 480,
+          "atomic_segment": true,
+          "display_phrased": "2002年，美国邮政正式撤销邮编17927，|森特勒利亚在行政意义上被彻底抹除。",
+          "tts_phrased": "2002年，美国邮政正式撤销邮编一七九二七，|森特勒利亚在行政意义上被彻底抹除。"
+        },
+        {
+          "part_id": "S05_P4",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "到了2024年，|这座曾经热闹的煤镇只剩下最后一位留守老人。",
+          "tts_phrased": "到了2024年，|这座曾经热闹的煤镇只剩下最后一位留守老人。"
+        },
+        {
+          "part_id": "S05_P5",
+          "rate": "-5%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "推开家门，|对面曾经住着几百户邻居的街区已经彻底长满荒草，|而地底仍在缓缓飘出的白烟，|按目前的燃烧速率测算，|脚下残存的无烟煤层还够继续燃烧250年以上！",
+          "tts_phrased": "推开家门，|对面曾经住着几百户邻居的街区已经彻底长满荒草，|而地底仍在缓缓飘出的白烟，|按目前的燃烧速率测算，|脚下残存的无烟煤层还够继续燃烧250年以上！"
         }
       ],
       "triggers": {
-        "pop_1500": "一千五百",
-        "buyout_1984_42m": "四千二百万美元",
+        "buyout_1984_42m": "4,200万美元",
         "eminent_domain_1992": "1992年",
         "zip_2002": "2002年",
         "zip_17927_revoked": "17927",
-        "admin_erased": "彻底抹除"
-      }
-    },
-    {
-      "id": "S05",
-      "code": "S05_250Y_RECKONING",
-      "chapter": "05 百年孤城",
-      "title": "只剩 1 人的空城与还能再烧 250 年的地下煤层",
-      "voice_lead_ms": 220,
-      "tail_pause_ms": 380,
-      "parts": [
-        {
-          "part_id": "S05A_SCALE",
-          "prosody_role": "base",
-          "display_phrased": "到了2024年|这座曾经热闹的煤镇|常住人口只剩下最后一个人|地面上几乎只剩空荡荡的十字路口|杂草覆盖的宅基地|以及地底仍在缓缓飘出的白烟|按目前的燃烧速率测算|脚下残存的无烟煤层|还够这场火继续燃烧两百五十年以上",
-          "tts_phrased": "到了2024年|这座曾经热闹的煤镇|常住人口只剩下最后一个人|地面上几乎只剩空荡荡的十字路口|杂草覆盖的宅基地|以及地底仍在缓缓飘出的白烟|按目前的燃烧速率测算|脚下残存的无烟煤层|还够这场火继续燃烧两百五十年以上"
-        },
-        {
-          "part_id": "S05B_FINAL_VERDICT",
-          "prosody_role": "verdict",
-          "pause_before_ms": 350,
-          "display_phrased": "真正灭不掉的从来不是明火|而是人类百年采煤亲手挖出的地下通氧迷宫|人走了|邮编没了|地底的火还在按自己的时钟继续改写地图。",
-          "tts_phrased": "真正灭不掉的从来不是明火|而是人类百年采煤亲手挖出的地下通氧迷宫|人走了|邮编没了|地底的火还在按自己的时钟继续改写地图。"
-        }
-      ],
-      "triggers": {
-        "pop_2024_1": "最后一个人",
-        "burn_250_years": "两百五十年以上",
-        "core_twist": "地下通氧迷宫",
-        "rewrite_map": "改写地图"
+        "admin_erased": "彻底抹除",
+        "pop_2024_1": "最后一位留守老人",
+        "burn_250_years": "250年以上"
       }
     },
     {
       "id": "S06",
-      "code": "S06_NEXT_FILE_OUTRO",
+      "code": "S06_INTERACTIVE_AND_NEXT_FILE",
       "chapter": "下期卷宗",
-      "title": "下期卷宗：巴勒纳绍飞地迷宫与 0.8s 余韵收尾",
-      "voice_lead_ms": 350,
+      "title": "互动收尾、EP.11 巴勒纳绍预告与 0.8s 品牌余韵",
+      "voice_lead_ms": 0,
       "tail_pause_ms": 800,
       "parts": [
         {
-          "part_id": "S06A_OUTRO",
-          "prosody_role": "base",
-          "display_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍|二十多块飞地套着八块反向飞地|国界线径直穿过客厅和咖啡馆|门牌决定你归哪个国家。",
-          "tts_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍|二十多块飞地套着八块反向飞地|国界线径直穿过客厅和咖啡馆|门牌决定你归哪个国家。"
+          "part_id": "S06_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "人类百年采煤亲手挖出的地下通氧迷宫，|最终把整座城市变成了无人禁区。",
+          "tts_phrased": "人类百年采煤亲手挖出的地下通氧迷宫，|最终把整座城市变成了无人禁区。"
+        },
+        {
+          "part_id": "S06_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 550,
+          "atomic_segment": true,
+          "display_phrased": "如果换作是你，你会拿补偿款离开故土，|还是像最后那位老人一样守到最后？",
+          "tts_phrased": "如果换作是你，你会拿补偿款离开故土，|还是像最后那位老人一样守到最后？"
+        },
+        {
+          "part_id": "S06_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "atomic_segment": true,
+          "display_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍——",
+          "tts_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍——"
+        },
+        {
+          "part_id": "S06_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "二十多块飞地套着八块反向飞地，|国界线直接穿过客厅和咖啡馆门牌，|决定你归哪个国家！",
+          "tts_phrased": "二十多块飞地套着八块反向飞地，|国界线直接穿过客厅和咖啡馆门牌，|决定你归哪个国家！"
         }
       ],
       "triggers": {
-        "outro_next_file": "下一份卷宗",
+        "no_mans_land": "无人禁区",
+        "interactive_q": "守到最后",
         "outro_baarle_lock": "巴勒纳绍",
         "outro_enclaves": "反向飞地",
         "outro_doorplate": "哪个国家"

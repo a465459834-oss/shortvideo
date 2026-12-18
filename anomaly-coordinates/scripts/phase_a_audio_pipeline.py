@@ -175,6 +175,8 @@ def normalize_zh_spoken(text: str) -> str:
     s = text or ""
     if zhconv is not None:
         s = zhconv.convert(s, "zh-cn")
+    # 去掉千分位逗号：3,700 -> 3700
+    s = re.sub(r"(?<=\d),(?=\d{3})", "", s)
     # 年份逐位读：1962年 -> 一九六二年
     s = re.sub(
         r"(\d{4})年",
@@ -244,15 +246,24 @@ def join_cues_for_tts(cues: list[str]) -> str:
     return out
 
 
-def split_part_into_segments(disp_phrased: str, tts_phrased: str, max_seg_chars: int = 34) -> list[dict]:
+def split_part_into_segments(disp_phrased: str, tts_phrased: str, max_seg_chars: int = 34, keep_single: bool = False) -> list[dict]:
     """
     将一段脚本按自然意群切分为独立句子切片（每片保留 1~3 个字幕短语），
-    确保每句可独立合成、独立 Whisper 听写与单句精确重录。
+    当 keep_single=True（显式停顿锚点分片模式）时保留整片为一个独立切片，确保精确锚定物理静音间隙。
     """
     d_cues = [s.strip() for s in disp_phrased.split("|") if s.strip()]
     t_cues = [s.strip() for s in tts_phrased.split("|") if s.strip()]
     if len(t_cues) != len(d_cues):
         t_cues = list(d_cues)
+
+    if keep_single:
+        return [{
+            "display_cues": [re.sub(r"[，。；：、—]+$", "", x) for x in d_cues],
+            "display_phrased": "|".join(d_cues),
+            "display_text": join_cues_for_tts(d_cues),
+            "tts_cues": list(t_cues),
+            "tts_text": re.sub(r"(?<=\d),(?=\d{3})", "", join_cues_for_tts(t_cues)),
+        }]
 
     segments = []
     cur_d, cur_t = [], []
@@ -267,7 +278,7 @@ def split_part_into_segments(disp_phrased: str, tts_phrased: str, max_seg_chars:
             "display_phrased": "|".join(cur_d),
             "display_text": join_cues_for_tts(cur_d),
             "tts_cues": list(cur_t),
-            "tts_text": join_cues_for_tts(cur_t),
+            "tts_text": re.sub(r"(?<=\d),(?=\d{3})", "", join_cues_for_tts(cur_t)),
         })
         cur_d, cur_t, cur_len = [], [], 0
 
@@ -628,7 +639,11 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
             rate = resolve_rate(part, acfg)
             disp_phrased = part["display_phrased"]
             tts_phrased = part.get("tts_phrased") or apply_pronunciation_map(disp_phrased, acfg["pronunciation_map"])
-            part_segs = split_part_into_segments(disp_phrased, tts_phrased)
+            part_segs = split_part_into_segments(
+                disp_phrased,
+                tts_phrased,
+                keep_single=bool(part.get("atomic_segment", False)),
+            )
             for local_i, ps in enumerate(part_segs):
                 seg_counter += 1
                 seg_id = f"seg_{seg_counter:03d}"
@@ -900,8 +915,11 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
                     "seg_id": seg["seg_id"],
                     "file": f"segments/{seg['mp3_path'].name}",
                     "text": seg["display_text"],
+                    "rate": seg["effective_rate"],
                     "local_start_ms": speech_start,
                     "local_end_ms": speech_start + vo_dur_ms,
+                    "pause_before_ms": pause_before,
+                    "pause_after_ms": pause_after,
                     "qa_status": seg["qa_status"],
                 })
                 if k_idx == len(p_segs) - 1 and part.get("sfx_after"):
@@ -1060,19 +1078,53 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
             )
             mix_inputs.append(f"[sfx{idx}]")
 
-    filt = (
+    # Pass 1: Mix vocals + ambient + SFX -> lossless pre-master WAV
+    pre_master_wav = work_dir / "pre_master.wav"
+    filt_pre = (
         f"{cin}concat=n={len(rows)}:v=0:a=1[vocals];"
         f"aevalsrc='(0.55*sin(2*PI*48*t)+0.28*sin(2*PI*72*t+0.6)+0.17*sin(2*PI*96*t+1.3))"
         f"*(0.78+0.22*sin(2*PI*0.09*t))':s=44100:d={total_sec:.4f},aformat=channel_layouts=stereo,"
         f"lowpass=f=150,afade=t=in:st=0:d=0.5,afade=t=out:st={fade_st:.3f}:d=0.55,volume={acfg['ambient_bed_db']}dB[amb];"
         + "".join(sfx_chains)
         + f"{''.join(mix_inputs)}amix=inputs={len(mix_inputs)}:duration=first:normalize={acfg['amix_normalize']},"
-        + f"{acfg['limiter']},{acfg['loudnorm']}[aout]"
+        + f"{acfg['limiter']}[aout]"
     )
     subprocess.run(
         [
             FFMPEG, "-y", "-v", "error", *in_a,
-            "-filter_complex", filt, "-map", "[aout]", "-t", f"{total_sec:.4f}",
+            "-filter_complex", filt_pre, "-map", "[aout]", "-t", f"{total_sec:.4f}",
+            "-ar", "44100", "-ac", "2", str(pre_master_wav),
+        ],
+        check=True,
+    )
+
+    # Pass 2: Two-pass EBU R128 loudnorm targeting exact -14.0 LUFS / -1.0 dBTP!
+    r_m = subprocess.run(
+        [
+            FFMPEG, "-i", str(pre_master_wav),
+            "-af", f"{acfg['loudnorm']}:print_format=json",
+            "-f", "null", "-",
+        ],
+        capture_output=True, text=True,
+    )
+    ln_filter = acfg["loudnorm"]
+    m_json = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r_m.stderr, re.DOTALL)
+    if m_json:
+        try:
+            st = json.loads(m_json.group(0))
+            ln_filter = (
+                f"{acfg['loudnorm']}:linear=true"
+                f":measured_I={st['input_i']}:measured_TP={st['input_tp']}"
+                f":measured_LRA={st['input_lra']}:measured_thresh={st['input_thresh']}"
+                f":offset={st['target_offset']}"
+            )
+        except Exception:
+            pass
+
+    subprocess.run(
+        [
+            FFMPEG, "-y", "-v", "error", "-i", str(pre_master_wav),
+            "-af", ln_filter, "-t", f"{total_sec:.4f}",
             "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", acfg["output_bitrate"],
             str(master_mp3),
         ],
