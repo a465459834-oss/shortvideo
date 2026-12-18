@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v4 S02 — 七港封锁：棋盘落子式跨大西洋折返</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME4;
+
+      const PHL = [-75.16, 39.95];
+      const PORTS = [
+        { key: "t_p1", ll: [-77.4, 25.0], cn: "巴哈马", dx: -18, dy: -8, align: "right" },
+        { key: "t_p2", ll: [-69.9, 18.5], cn: "多米尼加", dx: 18, dy: 8, align: "left" },
+        { key: "t_p3", ll: [-87.2, 15.2], cn: "洪都拉斯", dx: -18, dy: 8, align: "right" },
+        { key: "t_p4", ll: [-79.5, 9.0], cn: "巴拿马", dx: 18, dy: 12, align: "left" },
+        { key: "t_p5", ll: [-64.7, 32.3], cn: "百慕大", dx: 18, dy: -6, align: "left" },
+        { key: "t_p6", ll: [-15.2, 11.8], cn: "几内亚比绍", dx: -18, dy: 8, align: "right" },
+        { key: "t_p7", ll: [-75.16, 39.95], cn: "费城 · 起点拒收", dx: 20, dy: -6, align: "left" },
+      ];
+
+      window.DME4.initScene({
+        chapterIdx: 1,
+        epSub: "跨大西洋折返 · 1986.08—1987.12",
+        defaultLen: 30.67,
+        maxzoom: 8,
+        initCam: { center: [-74.0, 25.5], zoom: 3.15, pitch: 24, bearing: -4 },
+        getCamera(t, L, qs) {
+          const tCross = Number(qs.get("t_cross")) || 15.89;
+          const tP6 = Number(qs.get("t_p6")) || 18.00;
+          const tP7 = Number(qs.get("t_p7")) || 22.69;
+          // Stage A (0..tCross-0.8): Tight active Caribbean sweep as ports 1-5 lock down!
+          if (t < tCross - 0.8) {
+            const k = easeInOut(clamp(t / Math.max(1.5, tCross - 0.8), 0, 1));
+            return {
+              center: [lerp(-74.0, -75.5, k), lerp(26.5, 20.5, k)],
+              zoom: lerp(3.15, 3.05, k),
+              pitch: lerp(24, 28, k),
+              bearing: lerp(-4, 2, k),
+            };
+          }
+          // Stage B (tCross-0.8..tP7-0.8): Pan east across Atlantic following ship to Guinea-Bissau!
+          if (t < tP7 - 0.8) {
+            const k = easeInOut(clamp((t - (tCross - 0.8)) / Math.max(1.5, tP6 + 1.5 - (tCross - 0.8)), 0, 1));
+            return {
+              center: [lerp(-75.5, -45.0, k), lerp(20.5, 19.5, k)],
+              zoom: lerp(3.05, 2.25, k),
+              pitch: lerp(28, 22, k),
+              bearing: lerp(2, 0, k),
+            };
+          }
+          // Stage C (tP7-0.8..end): Swing slightly NW to frame boomerang back to Philadelphia + complete web!
+          const k = easeInOut(clamp((t - (tP7 - 0.8)) / Math.max(1.5, L - (tP7 - 0.8)), 0, 1));
+          return {
+            center: [lerp(-45.0, -51.5, k), lerp(19.5, 24.5, k)],
+            zoom: lerp(2.25, 2.18, k),
+            pitch: lerp(22, 20, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tTimes = [
+            Number(qs.get("t_p1")) || 6.05,
+            Number(qs.get("t_p2")) || 8.28,
+            Number(qs.get("t_p3")) || 9.35,
+            Number(qs.get("t_p4")) || 11.93,
+            Number(qs.get("t_p5")) || 12.68,
+            Number(qs.get("t_p6")) || 18.00,
+            Number(qs.get("t_p7")) || 22.69,
+          ];
+          const tRed7 = Number(qs.get("t_red7")) || 27.36;
+
+          // Philadelphia origin glow
+          const pPhl = map.project(PHL);
+          kit.drawPulse(pPhl.x, pPhl.y, COLORS.gold, t, { maxR: 28, count: 2, alpha: 0.88 });
+
+          let blockedCount = 0;
+          let latestIdx = -1;
+          let shipPos = null;
+
+          // L2: Red dead-end zigzag route web + live sailing ship
+          for (let i = 0; i < PORTS.length; i++) {
+            const p0 = i === 0 ? PHL : PORTS[i - 1].ll;
+            const p1 = PORTS[i].ll;
+            const dur = i >= 5 ? 2.1 : 1.05;
+            const startAt = Math.max(0.2, tTimes[i] - dur);
+            const prog = easeOut(clamp((t - startAt) / dur, 0, 1));
+            if (prog > 0.01) {
+              const isFresh = t >= startAt && t <= tTimes[i] + 1.8;
+              const head = kit.drawArc(p0, p1, prog, {
+                color: isFresh ? COLORS.redHi : "rgba(217, 56, 41, 0.72)",
+                width: isFresh ? 4.0 : 2.6,
+                dashed: [8, 5],
+                lift: i >= 5 ? 52 : 24,
+                comet: prog < 0.99,
+                t,
+              });
+              if (prog > 0.02 && prog < 0.99 && head) shipPos = head;
+            }
+            if (t >= tTimes[i] - 0.05) {
+              blockedCount = i + 1;
+              latestIdx = i;
+            }
+          }
+          if (shipPos) {
+            kit.drawShipIcon(shipPos.x, shipPos.y, shipPos.ang, { color: COLORS.gold, scale: 1.05 });
+          }
+
+          // L3: Chessboard-style red blockade stamps slamming right on each port's exact spoken timestamp!
+          for (let i = 0; i < PORTS.length; i++) {
+            if (t < tTimes[i] - 0.05) continue;
+            const dt = t - tTimes[i];
+            const slamK = clamp(dt / 0.28, 0, 1);
+            const pt = map.project(PORTS[i].ll);
+            const isLatest = i === latestIdx && t < tRed7;
+
+            if (dt >= 0 && dt < 1.35) {
+              kit.drawPulse(pt.x, pt.y, COLORS.redHi, t, { maxR: 54, count: 3, alpha: clamp(1 - dt / 1.35, 0.3, 1) });
+            }
+            kit.drawPortBlockadeStamp(pt.x, pt.y, PORTS[i].cn, slamK, {
+              compact: !isLatest,
+              dx: PORTS[i].dx,
+              dy: PORTS[i].dy,
+              align: PORTS[i].align,
+            });
+            if (isLatest) {
+              kit.drawPill(pt.x, pt.y, `${PORTS[i].cn} · 封锁拒入`, {
+                bg: COLORS.red,
+                dx: PORTS[i].dx < 0 ? -24 : 24,
+                dy: -34,
+                size: 19,
+                alpha: clamp(slamK * 1.4, 0, 1),
+              });
+            }
+          }
+
+          // L4 (Top-Right inside X<=912 safe zone): Clean Chinese-only 1.4x Counter Card!
+          const cardX = 602, cardY = 22, cardW = 310, cardH = 166;
+          kit.drawFrostedCard(cardX, cardY, cardW, cardH, {
+            border: "rgba(255, 66, 56, 0.52)",
+            accent: COLORS.redHi,
+          });
+          ctx.save();
+          ctx.font = `800 18px ${SANS}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("跨洋拒入实时计数", cardX + 18, cardY + 30);
+
+          ctx.font = `900 58px ${SANS}`;
+          ctx.fillStyle = blockedCount > 0 ? COLORS.redHi : COLORS.gold;
+          ctx.fillText(`${blockedCount} / 7`, cardX + 18, cardY + 94);
+
+          ctx.font = `800 22px ${SANS}`;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText(blockedCount >= 7 ? "退路封死" : "港口亮红灯", cardX + 172, cardY + 88);
+
+          const bx = cardX + 18, by = cardY + 114, bw = cardW - 36;
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          kit.rr(bx, by, bw, 10, 5);
+          ctx.fill();
+          if (blockedCount > 0) {
+            ctx.fillStyle = COLORS.redHi;
+            kit.rr(bx, by, bw * (blockedCount / 7), 10, 5);
+            ctx.fill();
+          }
+          const months = Math.min(16, Math.max(1, Math.round(lerp(1, 16, clamp(t / Math.max(1, tRed7), 0, 1)))));
+          ctx.font = `800 17px ${SANS}`;
+          ctx.fillStyle = COLORS.amberHi;
+          ctx.fillText(`海上漂泊 ${months} 个月 · 零港放行`, bx, cardY + 150);
+          ctx.restore();
+
+          // Final Verdict Red Stamp on "七道红灯" over open South Atlantic/North America clear area
+          if (t >= tRed7 - 0.1) {
+            const sk = clamp((t - tRed7) / 0.30, 0, 1);
+            kit.drawStamp("七道红灯 · 退路封死\n16 个月无一港放行", 470, 418, {
+              size: 30,
+              rot: -0.06,
+              scale: lerp(1.55, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk / 0.35, 0, 1),
+              color: COLORS.redHi,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

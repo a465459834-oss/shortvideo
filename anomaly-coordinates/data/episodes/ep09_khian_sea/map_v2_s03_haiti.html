@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S03 — Haiti Gonaives 4,000t False Declaration</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+      const GONAIVES = [-72.69, 19.45];
+      // Simplified Haiti outline for L1 golden border highlight
+      const HAITI_POLY = [
+        [-73.42, 19.92], [-72.80, 19.95], [-72.20, 19.75], [-71.71, 19.70],
+        [-71.75, 19.05], [-71.68, 18.42], [-71.75, 18.03], [-72.52, 18.22],
+        [-73.68, 18.20], [-74.45, 18.44], [-74.12, 18.65], [-73.25, 18.48],
+        [-72.34, 18.56], [-72.68, 19.22], [-72.75, 19.48], [-73.42, 19.92],
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 2,
+        epSub: "HAITI · GONAÏVES · 1988.01",
+        defaultLen: 14.5,
+        maxzoom: 11,
+        initCam: { center: [-73.1, 19.5], zoom: 4.9, pitch: 24, bearing: 0 },
+        getCamera(t, L) {
+          // Single Scale Zoom Whip into Gonaives Bay, then Hold-and-Build for data cards
+          const k = easeOut(clamp(t / 2.2, 0, 1));
+          const drift = clamp((t - 2.2) / Math.max(1.0, L - 2.2), 0, 1);
+          return {
+            center: [lerp(-73.1, -72.72, k), lerp(19.5, 19.35, k)],
+            zoom: lerp(4.9, 7.65, k) + drift * 0.25,
+            pitch: lerp(24, 34, k),
+            bearing: lerp(0, 5, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tDecl = Number(qs.get("t_decl")) || 3.4;
+          const tDump = Number(qs.get("t_dump")) || 6.2;
+          const tGp = Number(qs.get("t_gp")) || 8.4;
+          const tExpel = Number(qs.get("t_expel")) || 10.6;
+          const tLeft = Number(qs.get("t_left")) || 12.2;
+
+          // L1: Haiti warm amber wash + glowing gold border
+          const regA = easeOut(clamp(t / 0.8, 0, 1));
+          kit.drawRegionGlow(HAITI_POLY, {
+            fill: "rgba(245, 197, 66, 0.22)",
+            stroke: COLORS.gold,
+            lineWidth: 2.8,
+            alpha: regA,
+          });
+
+          const pGon = map.project(GONAIVES);
+          // L2: Outbound expulsion dashed arrow after Haiti bans import
+          if (t >= tExpel - 0.15) {
+            const outK = easeOut(clamp((t - tExpel) / 1.2, 0, 1));
+            const head = kit.drawArc(GONAIVES, [-75.5, 20.6], outK, {
+              color: COLORS.redHi,
+              width: 3.6,
+              dashed: [8, 6],
+              lift: 18,
+              arrow: true,
+              t,
+            });
+            if (head && outK > 0.2) {
+              kit.drawShipIcon(head.x, head.y, head.ang, { color: COLORS.gold, scale: 0.9 });
+            }
+          }
+
+          // L3: Gonaives focal pulse & crisp red pill
+          kit.drawPulse(pGon.x, pGon.y, COLORS.redHi, t, { maxR: 46, alpha: regA });
+          kit.drawPill(pGon.x, pGon.y, "海地 · 戈纳伊夫", {
+            bg: COLORS.red,
+            sub: "1988.01 · 4,000 t 卸岸点",
+            dx: 22,
+            dy: -40,
+            alpha: regA,
+          });
+
+          // L4 (Left): Compact Frosted Cargo Declaration Card (syncs with "申报成表层土壤肥料")
+          if (t >= tDecl - 0.2) {
+            const ca = easeOut(clamp((t - (tDecl - 0.2)) / 0.45, 0, 1));
+            const cx = 44, cy = 62, cw = 326, ch = 188;
+            kit.drawFrostedCard(cx, cy, cw, ch, {
+              border: "rgba(245, 197, 66, 0.48)",
+              accent: COLORS.gold,
+              alpha: ca,
+            });
+            ctx.save();
+            ctx.globalAlpha = ca;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("CUSTOMS MANIFEST // 报关申报单", cx + 16, cy + 26);
+
+            ctx.font = `900 28px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("“表层土壤肥料”", cx + 16, cy + 68);
+            ctx.font = `600 14px ${MONO}`;
+            ctx.fillStyle = "rgba(226,232,240,0.72)";
+            ctx.fillText("TOP SOIL FERTILIZER · 4,000 t", cx + 16, cy + 94);
+
+            // Real nature exposed on Greenpeace alert
+            const realK = easeOut(clamp((t - tGp) / 0.4, 0, 1));
+            ctx.strokeStyle = "rgba(255,255,255,0.14)";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(cx + 16, cy + 112); ctx.lineTo(cx + cw - 16, cy + 112); ctx.stroke();
+
+            if (realK > 0.01) {
+              ctx.globalAlpha = ca * realK;
+              ctx.fillStyle = COLORS.green;
+              ctx.font = `800 16px ${SANS}`;
+              ctx.fillText("绿色和平通报：实为费城焚烧飞灰", cx + 16, cy + 140);
+              ctx.fillStyle = COLORS.redHi;
+              ctx.font = `700 14px ${MONO}`;
+              ctx.fillText("NO LINER · NO PERMIT · 露天倒沙滩", cx + 16, cy + 166);
+            } else {
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.font = `700 15px ${SANS}`;
+              ctx.fillText("无防渗层 · 直接倾倒在海滩", cx + 16, cy + 146);
+            }
+            ctx.restore();
+
+            // Red stamp slams cleanly in the open water gap between top manifest card and bottom ledger card
+            if (t >= tDump - 0.1) {
+              const sk = clamp((t - tDump) / 0.30, 0, 1);
+              kit.drawStamp(t >= tExpel ? "驱逐令\nEXPELLED" : "虚假申报\n4,000 t 卸沙滩", cx + 178, cy + 246, {
+                size: 20,
+                rot: -0.09,
+                scale: lerp(1.5, 1.0, easeOutBack(sk)),
+                alpha: clamp(sk / 0.35, 0, 1),
+                color: COLORS.redHi,
+              });
+            }
+          }
+
+          // L2/L4 (Bottom-Left above subtitle): Stacked Horizontal Cargo Tonnage Bar (14,000t -> 10,000t left)
+          if (t >= tDump - 0.1) {
+            const ba = easeOut(clamp((t - tDump) / 0.5, 0, 1));
+            const bx = 44, by = 368, bw = 390, bh = 132;
+            kit.drawFrostedCard(bx, by, bw, bh, {
+              border: "rgba(255, 77, 66, 0.42)",
+              accent: COLORS.redHi,
+              alpha: ba,
+            });
+            const dropK = easeOut(clamp((t - tLeft + 0.6) / 1.2, 0, 1));
+            const rem = Math.round(lerp(14000, 10000, dropK));
+            ctx.save();
+            ctx.globalAlpha = ba;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("CARGO LEDGER // 船舱余量", bx + 16, by + 24);
+
+            // Bar 1: Initial 14,000t
+            const barW = bw - 32;
+            ctx.fillStyle = "rgba(255,255,255,0.12)";
+            kit.rr(bx + 16, by + 40, barW, 18, 4);
+            ctx.fill();
+            // Remaining portion in amber/red
+            const remFrac = rem / 14000;
+            ctx.fillStyle = COLORS.redHi;
+            kit.rr(bx + 16, by + 40, barW * remFrac, 18, 4);
+            ctx.fill();
+            // Offloaded 4,000t dashed notch
+            if (dropK > 0.05) {
+              ctx.fillStyle = "rgba(245, 197, 66, 0.35)";
+              kit.rr(bx + 16 + barW * remFrac + 2, by + 40, Math.max(0, barW * (1 - remFrac) - 2), 18, 4);
+              ctx.fill();
+            }
+
+            ctx.font = `900 32px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText(`${rem.toLocaleString()} t`, bx + 16, by + 98);
+            ctx.font = `700 16px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("舱内剩余飞灰", bx + 184, by + 94);
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("海地仅卸走 4,000 t · 仍有 71% 在舱内", bx + 16, by + 120);
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

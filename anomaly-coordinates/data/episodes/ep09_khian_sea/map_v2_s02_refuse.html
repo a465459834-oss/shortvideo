@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S02 — 7 Refused Ports Trans-Atlantic Loop</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+
+      const PHL = [-75.16, 39.95];
+      const PORTS = [
+        { ll: [-77.4, 25.0], cn: "巴哈马", en: "BAHAMAS", dx: -18, dy: -20 },
+        { ll: [-69.9, 18.5], cn: "多米尼加", en: "DOMINICAN REP.", dx: 18, dy: -16 },
+        { ll: [-87.2, 15.2], cn: "洪都拉斯", en: "HONDURAS", dx: -18, dy: 20 },
+        { ll: [-79.5, 9.0], cn: "巴拿马", en: "PANAMA", dx: 18, dy: 20 },
+        { ll: [-64.7, 32.3], cn: "百慕大", en: "BERMUDA", dx: 18, dy: -22 },
+        { ll: [-15.2, 11.8], cn: "几内亚比绍", en: "GUINEA-BISSAU", dx: -18, dy: -24 },
+        { ll: [-75.16, 39.95], cn: "费城 · 仍拒收", en: "PHILADELPHIA", dx: 20, dy: -22 },
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 1,
+        epSub: "REFUSAL LOOP · 1986.08—1987.12",
+        defaultLen: 17.5,
+        maxzoom: 8,
+        initCam: { center: [-66.0, 24.0], zoom: 2.85, pitch: 22, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Single smooth pull-back & east shift to reveal Guinea-Bissau across the Atlantic
+          const T_GUINEA = Number(qs.get("t_guinea")) || 8.6;
+          const k = easeInOut(clamp((t - 1.2) / Math.max(2.0, T_GUINEA + 1.0 - 1.2), 0, 1));
+          return {
+            center: [lerp(-66.0, -49.5, k), lerp(24.0, 23.0, k)],
+            zoom: lerp(2.85, 2.22, k),
+            pitch: lerp(22, 20, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN }) {
+          const tBah = Number(qs.get("t_bahamas")) || 2.8;
+          const tDom = Number(qs.get("t_dom")) || 4.3;
+          const tPan = Number(qs.get("t_panama")) || 6.5;
+          const tGui = Number(qs.get("t_guinea")) || 9.0;
+          const tRet = Number(qs.get("t_return")) || 11.4;
+          const tMon = Number(qs.get("t_months")) || 14.0;
+          const tRed7 = Number(qs.get("t_red7")) || 15.2;
+
+          // Activation windows for the 7 legs
+          const legStart = [tBah - 0.5, tDom - 0.25, tDom + 0.75, tPan - 0.25, tPan + 0.75, tGui - 0.6, tRet - 0.4];
+          const legDur = [0.95, 0.85, 0.85, 0.85, 0.85, 1.35, 1.35];
+
+          // Origin beacon at Philadelphia
+          const pPhl = map.project(PHL);
+          kit.drawPulse(pPhl.x, pPhl.y, COLORS.gold, t, { maxR: 26, count: 2, alpha: 0.9 });
+
+          // L2: Draw progressive red refusal legs
+          let refusedCount = 0;
+          let latestIdx = -1;
+          let shipPos = null;
+
+          for (let i = 0; i < PORTS.length; i++) {
+            const p0 = i === 0 ? PHL : PORTS[i - 1].ll;
+            const p1 = PORTS[i].ll;
+            const prog = easeOut(clamp((t - legStart[i]) / legDur[i], 0, 1));
+            if (prog > 0.01) {
+              const isActive = prog < 0.995 || (i < PORTS.length - 1 && t < legStart[i + 1] + 0.15) || i === PORTS.length - 1;
+              const head = kit.drawArc(p0, p1, prog, {
+                color: isActive ? COLORS.redHi : "rgba(217, 56, 41, 0.62)",
+                width: isActive ? 3.5 : 2.3,
+                dashed: [7, 6],
+                lift: i >= 5 ? 46 : 22,
+                comet: prog < 0.99,
+                t,
+              });
+              if (prog > 0.02 && prog < 0.99 && head) {
+                shipPos = head;
+              }
+            }
+            if (prog >= 0.85) {
+              refusedCount = i + 1;
+              latestIdx = i;
+            }
+          }
+
+          if (shipPos) {
+            kit.drawShipIcon(shipPos.x, shipPos.y, shipPos.ang, { color: COLORS.gold, scale: 0.95 });
+          }
+
+          // L3: Draw past ports as clean muted X pins, ONLY latest 1-2 ports as full red pills (anti-clutter rule!)
+          for (let i = 0; i < PORTS.length; i++) {
+            const prog = clamp((t - legStart[i]) / legDur[i], 0, 1);
+            if (prog < 0.72) continue;
+            const pt = map.project(PORTS[i].ll);
+            const isRecent = i === latestIdx || (i === latestIdx - 1 && (latestIdx === 2 || latestIdx === 4));
+            if (isRecent && t < tRed7 - 0.1) {
+              kit.drawPulse(pt.x, pt.y, COLORS.redHi, t, { maxR: 34, count: 2 });
+              kit.drawPill(pt.x, pt.y, `${PORTS[i].cn} · 拒入`, {
+                bg: COLORS.red,
+                sub: PORTS[i].en,
+                dx: PORTS[i].dx,
+                dy: PORTS[i].dy,
+                size: 16,
+              });
+            } else {
+              kit.drawRefusedPin(pt.x, pt.y, PORTS[i].cn.replace(" · 仍拒收", ""), {
+                dx: PORTS[i].dx < 0 ? -12 : 12,
+                dy: 4,
+                align: PORTS[i].dx < 0 ? "right" : "left",
+                alpha: 0.85,
+              });
+            }
+          }
+
+          // L4: Compact frosted refusal counter HUD card in top-right (inside X<=910 safe zone!)
+          const cardX = 638;
+          const cardY = 24;
+          const cardW = 268;
+          const cardH = 152;
+          kit.drawFrostedCard(cardX, cardY, cardW, cardH, {
+            border: "rgba(255, 77, 66, 0.45)",
+            accent: COLORS.redHi,
+          });
+          ctx.save();
+          ctx.font = `700 13px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("PORT REFUSAL TRACKER", cardX + 14, cardY + 24);
+
+          ctx.font = `900 44px ${MONO}`;
+          ctx.fillStyle = refusedCount > 0 ? COLORS.redHi : COLORS.gold;
+          ctx.fillText(`${refusedCount} / 7`, cardX + 14, cardY + 74);
+
+          ctx.font = `700 15px ${SANS}`;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("港口连续红灯拒入", cardX + 14, cardY + 98);
+
+          // Horizontal progress bar syncing with refusals
+          const bx = cardX + 14;
+          const by = cardY + 114;
+          const bw = cardW - 28;
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          kit.rr(bx, by, bw, 8, 4);
+          ctx.fill();
+          if (refusedCount > 0) {
+            ctx.fillStyle = COLORS.redHi;
+            kit.rr(bx, by, bw * (refusedCount / 7), 8, 4);
+            ctx.fill();
+          }
+
+          const months = Math.min(16, Math.max(1, Math.round(lerp(1, 16, clamp(t / Math.max(1, tMon), 0, 1)))));
+          ctx.font = `700 13px ${MONO}`;
+          ctx.fillStyle = COLORS.amberHi;
+          ctx.fillText(`海上漂泊：${months} MONTHS · 0 靠岸`, bx, cardY + 141);
+          ctx.restore();
+
+          // L5: "16 个月" emphasis & final "REFUSED × 7" stamp over open mid-Atlantic
+          if (t >= tMon - 0.1) {
+            const mk = easeOut(clamp((t - tMon) / 0.35, 0, 1));
+            kit.drawStatPopup("16 个月", "跨大西洋往返 · 无一港放行", 48, 126, {
+              size: 48,
+              color: COLORS.gold,
+              alpha: mk,
+            });
+          }
+          if (t >= tRed7 - 0.05) {
+            const sk = clamp((t - tRed7) / 0.30, 0, 1);
+            kit.drawStamp("REFUSED × 7\n七道红灯 · 一次未靠岸", 540, 412, {
+              size: 26,
+              rot: -0.08,
+              scale: lerp(1.55, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk / 0.35, 0, 1),
+              color: COLORS.redHi,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

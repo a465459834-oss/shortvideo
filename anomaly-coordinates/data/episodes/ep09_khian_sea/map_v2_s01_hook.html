@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S01 — Hook: Philadelphia 14,000t Fly Ash</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+      const PHL = [-75.16, 39.95];
+      // Simplified Pennsylvania polygon for L1 gold border glow
+      const PA_POLY = [
+        [-80.52, 42.26], [-79.76, 42.26], [-79.76, 42.00], [-75.36, 42.00],
+        [-74.70, 41.35], [-75.14, 40.68], [-74.75, 40.15], [-75.15, 39.88],
+        [-75.78, 39.72], [-80.52, 39.72], [-80.52, 42.26],
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 0,
+        epSub: "PHILADELPHIA · 39.95°N 75.16°W",
+        defaultLen: 7.5,
+        maxzoom: 10,
+        initCam: { center: [-60.0, 35.5], zoom: 2.6, pitch: 22, bearing: -4 },
+        getCamera(t, L) {
+          // Single Scale Zoom Whip into Philadelphia Port, then gentle Hold-and-Build
+          const k = easeOut(clamp(t / 2.6, 0, 1));
+          const hold = clamp((t - 2.6) / Math.max(1.0, L - 2.6), 0, 1);
+          return {
+            center: [lerp(-60.0, -72.8, k), lerp(35.5, 39.6, k)],
+            zoom: lerp(2.6, 6.2, k) + hold * 0.25,
+            pitch: lerp(22, 36, k),
+            bearing: lerp(-4, 4, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const T_PORTS = Number(qs.get("t_ports")) || 1.6;
+          const T_LAST = Number(qs.get("t_last")) || 3.9;
+          const T_VANISH = Number(qs.get("t_vanish")) || 5.4;
+
+          // L1: Pennsylvania region warm wash + glowing gold border
+          const regA = easeOut(clamp((t - 0.35) / 0.85, 0, 1));
+          kit.drawRegionGlow(PA_POLY, {
+            fill: "rgba(245, 197, 66, 0.24)",
+            stroke: COLORS.gold,
+            lineWidth: 2.8,
+            alpha: regA,
+          });
+
+          // L2: Outbound dotted refusal vector shooting into the Atlantic
+          const arcK = easeOut(clamp((t - T_PORTS) / 1.4, 0, 1));
+          if (arcK > 0.01) {
+            kit.drawArc(PHL, [-64.5, 32.3], arcK, {
+              color: COLORS.redHi,
+              width: 3.4,
+              dashed: [8, 7],
+              lift: 26,
+              arrow: true,
+              t,
+            });
+          }
+
+          // L3: Philadelphia focal pulse + crisp red pill
+          const pPhl = map.project(PHL);
+          kit.drawPulse(pPhl.x, pPhl.y, COLORS.redHi, t, { maxR: 48, alpha: regA });
+          kit.drawPill(pPhl.x, pPhl.y, "费城港 · 装船起点", {
+            bg: COLORS.red,
+            sub: "1986.08.31 · 39.95°N 75.16°W",
+            dx: 22,
+            dy: -38,
+            alpha: regA,
+          });
+
+          // L2/L4: Left compact ship cargo hold cutaway overlaid on map (inside inner 85% safe zone)
+          const cutA = easeOut(clamp((t - 0.55) / 0.65, 0, 1));
+          const fillRatio = t < T_VANISH ? easeOut(clamp((t - 0.7) / 1.4, 0, 1)) : lerp(1.0, 0.0, easeOut(clamp((t - T_VANISH) / 0.55, 0, 1)));
+          kit.drawShipCutaway(46, 268, 396, 226, fillRatio, {
+            alpha: cutA,
+            title: "KHIAN SEA // 焚烧飞灰货舱剖面",
+            caption: t < T_VANISH ? "14,000 t 满舱入海" : "CARGO = 0 t · 公海归零",
+            accent: t < T_VANISH ? COLORS.gold : COLORS.redHi,
+          });
+
+          // L5: Massive gold/amber stat popup in upper-left clean space
+          const statA = easeOut(clamp((t - 0.45) / 0.5, 0, 1));
+          if (t < T_LAST) {
+            const tons = Math.round(14000 * easeOut(clamp((t - 0.5) / 1.2, 0, 1)));
+            kit.drawStatPopup(`${tons.toLocaleString()} 吨`, "费城焚烧飞灰 · 16 个月遭连环拒入", 48, 118, {
+              size: 46,
+              color: COLORS.gold,
+              alpha: statA,
+            });
+          } else {
+            const lastA = easeOut(clamp((t - T_LAST) / 0.35, 0, 1));
+            kit.drawStatPopup("10,000 吨", "公海凭空消失 · 零港口接收记录", 48, 118, {
+              size: 46,
+              color: COLORS.redHi,
+              alpha: lastA,
+            });
+          }
+
+          // L4: Tilted red grunge stamp slams on "凭空消失" over open Atlantic right-center (X<=910!)
+          if (t >= T_VANISH - 0.05) {
+            const sk = clamp((t - T_VANISH) / 0.32, 0, 1);
+            kit.drawStamp("10,000 t\n公海凭空消失", 688, 344, {
+              size: 30,
+              rot: -0.1,
+              scale: lerp(1.65, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk / 0.4, 0, 1),
+              color: COLORS.redHi,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

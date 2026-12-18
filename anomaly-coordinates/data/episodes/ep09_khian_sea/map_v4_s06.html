@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v4 S06 — 下期卷宗：宾州森特勒利亚地下煤火与时空多米诺落版</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS, MONO } = window.DME4;
+
+      const ORIGIN = [7.59, 47.56];      // Basel institutional anchor
+      const TARGET = [-76.34, 40.80];    // Centralia, Pennsylvania (40.80°N, 76.34°W)
+      const MID = [-35.0, 46.0];
+
+      window.DME4.initScene({
+        chapterIdx: 4,
+        epSub: "下期卷宗 · 宾夕法尼亚州森特勒利亚",
+        defaultLen: 9.96,
+        maxzoom: 11,
+        initCam: { center: [-10.0, 44.0], zoom: 1.55, pitch: 18, bearing: 0 },
+        getCamera(t, L, qs) {
+          const tCent = Number(qs.get("t_centralia")) || 3.08;
+          const tBrand = Number(qs.get("brand")) || 8.75;
+          // 0..tCent+0.4: Smooth ballistic flight across Atlantic into Centralia forested mountain terrain!
+          if (t <= tCent + 0.6) {
+            const k = easeInOut(clamp(t / Math.max(1.2, tCent + 0.6), 0, 1));
+            return {
+              center: [lerp(-18.0, TARGET[0] + 1.6, k), lerp(44.0, TARGET[1] - 0.15, k)],
+              zoom: lerp(1.55, 6.2, k),
+              pitch: lerp(18, 36, k),
+              bearing: lerp(0, 6, k),
+            };
+          }
+          // Hold + gentle creeping zoom into Centralia forest until brand close
+          const k = easeOut(clamp((t - (tCent + 0.6)) / Math.max(1.0, tBrand - (tCent + 0.6)), 0, 1));
+          return {
+            center: [lerp(TARGET[0] + 1.6, TARGET[0] + 1.2, k), lerp(TARGET[1] - 0.15, TARGET[1], k)],
+            zoom: lerp(6.2, 7.1, k),
+            pitch: lerp(36, 40, k),
+            bearing: lerp(6, 10, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const tCent = Number(qs.get("t_centralia")) || 3.08;
+          const tBrand = Number(qs.get("brand")) || 8.75;
+
+          // Final brand close: dim & blur satellite map to 12% brightness, fade in dark-gold "时空多米诺" cleanly!
+          const dimP = easeInOut(clamp((t - tBrand) / 0.24, 0, 1));
+          if (dimP > 0.001) {
+            sceneLayer.style.filter = `brightness(${lerp(1.0, 0.12, dimP).toFixed(3)}) blur(${lerp(0, 4.2, dimP).toFixed(2)}px)`;
+            brandLayer.style.opacity = easeOut(clamp((t - (tBrand + 0.05)) / 0.22, 0, 1)).toFixed(3);
+          } else {
+            sceneLayer.style.filter = "none";
+            brandLayer.style.opacity = "0";
+          }
+
+          // Amber-Gold Domino Ballistic Arc launching into Centralia, PA!
+          const flightP = easeInOut(clamp((t - 0.25) / Math.max(1.2, tCent - 0.15), 0, 1));
+          const arcA = t <= tCent + 0.4 ? 1.0 : lerp(1.0, 0.72, clamp((t - (tCent + 0.4)) / 0.8, 0, 1));
+          if (flightP > 0.01) {
+            kit.drawArc(ORIGIN, TARGET, flightP, {
+              color: COLORS.amber,
+              width: 4.8,
+              lift: 108,
+              groundShadow: true,
+              comet: flightP < 0.99,
+              alpha: arcA,
+              t,
+            });
+          }
+
+          // Landing on Centralia (40.80°N, 76.34°W): subterranean coal fire glow + radar rings + safe-zone teaser!
+          if (t >= tCent - 0.25) {
+            const dt = t - (tCent - 0.25);
+            const pt = map.project(TARGET);
+
+            // Subtle subterranean coal fire ember pulse under forest
+            const fireA = easeOut(clamp(dt / 0.6, 0, 1));
+            const fg = ctx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, 74);
+            fg.addColorStop(0, `rgba(255, 66, 56, ${(0.58 * fireA).toFixed(3)})`);
+            fg.addColorStop(0.55, `rgba(255, 184, 0, ${(0.24 * fireA).toFixed(3)})`);
+            fg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 74, 0, Math.PI * 2); ctx.fill();
+
+            kit.drawPulse(pt.x, pt.y, COLORS.cyan, t, { maxR: 60, count: 3, alpha: fireA });
+
+            const lblP = easeOut(clamp((dt - 0.1) / 0.35, 0, 1));
+            if (lblP > 0.01) {
+              const lx = clamp(pt.x + 56, 280, 415) + (1 - lblP) * 20;
+              const ly = clamp(pt.y - 68, 128, 250);
+
+              ctx.save();
+              ctx.globalAlpha = lblP;
+              ctx.strokeStyle = COLORS.amber;
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(pt.x + 14, pt.y);
+              ctx.lineTo(lx - 22, ly + 32);
+              ctx.lineTo(lx - 12, ly + 32);
+              ctx.stroke();
+
+              const barG = ctx.createLinearGradient(0, ly - 10, 0, ly + 132);
+              barG.addColorStop(0, COLORS.redHi);
+              barG.addColorStop(0.5, "#FFFFFF");
+              barG.addColorStop(1, COLORS.amber);
+              ctx.fillStyle = barG;
+              ctx.fillRect(lx - 12, ly - 10, 4.5, 142);
+
+              ctx.textAlign = "left";
+              ctx.shadowColor = "rgba(0,0,0,0.98)";
+              ctx.shadowBlur = 18;
+
+              ctx.font = `800 19px ${SANS}`;
+              ctx.fillStyle = COLORS.redHi;
+              ctx.fillText("NEXT FILE // 1962 · 宾夕法尼亚州森特勒利亚", lx + 8, ly + 12);
+
+              ctx.font = `900 36px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("地下煤火燃烧超 60 年", lx + 8, ly + 62);
+
+              ctx.font = `900 28px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("整座小镇邮编永久注销", lx + 8, ly + 110);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

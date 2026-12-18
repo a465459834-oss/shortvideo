@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v4 S01 — 毒灰死账：黄金钩子闪切与费城港俯冲</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME4;
+
+      const PHL = [-75.16, 39.95];
+      const DELAWARE_MOUTH = [-74.90, 38.78];
+      const ATL_OPEN = [-68.0, 36.2];
+      const INDIAN_VANISH = [74.0, 3.0];
+      const PA_POLY = [
+        [-80.52, 42.26], [-79.76, 42.26], [-79.76, 42.00], [-75.36, 42.00],
+        [-74.70, 41.35], [-75.14, 40.68], [-74.75, 40.15], [-75.15, 39.88],
+        [-75.78, 39.72], [-80.52, 39.72], [-80.52, 42.26],
+      ];
+      const PREVIEW_STOPS = [[-77.4, 25.0], [-69.9, 18.5], [-87.2, 15.2], [-15.2, 11.8], [16.4, 43.5], [103.8, 1.35]];
+
+      window.DME4.initScene({
+        chapterIdx: 0,
+        epSub: "美国费城港 · 39.95°N 75.16°W",
+        defaultLen: 25.45,
+        maxzoom: 11,
+        initCam: { center: [-32.0, 23.0], zoom: 1.62, pitch: 18, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Layer 1 (#map): Global suspense overview ONLY — never dives into Sahara or empty Atlantic!
+          const k = easeInOut(clamp(t / 10.95, 0, 1));
+          return {
+            center: [lerp(-32.0, 40.0, k), lerp(23.0, 10.0, k)],
+            zoom: lerp(1.62, 1.42, k),
+            pitch: lerp(18, 22, k),
+            bearing: 0,
+          };
+        },
+        dualMap: {
+          // Layer 2 (#map2): Preloaded US East Coast -> Chesapeake/Delaware Bay medium satellite view!
+          // Cross-dissolves in at 10.95s..11.30s (0.35s) with full East Coast landmass visible from frame 1!
+          maxzoom: 11,
+          brightMax: 0.80,
+          saturation: -0.34,
+          contrast: 0.24,
+          initCam: { center: [-75.6, 39.2], zoom: 5.55, pitch: 26, bearing: 0 },
+          getCameraAndOpacity(t, L, qs) {
+            const tX0 = 10.95; // Crossfade starts right on "1986年8月的美国费城港"
+            const tX1 = 11.30; // 0.35s smooth cross-dissolve complete
+            const tZoomEnd = 15.00; // Seamlessly meets vessel departure at 15.0s!
+            const opacity = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
+
+            if (t <= tX0) {
+              return {
+                opacity: 0,
+                cam: { center: [-75.6, 39.2], zoom: 5.55, pitch: 26, bearing: 0 },
+              };
+            }
+            if (t < tZoomEnd) {
+              // Smooth zoom-in from US East Coast medium shot straight into Philadelphia-Delaware Bay close-up
+              const k = easeInOut(clamp((t - tX0) / (tZoomEnd - tX0), 0, 1));
+              return {
+                opacity,
+                cam: {
+                  center: [lerp(-75.6, -75.05, k), lerp(39.2, 39.55, k)],
+                  zoom: lerp(5.55, 7.25, k),
+                  pitch: lerp(26, 38, k),
+                  bearing: lerp(0, 8, k),
+                },
+              };
+            }
+            // Seamless continuation (15.0s..end): follow vessel sailing down Delaware Bay into the Atlantic!
+            const k = easeInOut(clamp((t - tZoomEnd) / Math.max(1.5, L - tZoomEnd), 0, 1));
+            return {
+              opacity: 1,
+              cam: {
+                center: [lerp(-75.05, -73.0, k), lerp(39.55, 38.50, k)],
+                zoom: lerp(7.25, 6.32, k),
+                pitch: lerp(38, 34, k),
+                bearing: lerp(8, 2, k),
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN }) {
+          const tAsh = Number(qs.get("t_ash")) || 0.81;
+          const t7c = Number(qs.get("t_7countries")) || 3.86;
+          const tVan = Number(qs.get("t_vanish")) || 7.85;
+          const tSfx = Number(qs.get("t_sfx")) || 8.96;
+          const tPhl = Number(qs.get("t_philly")) || 12.46;
+          const tDep = Number(qs.get("t_depart")) || 13.95;
+          const tAtl = Number(qs.get("t_atlantic")) || 16.52;
+          const tDioxin = Number(qs.get("t_dioxin")) || 22.69;
+
+          const tX0 = 10.95;
+          const tX1 = 11.30;
+
+          // ========== ACT 1: Global Hook Suspense Preview (on #map, fades out cleanly during crossfade!) ==========
+          const hookFade = 1 - clamp((t - (tX0 - 0.10)) / 0.30, 0, 1);
+          if (hookFade > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = hookFade;
+            const fullPts = [PHL, ...PREVIEW_STOPS, INDIAN_VANISH];
+            const routeProg = easeOut(clamp((t - tAsh) / Math.max(1.0, tVan - tAsh), 0, 1));
+            const totalLegs = fullPts.length - 1;
+            const drawnLegs = routeProg * totalLegs;
+            let shipHead = null;
+            for (let i = 0; i < totalLegs; i++) {
+              const p = clamp(drawnLegs - i, 0, 1);
+              if (p > 0.01) {
+                const h = kit.drawArc(fullPts[i], fullPts[i + 1], p, {
+                  color: i >= 5 ? COLORS.redHi : COLORS.gold,
+                  width: 3.4,
+                  dashed: [7, 5],
+                  lift: 34,
+                  comet: p < 0.99,
+                  alpha: hookFade,
+                  t,
+                });
+                if (p < 0.99 && h) shipHead = h;
+              }
+            }
+            if (shipHead) kit.drawShipIcon(shipHead.x, shipHead.y, shipHead.ang, { color: COLORS.gold, scale: 1.0 });
+
+            // Flashing 7-country red X pings on "整整七个国家连环驱逐"
+            if (t >= t7c - 0.1) {
+              PREVIEW_STOPS.forEach((ll, idx) => {
+                const k = clamp((t - (t7c + idx * 0.25)) / 0.35, 0, 1);
+                if (k > 0.02) {
+                  const pt = map.project(ll);
+                  kit.drawPortBlockadeStamp(pt.x, pt.y, "", k, { compact: true, alpha: hookFade });
+                }
+              });
+            }
+
+            // Massive 1.4x Chinese stat hook top-left
+            if (t < tVan - 0.2) {
+              const a1 = easeOut(clamp((t - 0.2) / 0.4, 0, 1)) * hookFade;
+              kit.drawStatPopup("14,000 吨", "剧毒飞灰 · 遭七国连环驱逐", 46, 118, {
+                size: 62,
+                subSize: 24,
+                color: COLORS.gold,
+                alpha: a1,
+              });
+            } else {
+              // Indian Ocean shockwave + horn beat accent!
+              const pInd = map.project(INDIAN_VANISH);
+              const va = easeOut(clamp((t - (tVan - 0.15)) / 0.35, 0, 1)) * hookFade;
+              kit.drawHazardZone(INDIAN_VANISH, 76, 52, { alpha: va });
+              kit.drawPulse(pInd.x, pInd.y, COLORS.redHi, t, { maxR: 68, alpha: va });
+
+              // Extra sonar shock ring exactly on the 8,960ms horn/sonar SFX!
+              if (t >= tSfx && t <= tSfx + 0.95) {
+                const sp = (t - tSfx) / 0.95;
+                ctx.save();
+                ctx.strokeStyle = `rgba(245, 197, 66, ${(1 - sp) * 0.9 * hookFade})`;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(pInd.x, pInd.y, 20 + easeOut(sp) * 210, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+              }
+
+              const sk = clamp((t - tVan) / 0.32, 0, 1);
+              kit.drawStamp("印度洋公海\n凭空消失了？", 470, 290, {
+                size: 38,
+                rot: -0.07,
+                scale: lerp(1.6, 1.0, easeOutBack(sk)),
+                alpha: va,
+                color: COLORS.redHi,
+              });
+            }
+            ctx.restore();
+          }
+
+          // ========== ACT 2: US East Coast -> Philadelphia-Delaware Bay Zoom + Vessel Departure (on #map2!) ==========
+          const a2 = easeOut(clamp((t - tX1) / 0.45, 0, 1));
+          if (a2 <= 0.01) return;
+
+          const activeMap = map2 || map;
+          const activeKit = kit2 || kit;
+
+          activeKit.drawRegionGlow(PA_POLY, {
+            fill: "rgba(245, 197, 66, 0.22)",
+            stroke: COLORS.gold,
+            lineWidth: 2.8,
+            alpha: a2,
+          });
+
+          const pPhl = activeMap.project(PHL);
+          const phlPop = easeOut(clamp((t - (tX1 + 0.05)) / 0.40, 0, 1));
+          activeKit.drawPulse(pPhl.x, pPhl.y, COLORS.redHi, t, { maxR: 48, alpha: a2 * phlPop });
+          activeKit.drawPill(pPhl.x, pPhl.y, "美国费城港 // 1986.08", {
+            bg: COLORS.red,
+            sub: "特拉华湾出海口 · 毒灰起点",
+            dx: 24,
+            dy: -38,
+            size: 21,
+            alpha: a2 * phlPop,
+          });
+
+          // Sailing out of Delaware Bay into the Atlantic (seamless at 15.0s!)
+          if (t >= tDep - 0.1) {
+            const sailK = easeOut(clamp((t - (tDep - 0.1)) / 4.2, 0, 1));
+            const head = activeKit.drawPolylineGeo([PHL, [-75.42, 39.42], DELAWARE_MOUTH, ATL_OPEN], sailK, {
+              color: COLORS.gold,
+              width: 4.2,
+              dashed: [9, 6],
+              t,
+              alpha: a2,
+            });
+            if (head) {
+              activeKit.drawShipIcon(head.x, head.y, head.ang, { color: COLORS.gold, scale: 1.18 });
+            }
+          }
+
+          // Borderless Cargo Hold Cutaway (NO bulky box — sleek engineering lines directly over dark water/land!)
+          if (t >= tAtl - 0.2) {
+            const ca = easeOut(clamp((t - (tAtl - 0.2)) / 0.65, 0, 1));
+            const x0 = 46, y0 = 278, w = 410, h = 216;
+            ctx.save();
+            ctx.globalAlpha = ca;
+            ctx.shadowColor = "rgba(0,0,0,0.96)";
+            ctx.shadowBlur = 18;
+
+            // Big 1.4x headline above cutaway (borderless!)
+            ctx.font = `900 44px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("14,000 吨", x0, y0 - 28);
+            ctx.font = `800 22px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("城市焚烧炉剧毒飞灰", x0 + 228, y0 - 32);
+
+            // Waterline + translucent hull wireframe
+            const waterY = y0 + 96, deckY = y0 + 52, keelY = y0 + 136;
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.58)";
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath(); ctx.moveTo(x0, waterY); ctx.lineTo(x0 + w, waterY); ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = "rgba(10, 16, 26, 0.78)";
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 8, deckY); ctx.lineTo(x0 + w - 8, deckY);
+            ctx.lineTo(x0 + w - 34, keelY); ctx.lineTo(x0 + 24, keelY);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#1E293B";
+            ctx.fillRect(x0 + 22, deckY - 26, 46, 26);
+            ctx.strokeRect(x0 + 22, deckY - 26, 46, 26);
+
+            // Ash mound filling cargo hold
+            const fillK = easeOut(clamp((t - tAtl) / 2.2, 0, 1));
+            const cx0 = x0 + 82, cw = w - 122, cy0 = deckY + 6, ch = keelY - deckY - 12;
+            const fh = ch * fillK;
+            const topY = cy0 + ch - fh;
+            const ag = ctx.createLinearGradient(0, topY, 0, cy0 + ch);
+            ag.addColorStop(0, "rgba(186, 190, 198, 0.92)");
+            ag.addColorStop(1, "rgba(74, 78, 88, 0.96)");
+            ctx.fillStyle = ag;
+            ctx.beginPath();
+            ctx.moveTo(cx0, cy0 + ch); ctx.lineTo(cx0, topY + 6);
+            ctx.quadraticCurveTo(cx0 + cw * 0.35, topY - 8, cx0 + cw * 0.6, topY + 3);
+            ctx.quadraticCurveTo(cx0 + cw * 0.85, topY + 10, cx0 + cw, topY + 2);
+            ctx.lineTo(cx0 + cw, cy0 + ch); ctx.closePath(); ctx.fill();
+
+            // 4 Toxic Elements badges lighting up sequentially on "高含铅、汞、砷和二噁英"
+            const elems = ["铅", "汞", "砷", "二噁英"];
+            const elemStart = tDioxin - 2.1;
+            elems.forEach((el, idx) => {
+              const ek = easeOut(clamp((t - (elemStart + idx * 0.48)) / 0.35, 0, 1));
+              if (ek <= 0.02) return;
+              const bx = x0 + idx * 96;
+              const by = keelY + 22;
+              const bw = idx === 3 ? 112 : 80;
+              ctx.save();
+              ctx.globalAlpha = ca * ek;
+              ctx.fillStyle = "rgba(217, 56, 41, 0.88)";
+              activeKit.rr(bx, by, bw, 38, 6);
+              ctx.fill();
+              ctx.strokeStyle = "#FFE082";
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.font = `900 22px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(el, bx + bw / 2, by + 20);
+              ctx.restore();
+            });
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S08 — Domino Arc Outro to EP.10 Centralia</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS, MONO } = window.DME;
+
+      const ORIGIN = [7.59, 47.56];      // Basel, Switzerland (matches S07 final lock!)
+      const TARGET = [-76.34, 40.80];    // Centralia, Pennsylvania (EP.10)
+      const MID = [-34.0, 46.5];
+
+      window.DME.initScene({
+        chapterIdx: 4,
+        epSub: "NEXT FILE // EP.10 · CENTRALIA",
+        defaultLen: 6.8,
+        maxzoom: 9,
+        initCam: { center: ORIGIN, zoom: 3.3, pitch: 24, bearing: 0 },
+        getCamera(t, L, qs) {
+          const T_BRAND = Number(qs.get("brand")) || L - 1.55;
+          // 0.00..0.25s: zero-displacement handoff from S07
+          if (t <= 0.25) {
+            return { center: ORIGIN, zoom: 3.3, pitch: 24, bearing: 0 };
+          }
+          // 0.25..1.10s: lift up over North Atlantic
+          if (t <= 1.10) {
+            const k = easeInOut((t - 0.25) / 0.85);
+            return {
+              center: [lerp(ORIGIN[0], MID[0], k), lerp(ORIGIN[1], MID[1], k)],
+              zoom: lerp(3.3, 1.65, k),
+              pitch: lerp(24, 16, k),
+              bearing: 0,
+            };
+          }
+          // 1.10..2.45s: arc lands in Pennsylvania (offset east so text sits over dark Atlantic!)
+          if (t <= 2.45) {
+            const k = easeInOut((t - 1.10) / 1.35);
+            return {
+              center: [lerp(MID[0], TARGET[0] + 9.0, k), lerp(MID[1], TARGET[1] - 0.6, k)],
+              zoom: lerp(1.65, 3.85, k),
+              pitch: lerp(16, 30, k),
+              bearing: 0,
+            };
+          }
+          const k = easeOut((t - 2.45) / Math.max(1.0, T_BRAND - 2.45));
+          return {
+            center: [lerp(TARGET[0] + 9.0, TARGET[0] + 10.2, k), lerp(TARGET[1] - 0.6, TARGET[1] - 0.2, k)],
+            zoom: lerp(3.85, 4.1, k),
+            pitch: lerp(30, 34, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const T_BRAND = Number(qs.get("brand")) || PAGE_LEN - 1.55;
+
+          // Final 1.55s: dim & softly blur 16:9 map to 12%, fade in dark-gold "时空多米诺" independently
+          const dimP = easeInOut(clamp((t - T_BRAND) / 0.26, 0, 1));
+          if (dimP > 0.001) {
+            sceneLayer.style.filter = `brightness(${lerp(1.0, 0.12, dimP).toFixed(3)}) blur(${lerp(0, 4.2, dimP).toFixed(2)}px)`;
+            brandLayer.style.opacity = easeOut(clamp((t - (T_BRAND + 0.06)) / 0.24, 0, 1)).toFixed(3);
+          } else {
+            sceneLayer.style.filter = "none";
+            brandLayer.style.opacity = "0";
+          }
+
+          // Origin pulse at Basel
+          const origA = clamp(1 - (t - 1.2) / 0.6, 0, 1);
+          if (origA > 0.02) {
+            const po = map.project(ORIGIN);
+            kit.drawPulse(po.x, po.y, COLORS.gold, t, { maxR: 28, count: 2, alpha: origA });
+          }
+
+          // 0.45..2.10s: Luminous gold Domino Ballistic Arc Basel -> Centralia, PA
+          if (t >= 0.45) {
+            const flightP = easeInOut(clamp((t - 0.45) / 1.65, 0, 1));
+            const arcA = t <= 2.2 ? 1.0 : lerp(1.0, 0.72, clamp((t - 2.2) / 0.8, 0, 1));
+            kit.drawArc(ORIGIN, TARGET, flightP, {
+              color: COLORS.gold,
+              width: 4.4,
+              lift: 96,
+              groundShadow: true,
+              comet: t <= 2.15,
+              alpha: arcA,
+              t,
+            });
+          }
+
+          // 2.05s+: Target impact rings + clean 3-line teaser over dark Atlantic ocean (right of target!)
+          if (t >= 2.05) {
+            const dt = t - 2.05;
+            const pt = map.project(TARGET);
+            kit.drawPulse(pt.x, pt.y, COLORS.cyan, t, { maxR: 58, count: 3 });
+
+            const lblP = easeOut(clamp((dt - 0.05) / 0.32, 0, 1));
+            if (lblP > 0.01) {
+              const lx = clamp(pt.x + 56, 220, 470) + (1 - lblP) * 20;
+              const ly = clamp(pt.y - 46, 130, 310);
+
+              ctx.save();
+              ctx.globalAlpha = lblP;
+              // Crisp gold leader & vertical semantic accent bar
+              ctx.strokeStyle = COLORS.gold;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(pt.x + 14, pt.y);
+              ctx.lineTo(lx - 22, ly + 26);
+              ctx.lineTo(lx - 12, ly + 26);
+              ctx.stroke();
+
+              const barG = ctx.createLinearGradient(0, ly - 10, 0, ly + 116);
+              barG.addColorStop(0, COLORS.redHi);
+              barG.addColorStop(0.5, "#FFFFFF");
+              barG.addColorStop(1, COLORS.gold);
+              ctx.fillStyle = barG;
+              ctx.fillRect(lx - 12, ly - 10, 4, 126);
+
+              ctx.textAlign = "left";
+              ctx.shadowColor = "rgba(0,0,0,0.98)";
+              ctx.shadowBlur = 16;
+
+              ctx.font = `800 18px ${MONO}`;
+              ctx.fillStyle = COLORS.redHi;
+              ctx.fillText("NEXT FILE // 1962 · 美国宾州", lx + 6, ly + 10);
+
+              ctx.font = `900 32px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("森特勒利亚 · 地下煤火", lx + 6, ly + 52);
+
+              ctx.font = `800 24px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("烧了六十多年，邮编为何被注销？", lx + 6, ly + 96);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

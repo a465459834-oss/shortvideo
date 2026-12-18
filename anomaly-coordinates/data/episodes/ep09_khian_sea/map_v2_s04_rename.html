@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S04 — Yugoslavia Shipyard & Double Rename</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+
+      const YUGO = [16.44, 43.51]; // Split/Bijela Adriatic shipyard region
+      const LOCKED_PORTS = [
+        { ll: [-6.85, 34.02], cn: "卡萨布兰卡", dx: -16, dy: -18 },
+        { ll: [-17.44, 14.71], cn: "达喀尔", dx: -16, dy: 18 },
+        { ll: [32.55, 30.00], cn: "苏伊士", dx: 16, dy: 18 },
+      ];
+      const ADRIATIC_POLY = [
+        [13.6, 45.6], [15.5, 45.2], [18.5, 43.2], [19.4, 41.9],
+        [18.1, 42.3], [16.1, 43.4], [14.5, 44.5], [13.6, 45.6],
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 2,
+        epSub: "SHIPYARD & REGISTRY · 1988",
+        defaultLen: 12.5,
+        maxzoom: 9,
+        initCam: { center: [15.0, 42.0], zoom: 4.5, pitch: 30, bearing: -4 },
+        getCamera(t, L, qs) {
+          // Single smooth pull-back from Yugoslavia shipyard to Mediterranean / West Africa / Suez (shifted west so all 3 ports stay cleanly right of the card!)
+          const tClosed = Number(qs.get("t_closed")) || 8.4;
+          const k = easeInOut(clamp((t - (tClosed - 1.4)) / 3.0, 0, 1));
+          return {
+            center: [lerp(14.0, -4.0, k), lerp(42.0, 29.5, k)],
+            zoom: lerp(4.5, 2.38, k),
+            pitch: lerp(30, 22, k),
+            bearing: lerp(-4, 0, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tName1 = Number(qs.get("t_name1")) || 2.4;
+          const tFlag = Number(qs.get("t_flag")) || 4.0;
+          const tName2 = Number(qs.get("t_name2")) || 6.0;
+          const tClosed = Number(qs.get("t_closed")) || 8.4;
+
+          // L1: Yugoslavia Adriatic coast highlight
+          kit.drawRegionGlow(ADRIATIC_POLY, {
+            fill: "rgba(245, 197, 66, 0.25)",
+            stroke: COLORS.gold,
+            lineWidth: 2.6,
+            alpha: 0.9,
+          });
+
+          const pYug = map.project(YUGO);
+          kit.drawPulse(pYug.x, pYug.y, COLORS.gold, t, { maxR: 40 });
+          kit.drawPill(pYug.x, pYug.y, "南斯拉夫船坞", {
+            bg: "#B45309",
+            sub: "1988 · 全船重刷改籍",
+            dx: 20,
+            dy: -34,
+          });
+
+          // L2/L3: When narration says ports still close, draw red arcs to Dakar / Casablanca / Suez
+          if (t >= tClosed - 0.5) {
+            LOCKED_PORTS.forEach((lp, idx) => {
+              const prog = easeOut(clamp((t - (tClosed - 0.35 + idx * 0.45)) / 0.85, 0, 1));
+              if (prog <= 0.01) return;
+              kit.drawArc(YUGO, lp.ll, prog, {
+                color: COLORS.redHi,
+                width: 3.0,
+                dashed: [7, 6],
+                lift: 28,
+                t,
+              });
+              if (prog > 0.78) {
+                const pt = map.project(lp.ll);
+                kit.drawRefusedPin(pt.x, pt.y, `${lp.cn} · 关门`, {
+                  dx: lp.dx,
+                  dy: 4,
+                  align: lp.dx < 0 ? "right" : "left",
+                });
+              }
+            });
+          }
+
+          // L4: Left compact frosted Ship Registry Identity Card (KHIAN SEA -> FELICIA -> PELICANO)
+          const cx = 44, cy = 54, cw = 344, ch = 316;
+          kit.drawFrostedCard(cx, cy, cw, ch, {
+            border: "rgba(245, 197, 66, 0.48)",
+            accent: COLORS.gold,
+          });
+          ctx.save();
+          ctx.font = `700 13px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("VESSEL IDENTITY LOG // 两次改名", cx + 16, cy + 26);
+
+          // Row 1: Original KHIAN SEA (struck through on tName1)
+          const k1 = easeOut(clamp((t - tName1) / 0.55, 0, 1));
+          ctx.font = `900 28px ${MONO}`;
+          ctx.fillStyle = k1 > 0.3 ? "rgba(255,255,255,0.36)" : "#FFFFFF";
+          ctx.fillText("KHIAN SEA", cx + 16, cy + 68);
+          if (k1 > 0.01) {
+            ctx.strokeStyle = COLORS.redHi;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(cx + 14, cy + 59);
+            ctx.lineTo(cx + 14 + 178 * k1, cy + 59);
+            ctx.stroke();
+          }
+
+          // Row 2: FELICIA + Flag Liberia -> Honduras
+          if (t >= tName1) {
+            const a1 = easeOut(clamp((t - tName1) / 0.4, 0, 1));
+            const k2 = easeOut(clamp((t - tName2) / 0.55, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = a1;
+            ctx.font = `700 12px ${MONO}`;
+            ctx.fillStyle = COLORS.amberHi;
+            ctx.fillText("RENAME #1 · 1988", cx + 16, cy + 100);
+            ctx.font = `900 30px ${MONO}`;
+            ctx.fillStyle = k2 > 0.3 ? "rgba(255,255,255,0.38)" : COLORS.gold;
+            ctx.fillText("FELICIA", cx + 16, cy + 134);
+            ctx.font = `700 15px ${SANS}`;
+            ctx.fillStyle = "rgba(226,232,240,0.85)";
+            ctx.fillText("费利西亚", cx + 162, cy + 132);
+            if (k2 > 0.01) {
+              ctx.strokeStyle = COLORS.redHi;
+              ctx.lineWidth = 3.5;
+              ctx.beginPath();
+              ctx.moveTo(cx + 14, cy + 124);
+              ctx.lineTo(cx + 14 + 138 * k2, cy + 124);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Flag switch badge
+          if (t >= tFlag) {
+            const af = easeOut(clamp((t - tFlag) / 0.4, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = af;
+            ctx.fillStyle = "rgba(245, 197, 66, 0.14)";
+            kit.rr(cx + 16, cy + 150, cw - 32, 32, 6);
+            ctx.fill();
+            ctx.font = `700 14px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("船旗变更：利比里亚  →  洪都拉斯", cx + 26, cy + 171);
+            ctx.restore();
+          }
+
+          // Row 3: PELICANO
+          if (t >= tName2) {
+            const a2 = easeOut(clamp((t - tName2) / 0.4, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = a2;
+            ctx.font = `700 12px ${MONO}`;
+            ctx.fillStyle = COLORS.amberHi;
+            ctx.fillText("RENAME #2", cx + 16, cy + 210);
+            ctx.font = `900 32px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("PELICANO", cx + 16, cy + 246);
+            ctx.font = `700 15px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("佩利卡诺", cx + 194, cy + 244);
+            ctx.font = `700 13px ${SANS}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("实锤改名 2 次 · 10,000 吨仍在舱内", cx + 16, cy + 284);
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // Red stamp cleanly below the card in the open Atlantic bottom-left (zero overlap with Dakar/Casablanca!)
+          if (t >= tClosed) {
+            const sk = clamp((t - tClosed) / 0.30, 0, 1);
+            kit.drawStamp("NO ENTRY\n改名两次 · 零港放行", 216, 444, {
+              size: 20,
+              rot: -0.07,
+              scale: lerp(1.45, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk / 0.35, 0, 1),
+              color: COLORS.redHi,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

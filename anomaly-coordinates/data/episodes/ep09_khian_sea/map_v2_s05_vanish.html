@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S05 — Tonnage Drop to Zero & Two Oceans Dumping</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+
+      const SINGAPORE = [103.82, 1.35];
+      const SRI_LANKA = [79.86, 6.93];
+      const INDIAN_ZONE = [72.0, -4.0];
+      const ATLANTIC_ZONE = [-34.0, 20.0];
+
+      window.DME.initScene({
+        chapterIdx: 3,
+        epSub: "TONNAGE CLIFF · 14,000 t → 0 t",
+        defaultLen: 19.5,
+        maxzoom: 8,
+        initCam: { center: [82.0, 6.0], zoom: 2.55, pitch: 20, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Single smooth pan west & slight zoom out when revealing Atlantic + Indian Ocean dumping zones
+          const tOceans = Number(qs.get("t_oceans")) || 12.2;
+          const k = easeInOut(clamp((t - (tOceans - 1.2)) / 3.0, 0, 1));
+          return {
+            center: [lerp(82.0, 20.0, k), lerp(6.0, 9.0, k)],
+            zoom: lerp(2.55, 1.32, k),
+            pitch: lerp(20, 16, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tDrop1 = Number(qs.get("t_drop1")) || 3.2;
+          const tNov = Number(qs.get("t_nov")) || 6.0;
+          const tZero = Number(qs.get("t_zero")) || 8.4;
+          const tOceans = Number(qs.get("t_oceans")) || 12.2;
+          const tGap = Number(qs.get("t_gap")) || 16.5;
+
+          // L2/L3: Singapore -> Sri Lanka leg in Indian Ocean (vanishes mid-leg!)
+          const sgProg = easeOut(clamp((t - (tNov - 0.3)) / 2.6, 0, 1));
+          if (sgProg > 0.01) {
+            const head = kit.drawArc(SINGAPORE, SRI_LANKA, sgProg, {
+              color: t >= tZero ? COLORS.redHi : COLORS.gold,
+              width: 3.6,
+              dashed: t >= tZero ? [6, 6] : null,
+              lift: 26,
+              comet: sgProg < 0.99,
+              t,
+            });
+            const pSg = map.project(SINGAPORE);
+            const pSl = map.project(SRI_LANKA);
+            if (t < tOceans + 0.6) {
+              const fade = 1 - clamp((t - tOceans) / 0.6, 0, 1);
+              kit.drawPill(pSg.x, pSg.y, "新加坡", { bg: "#B45309", dx: -16, dy: 24, size: 15, alpha: fade });
+              if (sgProg > 0.5) {
+                kit.drawPill(pSl.x, pSl.y, "斯里兰卡", { bg: COLORS.red, dx: -16, dy: -26, size: 15, alpha: fade });
+              }
+            }
+            if (head && sgProg < 0.99 && t < tOceans) {
+              kit.drawShipIcon(head.x, head.y, head.ang, { color: t >= tZero ? COLORS.redHi : COLORS.gold, scale: 0.95 });
+            }
+          }
+
+          // L1/L3: Two Ocean Dumping Zones (Atlantic & Indian Ocean) bloom over real oceans
+          if (t >= tOceans - 0.2) {
+            const oa = easeOut(clamp((t - (tOceans - 0.2)) / 0.85, 0, 1));
+            kit.drawHazardZone(ATLANTIC_ZONE, 68, 46, { alpha: oa, rot: -0.15 });
+            kit.drawHazardZone(INDIAN_ZONE, 74, 48, { alpha: oa, rot: 0.12 });
+            const pAtl = map.project(ATLANTIC_ZONE);
+            const pInd = map.project(INDIAN_ZONE);
+            kit.drawPulse(pAtl.x, pAtl.y, COLORS.redHi, t, { maxR: 38, alpha: oa });
+            kit.drawPulse(pInd.x, pInd.y, COLORS.redHi, t, { maxR: 38, alpha: oa });
+            kit.drawPill(pAtl.x, pAtl.y, "大西洋倾倒区", {
+              bg: COLORS.red,
+              sub: "ATLANTIC HIGH SEAS",
+              dx: -16,
+              dy: 62,
+              size: 16,
+              alpha: oa,
+            });
+            kit.drawPill(pInd.x, pInd.y, "印度洋倾倒区", {
+              bg: COLORS.red,
+              sub: "INDIAN OCEAN HIGH SEAS",
+              dx: -16,
+              dy: 32,
+              size: 16,
+              alpha: oa,
+            });
+          }
+
+          // L4 (Top-Left inside 16:9): Compact Frosted Step-Drop Tonnage Chart (14,000 -> 10,000 -> 0)
+          const cx = 44, cy = 40, cw = 382, ch = 192;
+          kit.drawFrostedCard(cx, cy, cw, ch, {
+            border: t >= tZero ? "rgba(255, 77, 66, 0.52)" : "rgba(245, 197, 66, 0.45)",
+            accent: t >= tZero ? COLORS.redHi : COLORS.gold,
+          });
+          ctx.save();
+          ctx.font = `700 13px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("CARGO TONNAGE CLIFF // 舱内吨位断崖", cx + 16, cy + 24);
+
+          const gx0 = cx + 56, gx1 = cx + cw - 20, gy0 = cy + 44, gy1 = cy + ch - 38;
+          // Y gridlines
+          ctx.strokeStyle = "rgba(255,255,255,0.12)";
+          ctx.lineWidth = 1;
+          [0, 10000, 14000].forEach((val) => {
+            const yy = gy1 - (val / 15000) * (gy1 - gy0);
+            ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke();
+            ctx.font = `600 11px ${MONO}`;
+            ctx.fillStyle = "rgba(226,232,240,0.65)";
+            ctx.textAlign = "right";
+            ctx.fillText(val === 0 ? "0" : `${val / 1000}k`, gx0 - 8, yy + 4);
+          });
+          ctx.textAlign = "left";
+
+          // Step polyline: [0..16.5m: 14000] -> [17m: 10000] -> [26.5m: 10000] -> [27m: 0]
+          const pts = [
+            [0.0, 14000],
+            [0.54, 14000],
+            [0.57, 10000],
+            [0.92, 10000],
+            [0.96, 0],
+            [1.0, 0],
+          ];
+          let curveU = 0.0;
+          if (t < tDrop1) {
+            curveU = lerp(0.05, 0.54, clamp(t / Math.max(0.5, tDrop1), 0, 1));
+          } else if (t < tZero) {
+            curveU = lerp(0.54, 0.92, clamp((t - tDrop1) / Math.max(0.5, tZero - tDrop1), 0, 1));
+          } else {
+            curveU = lerp(0.92, 1.0, easeOut(clamp((t - tZero) / 0.85, 0, 1)));
+          }
+
+          ctx.strokeStyle = t >= tZero ? COLORS.redHi : COLORS.gold;
+          ctx.lineWidth = 3.6;
+          ctx.lineJoin = "round";
+          ctx.shadowColor = ctx.strokeStyle;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < pts.length; i++) {
+            const [u, v] = pts[i];
+            if (u <= curveU) {
+              const px = lerp(gx0, gx1, u);
+              const py = gy1 - (v / 15000) * (gy1 - gy0);
+              if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+            } else if (i > 0 && pts[i - 1][0] < curveU) {
+              const frac = (curveU - pts[i - 1][0]) / Math.max(0.001, u - pts[i - 1][0]);
+              const vInterp = lerp(pts[i - 1][1], v, frac);
+              const px = lerp(gx0, gx1, curveU);
+              const py = gy1 - (vInterp / 15000) * (gy1 - gy0);
+              ctx.lineTo(px, py);
+              break;
+            }
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // X labels
+          ctx.font = `600 11px ${MONO}`;
+          ctx.fillStyle = "rgba(226,232,240,0.68)";
+          ctx.textAlign = "center";
+          ctx.fillText("1986.08", gx0 + 10, gy1 + 18);
+          ctx.fillText("1988.01 海地", lerp(gx0, gx1, 0.56), gy1 + 18);
+          ctx.fillText("1988.11 归零", gx1 - 24, gy1 + 18);
+          ctx.restore();
+
+          // Live big stat readout right beside the chart (upper-middle, X: 454..900)
+          const curTons = t < tDrop1 ? 14000 : t < tZero ? 10000 : Math.round(lerp(10000, 0, easeOut(clamp((t - tZero) / 0.8, 0, 1))));
+          kit.drawStatPopup(
+            `${curTons.toLocaleString()} 吨`,
+            t < tDrop1 ? "16 个月未卸一吨" : t < tZero ? "海地卸 4,000 t 后余量" : "1988.11 舱内彻底归零",
+            454,
+            96,
+            { size: 46, color: t >= tZero ? COLORS.redHi : COLORS.gold }
+          );
+
+          // L4 (Bottom-Left): Jurisdiction Gap Callout on "没人执法"
+          if (t >= tGap - 0.2) {
+            const ga = easeOut(clamp((t - (tGap - 0.2)) / 0.45, 0, 1));
+            const bx = 44, by = 414, bw = 428, bh = 88;
+            kit.drawFrostedCard(bx, by, bw, bh, {
+              border: "rgba(255, 77, 66, 0.55)",
+              accent: COLORS.redHi,
+              alpha: ga,
+            });
+            ctx.save();
+            ctx.globalAlpha = ga;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("HIGH SEAS ENFORCEMENT GAP // 1988", bx + 16, by + 24);
+            ctx.font = `800 22px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("旗国不查 · 沿岸国够不着", bx + 16, by + 56);
+            ctx.font = `600 13px ${SANS}`;
+            ctx.fillStyle = "rgba(226,232,240,0.78)";
+            ctx.fillText("10,000 吨飞灰沉入公海，零官方记录", bx + 16, by + 77);
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

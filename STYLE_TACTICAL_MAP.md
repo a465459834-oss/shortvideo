@@ -119,5 +119,41 @@ templates/domino_arc_outro.html
 3. **局部微调只重渲改动镜次**：复用已过审镜次的 `*_raw.mp4` 缓存，只通过 `JW_FORCE_IDS` 重渲修改的镜次。
 4. **成片出炉必过四项自动化质检**：九宫格总览图（`qa_*_9frames.png`）+ 接缝三帧核验图（`qa_*_seam3.png`）+ FFmpeg 零报错解码与 `volumedetect` 响度校验 + SRT 禁词/规范词自动扫描。
 
+---
+
+## 铁律 8：全系列标准音轨与“先音后画（Phase A → Phase B）”两阶段解耦管线（EP.09 验收固化，EP.10 起默认生效）
+
+> **配置文件**：`anomaly-coordinates/config.yaml`（`tts` 与 `tts.mastering`、`tts.workflow` 节点）｜**通用模块**：`anomaly-coordinates/scripts/phase_a_audio_pipeline.py`
+
+1. **锁定 TTS 基础与去朗读机化动态变速**：
+   - `VOICE = "zh-CN-YunjianNeural"`，**`pitch = "-2Hz"`**（严禁压至 `-6Hz` 丢失情感起伏），基准 `rate = "-2%"`；
+   - 开场黄金 3 秒钩子与逃逸/冲突高潮段使用 `rate = "+2%"`（配 `?`/`！` 引导上扬重音）；核心结论落锤句与数据定论句使用 `rate = "-6%"` 并前置 **`350ms`** 气口停顿。
+   - 每次执行 Phase A 前必须强制清空当前期数 `audio/` 旧缓存（`.mp3` / `.wav` / `word_boundaries.json`）；统一维护多音字校准映射表（如 `倾倒 -> 轻倒`、`载货 -> 货量`），硬字幕严格显示规范简体中文。
+2. **锁定演播室暗室母带处理链与 `-14 LUFS` 响度标准**：
+   - 干声自动挂载：`equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12`；
+   - 全程混入 `-25dB` 纯谐波深海低频悬疑底噪，所有多轨 `amix` 强制关闭自动衰减（`normalize=0`），最后一句落音后自动保留 **`0.8s` 自然余韵底噪缓冲**；
+   - Phase A 母带（`epXX_master.mp3`）与 Phase B 成片音频链最末端一律强制挂载 `alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7`（目标响度 `-14 LUFS`，真峰值上限 `-1.0 dBTP`，对齐抖音外放响度且不破音）。
+3. **强制“先音后画”默认流程**：
+   - 任意新剧集必须先执行 Phase A 产出 `epXX_master.mp3` 与 `epXX_timeline.json`，人工试听验收通过后再锁死音轨 MD5 启动 Phase B 渲染画面（`--approved` 门禁），严禁在音轨未确认前直接渲染长视频。
+
+---
+
+## 铁律 9：EP.09 居中 16:9 沙盘地图 + 双图层无黑海切镜 + 卡片清空节律范式（V10 实战沉淀）
+
+> **标杆成品**：`output/ep09_khian_sea_release.mp4`（`181.680s` · `62.27 MB` · `1080×1920 @ 60fps` · 实测 `-14.0 LUFS / -1.0 dBTP`）｜**核心模板**：`data/episodes/ep09_khian_sea/map_v4_kit.js`
+
+1. **地图最底层 6 层叠绘与五段式顶部导航**：
+   - `9:16` 竖屏纯黑上下留白，核心居中 `1080×608` 暗调写实卫星地图置于最底层，顶部五段式章节条同步高亮；
+   - 战术卡片彻底去除多余装饰性英文小字，核心中文数据与结论字号放大 **`1.4x`** 并主动避让主航线/主路径；单镜超过 `5.0s` 必须拆分为至少 2 个连续视觉动作（推拉/高亮/动态数字/剖面展开），零死屏。
+2. **跨洲转场必须采用双图层预加载交叉溶解（彻底根治“扫过撒哈拉/深海黑海空镜”）**：
+   - **踩坑复盘**：单 MapLibre 实例用 `lerp(center)` + `lerp(zoom)` 跨洋长距离飞镜时，中段会放大无关大陆（如北非撒哈拉）并出现 2–3 秒纯黑深海空镜，目标标牌也会因坐标在屏外被夹逼到左上角。
+   - **永久解法**：在 `map_v4_kit.js` 中内置 `dualMap` 双预加载底图（`#map` 全球总览 + `#map2` 目标区域中景预加载，`__WAIT_TILES__` 等待双图均加载完成），切点处以 **`0.30s–0.35s` 交叉溶解（Cross-fade）** 直接切入陆地轮廓清晰的区域中景，再丝滑推近高精度特写。
+3. **同区卡片“先清零再入场”时序纪律 & Canvas 路径防泄漏**：
+   - 上一阶段浮字/卡片（如左上角 `公海监管空白`）必须在下一阶段主框（如中央 `1989《巴塞尔公约》正式生效`）弹出前提前 **`0.4s–1.3s`** 淡出至 `0%`，留出干净地图呼吸感，严禁叠字压框；
+   - Canvas 使用 `ctx.clip()` 绘制警戒斜纹后，必须在 `ctx.restore()` 后重新 `ctx.beginPath()` 声明椭圆/多边形路径再描边，严禁沿用斜纹末笔导致跨屏虚线泄漏；
+   - 局部修改必须先抓取精确秒数探针帧目测，再通过 `JW_FORCE_IDS` 增量仅重渲改动镜次并复用其余 `*_raw.mp4` 缓存。
+
+
+
 
 

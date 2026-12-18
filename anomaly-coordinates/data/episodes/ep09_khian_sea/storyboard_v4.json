@@ -1,0 +1,280 @@
+{
+  "episode_id": "ep09_khian_sea",
+  "version": "v4_expressive_narration_phase_a",
+  "series": "经纬卷宗 · 时空多米诺",
+  "title": "1986 费城飞灰船 · 基安海号十六年漂流",
+  "unit": 9,
+  "voice": {
+    "engine": "edge-tts",
+    "name": "zh-CN-YunjianNeural",
+    "rate_base": "-2%",
+    "rate_urgent": "+2%",
+    "rate_verdict": "-6%",
+    "pitch": "-2Hz"
+  },
+  "audio_mastering": {
+    "vocal_eq_comp_reverb": "equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12",
+    "ambient_bed_db": -25,
+    "opening_sfx": {
+      "type": "sonar_and_distant_freighter_horn",
+      "level_db": -14,
+      "duration_sec": 0.80,
+      "pause_after_hook_ms": 350
+    },
+    "outro_tail_ambient_ms": 800,
+    "limiter": "alimiter=limit=0.84:level=disabled",
+    "output_mp3": "audio/ep09_master.mp3",
+    "timeline_json": "audio/ep09_timeline.json"
+  },
+  "chapters": ["引言", "七道红灯", "海地卸灰", "公海归零", "返运与公约", "下期卷宗"],
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "S01_HOOK_PHILLY",
+      "chapter": "引言",
+      "title": "黄金开场与费城启航",
+      "voice_lead_ms": 120,
+      "tail_pause_ms": 320,
+      "parts": [
+        {
+          "part_id": "S01A_HOOK",
+          "rate": "+2%",
+          "tts_phrased": "一艘装满一万四千吨剧毒飞灰的货轮，|被整整七个国家连环驱逐，|最后竟然在印度洋公海上——凭空消失了？",
+          "display_phrased": "一艘装满一万四千吨剧毒飞灰的货轮，|被整整七个国家连环驱逐，|最后竟然在印度洋公海上——凭空消失了？",
+          "pause_before_ms": 0,
+          "pause_after_ms": 350,
+          "sfx_after": "opening_sonar_horn"
+        },
+        {
+          "part_id": "S01B_PHILLY",
+          "rate": "-2%",
+          "tts_phrased": "故事的起点是1986年8月的美国费城港。|名为“基安海号”的货轮悄悄解缆驶入大西洋——|它的船舱里没有普通货物，|而是塞满了高含铅、汞、砷和二噁英的|城市焚烧炉飞灰！",
+          "display_phrased": "故事的起点，是1986年8月的美国费城港。|名为“基安海号”的货轮悄悄解缆驶入大西洋——|它的船舱里没有普通货物，|而是塞满了高含铅、汞、砷和二噁英的|城市焚烧炉飞灰。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "hook_14k_ash": "一万四千吨",
+        "hook_7_countries": "七个国家",
+        "hook_indian_ocean_vanish": "凭空消失了",
+        "philly_1986_lock": "费城港",
+        "khian_sea_depart": "基安海号",
+        "sail_atlantic": "大西洋",
+        "toxic_elements_cutaway": "二噁英"
+      }
+    },
+    {
+      "id": "S02",
+      "code": "S02_SEVEN_RED_LIGHTS",
+      "chapter": "七道红灯",
+      "title": "跨大西洋七港连续拒入",
+      "voice_lead_ms": 220,
+      "tail_pause_ms": 350,
+      "parts": [
+        {
+          "part_id": "S02A_LOOP",
+          "rate": "-2%",
+          "tts_phrased": "接下来的16个月，它被一连串港口拒之门外。|刚出费城，巴哈马率先亮起红灯；|多米尼加、洪都拉斯紧接着不许靠岸；|巴拿马、百慕大也相继关门。|货轮被迫横跨大西洋，|连西非的几内亚比绍同样拒绝。|走投无路之下，船掉头返回费城——|可连出发的起点都不肯收！",
+          "display_phrased": "接下来的16个月，它被一连串港口拒之门外。|刚出费城，巴哈马率先亮起红灯；|多米尼加、洪都拉斯紧接着不许靠岸；|巴拿马、百慕大也相继关门。|货轮被迫横跨大西洋，|连西非的几内亚比绍同样拒绝。|走投无路之下，船掉头返回费城——|可连出发的起点都不肯收！",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        },
+        {
+          "part_id": "S02B_VERDICT",
+          "rate": "-6%",
+          "tts_phrased": "16个月，七道红灯，|没有一座港口放行。",
+          "display_phrased": "16个月，七道红灯，|没有一座港口放行。",
+          "pause_before_ms": 350,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "months_16_start": "16个月",
+        "depart_philly": "刚出费城",
+        "port_1_bahamas_stamp": "巴哈马",
+        "port_2_dominican_stamp": "多米尼加",
+        "port_3_honduras_stamp": "洪都拉斯",
+        "port_4_panama_stamp": "巴拿马",
+        "port_5_bermuda_stamp": "百慕大",
+        "cross_atlantic": "横跨大西洋",
+        "port_6_guinea_bissau_stamp": "几内亚比绍",
+        "port_7_philly_return_stamp": "返回费城",
+        "seven_red_lights_summary": "七道红灯"
+      }
+    },
+    {
+      "id": "S03",
+      "code": "S03_HAITI_AND_RENAME",
+      "chapter": "海地卸灰",
+      "title": "海地沙滩倾倒与两次改名",
+      "voice_lead_ms": 220,
+      "tail_pause_ms": 350,
+      "parts": [
+        {
+          "part_id": "S03A_HAITI",
+          "rate": "-2%",
+          "tts_phrased": "直到1988年1月，海地戈纳伊夫港。|四千吨飞灰被伪报成“表层土壤肥料”，|直接倾倒在毫无防护的沙滩上！",
+          "display_phrased": "直到1988年1月，海地戈纳伊夫港。|四千吨飞灰被伪报成“表层土壤肥料”，|直接倾倒在毫无防护的沙滩上。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 180
+        },
+        {
+          "part_id": "S03B_ESCAPE",
+          "rate": "+2%",
+          "tts_phrased": "绿色和平很快查出货源并捅破真相！|海地政府立刻下令驱逐，|可货舱里还剩整整一万吨。|货轮逃往南斯拉夫船坞修理，|改名菲利西亚、换挂洪都拉斯旗，|后来又改名佩里卡诺号。",
+          "display_phrased": "绿色和平很快查出货源并捅破真相，|海地政府立刻下令驱逐，|可货舱里还剩整整一万吨。|货轮逃往南斯拉夫船坞修理，|改名菲利西亚、换挂洪都拉斯旗，|后来又改名佩里卡诺号。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        },
+        {
+          "part_id": "S03C_CLOSED",
+          "rate": "-6%",
+          "tts_phrased": "名字换了两次，|沿途港口照样一个接一个关门！",
+          "display_phrased": "名字换了两次，|沿途港口照样一个接一个关门。",
+          "pause_before_ms": 350,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "haiti_gonaives_lock": "戈纳伊夫港",
+        "haiti_4k_false_decl": "表层土壤肥料",
+        "haiti_beach_dump": "直接倾倒",
+        "greenpeace_alert": "绿色和平",
+        "haiti_expulsion_stamp": "下令驱逐",
+        "cargo_rem_10k": "一万吨",
+        "yugoslavia_shipyard": "南斯拉夫",
+        "rename_1_felicia": "菲利西亚",
+        "flag_honduras": "洪都拉斯旗",
+        "rename_2_pelicano": "佩里卡诺号",
+        "ports_still_closed_stamp": "一个接一个关门"
+      }
+    },
+    {
+      "id": "S04",
+      "code": "S04_INDIAN_OCEAN_ZERO",
+      "chapter": "公海归零",
+      "title": "货量断崖与印度洋货量归零",
+      "voice_lead_ms": 220,
+      "tail_pause_ms": 350,
+      "parts": [
+        {
+          "part_id": "S04A_CURVE",
+          "rate": "-2%",
+          "tts_phrased": "回头看这条货量曲线——|一万四千吨，整整16个月一动不动；|海地卸掉四千吨，舱里还剩一万吨。|1988年11月，货轮从新加坡驶往斯里兰卡途中——",
+          "display_phrased": "回头看这条货量曲线：|一万四千吨，整整16个月一动不动；|海地卸掉四千吨，舱里还剩一万吨。|1988年11月，货轮从新加坡驶往斯里兰卡途中，",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        },
+        {
+          "part_id": "S04B_ZERO_PUNCH",
+          "rate": "-6%",
+          "tts_phrased": "这一万吨在印度洋上——彻底归零！",
+          "display_phrased": "这一万吨在印度洋上彻底归零！",
+          "pause_before_ms": 350,
+          "pause_after_ms": 350
+        },
+        {
+          "part_id": "S04C_CONFESS",
+          "rate": "-2%",
+          "tts_phrased": "面对质询，船员集体保持沉默，|直到多年后船长才承认，|飞灰被分批倒进了大西洋和印度洋。|公海从来不是法外之地——|可在1988年，这片海域无人执法！",
+          "display_phrased": "面对质询，船员集体保持沉默，|直到多年后船长才承认，|飞灰被分批倒进了大西洋和印度洋。|公海从来不是法外之地，|可在1988年，这片海域无人执法。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "curve_14k_plateau": "一动不动",
+        "curve_haiti_drop": "卸掉四千吨",
+        "voyage_sg_to_sl": "新加坡驶往斯里兰卡",
+        "indian_ocean_zero_drop": "彻底归零",
+        "crew_silence": "保持沉默",
+        "two_oceans_dump_zones": "大西洋和印度洋",
+        "high_seas_no_enforcement": "无人执法"
+      }
+    },
+    {
+      "id": "S05",
+      "code": "S05_RETURN_AND_BASEL",
+      "chapter": "返运与公约",
+      "title": "伪证定罪、十六年返运与巴塞尔公约落锤",
+      "voice_lead_ms": 220,
+      "tail_pause_ms": 380,
+      "parts": [
+        {
+          "part_id": "S05A_ACCOUNTABILITY",
+          "rate": "+2%",
+          "tts_phrased": "1993年，两名船东因作伪证被判有罪，|可法庭定罪的并非公海轻倒——|而那艘船早在1992年就被拆成废铁！|真正让“没有证据”这句话彻底失效的，|是海地沙滩上留下的现场照片。",
+          "display_phrased": "1993年，两名船东因作伪证被判有罪，|可法庭定罪的并非公海倾倒，|而那艘船早在1992年就被拆成废铁。|真正让“没有证据”这句话彻底失效的，|是海地沙滩上留下的现场照片。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 240
+        },
+        {
+          "part_id": "S05B_RETURN",
+          "rate": "-2%",
+          "tts_phrased": "2000年，两千五百吨残灰从海地，|装船起运，经佛罗里达运回美国，|2002年最终送进宾夕法尼亚的填埋场。|从费城出发再回到宾州——前后整整16年！",
+          "display_phrased": "2000年，两千五百吨残灰从海地|装船起运，经佛罗里达运回美国，|2002年最终送进宾夕法尼亚的填埋场。|从费城出发，再回到宾州，前后整整16年。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 300
+        },
+        {
+          "part_id": "S05C_BASEL_SETUP",
+          "rate": "-2%",
+          "tts_phrased": "这艘船没有沉没也没有被劫持，|它只是钻进了公海监管的空白。|1989年，联合国《巴塞尔公约》正式落锤通过：|危险废物越境转移，|必须出口国事先申报、|进口国书面同意、|许可证随船同行——",
+          "display_phrased": "这艘船没有沉没，也没有被劫持，|它只是钻进了公海监管的空白。|1989年，联合国《巴塞尔公约》正式落锤通过：|危险废物越境转移，|必须出口国事先申报、|进口国书面同意、|许可证随船同行，",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        },
+        {
+          "part_id": "S05D_BASEL_GAVEL",
+          "rate": "-6%",
+          "tts_phrased": "缺任何一项，都是非法越境！",
+          "display_phrased": "缺任何一项，都是非法越境。",
+          "pause_before_ms": 350,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "court_1993_perjury_guilty": "被判有罪",
+        "not_dumping_verdict": "公海倾倒",
+        "ship_scrapped_1992": "拆成废铁",
+        "haiti_evidence_photo": "现场照片",
+        "ash_return_launch_2000": "装船起运",
+        "florida_transit": "佛罗里达",
+        "pa_landfill_2002": "填埋场",
+        "chain_16_years_complete": "整整16年",
+        "high_seas_loophole": "监管的空白",
+        "basel_convention_gavel": "巴塞尔公约",
+        "basel_gate_1_notify": "出口国事先申报",
+        "basel_gate_2_consent": "进口国书面同意",
+        "basel_gate_3_permit": "许可证随船同行",
+        "basel_illegal_border": "非法越境"
+      }
+    },
+    {
+      "id": "S06",
+      "code": "S06_NEXT_FILE_OUTRO",
+      "chapter": "下期卷宗",
+      "title": "下期卷宗：森特勒利亚与余韵收尾",
+      "voice_lead_ms": 350,
+      "tail_pause_ms": 800,
+      "brand_delay_after_vo_ms": 120,
+      "parts": [
+        {
+          "part_id": "S06A_OUTRO",
+          "rate": "-2%",
+          "tts_phrased": "下一份卷宗：美国宾州小镇森特勒利亚——|地下煤火烧了六十多年，|整座小镇的邮编被永久注销。",
+          "display_phrased": "下一份卷宗：美国宾州小镇森特勒利亚——|地下煤火烧了六十多年，|整座小镇的邮编被永久注销。",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0
+        }
+      ],
+      "triggers": {
+        "outro_next_file": "下一份卷宗",
+        "outro_centralia_lock": "森特勒利亚",
+        "outro_coal_fire_60y": "烧了六十多年",
+        "outro_zip_revoked": "永久注销"
+      }
+    }
+  ]
+}

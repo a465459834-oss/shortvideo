@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S06 — 1993 Perjury Verdict & 2000-2002 Return to Pennsylvania</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+
+      const GONAIVES = [-72.69, 19.45];
+      const FLORIDA = [-80.32, 27.45];
+      const LANDFILL = [-77.72, 39.82]; // Mountain View Reclamation, Franklin Co., PA
+      const PA_POLY = [
+        [-80.52, 42.26], [-79.76, 42.26], [-79.76, 42.00], [-75.36, 42.00],
+        [-74.70, 41.35], [-75.14, 40.68], [-74.75, 40.15], [-75.15, 39.88],
+        [-75.78, 39.72], [-80.52, 39.72], [-80.52, 42.26],
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 4,
+        epSub: "AFTERMATH & RETURN · 1993—2002",
+        defaultLen: 19.5,
+        maxzoom: 9,
+        initCam: { center: [-74.5, 22.5], zoom: 4.1, pitch: 24, bearing: 0 },
+        getCamera(t, L, qs) {
+          // Single continuous northward tracking pan from Haiti -> Florida -> Pennsylvania!
+          const tReturn = Number(qs.get("t_return")) || 11.2;
+          const k = easeInOut(clamp((t - (tReturn - 1.2)) / 5.2, 0, 1));
+          return {
+            center: [lerp(-74.5, -76.5, k), lerp(22.5, 31.8, k)],
+            zoom: lerp(4.1, 3.65, k),
+            pitch: lerp(24, 28, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tScrap = Number(qs.get("t_scrap")) || 4.8;
+          const tPhoto = Number(qs.get("t_photo")) || 7.8;
+          const tReturn = Number(qs.get("t_return")) || 11.2;
+          const tLandfill = Number(qs.get("t_landfill")) || 14.2;
+          const t16yr = Number(qs.get("t_16yr")) || 17.0;
+
+          // Phase 1 (Court & Scrap & Photo evidence) clears cleanly 0.15s before Return Arc begins!
+          const phase1A = 1 - clamp((t - (tReturn - 0.5)) / 0.35, 0, 1);
+
+          // L1: Pennsylvania green-gold highlight once return starts
+          const paA = easeOut(clamp((t - tLandfill + 1.0) / 1.2, 0, 1));
+          if (paA > 0.01) {
+            kit.drawRegionGlow(PA_POLY, {
+              fill: "rgba(69, 196, 102, 0.24)",
+              stroke: COLORS.green,
+              lineWidth: 2.8,
+              alpha: paA,
+            });
+          }
+
+          // L2: Glowing GREEN (#45C466) Return Repatriation Route: Haiti -> Florida -> Pennsylvania
+          if (t >= tReturn - 0.3) {
+            const leg1 = easeOut(clamp((t - (tReturn - 0.3)) / 2.2, 0, 1));
+            const leg2 = easeOut(clamp((t - (tLandfill - 1.1)) / 2.2, 0, 1));
+            const h1 = kit.drawArc(GONAIVES, FLORIDA, leg1, {
+              color: COLORS.green,
+              width: 3.8,
+              dashed: [8, 5],
+              lift: 26,
+              comet: leg1 < 0.99,
+              t,
+            });
+            if (h1 && leg1 < 0.99) kit.drawShipIcon(h1.x, h1.y, h1.ang, { color: COLORS.green, scale: 0.9 });
+            if (leg2 > 0.01) {
+              kit.drawArc(FLORIDA, LANDFILL, leg2, {
+                color: COLORS.green,
+                width: 3.8,
+                lift: 22,
+                arrow: true,
+                comet: leg2 < 0.99,
+                t,
+              });
+            }
+
+            // L3: Return waypoints (max 2-3 clean pills!)
+            const pGon = map.project(GONAIVES);
+            const pFla = map.project(FLORIDA);
+            const pPa = map.project(LANDFILL);
+            kit.drawPulse(pGon.x, pGon.y, COLORS.gold, t, { maxR: 26, count: 2 });
+            if (leg1 > 0.65) {
+              kit.drawPill(pFla.x, pFla.y, "佛罗里达转运", {
+                bg: "#15803D",
+                sub: "2000 · 2,500 t 运回",
+                dx: 24,
+                dy: -24,
+                size: 15,
+              });
+            }
+            if (leg2 > 0.72) {
+              kit.drawPulse(pPa.x, pPa.y, COLORS.green, t, { maxR: 40 });
+              kit.drawPill(pPa.x, pPa.y, "宾州填埋场 · 闭环", {
+                bg: "#15803D",
+                sub: "2002 · MOUNTAIN VIEW, PA",
+                dx: 20,
+                dy: -24,
+                size: 16,
+              });
+            }
+          } else {
+            // Keep Haiti anchored on map during Phase 1
+            const pGon = map.project(GONAIVES);
+            kit.drawPulse(pGon.x, pGon.y, COLORS.redHi, t, { maxR: 38 });
+            kit.drawPill(pGon.x, pGon.y, "海地沙滩 · 关键物证", {
+              bg: COLORS.red,
+              sub: "GREENPEACE PHOTO EVIDENCE",
+              dx: 22,
+              dy: -24,
+              alpha: phase1A,
+            });
+          }
+
+          // L4 Phase 1: Left Frosted Court Verdict & Scrap Card
+          if (phase1A > 0.02) {
+            const cx = 44, cy = 54, cw = 398, ch = 266;
+            kit.drawFrostedCard(cx, cy, cw, ch, {
+              border: "rgba(245, 197, 66, 0.48)",
+              accent: COLORS.gold,
+              alpha: phase1A,
+            });
+            ctx.save();
+            ctx.globalAlpha = phase1A;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("U.S. DISTRICT COURT // 1993", cx + 16, cy + 26);
+
+            ctx.font = `900 34px ${SANS}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("伪证罪 · 有罪", cx + 16, cy + 72);
+            ctx.font = `700 16px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("两名船东被定罪（并非因倾倒本身）", cx + 16, cy + 104);
+
+            // 1992 Scrapped row
+            const scrapA = easeOut(clamp((t - tScrap + 0.3) / 0.45, 0, 1));
+            if (scrapA > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = phase1A * scrapA;
+              ctx.fillStyle = "rgba(255,255,255,0.07)";
+              kit.rr(cx + 16, cy + 124, cw - 32, 48, 6);
+              ctx.fill();
+              ctx.font = `800 17px ${SANS}`;
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.fillText("1992 · 货轮早已拆成废铁", cx + 28, cy + 154);
+              ctx.restore();
+            }
+
+            // Evidence photo row
+            const photoA = easeOut(clamp((t - tPhoto + 0.3) / 0.45, 0, 1));
+            if (photoA > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = phase1A * photoA;
+              ctx.fillStyle = "rgba(69, 196, 102, 0.14)";
+              kit.rr(cx + 16, cy + 184, cw - 32, 64, 6);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(69, 196, 102, 0.55)";
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+              ctx.font = `800 17px ${SANS}`;
+              ctx.fillStyle = COLORS.green;
+              ctx.fillText("铁证：海地沙滩灰堆现场照片", cx + 28, cy + 212);
+              ctx.font = `600 13px ${SANS}`;
+              ctx.fillStyle = "rgba(226,232,240,0.85)";
+              ctx.fillText("戳破“没有证据” · 迫使美方启动回收", cx + 28, cy + 235);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // L4 Phase 2: 1986 -> 2002 16-Year Horizontal Chain Bar (above subtitles, inside inner 85%)
+          if (t >= tReturn - 0.15) {
+            const ta = easeOut(clamp((t - (tReturn - 0.15)) / 0.5, 0, 1));
+            const tx = 44, ty = 432, tw = 856, th = 90;
+            kit.drawFrostedCard(tx, ty, tw, th, {
+              border: "rgba(69, 196, 102, 0.46)",
+              accent: COLORS.green,
+              alpha: ta,
+            });
+            ctx.save();
+            ctx.globalAlpha = ta;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("1986 → 2002 // 十六年处置闭环", tx + 16, ty + 22);
+
+            const lineY = ty + 54;
+            const lx0 = tx + 42, lx1 = tx + tw - 42;
+            const prog = t < t16yr ? lerp(0.55, 0.92, clamp((t - tReturn) / Math.max(1, t16yr - tReturn), 0, 1)) : 1.0;
+
+            ctx.strokeStyle = "rgba(255,255,255,0.16)";
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(lx0, lineY); ctx.lineTo(lx1, lineY); ctx.stroke();
+
+            ctx.strokeStyle = COLORS.green;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(lx0, lineY); ctx.lineTo(lerp(lx0, lx1, prog), lineY); ctx.stroke();
+
+            const milestones = [
+              { u: 0.0, yr: "1986", lbl: "费城装船", col: COLORS.gold },
+              { u: 0.22, yr: "1988", lbl: "海地/公海", col: COLORS.redHi },
+              { u: 0.48, yr: "1993", lbl: "伪证定罪", col: COLORS.redHi },
+              { u: 0.78, yr: "2000", lbl: "2,500t运回", col: COLORS.green },
+              { u: 1.0, yr: "2002", lbl: "宾州填埋", col: COLORS.green },
+            ];
+            milestones.forEach((m) => {
+              const mx = lerp(lx0, lx1, m.u);
+              const lit = prog >= m.u - 0.03;
+              ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.22)";
+              ctx.beginPath(); ctx.arc(mx, lineY, 6, 0, Math.PI * 2); ctx.fill();
+              ctx.font = `800 13px ${MONO}`;
+              ctx.fillStyle = lit ? "#FFFFFF" : "rgba(255,255,255,0.35)";
+              ctx.textAlign = "center";
+              ctx.fillText(m.yr, mx, lineY - 12);
+              ctx.font = `700 14px ${SANS}`;
+              ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.35)";
+              ctx.fillText(m.lbl, mx, lineY + 24);
+            });
+            ctx.restore();
+          }
+
+          // L5: Massive gold "16 年" stat popup in top-left on "整整十六年"
+          if (t >= t16yr - 0.1) {
+            const k16 = easeOut(clamp((t - (t16yr - 0.1)) / 0.4, 0, 1));
+            kit.drawStatPopup("16 年", "从费城出发 · 绕回宾州填埋", 48, 120, {
+              size: 56,
+              color: COLORS.gold,
+              alpha: k16,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

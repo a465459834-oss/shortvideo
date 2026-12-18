@@ -55,14 +55,41 @@ llm:
   timeout: 120
 
 tts:
-  # 免费 edge-tts 声画同步引擎：逐节点生成配音并精确回填 timeline.json 的 duration + 导出 SRT
+  # 《经纬卷宗 · 时空多米诺》全系列全局标准音轨流水线（从 EP.10 起默认生效，源自 EP.09 验收定版）
   enabled: true
-  # 推荐沉稳纪录片男声：zh-CN-YunjianNeural（播音纪录片感强）或 zh-CN-YunxiNeural（理性叙事感）
+  engine: "edge-tts"
+  # 锁定沉稳纪录片男声，严禁将 pitch 压至 -6Hz（保留原生情感起伏与重音）
   voice: "zh-CN-YunjianNeural"
-  rate: "+15%"
   pitch: "-2Hz"
-  # 每个节点结尾预留镜头缓冲时间（毫秒），让观众消化关键指标与折线变化
-  node_padding_ms: 450
+  # 去朗读机化 · 动态分段变速规范
+  rate: "-2%"              # 全局基准纪录片叙述语速
+  rate_urgent: "+2%"       # 开场黄金 3 秒钩子 / 逃逸与冲突高潮段（句尾配合 ? / ！ 引导上扬重音）
+  rate_verdict: "-6%"      # 核心结论落锤句 / 时间与数据定论句
+  verdict_break_ms: 350    # 核心结论重音前气口停顿（等价 <break time="350ms"/>，分段物理切入防 SSML 漏读）
+  # Phase A 执行前强制清空当前期数旧音频缓存（.mp3 / .wav / word_boundaries.json）
+  force_clean_cache: true
+  # 多音字与易错词同音校准映射表（仅用于 TTS 发音，硬字幕严格保持规范简体中文）
+  pronunciation_map:
+    "公海倾倒": "公海轻倒"
+    "倾倒": "轻倒"
+    "载货": "货量"
+    "佯攻": "洋攻"
+  # FFmpeg 演播室暗室空间感母带处理链（默认自动挂载）
+  mastering:
+    vocal_filter_chain: "equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12"
+    vocal_makeup_db: 8.5
+    ambient_bed_db: -25
+    outro_tail_ambient_ms: 800
+    amix_normalize: 0
+    limiter: "alimiter=limit=0.84:level=disabled"
+    loudnorm: "loudnorm=I=-14:TP=-1.0:LRA=7"
+    output_bitrate: "192k"
+  # 固化默认两阶段执行顺序：先执行 Phase A 输出 epXX_master.mp3 与 epXX_timeline.json，人工确认后再启 Phase B 渲染画面
+  workflow:
+    mode: "two_phase_decoupled"
+    default_entry_phase: "phase_a_audio_only"
+    require_audio_approval_before_render: true
+    phase_a_module: "scripts/phase_a_audio_pipeline.py"
 
 recorder:
   # 9:16 -> 1080x1920（抖音/小红书/视频号/Shorts 高清标准）

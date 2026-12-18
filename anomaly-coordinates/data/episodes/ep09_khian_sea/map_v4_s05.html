@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v4 S05 — 规则补丁：审判、绿色返运与巴塞尔公约全球锁链</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME4;
+
+      const PHL = [-75.16, 39.95];
+      const GONAIVES = [-72.69, 19.44];
+      const FLORIDA = [-80.32, 27.45];
+      const LANDFILL = [-77.72, 39.82];
+      const BASEL = [7.59, 47.56];
+
+      const PA_POLY = [
+        [-80.52, 42.26], [-79.76, 42.26], [-79.76, 42.00], [-75.36, 42.00],
+        [-74.70, 41.35], [-75.14, 40.68], [-74.75, 40.15], [-75.15, 39.88],
+        [-75.78, 39.72], [-80.52, 39.72], [-80.52, 42.26],
+      ];
+      // 5-Continent Institutional Lock-Chain anchors radiating from Basel!
+      const CONTINENT_HUBS = [
+        { ll: [-75.16, 39.95], name: "北美" },
+        { ll: [-46.63, -23.55], name: "南美" },
+        { ll: [3.38, 6.52], name: "非洲" },
+        { ll: [103.82, 1.35], name: "亚洲" },
+        { ll: [151.21, -33.86], name: "大洋洲" },
+      ];
+
+      window.DME4.initScene({
+        chapterIdx: 4,
+        epSub: "审判返运与 1989《巴塞尔公约》",
+        defaultLen: 52.55,
+        maxzoom: 9,
+        initCam: { center: [-74.8, 34.0], zoom: 3.65, pitch: 26, bearing: 0 },
+        getCamera(t, L, qs) {
+          const tPhoto = Number(qs.get("t_photo")) || 15.79;
+          const tReturn = Number(qs.get("t_return")) || 19.85;
+          const tGap = Number(qs.get("t_gap")) || 35.99;
+          // Act 1 (0..tPhoto): Focus Philadelphia court -> slide south to Haiti beach evidence!
+          if (t < tReturn - 0.6) {
+            const k = easeInOut(clamp((t - (tPhoto - 2.2)) / 3.2, 0, 1));
+            return {
+              center: [lerp(-75.2, -73.2, k), lerp(36.5, 22.0, k)],
+              zoom: lerp(3.85, 4.35, k),
+              pitch: lerp(28, 26, k),
+              bearing: 0,
+            };
+          }
+          // Act 2 (tReturn-0.6..tGap-2.6): Continuous northward tracking following GREEN return arc Haiti -> Florida -> PA!
+          if (t < tGap - 2.6) {
+            const k = easeInOut(clamp((t - (tReturn - 0.6)) / 6.8, 0, 1));
+            return {
+              center: [lerp(-74.0, -76.5, k), lerp(22.5, 32.0, k)],
+              zoom: lerp(4.2, 3.65, k),
+              pitch: lerp(26, 30, k),
+              bearing: 0,
+            };
+          }
+          // Act 3 (tGap-2.6..end): Pull up early to global 5-continent satellite view before 1989 Basel Convention begins!
+          const k = easeInOut(clamp((t - (tGap - 2.6)) / 3.4, 0, 1));
+          const drift = clamp((t - (tGap + 0.8)) / Math.max(2.0, L - (tGap + 0.8)), 0, 1);
+          return {
+            center: [lerp(-76.5, 16.0, k), lerp(32.0, 20.0, k)],
+            zoom: lerp(3.65, 1.08, k) + drift * 0.14,
+            pitch: lerp(30, 16, k),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tGuilty = Number(qs.get("t_guilty")) || 3.08;
+          const tNotDump = Number(qs.get("t_notdump")) || 5.77;
+          const tScrap = Number(qs.get("t_scrap")) || 9.60;
+          const tPhoto = Number(qs.get("t_photo")) || 15.79;
+          const tReturn = Number(qs.get("t_return")) || 19.85;
+          const tFla = Number(qs.get("t_fla")) || 21.36;
+          const tLandfill = Number(qs.get("t_landfill")) || 26.17;
+          const t16y = Number(qs.get("t_16y")) || 30.23;
+          const tGap = Number(qs.get("t_gap")) || 35.99;
+          const tBasel = Number(qs.get("t_basel")) || 39.58;
+          const tG1 = Number(qs.get("t_g1")) || 44.38;
+          const tG2 = Number(qs.get("t_g2")) || 46.13;
+          const tG3 = Number(qs.get("t_g3")) || 47.77;
+          const tIllegal = Number(qs.get("t_illegal")) || 51.22;
+
+          // ========== ACT 1: 1993 Perjury Verdict at Philadelphia + 1992 Scrap + Haiti Evidence ==========
+          const act1A = 1 - clamp((t - (tReturn - 0.8)) / 0.4, 0, 1);
+          if (act1A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1A;
+            const pPhl = map.project(PHL);
+            const pGon = map.project(GONAIVES);
+
+            if (t >= tGuilty - 0.15) {
+              const sk = clamp((t - (tGuilty - 0.15)) / 0.30, 0, 1);
+              kit.drawPulse(pPhl.x, pPhl.y, COLORS.redHi, t, { maxR: 48, alpha: act1A });
+              kit.drawStamp("1993 联邦伪证罪\n有罪入狱", clamp(pPhl.x + 150, 520, 740), clamp(pPhl.y, 140, 260), {
+                size: 28,
+                rot: -0.07,
+                scale: lerp(1.55, 1.0, easeOutBack(sk)),
+                alpha: clamp(sk / 0.35, 0, 1) * act1A,
+                color: COLORS.redHi,
+              });
+            }
+
+            // Left clean Chinese 1.4x Court & Evidence Card
+            const cx = 42, cy = 48, cw = 408, ch = 300;
+            kit.drawFrostedCard(cx, cy, cw, ch, {
+              border: "rgba(245, 197, 66, 0.55)",
+              accent: COLORS.gold,
+              alpha: act1A,
+            });
+            ctx.font = `800 18px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("1993 美国联邦法院判决", cx + 18, cy + 32);
+
+            ctx.font = `900 38px ${SANS}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("两名船东 · 伪证罪", cx + 18, cy + 84);
+
+            if (t >= tNotDump - 0.15) {
+              const a = easeOut(clamp((t - (tNotDump - 0.15)) / 0.35, 0, 1));
+              ctx.save(); ctx.globalAlpha = act1A * a;
+              ctx.font = `800 22px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("定罪的并非公海倾倒本身", cx + 18, cy + 124);
+              ctx.restore();
+            }
+            if (t >= tScrap - 0.15) {
+              const a = easeOut(clamp((t - (tScrap - 0.15)) / 0.35, 0, 1));
+              ctx.save(); ctx.globalAlpha = act1A * a;
+              ctx.fillStyle = "rgba(255,255,255,0.08)";
+              kit.rr(cx + 18, cy + 144, cw - 36, 48, 6); ctx.fill();
+              ctx.font = `800 21px ${SANS}`;
+              ctx.fillStyle = COLORS.amberHi;
+              ctx.fillText("1992 · 货轮早已拆成废铁", cx + 30, cy + 175);
+              ctx.restore();
+            }
+            if (t >= tPhoto - 0.2) {
+              const a = easeOut(clamp((t - (tPhoto - 0.2)) / 0.4, 0, 1));
+              ctx.save(); ctx.globalAlpha = act1A * a;
+              ctx.fillStyle = "rgba(69, 196, 102, 0.16)";
+              kit.rr(cx + 18, cy + 206, cw - 36, 74, 8); ctx.fill();
+              ctx.strokeStyle = COLORS.green; ctx.lineWidth = 1.6; ctx.stroke();
+              ctx.font = `900 22px ${SANS}`;
+              ctx.fillStyle = COLORS.green;
+              ctx.fillText("铁证：海地沙滩现场照片", cx + 30, cy + 238);
+              ctx.font = `700 17px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("彻底戳破“没有证据”的谎言", cx + 30, cy + 266);
+              ctx.restore();
+
+              kit.drawPulse(pGon.x, pGon.y, COLORS.green, t, { maxR: 46, alpha: act1A * a });
+              kit.drawPill(pGon.x, pGon.y, "海地沙滩 · 关键物证", { bg: "#15803D", dx: 24, dy: -26, size: 19, alpha: act1A * a });
+            }
+            ctx.restore();
+          }
+
+          // ========== ACT 2: 2000-2002 Green Repatriation Flight/Shipping Arc Haiti -> Florida -> Pennsylvania ==========
+          const act2In = easeOut(clamp((t - (tReturn - 0.35)) / 0.45, 0, 1));
+          // Fade out Act 2 cleanly right after "前后整整16年" finishes (local ~33.2s..33.65s = global 02:32.4..02:32.8)
+          const act2Out = 1 - clamp((t - (tGap - 2.8)) / 0.45, 0, 1);
+          const act2A = act2In * act2Out;
+          if (act2A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act2A;
+            const paA = easeOut(clamp((t - (tLandfill - 1.2)) / 1.2, 0, 1)) * act2A;
+            if (paA > 0.01) {
+              kit.drawRegionGlow(PA_POLY, {
+                fill: "rgba(69, 196, 102, 0.28)",
+                stroke: COLORS.green,
+                lineWidth: 3.0,
+                alpha: paA,
+              });
+            }
+
+            const leg1 = easeOut(clamp((t - (tReturn - 0.2)) / 2.2, 0, 1));
+            const leg2 = easeOut(clamp((t - (tFla + 0.4)) / 3.0, 0, 1));
+            const h1 = kit.drawArc(GONAIVES, FLORIDA, leg1, {
+              color: COLORS.green,
+              width: 4.4,
+              dashed: [9, 5],
+              lift: 28,
+              comet: leg1 < 0.99,
+              t,
+              alpha: act2A,
+            });
+            if (h1 && leg1 < 0.99) kit.drawShipIcon(h1.x, h1.y, h1.ang, { color: COLORS.green, scale: 1.05 });
+            if (leg2 > 0.01) {
+              kit.drawArc(FLORIDA, LANDFILL, leg2, {
+                color: COLORS.green,
+                width: 4.4,
+                lift: 26,
+                arrow: true,
+                comet: leg2 < 0.99,
+                t,
+                alpha: act2A,
+              });
+            }
+
+            const pGon = map.project(GONAIVES);
+            const pFla = map.project(FLORIDA);
+            const pPa = map.project(LANDFILL);
+            kit.drawPulse(pGon.x, pGon.y, COLORS.gold, t, { maxR: 28, count: 2, alpha: act2A });
+            if (leg1 > 0.6) {
+              kit.drawPill(pFla.x, pFla.y, "佛罗里达转运", { bg: "#15803D", sub: "2000年装船起运", dx: 24, dy: -20, size: 18, alpha: act2A });
+            }
+            if (leg2 > 0.68) {
+              kit.drawPulse(pPa.x, pPa.y, COLORS.green, t, { maxR: 46, alpha: act2A });
+              kit.drawPill(pPa.x, pPa.y, "2,500 t 残灰返运填埋", { bg: "#15803D", sub: "2002年 · 宾夕法尼亚填埋场", dx: 24, dy: -26, size: 20, alpha: act2A });
+            }
+
+            // Big 1.4x Chinese stat top-left
+            kit.drawStatPopup(
+              t >= t16y - 0.1 ? "整整 16 年" : "2,500 吨",
+              t >= t16y - 0.1 ? "从费城出发 · 绕回宾州填埋" : "残灰装船起运返美",
+              46,
+              116,
+              { size: 58, subSize: 23, color: t >= t16y - 0.1 ? COLORS.gold : COLORS.green, alpha: act2A }
+            );
+
+            // Clean 1986 -> 2002 5-node horizontal timeline above subtitles
+            const tx = 42, ty = 426, tw = 856, th = 94;
+            kit.drawFrostedCard(tx, ty, tw, th, { border: "rgba(69, 196, 102, 0.50)", accent: COLORS.green, alpha: act2A });
+            const lineY = ty + 48, lx0 = tx + 46, lx1 = tx + tw - 46;
+            const tp = t < t16y ? lerp(0.55, 0.92, clamp((t - tReturn) / Math.max(1, t16y - tReturn), 0, 1)) : 1.0;
+            ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(lx0, lineY); ctx.lineTo(lx1, lineY); ctx.stroke();
+            ctx.strokeStyle = COLORS.green; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(lx0, lineY); ctx.lineTo(lerp(lx0, lx1, tp), lineY); ctx.stroke();
+            [
+              { u: 0.0, yr: "1986", lbl: "费城装船", col: COLORS.gold },
+              { u: 0.22, yr: "1988", lbl: "海地/公海", col: COLORS.redHi },
+              { u: 0.48, yr: "1993", lbl: "伪证入狱", col: COLORS.redHi },
+              { u: 0.78, yr: "2000", lbl: "2,500t返运", col: COLORS.green },
+              { u: 1.0, yr: "2002", lbl: "宾州填埋", col: COLORS.green },
+            ].forEach((m) => {
+              const mx = lerp(lx0, lx1, m.u), lit = tp >= m.u - 0.03;
+              ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.22)";
+              ctx.beginPath(); ctx.arc(mx, lineY, 7, 0, Math.PI * 2); ctx.fill();
+              ctx.font = `800 15px ${SANS}`; ctx.fillStyle = lit ? "#FFFFFF" : "rgba(255,255,255,0.35)"; ctx.textAlign = "center";
+              ctx.fillText(m.yr, mx, lineY - 14);
+              ctx.font = `800 16px ${SANS}`; ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.35)";
+              ctx.fillText(m.lbl, mx, lineY + 26);
+            });
+            ctx.restore();
+          }
+
+          // ========== ACT 3A: Brief "公海监管空白" headline — fades out cleanly BEFORE 02:35.5 (zero overlap with Basel!) ==========
+          // Local 33.8s..35.8s = Global 02:33.0..02:35.0; completely gone by local 36.25s (Global 02:35.42)!
+          const tGapIn = tGap - 2.15;      // ~33.84s (Global 02:33.01)
+          const tGapOutStart = tGap - 0.15; // ~35.84s (Global 02:35.01 — starts fading out right at 02:35!)
+          const gapInA = easeOut(clamp((t - tGapIn) / 0.40, 0, 1));
+          const gapOutA = 1 - clamp((t - tGapOutStart) / 0.40, 0, 1);
+          const gapA = gapInA * gapOutA;
+          if (gapA > 0.01) {
+            kit.drawStatPopup("公海监管空白", "船没沉 · 也没被劫 · 漏洞必须堵死", 56, 128, {
+              size: 54,
+              subSize: 24,
+              color: COLORS.redHi,
+              alpha: gapA,
+            });
+          }
+
+          // ========== ACT 3B: Global 5-Continent Golden Institutional Chains + 1989 Basel Convention ==========
+          // Begins at local ~37.60s (Global 02:36.77, exact start of "1989年，联合国《巴塞尔公约》") — >1.3s clean separation!
+          const tBaselIn = tBasel - 1.98;
+          if (t >= tBaselIn) {
+            const a3 = easeOut(clamp((t - tBaselIn) / 0.45, 0, 1));
+            const pBas = map.project(BASEL);
+            const chainK = easeOut(clamp((t - tBaselIn) / 2.6, 0, 1));
+            CONTINENT_HUBS.forEach((hub, idx) => {
+              const p = easeOut(clamp((chainK - idx * 0.10) / 0.55, 0, 1));
+              if (p <= 0.01) return;
+              kit.drawArc(BASEL, hub.ll, p, {
+                color: COLORS.gold,
+                width: 3.4,
+                dashed: [10, 5],
+                lift: 42,
+                comet: p < 0.99,
+                t,
+                alpha: a3,
+              });
+              if (p > 0.85) {
+                const pt = map.project(hub.ll);
+                kit.drawPulse(pt.x, pt.y, COLORS.gold, t, { maxR: 26, count: 2, alpha: a3 });
+              }
+            });
+
+            kit.drawPulse(pBas.x, pBas.y, COLORS.cyan, t, { maxR: 52, alpha: a3 });
+
+            // Center golden impact banner slamming in cleanly on "1989年，联合国《巴塞尔公约》"
+            const bk = clamp((t - (tBaselIn + 0.12)) / 0.35, 0, 1);
+            const bx = 56, by = 52, bw = 840, bh = 114;
+            kit.drawFrostedCard(bx, by, bw, bh, {
+              border: COLORS.gold,
+              accent: COLORS.gold,
+              alpha: a3 * clamp(bk * 1.4, 0, 1),
+            });
+            ctx.save();
+            ctx.globalAlpha = a3 * clamp(bk * 1.4, 0, 1);
+            ctx.textAlign = "center";
+            ctx.font = `900 34px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("1989《巴塞尔公约》正式生效", bx + bw / 2, by + 50);
+            ctx.font = `800 22px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("封死跨国危废倾倒漏洞 · 建立全球五洲监管锁链", bx + bw / 2, by + 90);
+            ctx.restore();
+
+            // 3 Hard Rules lighting up side-by-side cleanly above subtitles!
+            const rules = [
+              { tAt: tG1, num: "①", txt: "出口国事先申报" },
+              { tAt: tG2, num: "②", txt: "进口国书面同意" },
+              { tAt: tG3, num: "③", txt: "许可证随船同行" },
+            ];
+            rules.forEach((r, idx) => {
+              const lit = easeOut(clamp((t - (r.tAt - 0.15)) / 0.35, 0, 1));
+              if (lit <= 0.02) return;
+              const rx = 56 + idx * 288, ry = 350, rw = 266, rh = 86;
+              kit.drawFrostedCard(rx, ry, rw, rh, {
+                border: COLORS.green,
+                accent: COLORS.green,
+                alpha: a3 * lit,
+              });
+              ctx.save();
+              ctx.globalAlpha = a3 * lit;
+              ctx.font = `900 26px ${SANS}`;
+              ctx.fillStyle = COLORS.green;
+              ctx.textAlign = "center";
+              ctx.fillText(`${r.num} ${r.txt}`, rx + rw / 2, ry + 54);
+              ctx.restore();
+            });
+
+            if (t >= tIllegal - 0.2) {
+              const ia = easeOut(clamp((t - (tIllegal - 0.2)) / 0.35, 0, 1));
+              const ix = 216, iy = 454, iw = 520, ih = 58;
+              kit.drawFrostedCard(ix, iy, iw, ih, {
+                bg: "rgba(185, 28, 28, 0.88)",
+                border: "#FFE082",
+                alpha: a3 * ia,
+              });
+              ctx.save();
+              ctx.globalAlpha = a3 * ia;
+              ctx.font = `900 26px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.textAlign = "center";
+              ctx.fillText("缺任何一项 = 非法越境（可扣船追责）", ix + iw / 2, iy + 39);
+              ctx.restore();
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

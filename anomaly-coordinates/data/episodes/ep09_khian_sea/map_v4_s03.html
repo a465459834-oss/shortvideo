@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v4 S03 — 海地破防：戈纳伊夫卸灰与两次更名逃逸</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v4_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME4;
+
+      const GONAIVES = [-72.69, 19.44];
+      const YUGO = [16.44, 43.51];
+      const HAITI_POLY = [
+        [-73.42, 19.92], [-72.80, 19.95], [-72.20, 19.75], [-71.71, 19.70],
+        [-71.75, 19.05], [-71.68, 18.42], [-71.75, 18.03], [-72.52, 18.22],
+        [-73.68, 18.20], [-74.45, 18.44], [-74.12, 18.65], [-73.25, 18.48],
+        [-72.34, 18.56], [-72.68, 19.22], [-72.75, 19.48], [-73.42, 19.92],
+      ];
+      const ADRIATIC_POLY = [
+        [13.6, 45.6], [15.5, 45.2], [18.5, 43.2], [19.4, 41.9],
+        [18.1, 42.3], [16.1, 43.4], [14.5, 44.5], [13.6, 45.6],
+      ];
+      const LOCKED_PORTS = [
+        { ll: [-6.85, 34.02], cn: "卡萨布兰卡", dx: -16, align: "right" },
+        { ll: [-17.44, 14.71], cn: "达喀尔", dx: -16, align: "right" },
+        { ll: [32.55, 30.00], cn: "苏伊士", dx: 16, align: "left" },
+      ];
+
+      window.DME4.initScene({
+        chapterIdx: 2,
+        epSub: "海地戈纳伊夫湾 · 19.44°N 72.69°W",
+        defaultLen: 30.67,
+        maxzoom: 11,
+        initCam: { center: [-73.1, 19.5], zoom: 5.0, pitch: 26, bearing: 0 },
+        getCamera(t, L, qs) {
+          const tExpel = Number(qs.get("t_expel")) || 15.01;
+          const tYugo = Number(qs.get("t_yugo")) || 19.59;
+          const tClosed = Number(qs.get("t_closed")) || 29.04;
+          // Phase 1: 3D tilted dive into Haiti Gonaives Bay — holds cleanly on Haiti until right before Yugoslavia flight!
+          if (t < tYugo - 1.2) {
+            const k = easeOut(clamp(t / 3.2, 0, 1));
+            const drift = clamp((t - 3.2) / Math.max(2.0, tYugo - 4.4), 0, 1);
+            return {
+              center: [lerp(-73.1, -72.75, k), lerp(19.5, 19.35, k)],
+              zoom: lerp(5.0, 7.85, k) + drift * 0.25,
+              pitch: lerp(26, 38, k),
+              bearing: lerp(0, 6, k),
+            };
+          }
+          // Phase 2: Smooth trans-Atlantic flight tracking white escape line to Yugoslavia shipyard!
+          if (t < tYugo + 4.5) {
+            const k = easeInOut(clamp((t - (tYugo - 1.2)) / 2.2, 0, 1));
+            return {
+              center: [lerp(-72.75, 14.5, k), lerp(19.35, 42.0, k)],
+              zoom: lerp(7.8, 4.4, k) - Math.sin(Math.PI * k) * 2.4,
+              pitch: lerp(38, 30, k),
+              bearing: lerp(6, -3, k),
+            };
+          }
+          // Phase 3: Pull back from Adriatic to reveal Med & West Africa ports still slamming shut!
+          const k = easeInOut(clamp((t - (tYugo + 4.5)) / Math.max(1.5, L - (tYugo + 4.5)), 0, 1));
+          return {
+            center: [lerp(14.5, -2.5, k), lerp(42.0, 29.5, k)],
+            zoom: lerp(4.4, 2.38, k),
+            pitch: lerp(30, 22, k),
+            bearing: lerp(-3, 0, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tDecl = Number(qs.get("t_decl")) || 5.77;
+          const tDump = Number(qs.get("t_dump")) || 7.14;
+          const tGp = Number(qs.get("t_gp")) || 9.90;
+          const tExpel = Number(qs.get("t_expel")) || 15.01;
+          const tRem = Number(qs.get("t_rem10k")) || 17.69;
+          const tYugo = Number(qs.get("t_yugo")) || 19.59;
+          const tName1 = Number(qs.get("t_name1")) || 21.58;
+          const tFlag = Number(qs.get("t_flag")) || 22.86;
+          const tName2 = Number(qs.get("t_name2")) || 24.88;
+          const tClosed = Number(qs.get("t_closed")) || 29.04;
+
+          const p1Fade = 1 - clamp((t - (tYugo - 1.4)) / 0.45, 0, 1);
+
+          // ========== ACT 1: Haiti Gonaives Bay Breach & Escape ==========
+          if (p1Fade > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = p1Fade;
+            kit.drawRegionGlow(HAITI_POLY, {
+              fill: "rgba(245, 197, 66, 0.22)",
+              stroke: COLORS.gold,
+              lineWidth: 2.8,
+              alpha: p1Fade,
+            });
+
+            const pGon = map.project(GONAIVES);
+
+            // Toxic warning amber-yellow stain blooming along Gonaives shoreline on "直接倾倒"
+            if (t >= tDump - 0.15) {
+              const stainK = easeOut(clamp((t - (tDump - 0.15)) / 1.4, 0, 1));
+              const rad = 18 + stainK * 58;
+              const sg = ctx.createRadialGradient(pGon.x + 8, pGon.y + 4, 4, pGon.x + 8, pGon.y + 4, rad);
+              sg.addColorStop(0, "rgba(255, 184, 0, 0.72)");
+              sg.addColorStop(0.55, "rgba(245, 158, 11, 0.36)");
+              sg.addColorStop(1, "rgba(245, 158, 11, 0.0)");
+              ctx.fillStyle = sg;
+              ctx.beginPath();
+              ctx.arc(pGon.x + 8, pGon.y + 4, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Greenpeace sweeping radar wave on "绿色和平"
+            if (t >= tGp - 0.1 && t < tExpel + 2.5) {
+              const rdt = t - tGp;
+              const ph = (rdt * 0.85) % 1;
+              ctx.strokeStyle = `rgba(0, 229, 168, ${(1 - ph) * 0.9 * p1Fade})`;
+              ctx.lineWidth = 3.6;
+              ctx.beginPath();
+              ctx.arc(pGon.x, pGon.y, 16 + easeOut(ph) * 195, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            // White dashed escape line fleeing northeast toward Yugoslavia on "下令驱逐"
+            if (t >= tExpel - 0.1) {
+              const escK = easeOut(clamp((t - tExpel) / 2.8, 0, 1));
+              const head = kit.drawArc(GONAIVES, YUGO, escK * 0.38, {
+                color: "#FFFFFF",
+                width: 3.4,
+                dashed: [10, 7],
+                lift: 32,
+                arrow: true,
+                t,
+                alpha: p1Fade,
+              });
+              if (head && escK > 0.12) {
+                kit.drawShipIcon(head.x, head.y, head.ang, { color: "#FFFFFF", scale: 1.0 });
+              }
+            }
+
+            kit.drawPulse(pGon.x, pGon.y, COLORS.redHi, t, { maxR: 46, alpha: p1Fade });
+            kit.drawPill(pGon.x, pGon.y, "海地 · 戈纳伊夫港", {
+              bg: COLORS.red,
+              sub: "1988年1月 · 倾倒 4,000 吨",
+              dx: 24,
+              dy: -40,
+              size: 20,
+              alpha: p1Fade,
+            });
+
+            // Left Clean Chinese-only 1.4x Fake Manifest Card
+            if (t >= tDecl - 0.25) {
+              const ca = easeOut(clamp((t - (tDecl - 0.25)) / 0.45, 0, 1)) * p1Fade;
+              const cx = 42, cy = 48, cw = 368, ch = 198;
+              kit.drawFrostedCard(cx, cy, cw, ch, {
+                border: "rgba(245, 197, 66, 0.55)",
+                accent: COLORS.gold,
+                alpha: ca,
+              });
+              ctx.save();
+              ctx.globalAlpha = ca;
+              ctx.font = `800 18px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("伪造报关单", cx + 18, cy + 32);
+
+              ctx.font = `900 36px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("“表层土壤肥料”", cx + 18, cy + 82);
+
+              if (t >= tGp - 0.1) {
+                const ga = easeOut(clamp((t - tGp) / 0.35, 0, 1));
+                ctx.globalAlpha = ca * ga;
+                ctx.fillStyle = "rgba(0, 229, 168, 0.16)";
+                kit.rr(cx + 18, cy + 104, cw - 36, 76, 8);
+                ctx.fill();
+                ctx.strokeStyle = COLORS.cyan;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+                ctx.font = `900 22px ${SANS}`;
+                ctx.fillStyle = COLORS.cyan;
+                ctx.fillText("绿色和平捅破真相", cx + 30, cy + 136);
+                ctx.font = `700 17px ${SANS}`;
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillText("实为美国费城剧毒焚烧飞灰", cx + 30, cy + 166);
+              } else {
+                ctx.font = `800 22px ${SANS}`;
+                ctx.fillStyle = COLORS.redHi;
+                ctx.fillText("无防渗层 · 直接倾倒沙滩", cx + 18, cy + 136);
+              }
+              ctx.restore();
+            }
+
+            // Expulsion Stamp cleanly in open water gap between top & bottom cards!
+            if (t >= tExpel - 0.1) {
+              const sk = clamp((t - tExpel) / 0.30, 0, 1);
+              kit.drawStamp("海地政府 · 驱逐令", 226, 294, {
+                size: 26,
+                rot: -0.07,
+                scale: lerp(1.5, 1.0, easeOutBack(sk)),
+                alpha: clamp(sk / 0.35, 0, 1) * p1Fade,
+                color: COLORS.redHi,
+              });
+            }
+
+            // Bottom-left 1.4x Cargo Deduction Bar (14,000 t -> -4,000 t -> 10,000 t remaining!)
+            if (t >= tDump - 0.1) {
+              const ba = easeOut(clamp((t - tDump) / 0.5, 0, 1)) * p1Fade;
+              const bx = 42, by = 352, bw = 416, bh = 148;
+              kit.drawFrostedCard(bx, by, bw, bh, {
+                border: "rgba(255, 66, 56, 0.48)",
+                accent: COLORS.redHi,
+                alpha: ba,
+              });
+              const dropK = easeOut(clamp((t - tDump) / 2.2, 0, 1));
+              const rem = Math.round(lerp(14000, 10000, dropK));
+              ctx.save();
+              ctx.globalAlpha = ba;
+              ctx.font = `800 18px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("船舱飞灰实时余量", bx + 18, by + 30);
+
+              const barW = bw - 36;
+              ctx.fillStyle = "rgba(255,255,255,0.12)";
+              kit.rr(bx + 18, by + 46, barW, 20, 5);
+              ctx.fill();
+              ctx.fillStyle = COLORS.redHi;
+              kit.rr(bx + 18, by + 46, barW * (rem / 14000), 20, 5);
+              ctx.fill();
+              if (dropK > 0.05) {
+                ctx.fillStyle = "rgba(245, 197, 66, 0.45)";
+                kit.rr(bx + 18 + barW * (rem / 14000) + 2, by + 46, Math.max(0, barW * (1 - rem / 14000) - 2), 20, 5);
+                ctx.fill();
+              }
+              ctx.font = `900 44px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText(`${rem.toLocaleString()} 吨`, bx + 18, by + 116);
+              ctx.font = `800 20px ${SANS}`;
+              ctx.fillStyle = COLORS.redHi;
+              ctx.fillText("海地仅卸 -4,000 吨", bx + 226, by + 112);
+              ctx.restore();
+            }
+            ctx.restore();
+            return;
+          }
+
+          // ========== ACT 2: Yugoslavia Shipyard & Double Rename (基安海号 -> 菲利西亚 -> 佩里卡诺号) ==========
+          const p2A = easeOut(clamp((t - (tYugo - 0.8)) / 0.65, 0, 1));
+          kit.drawRegionGlow(ADRIATIC_POLY, {
+            fill: "rgba(245, 197, 66, 0.26)",
+            stroke: COLORS.gold,
+            lineWidth: 2.8,
+            alpha: p2A,
+          });
+          // White escape dashed track arriving from Atlantic into Yugoslavia
+          kit.drawArc(GONAIVES, YUGO, 1.0, {
+            color: "rgba(255,255,255,0.72)",
+            width: 2.8,
+            dashed: [9, 6],
+            lift: 34,
+            alpha: p2A,
+            t,
+          });
+          const pYug = map.project(YUGO);
+          kit.drawPulse(pYug.x, pYug.y, COLORS.gold, t, { maxR: 42, alpha: p2A });
+          kit.drawPill(pYug.x, pYug.y, "南斯拉夫船坞", {
+            bg: "#B45309",
+            sub: "修理重刷 · 洗白船籍",
+            dx: 22,
+            dy: -34,
+            size: 20,
+            alpha: p2A,
+          });
+
+          // Red locked ports across Med/Africa on "沿途港口照样一个接一个关门"
+          if (t >= tClosed - 1.2) {
+            LOCKED_PORTS.forEach((lp, idx) => {
+              const prog = easeOut(clamp((t - (tClosed - 1.0 + idx * 0.35)) / 0.8, 0, 1));
+              if (prog <= 0.02) return;
+              kit.drawArc(YUGO, lp.ll, prog, {
+                color: COLORS.redHi,
+                width: 3.2,
+                dashed: [7, 6],
+                lift: 26,
+                t,
+              });
+              if (prog > 0.72) {
+                const pt = map.project(lp.ll);
+                kit.drawPortBlockadeStamp(pt.x, pt.y, `${lp.cn} · 关门`, (prog - 0.72) / 0.28, {
+                  compact: true,
+                  dx: lp.dx,
+                  align: lp.align,
+                });
+              }
+            });
+          }
+
+          // Left Clean Chinese-only 1.4x Double-Rename Card
+          const cx = 42, cy = 48, cw = 374, ch = 336;
+          kit.drawFrostedCard(cx, cy, cw, ch, {
+            border: "rgba(245, 197, 66, 0.55)",
+            accent: COLORS.gold,
+            alpha: p2A,
+          });
+          ctx.save();
+          ctx.globalAlpha = p2A;
+          ctx.font = `800 19px ${SANS}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("两次更名洗白记录", cx + 18, cy + 32);
+
+          // Name 0: 基安海号 (struck through on tName1)
+          const k1 = easeOut(clamp((t - tName1) / 0.5, 0, 1));
+          ctx.font = `900 36px ${SANS}`;
+          ctx.fillStyle = k1 > 0.3 ? "rgba(255,255,255,0.38)" : "#FFFFFF";
+          ctx.fillText("原名：基安海号", cx + 18, cy + 80);
+          if (k1 > 0.01) {
+            ctx.strokeStyle = COLORS.redHi;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx + 16, cy + 68);
+            ctx.lineTo(cx + 16 + 256 * k1, cy + 68);
+            ctx.stroke();
+          }
+
+          // Name 1: 菲利西亚 + Flag Honduras
+          if (t >= tName1 - 0.1) {
+            const a1 = easeOut(clamp((t - (tName1 - 0.1)) / 0.35, 0, 1));
+            const k2 = easeOut(clamp((t - tName2) / 0.5, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = p2A * a1;
+            ctx.font = `900 38px ${SANS}`;
+            ctx.fillStyle = k2 > 0.3 ? "rgba(255,255,255,0.40)" : COLORS.gold;
+            ctx.fillText("① 菲利西亚", cx + 18, cy + 144);
+            if (k2 > 0.01) {
+              ctx.strokeStyle = COLORS.redHi;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(cx + 16, cy + 132);
+              ctx.lineTo(cx + 16 + 210 * k2, cy + 132);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          if (t >= tFlag - 0.1) {
+            const af = easeOut(clamp((t - (tFlag - 0.1)) / 0.35, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = p2A * af;
+            ctx.fillStyle = "rgba(245, 197, 66, 0.16)";
+            kit.rr(cx + 18, cy + 164, cw - 36, 40, 6);
+            ctx.fill();
+            ctx.font = `800 20px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("换挂船旗：利比里亚 → 洪都拉斯", cx + 30, cy + 191);
+            ctx.restore();
+          }
+
+          // Name 2: 佩里卡诺号
+          if (t >= tName2 - 0.1) {
+            const a2 = easeOut(clamp((t - (tName2 - 0.1)) / 0.35, 0, 1));
+            ctx.save();
+            ctx.globalAlpha = p2A * a2;
+            ctx.font = `900 40px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("② 佩里卡诺号", cx + 18, cy + 258);
+            ctx.font = `800 20px ${SANS}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("舱内仍有 10,000 吨剧毒飞灰", cx + 18, cy + 304);
+            ctx.restore();
+          }
+          ctx.restore();
+
+          if (t >= tClosed - 0.2) {
+            const sk = clamp((t - (tClosed - 0.2)) / 0.30, 0, 1);
+            kit.drawStamp("改名两次 · 港口照样关门", 230, 444, {
+              size: 24,
+              rot: -0.06,
+              scale: lerp(1.45, 1.0, easeOutBack(sk)),
+              alpha: clamp(sk / 0.35, 0, 1),
+              color: COLORS.redHi,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

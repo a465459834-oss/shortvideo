@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.09 v2 S07 — Verdict & 1989 Basel Convention Three Gates</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./map_v2_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS, MONO } = window.DME;
+
+      const BASEL = [7.59, 47.56];
+      const ATL_MID = [-32.0, 28.0];
+      // Simplified Switzerland border polygon for L1 green-gold glow
+      const CH_POLY = [
+        [5.96, 46.20], [6.80, 47.35], [7.59, 47.59], [8.55, 47.80],
+        [9.56, 47.50], [10.49, 46.85], [9.95, 46.25], [8.95, 45.85],
+        [7.75, 45.95], [6.85, 46.05], [5.96, 46.20],
+      ];
+
+      window.DME.initScene({
+        chapterIdx: 4,
+        epSub: "BASEL CONVENTION · 1989.03.22",
+        defaultLen: 17.0,
+        maxzoom: 9,
+        initCam: { center: ATL_MID, zoom: 2.35, pitch: 22, bearing: 0 },
+        getCamera(t, L, qs) {
+          const tBasel = Number(qs.get("t_basel")) || 5.4;
+          const lockStart = L - 0.35;
+          // Seamless zero-jump lock matching S08 Outro start camera at Basel!
+          if (t >= lockStart) {
+            return { center: BASEL, zoom: 3.3, pitch: 24, bearing: 0 };
+          }
+          if (t < tBasel - 0.3) {
+            const k0 = clamp(t / Math.max(1.0, tBasel - 0.3), 0, 1);
+            return {
+              center: [lerp(ATL_MID[0], -28.0, k0), lerp(ATL_MID[1], 30.0, k0)],
+              zoom: lerp(2.35, 2.5, k0),
+              pitch: 22,
+              bearing: 0,
+            };
+          }
+          const k1 = easeInOut(clamp((t - (tBasel - 0.3)) / 2.6, 0, 1));
+          const kEnd = easeInOut(clamp((t - (L - 1.8)) / 1.45, 0, 1));
+          return {
+            center: [lerp(-28.0, BASEL[0], k1), lerp(30.0, BASEL[1], k1)],
+            zoom: lerp(lerp(2.5, 5.1, k1), 3.3, kEnd),
+            pitch: lerp(lerp(22, 32, k1), 24, kEnd),
+            bearing: 0,
+          };
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN }) {
+          const tGap = Number(qs.get("t_gap")) || 2.2;
+          const tBasel = Number(qs.get("t_basel")) || 5.4;
+          const tG1 = Number(qs.get("t_g1")) || 9.0;
+          const tG2 = Number(qs.get("t_g2")) || 10.6;
+          const tG3 = Number(qs.get("t_g3")) || 12.2;
+          const tIllegal = Number(qs.get("t_illegal")) || 14.0;
+
+          const clearEnd = 1 - clamp((t - (PAGE_LEN - 0.45)) / 0.25, 0, 1);
+          const p1Alpha = 1 - clamp((t - (tBasel - 0.45)) / 0.25, 0, 1);
+
+          // Phase 1: High seas loophole over real Atlantic (clears completely before Basel!)
+          if (p1Alpha > 0.02) {
+            kit.drawHazardZone(ATL_MID, 145, 92, { alpha: p1Alpha });
+            const pAtl = map.project(ATL_MID);
+            kit.drawShipIcon(pAtl.x, pAtl.y, -0.2, { color: COLORS.gold, scale: 1.25 });
+
+            const cx = 44, cy = 54, cw = 408, ch = 166;
+            kit.drawFrostedCard(cx, cy, cw, ch, {
+              border: "rgba(255, 77, 66, 0.52)",
+              accent: COLORS.redHi,
+              alpha: p1Alpha,
+            });
+            ctx.save();
+            ctx.globalAlpha = p1Alpha;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.redHi;
+            ctx.fillText("CASE VERDICT // 案情真相", cx + 16, cy + 26);
+            ctx.font = `900 28px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("没沉 · 没被劫 · 船体完好", cx + 16, cy + 68);
+            const gapK = easeOut(clamp((t - tGap) / 0.4, 0, 1));
+            ctx.globalAlpha = p1Alpha * Math.max(0.25, gapK);
+            ctx.font = `800 20px ${SANS}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("它只利用了公海没人管的那一段", cx + 16, cy + 114);
+            ctx.font = `600 13px ${MONO}`;
+            ctx.fillStyle = "rgba(226,232,240,0.75)";
+            ctx.fillText("HULL: INTACT  |  CARGO: MISSING", cx + 16, cy + 146);
+            ctx.restore();
+          }
+
+          // Phase 2: Basel Convention in Switzerland (1989)
+          if (t >= tBasel - 0.25 && clearEnd > 0.01) {
+            const p2A = easeOut(clamp((t - (tBasel - 0.25)) / 0.55, 0, 1)) * clearEnd;
+
+            // L1: Switzerland glowing green-gold border on real Europe satellite map
+            kit.drawRegionGlow(CH_POLY, {
+              fill: "rgba(69, 196, 102, 0.26)",
+              stroke: COLORS.gold,
+              lineWidth: 3.0,
+              alpha: p2A,
+            });
+
+            // L3: Basel anchor pulse & pill
+            const pBas = map.project(BASEL);
+            kit.drawPulse(pBas.x, pBas.y, COLORS.cyan, t, { maxR: 46, alpha: p2A });
+            kit.drawPill(pBas.x, pBas.y, "瑞士 · 巴塞尔", {
+              bg: "#15803D",
+              sub: "1989.03.22 · BASEL CONVENTION",
+              dx: 22,
+              dy: -34,
+              alpha: p2A,
+            });
+
+            // L4: Left Frosted Basel Convention 3-Gate Card syncing line-by-line!
+            const cx = 44, cy = 48, cw = 436, ch = 368;
+            kit.drawFrostedCard(cx, cy, cw, ch, {
+              border: "rgba(69, 196, 102, 0.52)",
+              accent: COLORS.green,
+              alpha: p2A,
+            });
+            ctx.save();
+            ctx.globalAlpha = p2A;
+            ctx.font = `700 13px ${MONO}`;
+            ctx.fillStyle = COLORS.green;
+            ctx.fillText("UNITED NATIONS // 1989 巴塞尔公约", cx + 16, cy + 26);
+
+            ctx.font = `900 26px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("危险废物越境 · 三道硬门槛", cx + 16, cy + 62);
+            ctx.font = `600 13px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText("PRIOR INFORMED CONSENT (事先知情同意)", cx + 16, cy + 86);
+
+            const gates = [
+              { tAt: tG1, label: "① 出口国事先申报", en: "EXPORTING STATE NOTIFIED" },
+              { tAt: tG2, label: "② 进口国书面同意", en: "IMPORTING STATE CONSENTS" },
+              { tAt: tG3, label: "③ 许可证随船同行", en: "PERMIT ON BOARD AT ALL TIMES" },
+            ];
+            gates.forEach((g, idx) => {
+              const gy = cy + 106 + idx * 62;
+              const lit = easeOut(clamp((t - (g.tAt - 0.15)) / 0.35, 0, 1));
+              ctx.save();
+              ctx.globalAlpha = p2A * (0.24 + 0.76 * lit);
+              ctx.fillStyle = lit > 0.5 ? "rgba(69, 196, 102, 0.16)" : "rgba(255,255,255,0.05)";
+              kit.rr(cx + 16, gy, cw - 32, 52, 7);
+              ctx.fill();
+              ctx.strokeStyle = lit > 0.5 ? COLORS.green : "rgba(255,255,255,0.12)";
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+
+              ctx.font = `800 19px ${SANS}`;
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillText(g.label, cx + 28, gy + 24);
+              ctx.font = `600 11px ${MONO}`;
+              ctx.fillStyle = "rgba(226,232,240,0.72)";
+              ctx.fillText(g.en, cx + 28, gy + 42);
+
+              if (lit > 0.45) {
+                ctx.font = `900 18px ${MONO}`;
+                ctx.fillStyle = COLORS.green;
+                ctx.textAlign = "right";
+                ctx.fillText("REQUIRED ✓", cx + cw - 28, gy + 32);
+                ctx.textAlign = "left";
+              }
+              ctx.restore();
+            });
+
+            // Bottom red alert bar on "缺一项就是非法越境"
+            if (t >= tIllegal - 0.1) {
+              const ia = easeOut(clamp((t - (tIllegal - 0.1)) / 0.35, 0, 1));
+              ctx.save();
+              ctx.globalAlpha = p2A * ia;
+              ctx.fillStyle = "rgba(217, 56, 41, 0.24)";
+              kit.rr(cx + 16, cy + 300, cw - 32, 52, 7);
+              ctx.fill();
+              ctx.strokeStyle = COLORS.redHi;
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+              ctx.font = `900 20px ${SANS}`;
+              ctx.fillStyle = COLORS.redHi;
+              ctx.textAlign = "center";
+              ctx.fillText("缺任何一项 = 非法越境（可扣船追责）", cx + cw / 2, cy + 333);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>
