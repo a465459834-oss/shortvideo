@@ -1,0 +1,19 @@
+{
+  "episode_id": "ep09_khian_sea",
+  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep09_khian_sea_release.mp4",
+  "duration_sec": 181.68,
+  "extracted_qa_frames": 97,
+  "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep09_khian_sea\\qa_frames",
+  "hard_checks": {
+    "decode_ok": true,
+    "dark_void_ok": true,
+    "dark_void_violations": [],
+    "static_5s_ok": true,
+    "static_5s_violations": [],
+    "loudness_ok": true,
+    "integrated_lufs": -14.0,
+    "lra_lu": 2.3,
+    "true_peak_dbfs": -1.0
+  },
+  "overall_status": "PASS"
+}
