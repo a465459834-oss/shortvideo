@@ -224,8 +224,8 @@
 
 > 经 EP.09（`ep09_khian_sea_release.mp4`，`181.680s` / `62.27 MB` / `60fps` / `-14.0 LUFS` / `-1.0 dBTP`）全流程重构与多轮打磨验证，以下工程体系已写入 `config.yaml`、`scripts/phase_a_audio_pipeline.py` 与 `STYLE_TACTICAL_MAP.md`，**自 EP.10《森特勒利亚地下煤火》起全面默认生效**：
 
-1. **“先音后画（Phase A → Phase B）”两阶段严格解耦**：
-   - **Phase A（只做音频与时间轴契约）**：执行前强制清空 `audio/` 旧 `.mp3 / .wav / word_boundaries.json` 缓存，仅产出 `epXX_master.mp3`、`epXX_timeline.json`（含逐镜 `start_ms/end_ms`、所有视觉动作触发词毫秒时间戳、字幕分段）与 `epXX_v4.srt`，提交人工试听验收；
+1. **“先音后画（Phase A → Phase B）”两阶段严格解耦 + Self-Healing 自动听写自愈闭环**：
+   - **Phase A（分句合成 + Whisper 体检自愈 + 母带锁定）**：执行前强制清空 `audio/` 旧缓存，按自然意群分句合成并保留独立切片（`audio/segments/seg_001.mp3`...）；自动调用本地 `faster-whisper (small)` 逐句反向听写并比对字符与拼音相似度，针对误读/吞字粘连自动注入 `120ms` 微停顿或同音校准字、**仅对异常切片局部重录（最多 3 轮）**，疑难原稿错字高亮告警并输出 `audio_qa_report.json`；复检通过后执行母带混音，产出 `epXX_master.mp3`、`epXX_timeline.json`（含毫秒时间戳与 30fps 帧号）与 `epXX_v4.srt`，提交人工试听验收；
    - **Phase B（锁死音轨驱动渲染）**：仅在人工确认音轨无误后传入 `--approved` 启动渲染，严禁重调 TTS 或改动任何音频时长（验收后校验 `epXX_master.mp3` MD5 不变），所有镜头切换、推拉、印章与图表 100% 读取 `epXX_timeline.json` 驱动。
 
 2. **去朗读机化 · 纪录片真人叙述音频与 `-14 LUFS` 抖音响度母带链**：

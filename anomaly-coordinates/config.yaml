@@ -74,6 +74,19 @@ tts:
     "倾倒": "轻倒"
     "载货": "货量"
     "佯攻": "洋攻"
+  # 自动质检与局部自修改闭环（Self-Healing Audio Pipeline）
+  self_healing:
+    enabled: true
+    whisper_model: "small"
+    whisper_device: "auto"
+    whisper_language: "zh"
+    keep_segment_files: true
+    max_retries: 3
+    min_pinyin_similarity: 0.90
+    min_char_similarity: 0.80
+    micro_break_ms: 120
+    qa_report_name: "audio_qa_report.json"
+    timeline_fps: 30
   # FFmpeg 演播室暗室空间感母带处理链（默认自动挂载）
   mastering:
     vocal_filter_chain: "equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12"

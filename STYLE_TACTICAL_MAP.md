@@ -133,8 +133,13 @@ templates/domino_arc_outro.html
    - 干声自动挂载：`equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=240:width_type=h:width=120:g=2,equalizer=f=4800:width_type=h:width=1500:g=-4.5,acompressor=threshold=-18dB:ratio=3:attack=15:release=120,aecho=0.8:0.88:28:0.12`；
    - 全程混入 `-25dB` 纯谐波深海低频悬疑底噪，所有多轨 `amix` 强制关闭自动衰减（`normalize=0`），最后一句落音后自动保留 **`0.8s` 自然余韵底噪缓冲**；
    - Phase A 母带（`epXX_master.mp3`）与 Phase B 成片音频链最末端一律强制挂载 `alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7`（目标响度 `-14 LUFS`，真峰值上限 `-1.0 dBTP`，对齐抖音外放响度且不破音）。
-3. **强制“先音后画”默认流程**：
-   - 任意新剧集必须先执行 Phase A 产出 `epXX_master.mp3` 与 `epXX_timeline.json`，人工试听验收通过后再锁死音轨 MD5 启动 Phase B 渲染画面（`--approved` 门禁），严禁在音轨未确认前直接渲染长视频。
+3. **自动质检与局部自修改闭环（Self-Healing Audio Pipeline）**：
+   - Phase A 按自然意群分句合成独立切片（`audio/segments/seg_001.mp3` ...），切勿把多句粘连成无标点长串，便于单句精确重录；
+   - 合成完毕后自动挂载本地 `faster-whisper`（`small` 模型）逐句反向听写，并与原始规范文本做**简体字符 + 拼音（含声调与无声调）双维度相似度比对**；
+   - 发现同音误读（如“倾倒”“装船”）或吞字粘连（如“7月，镇上”）时，自动在异常词前后插入 `120ms` 物理微停顿（等价 `<break time="120ms"/>`）或替换同音校准字，**仅对该异常切片局部重录覆盖（最多 3 轮）**；遇到原稿疑难/错字则在终端高亮告警并写入 `audio/audio_qa_report.json`；
+   - 自检通过后方可执行整轨母带混音，输出锁死版 `epXX_master.mp3` 与含 **30fps 精确帧号** 的 `epXX_timeline.json`。
+4. **强制“先音后画”默认流程**：
+   - 任意新剧集必须先执行 Phase A 产出 `epXX_master.mp3`、`audio_qa_report.json` 与 `epXX_timeline.json`，人工试听验收通过后再锁死音轨 MD5 启动 Phase B 渲染画面（`--approved` 门禁），严禁在音轨未确认前直接渲染长视频。
 
 ---
 
