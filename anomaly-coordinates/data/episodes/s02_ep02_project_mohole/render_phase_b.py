@@ -67,11 +67,15 @@ SUB_OUTLINE_PX = 2.4
 SUB_BOTTOM_PX = 1248
 
 REQUIRED_SUB_TERMS = [
-    "183米", "1957年", "30公里", "瓜达卢佩岛外海", "240公里", "3600米",
-    "埃菲尔铁塔", "斯坦贝克", "中新世沉积层", "玄武岩", "13米",
-    "150万美元", "60倍", "1亿美元", "1966年", "莫霍计划", "大西洋", "深海钻探计划",
+    "183米", "1957年", "30公里", "瓜达卢佩岛外海", "3,600米",
+    "试钻大捷", "肯尼迪亲自", "推翻旧船改装", "无锚动力定位",
+    "150万美元", "1.27亿美元", "六浮筒", "59亿", "500亿", "1966年",
+    "1092口", "96公里", "深海钻探计划", "莫霍计划",
 ]
-FORBIDDEN_SUB_TERMS = ["墨西哥湾外海", "钻到了地幔", "钻穿了莫霍面", "地确", "陆确", "洋确", "莫货", "岩心", "无毛", "前恐"]
+FORBIDDEN_SUB_TERMS = [
+    "示增大捷", "肯尼迪亲子", "肯尼迪亲求", "推翻就船改装", "无毛动力定位", "扩你们",
+    "墨西哥湾外海", "钻到了地幔", "钻穿了莫霍面", "帝确", "地确", "陆确", "洋确", "莫货", "岩心", "无毛",
+]
 TRADITIONAL_SAMPLE_CHARS = "國線鎮錯駐陣專廳圖書館員條約塊對這與點實則還從樣萬兩際門開處發黃氣納計劃鑽殼層撥"
 
 
@@ -217,10 +221,8 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
 
 
 def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_path: Path):
-    # Preserve exact Phase A locked duration (last_vo_end_ms + 1500ms breathing tail & end-card hold)
-    tail_ms = timeline.get("tail_lock_ms", 1500)
-    last_vo_ms = timeline.get("last_vo_end_ms") or (timeline["total_duration_ms"] - tail_ms)
-    total_sec = (last_vo_ms + tail_ms) / 1000.0
+    # Preserve exact Phase A locked duration (including full 2.0s breathing tail)
+    total_sec = timeline["total_duration_ms"] / 1000.0
     n = len(raw_paths)
 
     expected_md5 = timeline.get("mastering", {}).get("md5", "")

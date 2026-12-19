@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.02 S19 — 路线分裂双剖面对比（SPLIT）</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+
+      const KOLA = [30.61, 69.396];
+      const GUA  = [-118.28, 28.88];
+      const SD   = [-117.16, 32.72];
+      const BAJA = [-115.72, 29.95];
+      const DC   = [-77.01, 38.89];
+      const ATL  = [-48.0, 26.0];
+      const GOM  = [-90.0, 26.5];
+      const NSEA = [2.5, 58.0];
+      const SANT = [-42.5, -25.0];
+
+      // 56+ dense global DSDP drilling coordinates across Pacific, Atlantic & Indian Oceans
+      const DSDP_DOTS = [
+        [-118,28],[-125,35],[-140,42],[-155,22],[-165,12],[-148,-8],[-132,-18],[-115,-12],[-102,8],[-95,14],
+        [-138,16],[-160,34],[-175,-20],[170,-15],[158,10],[148,25],[142,35],[162,40],[175,45],[-168,50],
+        [-92,25],[-86,23],[-76,28],[-68,32],[-60,38],[-50,44],[-40,52],[-32,45],[-28,36],[-35,28],
+        [-45,22],[-52,14],[-42,6],[-34,-4],[-30,-14],[-36,-24],[-42,-32],[-25,-36],[-14,-28],[-12,-12],
+        [-18,2],[-22,16],[-20,28],[-14,40],[-24,58],[-10,48],[-38,12],[-48,30],[-58,20],[-44,-18],
+        [52,12],[62,18],[68,8],[58,-6],[72,-12],[82,-18],[92,-8],[86,4],[76,-28],[60,-32],[46,-22],[98,-24]
+      ];
+
+      function drawBajaSpatialRef(ctx, map, kit, t, showRoute) {
+        const pG = map.project(GUA);
+        const pSD = map.project(SD);
+        const pB = map.project(BAJA);
+
+        ctx.save();
+        const contours = [
+          { r: 58, lbl: "-1000m", a: 0.34 },
+          { r: 102, lbl: "-2500m", a: 0.26 },
+          { r: 148, lbl: "-3600m", a: 0.22 },
+        ];
+        contours.forEach((c, i) => {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${c.a})`;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.ellipse(pG.x, pG.y, c.r * 1.25, c.r * 0.85, -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = `700 13px 'Consolas', monospace`;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+          ctx.fillText(c.lbl, pG.x - c.r * 1.18, pG.y + 18 + i * 14);
+        });
+
+        ctx.font = `700 13px 'Consolas', monospace`;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
+        ctx.fillText("32°N", 16, 108);
+        ctx.fillText("30°N", 16, 278);
+        ctx.fillText("28°N", 16, 448);
+        ctx.fillText("118°W", 360, 586);
+        ctx.fillText("116°W", 640, 586);
+
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pG.x, pG.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORS.cyan;
+        ctx.beginPath(); ctx.arc(pB.x, pB.y, 4, 0, Math.PI * 2); ctx.fill();
+        const mx = (pB.x + pG.x) * 0.5, my = (pB.y + pG.y) * 0.5;
+        kit.drawPill(mx + 12, my - 22, "距半岛 240 km", COLORS.cyan, 0.92);
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.beginPath(); ctx.arc(pSD.x, pSD.y, 5, 0, Math.PI * 2); ctx.fill();
+        kit.drawPill(pSD.x + 76, pSD.y - 8, "圣迭戈港", COLORS.gold, 0.92);
+        if (showRoute) {
+          const u = EASE.power2Out(clamp(t / 2.6, 0, 1));
+          const sx = lerp(pSD.x, pG.x, u), sy = lerp(pSD.y, pG.y, u);
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(pSD.x, pSD.y); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.ink;
+          ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawTiltedStamp(ctx, x, y, text, prog) {
+        if (prog <= 0.01) return;
+        const sc = lerp(1.42, 1.0, EASE.backOut(clamp(prog, 0, 1), 1.4));
+        ctx.save();
+        ctx.globalAlpha = clamp(prog * 2.5, 0, 1);
+        ctx.translate(x, y);
+        ctx.rotate(-0.16);
+        ctx.scale(sc, sc);
+        ctx.font = `900 34px 'Microsoft YaHei', sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 44, bh = 62;
+        ctx.fillStyle = "rgba(127, 29, 29, 0.88)";
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.strokeStyle = "#FF3B30";
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 0, 1);
+        ctx.restore();
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 地幔赌局", "02 悬空下钻", "03 深海取芯", "04 预算崩盘", "05 遗产坐标"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 02 期",
+        epSub: "路线分裂双剖面对比（SPLIT）",
+        motion: "panRight",
+        defaultLen: 7.2,
+        stages: [{ center: [-128.0, 26.0], zoom: 5.2, pitch: 36, bearing: -4 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+
+     ctx.save();
+     ctx.fillStyle = "rgba(7, 12, 24, 0.88)"; ctx.fillRect(0, 0, 1080, 608);
+
+     const p = EASE.power2Out(clamp(t / 1.4, 0, 1));
+     const surfY = 128, bedY = 232, mohoY = 472;
+
+     ctx.fillStyle = "rgba(56, 189, 248, 0.20)"; ctx.fillRect(46, surfY, 456, bedY - surfY);
+     ctx.fillStyle = "rgba(100, 116, 139, 0.28)"; ctx.fillRect(46, bedY, 456, 108);
+     ctx.fillStyle = "rgba(30, 41, 59, 0.60)"; ctx.fillRect(46, bedY + 108, 456, 185);
+     ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2;
+     ctx.beginPath(); ctx.moveTo(46, bedY); ctx.lineTo(502, bedY); ctx.stroke();
+
+     [110, 190, 270, 350, 430].forEach((hx, i) => {
+       const dp = EASE.power2Out(clamp((t - i * 0.2) / 1.1, 0, 1));
+       ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.5;
+       ctx.beginPath(); ctx.moveTo(hx, surfY); ctx.lineTo(hx, bedY + (42 + (i % 3) * 18) * dp); ctx.stroke();
+     });
+     kit.drawPill(260, 74, "A派：多点浅孔", COLORS.cyan, 1);
+     ctx.font = `700 20px 'Microsoft YaHei', sans-serif`; ctx.fillStyle = COLORS.cyan;
+     ctx.fillText("100–500m · 测沉积层研究地球史", 92, 410);
+
+     ctx.fillStyle = "rgba(56, 189, 248, 0.20)"; ctx.fillRect(578, surfY, 456, bedY - surfY);
+     ctx.fillStyle = "rgba(100, 116, 139, 0.28)"; ctx.fillRect(578, bedY, 456, 108);
+     ctx.fillStyle = "rgba(55, 25, 28, 0.72)"; ctx.fillRect(578, bedY + 108, 456, 185);
+     ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+     ctx.beginPath(); ctx.moveTo(578, mohoY); ctx.lineTo(1034, mohoY); ctx.stroke();
+     ctx.setLineDash([]);
+
+     const deepY = lerp(surfY, mohoY + 24, EASE.power2InOut(clamp((t - 0.6) / 2.0, 0, 1)));
+     ctx.strokeStyle = COLORS.red; ctx.lineWidth = 5.5;
+     ctx.beginPath(); ctx.moveTo(806, surfY); ctx.lineTo(806, deepY); ctx.stroke();
+     ctx.fillStyle = COLORS.gold;
+     ctx.beginPath(); ctx.arc(806, deepY, 6, 0, Math.PI * 2); ctx.fill();
+
+     kit.drawPill(810, 74, "B派：单点深井", COLORS.red, 1);
+     ctx.font = `700 20px 'Microsoft YaHei', sans-serif`; ctx.fillStyle = COLORS.red;
+     ctx.fillText(">6,000m · 强行穿透莫霍面", 650, 410);
+
+     const crackP = EASE.power3Out(clamp((t - 0.3) / 0.8, 0, 1));
+     ctx.strokeStyle = COLORS.red; ctx.lineWidth = 4.5;
+     ctx.beginPath();
+     const pts = [[540, 48], [528, 140], [552, 230], [526, 330], [550, 430], [536, 550]];
+     pts.forEach(([x, y], i) => {
+       if (i / (pts.length - 1) <= crackP + 0.05) i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+     });
+     ctx.stroke();
+     kit.drawPill(540, 290, "SPLIT · 彻底撕裂", COLORS.red, crackP);
+     ctx.restore();
+     
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

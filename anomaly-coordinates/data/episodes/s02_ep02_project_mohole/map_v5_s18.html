@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.02 S18 — 六浮筒巨型半潜平台工程参数</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+
+      const KOLA = [30.61, 69.396];
+      const GUA  = [-118.28, 28.88];
+      const SD   = [-117.16, 32.72];
+      const BAJA = [-115.72, 29.95];
+      const DC   = [-77.01, 38.89];
+      const ATL  = [-48.0, 26.0];
+      const GOM  = [-90.0, 26.5];
+      const NSEA = [2.5, 58.0];
+      const SANT = [-42.5, -25.0];
+
+      // 56+ dense global DSDP drilling coordinates across Pacific, Atlantic & Indian Oceans
+      const DSDP_DOTS = [
+        [-118,28],[-125,35],[-140,42],[-155,22],[-165,12],[-148,-8],[-132,-18],[-115,-12],[-102,8],[-95,14],
+        [-138,16],[-160,34],[-175,-20],[170,-15],[158,10],[148,25],[142,35],[162,40],[175,45],[-168,50],
+        [-92,25],[-86,23],[-76,28],[-68,32],[-60,38],[-50,44],[-40,52],[-32,45],[-28,36],[-35,28],
+        [-45,22],[-52,14],[-42,6],[-34,-4],[-30,-14],[-36,-24],[-42,-32],[-25,-36],[-14,-28],[-12,-12],
+        [-18,2],[-22,16],[-20,28],[-14,40],[-24,58],[-10,48],[-38,12],[-48,30],[-58,20],[-44,-18],
+        [52,12],[62,18],[68,8],[58,-6],[72,-12],[82,-18],[92,-8],[86,4],[76,-28],[60,-32],[46,-22],[98,-24]
+      ];
+
+      function drawBajaSpatialRef(ctx, map, kit, t, showRoute) {
+        const pG = map.project(GUA);
+        const pSD = map.project(SD);
+        const pB = map.project(BAJA);
+
+        ctx.save();
+        const contours = [
+          { r: 58, lbl: "-1000m", a: 0.34 },
+          { r: 102, lbl: "-2500m", a: 0.26 },
+          { r: 148, lbl: "-3600m", a: 0.22 },
+        ];
+        contours.forEach((c, i) => {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${c.a})`;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.ellipse(pG.x, pG.y, c.r * 1.25, c.r * 0.85, -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = `700 13px 'Consolas', monospace`;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+          ctx.fillText(c.lbl, pG.x - c.r * 1.18, pG.y + 18 + i * 14);
+        });
+
+        ctx.font = `700 13px 'Consolas', monospace`;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
+        ctx.fillText("32°N", 16, 108);
+        ctx.fillText("30°N", 16, 278);
+        ctx.fillText("28°N", 16, 448);
+        ctx.fillText("118°W", 360, 586);
+        ctx.fillText("116°W", 640, 586);
+
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pG.x, pG.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORS.cyan;
+        ctx.beginPath(); ctx.arc(pB.x, pB.y, 4, 0, Math.PI * 2); ctx.fill();
+        const mx = (pB.x + pG.x) * 0.5, my = (pB.y + pG.y) * 0.5;
+        kit.drawPill(mx + 12, my - 22, "距半岛 240 km", COLORS.cyan, 0.92);
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.beginPath(); ctx.arc(pSD.x, pSD.y, 5, 0, Math.PI * 2); ctx.fill();
+        kit.drawPill(pSD.x + 76, pSD.y - 8, "圣迭戈港", COLORS.gold, 0.92);
+        if (showRoute) {
+          const u = EASE.power2Out(clamp(t / 2.6, 0, 1));
+          const sx = lerp(pSD.x, pG.x, u), sy = lerp(pSD.y, pG.y, u);
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(pSD.x, pSD.y); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.ink;
+          ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawTiltedStamp(ctx, x, y, text, prog) {
+        if (prog <= 0.01) return;
+        const sc = lerp(1.42, 1.0, EASE.backOut(clamp(prog, 0, 1), 1.4));
+        ctx.save();
+        ctx.globalAlpha = clamp(prog * 2.5, 0, 1);
+        ctx.translate(x, y);
+        ctx.rotate(-0.16);
+        ctx.scale(sc, sc);
+        ctx.font = `900 34px 'Microsoft YaHei', sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 44, bh = 62;
+        ctx.fillStyle = "rgba(127, 29, 29, 0.88)";
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.strokeStyle = "#FF3B30";
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 0, 1);
+        ctx.restore();
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 地幔赌局", "02 悬空下钻", "03 深海取芯", "04 预算崩盘", "05 遗产坐标"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 02 期",
+        epSub: "六浮筒巨型半潜平台工程参数",
+        motion: "panLeft",
+        defaultLen: 7.2,
+        stages: [{ center: [-128.0, 26.0], zoom: 5.2, pitch: 36, bearing: -4 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+
+     ctx.save();
+     // Pure deep-ocean cold-blue 55% dark vignette overlay (ZERO land coastline!)
+     ctx.fillStyle = "rgba(5, 14, 30, 0.55)"; ctx.fillRect(0, 0, 1080, 608);
+     const cx = 655, cy = 344;
+     const p = EASE.power3Out(clamp(t / 1.6, 0, 1));
+     const zoom = lerp(0.96, 1.07, EASE.power2InOut(clamp(t / 6.8, 0, 1)));
+
+     // Blueprint grid
+     ctx.strokeStyle = "rgba(56, 189, 248, 0.14)"; ctx.lineWidth = 1;
+     for (let x = 380; x <= 970; x += 36) { ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x, 550); ctx.stroke(); }
+     for (let y = 40; y <= 550; y += 36) { ctx.beginPath(); ctx.moveTo(380, y); ctx.lineTo(970, y); ctx.stroke(); }
+
+     ctx.save();
+     ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
+
+     // Animated ocean waterline
+     ctx.strokeStyle = COLORS.oceanBlue; ctx.lineWidth = 2.2;
+     ctx.beginPath();
+     for (let x = 380; x <= 970; x += 14) {
+       const wy = cy + 36 + Math.sin(x * 0.03 + t * 4.0) * 3.5;
+       x === 380 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+     }
+     ctx.stroke();
+
+     // Twin giant lower hulls
+     ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.8;
+     ctx.fillStyle = "rgba(0, 229, 168, 0.14)";
+     ctx.fillRect(cx - 210, cy + 72, 420 * p, 32);
+     ctx.strokeRect(cx - 210, cy + 72, 420 * p, 32);
+
+     // 6 Vertical Pontoon Columns (3 front + 3 back)
+     [-165, 0, 165].forEach((ox) => {
+       ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+       ctx.fillRect(cx + ox - 20, cy - 42, 40, 114 * p);
+       ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.2;
+       ctx.strokeRect(cx + ox - 20, cy - 42, 40, 114 * p);
+       ctx.strokeStyle = "rgba(56, 189, 248, 0.48)";
+       ctx.strokeRect(cx + ox - 10, cy - 52, 40, 114 * p);
+     });
+
+     // Upper Main Working Deck
+     ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+     ctx.fillRect(cx - 195, cy - 72, 390 * p, 32);
+     ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 2.6;
+     ctx.strokeRect(cx - 195, cy - 72, 390 * p, 32);
+
+     // Tall Lattice Derrick Tower
+     ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 2.6;
+     ctx.beginPath();
+     ctx.moveTo(cx - 32, cy - 72); ctx.lineTo(cx - 12, cy - 235 * p);
+     ctx.lineTo(cx + 12, cy - 235 * p); ctx.lineTo(cx + 32, cy - 72);
+     ctx.stroke();
+     for (let lv = 1; lv <= 5; lv++) {
+       const ly = lerp(cy - 72, cy - 235 * p, lv / 5);
+       const hw = lerp(32, 12, lv / 5);
+       ctx.beginPath(); ctx.moveTo(cx - hw, ly); ctx.lineTo(cx + hw, ly); ctx.stroke();
+     }
+     ctx.restore();
+
+     // Thin Engineering Leader Lines for floating spec pills!
+     const aL1 = clamp((t - 0.5) / 0.4, 0, 1);
+     if (aL1 > 0.05) {
+       ctx.save(); ctx.globalAlpha = aL1;
+       ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+       ctx.beginPath(); ctx.moveTo(490, 96); ctx.lineTo(490, 320); ctx.stroke();
+       ctx.setLineDash([]);
+       ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(490, 320, 4.5, 0, Math.PI * 2); ctx.fill();
+       ctx.restore();
+       kit.drawPill(490, 74, "6浮筒半潜式结构", COLORS.cyan, aL1);
+     }
+
+     const aL2 = clamp((t - 1.2) / 0.4, 0, 1);
+     if (aL2 > 0.05) {
+       ctx.save(); ctx.globalAlpha = aL2;
+       ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+       ctx.beginPath(); ctx.moveTo(790, 96); ctx.lineTo(790, 272); ctx.stroke();
+       ctx.setLineDash([]);
+       ctx.fillStyle = COLORS.gold; ctx.beginPath(); ctx.arc(790, 272, 4.5, 0, Math.PI * 2); ctx.fill();
+       ctx.restore();
+       kit.drawPill(790, 74, "排水量 > 20,000吨", COLORS.gold, aL2);
+     }
+
+     kit.drawPill(655, 518, "工期：1964 → 1968（无限期延误）", COLORS.red, clamp((t - 2.2) / 0.4, 0, 1));
+
+     // Adaptive-height top-left Info Card (100% wraps all 3 lines cleanly inside dark backing!)
+     const ca = EASE.power3Out(clamp(t / 0.45, 0, 1));
+     ctx.globalAlpha = ca;
+     const bx = 36, by = 44, bw = 312, bh = 152;
+     ctx.fillStyle = "rgba(8, 14, 28, 0.88)"; ctx.fillRect(bx, by, bw, bh);
+     ctx.fillStyle = COLORS.gold; ctx.fillRect(bx, by, 5, bh);
+     ctx.strokeStyle = "rgba(248, 250, 252, 0.22)"; ctx.lineWidth = 1.2; ctx.strokeRect(bx, by, bw, bh);
+     ctx.textBaseline = "top";
+     ctx.font = `700 15px 'Consolas', monospace`; ctx.fillStyle = COLORS.gold;
+     ctx.fillText("PROJECT MOHOLE RIG", bx + 18, by + 16);
+     ctx.font = `900 44px 'Microsoft YaHei', sans-serif`; ctx.fillStyle = COLORS.ink;
+     ctx.fillText(">2万吨", bx + 18, by + 44);
+     ctx.font = `700 20px 'Microsoft YaHei', sans-serif`; ctx.fillStyle = COLORS.muted;
+     ctx.fillText("六浮筒半潜平台延误", bx + 18, by + 106);
+     ctx.restore();
+     
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

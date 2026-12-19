@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-  <title>S02 EP.02 S11 — 华盛顿国会 · 预算暴涨 60 倍</title>
+  <title>S02 EP.02 S11 — 海底声呐浮标阵列 · 雷达锁点</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="/shared/map_v5_kit.js"></script>
@@ -13,19 +13,31 @@
     (function () {
       const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
 
-      const GUA = [-118.28, 28.88];
-      const SD  = [-117.16, 32.72];
+      const KOLA = [30.61, 69.396];
+      const GUA  = [-118.28, 28.88];
+      const SD   = [-117.16, 32.72];
       const BAJA = [-115.72, 29.95];
-      const DC  = [-77.01, 38.89];
-      const ATL = [-60.0, 25.0];
+      const DC   = [-77.01, 38.89];
+      const ATL  = [-48.0, 26.0];
+      const GOM  = [-90.0, 26.5];
+      const NSEA = [2.5, 58.0];
+      const SANT = [-42.5, -25.0];
 
-      // Full geographical context around Guadalupe Island (Baja coast, San Diego, 240km ruler, bathymetry, lat/lon)
+      // 56+ dense global DSDP drilling coordinates across Pacific, Atlantic & Indian Oceans
+      const DSDP_DOTS = [
+        [-118,28],[-125,35],[-140,42],[-155,22],[-165,12],[-148,-8],[-132,-18],[-115,-12],[-102,8],[-95,14],
+        [-138,16],[-160,34],[-175,-20],[170,-15],[158,10],[148,25],[142,35],[162,40],[175,45],[-168,50],
+        [-92,25],[-86,23],[-76,28],[-68,32],[-60,38],[-50,44],[-40,52],[-32,45],[-28,36],[-35,28],
+        [-45,22],[-52,14],[-42,6],[-34,-4],[-30,-14],[-36,-24],[-42,-32],[-25,-36],[-14,-28],[-12,-12],
+        [-18,2],[-22,16],[-20,28],[-14,40],[-24,58],[-10,48],[-38,12],[-48,30],[-58,20],[-44,-18],
+        [52,12],[62,18],[68,8],[58,-6],[72,-12],[82,-18],[92,-8],[86,4],[76,-28],[60,-32],[46,-22],[98,-24]
+      ];
+
       function drawBajaSpatialRef(ctx, map, kit, t, showRoute) {
         const pG = map.project(GUA);
         const pSD = map.project(SD);
         const pB = map.project(BAJA);
 
-        // Procedural bathymetric depth contour rings around Guadalupe trench
         ctx.save();
         const contours = [
           { r: 58, lbl: "-1000m", a: 0.34 },
@@ -45,7 +57,6 @@
           ctx.fillText(c.lbl, pG.x - c.r * 1.18, pG.y + 18 + i * 14);
         });
 
-        // Lat/Lon coordinate labels along edges
         ctx.font = `700 13px 'Consolas', monospace`;
         ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
         ctx.fillText("32°N", 16, 108);
@@ -54,7 +65,6 @@
         ctx.fillText("118°W", 360, 586);
         ctx.fillText("116°W", 640, 586);
 
-        // 240km tactical distance ruler: Baja Peninsula -> Guadalupe Island
         ctx.strokeStyle = COLORS.cyan;
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
@@ -65,7 +75,6 @@
         const mx = (pB.x + pG.x) * 0.5, my = (pB.y + pG.y) * 0.5;
         kit.drawPill(mx + 12, my - 22, "距半岛 240 km", COLORS.cyan, 0.92);
 
-        // San Diego Port reference beacon + optional sailing route
         ctx.fillStyle = COLORS.gold;
         ctx.beginPath(); ctx.arc(pSD.x, pSD.y, 5, 0, Math.PI * 2); ctx.fill();
         kit.drawPill(pSD.x + 76, pSD.y - 8, "圣迭戈港", COLORS.gold, 0.92);
@@ -83,7 +92,6 @@
         ctx.restore();
       }
 
-      // Draw tilted dark-crimson tactical stamp (e.g. '1966 · 国会断供')
       function drawTiltedStamp(ctx, x, y, text, prog) {
         if (prog <= 0.01) return;
         const sc = lerp(1.42, 1.0, EASE.backOut(clamp(prog, 0, 1), 1.4));
@@ -95,7 +103,7 @@
         ctx.font = `900 34px 'Microsoft YaHei', sans-serif`;
         const tw = ctx.measureText(text).width;
         const bw = tw + 44, bh = 62;
-        ctx.fillStyle = "rgba(127, 29, 29, 0.86)";
+        ctx.fillStyle = "rgba(127, 29, 29, 0.88)";
         ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
         ctx.strokeStyle = "#FF3B30";
         ctx.lineWidth = 3.2;
@@ -109,37 +117,38 @@
 
       window.MAP_V5.initTacticalScene({
         chapters: ["01 地幔赌局", "02 悬空下钻", "03 深海取芯", "04 预算崩盘", "05 遗产坐标"],
-        chapterIdx: 3,
+        chapterIdx: 1,
         epTag: "经纬卷宗 · 第二季 第 02 期",
-        epSub: "华盛顿国会 · 预算暴涨 60 倍",
-        motion: "zoomIn",
-        defaultLen: 6.2,
-        stages: [{ center: [-77.01, 38.89], zoom: 11.2, pitch: 42, bearing: 8 }],
+        epSub: "海底声呐浮标阵列 · 雷达锁点",
+        motion: "zoomOut",
+        defaultLen: 7.2,
+        stages: [{ center: [-118.28, 28.88], zoom: 6.8, pitch: 40, bearing: -12 }],
         draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
 
-     const pDC = map.project(DC);
-     kit.drawPulse(pDC.x, pDC.y, t, COLORS.red, 0.9, 54);
-     kit.drawHudCard({ side: "left", y: 44, eyebrow: "1958 -> 1966 // 60X SURGE", hero: ">$1亿", label: "预算失控暴涨60倍", accent: COLORS.red, progress: clamp(t / 0.45, 0, 1) });
-
-     // Dramatic rising crimson cost line overlaid directly on Washington D.C. satellite!
-     const prog = EASE.power2InOut(clamp((t - 0.2) / 2.6, 0, 1));
-     const ax0 = 420, ax1 = 890, ay0 = 470, ay1 = 130;
      ctx.save();
-     const steps = 42, maxI = Math.max(1, Math.floor(steps * prog));
-     ctx.strokeStyle = COLORS.red; ctx.lineWidth = 4.6;
-     ctx.beginPath();
-     for (let i = 0; i <= maxI; i++) {
-       const u = i / steps;
-       const x = lerp(ax0, ax1, u), y = lerp(ay0, ay1, Math.pow(u, 2.3));
-       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+     ctx.fillStyle = "rgba(6, 14, 26, 0.56)";
+     ctx.fillRect(0, 0, 1080, 608);
+     const cx = 630, cy = 310;
+     // Rotating radar sweep beam
+     const ang = (t * 1.45) % (Math.PI * 2);
+     const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 210);
+     g.addColorStop(0, "rgba(0, 229, 168, 0.24)");
+     g.addColorStop(1, "rgba(0, 229, 168, 0.0)");
+     ctx.fillStyle = g;
+     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 210, ang - 0.55, ang); ctx.closePath(); ctx.fill();
+
+     // 5 Sonar buoys triangulating center hull
+     for (let i = 0; i < 5; i++) {
+       const ba = (i / 5) * Math.PI * 2 + 0.3;
+       const bx = cx + Math.cos(ba) * 185, by = cy + Math.sin(ba) * 145;
+       ctx.strokeStyle = "rgba(0, 229, 168, 0.52)"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+       ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(cx, cy); ctx.stroke();
+       ctx.setLineDash([]);
+       kit.drawPulse(bx, by, t + i * 0.4, COLORS.cyan, 0.85, 28);
      }
-     ctx.stroke();
-     ctx.font = `700 20px 'Microsoft YaHei', sans-serif`;
-     ctx.fillStyle = COLORS.ink; ctx.fillText("1958 起点：$150万", ax0, ay0 + 16);
-     if (prog > 0.7) {
-       ctx.fillStyle = COLORS.red; ctx.fillText("1966 飙升：超 $1亿（×60）", ax1 - 240, ay1 - 26);
-     }
+     kit.drawTargetPing(cx, cy, t, 1, 52);
      ctx.restore();
+     kit.drawHudCard({ side: "left", y: 44, eyebrow: "SONAR TRIANGULATION", hero: "坐标锁死", label: "声呐浮标抗洋流定船", accent: COLORS.cyan, progress: clamp(t / 0.45, 0, 1) });
      
         },
       });
