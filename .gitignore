@@ -43,3 +43,5 @@ anomaly-coordinates/data/episodes/*/_*.txt
 anomaly-coordinates/data/episodes/*/_*.json
 anomaly-coordinates/data/episodes/*/_*.py
 anomaly-coordinates/data/episodes/*/_*.js
+
+**/sat_cache/

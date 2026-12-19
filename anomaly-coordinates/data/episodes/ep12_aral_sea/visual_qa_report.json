@@ -1,7 +1,7 @@
 {
   "episode_id": "ep12_aral_sea",
-  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep12_aral_sea_final.mp4",
-  "duration_sec": 209.98,
+  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep12_aral_sea_release.mp4",
+  "duration_sec": 209.97,
   "extracted_qa_frames": 111,
   "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep12_aral_sea\\qa_frames",
   "hard_checks": {
