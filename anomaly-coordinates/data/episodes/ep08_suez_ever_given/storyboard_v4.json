@@ -1,0 +1,298 @@
+{
+  "episode_id": "ep08_suez_ever_given",
+  "title": "2021 苏伊士运河大堵塞 · 长赐号六天多米诺",
+  "chapters": [
+    "01 锁死全球",
+    "02 咽喉死穴",
+    "03 岸壁鬼尾",
+    "04 全球瘫痪",
+    "05 四重物理破局"
+  ],
+  "coordinates": {
+    "suez_km151": [32.5802, 30.0176],
+    "port_said": [32.3019, 31.2653],
+    "bitter_lake": [32.3833, 30.3333],
+    "cape_good_hope": [18.4730, -34.3568],
+    "caribbean_haiti": [-72.3000, 18.5000]
+  },
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "S01_HOOK_LOCKDOWN",
+      "chapter": "01 锁死全球",
+      "title": "黄金3秒锁死全球 + 三级渐进推镜锁定KM 151",
+      "voice_lead_ms": 120,
+      "tail_pause_ms": 500,
+      "parts": [
+        {
+          "part_id": "S01_P1",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "2021年3月，一艘长400米的超级货轮横卡苏伊士运河，|直接锁死了全球十二分之一的海上贸易！",
+          "tts_phrased": "二零二一年三月，一艘长四百米的超级货轮横卡苏伊士运河，|直接锁死了全球十二分之一的海上贸易！"
+        },
+        {
+          "part_id": "S01_P2",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "sfx_after": "opening_deep_rumble",
+          "atomic_segment": true,
+          "display_phrased": "每过一个小时，全球就有4亿美元货物被冻结，|连国际油价都在几小时内直线拉升！",
+          "tts_phrased": "每过一个小时，全球就有四亿美元货物被冻结，|连国际油价都在几小时内直线拉升！"
+        },
+        {
+          "part_id": "S01_P3",
+          "rate": "+2%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "一条205米宽的窄水道，|凭什么让整颗星球的供应链瞬间停摆？",
+          "tts_phrased": "一条二百零五米宽的窄水道，|凭什么让整颗星球的供应链瞬间停摆？"
+        }
+      ],
+      "triggers": {
+        "hook_lock": "苏伊士运河",
+        "hook_trade": "十二分之一",
+        "hook_400m": "4亿美元",
+        "hook_oil": "国际油价",
+        "hook_205m": "205米宽"
+      }
+    },
+    {
+      "id": "S02",
+      "code": "S02_THROAT_BOTTLENECK",
+      "chapter": "02 咽喉死穴",
+      "title": "193公里运河、大苦湖、400米巨轮横卡205米窄槽与15艘船链",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 500,
+      "parts": [
+        {
+          "part_id": "S02_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "苏伊士运河全长193公里，|北接塞得港，南连红海苏伊士湾，|中间只有大苦湖允许双向错船。",
+          "tts_phrased": "苏伊士运河全长一百九十三公里，|北接塞得港，南连红海苏伊士湾，|中间只有大苦湖允许双向错船。"
+        },
+        {
+          "part_id": "S02_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "可一旦进入最南端单向深槽，|航道水面只有205米宽，水深24米——",
+          "tts_phrased": "可一旦进入最南端单向深槽，|航道水面只有二百零五米宽，水深二十四米——"
+        },
+        {
+          "part_id": "S02_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "而长赐号身长400米，相当于4个标准足球场长，|它排在北上船队第五，身后压着15艘满载巨轮，|只要横过来，整条运河立刻彻底堵死！",
+          "tts_phrased": "而长赐号身长四百米，相当于四个标准足球场长，|它排在北上船队第五，身后压着十五艘满载巨轮，|只要横过来，整条运河立刻彻底堵死！"
+        }
+      ],
+      "triggers": {
+        "canal_193": "193公里",
+        "bitter_lake": "大苦湖",
+        "single_lane": "单向深槽",
+        "width_205": "205米宽",
+        "ship_400": "400米",
+        "convoy_15": "15艘满载巨轮"
+      }
+    },
+    {
+      "id": "S03",
+      "code": "S03_BANK_EFFECT_TAIL",
+      "chapter": "03 岸壁鬼尾",
+      "title": "40节横风、13节超速、船尾微距流速+38%低压吸盘与扎进东岸砂岩",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 500,
+      "parts": [
+        {
+          "part_id": "S03_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "3月23日清晨，40节横风卷着沙尘暴扑向西奈沙漠，|长赐号却以13节超速贴近西岸行驶。",
+          "tts_phrased": "三月二十三日清晨，四十节横风卷着沙尘暴扑向西奈沙漠，|长赐号却以十三节超速贴近西岸行驶。"
+        },
+        {
+          "part_id": "S03_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "物理学上的岸壁效应瞬间发威：|船尾与西岸窄缝间的水流被极限挤窄，流速暴涨38%，|低压区像磁铁一样死死吸住船尾！",
+          "tts_phrased": "物理学上的岸壁效应瞬间发威：|船尾与西岸窄缝间的水流被极限挤窄，流速暴涨百分之三十八，|低压区像磁铁一样死死吸住船尾！"
+        },
+        {
+          "part_id": "S03_P3",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "船头只要偏出几度就再也回不来，|40节横风顺势再补一脚，|22万吨巨轮当场杠杆甩尾，船首一头扎进东岸砂岩！",
+          "tts_phrased": "船头只要偏出几度就再也回不来，|四十节横风顺势再补一脚，|二十二万吨巨轮当场杠杆甩尾，船首一头扎进东岸砂岩！"
+        }
+      ],
+      "triggers": {
+        "storm_40kn": "40节横风",
+        "speed_13kn": "13节超速",
+        "bank_suction": "岸壁效应",
+        "vel_38": "38%",
+        "yaw_wind": "再补一脚",
+        "bow_stuck": "东岸砂岩"
+      }
+    },
+    {
+      "id": "S04",
+      "code": "S04_GLOBAL_PARALYSIS",
+      "chapter": "04 全球瘫痪",
+      "title": "南北滞留船队逐批点亮、6天冻结576亿美元与绕行好望角+6,500公里",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 500,
+      "parts": [
+        {
+          "part_id": "S04_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "多米诺骨牌瞬间推倒：|第一天几十艘货轮滞留，第三天飙到369艘，|复航那天，南北两头密密麻麻堵了422艘以上！",
+          "tts_phrased": "多米诺骨牌瞬间推倒：|第一天几十艘货轮滞留，第三天飙到三百六十九艘，|复航那天，南北两头密密麻麻堵了四百二十二艘以上！"
+        },
+        {
+          "part_id": "S04_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "每天96亿美元货物卡在海面，|6天累计冻结高达576亿美元，|哪怕复航后，清空排队船队又整整用了五天。",
+          "tts_phrased": "每天九十六亿美元货物卡在海面，|六天累计冻结高达五百七十六亿美元，|哪怕复航后，清空排队船队又整整用了五天。"
+        },
+        {
+          "part_id": "S04_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "大批货轮被迫调头南下绕行非洲好望角，|单程多走6,500公里，多烧10天燃料，|全球航运成本一夜暴涨！",
+          "tts_phrased": "大批货轮被迫调头南下绕行非洲好望角，|单程多走六千五百公里，多烧十天燃料，|全球航运成本一夜暴涨！"
+        }
+      ],
+      "triggers": {
+        "day3_369": "369艘",
+        "day6_422": "422艘",
+        "daily_96": "96亿美元",
+        "total_576": "576亿美元",
+        "detour_cape": "好望角",
+        "detour_6500": "6,500公里"
+      }
+    },
+    {
+      "id": "S05",
+      "code": "S05_FOUR_STAGE_SALVAGE",
+      "chapter": "05 四重物理破局",
+      "title": "四重物理破局逐条落子解锁（零剧透）+ 右侧吃水剖面联动",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 500,
+      "parts": [
+        {
+          "part_id": "S05_P1",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "22万吨巨轮死死嵌进东岸砂岩，|常规拖船拼尽全力也纹丝不动。",
+          "tts_phrased": "二十二万吨巨轮死死嵌进东岸砂岩，|常规拖船拼尽全力也纹丝不动。"
+        },
+        {
+          "part_id": "S05_P2",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "救援队启动四重物理破局：|先由挖泥船清出2.7万方淤沙，相当于11个标准泳池，剥离87%阻力；|再抽空9,000吨燃油与压载水强行减重。",
+          "tts_phrased": "救援队启动四重物理破局：|先由挖泥船清出两万七千方淤沙，相当于十一个标准泳池，剥离百分之八十七阻力；|再抽空九千吨燃油与压载水强行减重。"
+        },
+        {
+          "part_id": "S05_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "3月29日凌晨，超级月亮带来天文大潮，|水位暴涨46厘米一把托起船底，|14艘拖轮合力拉正，船身摆正，全线绿灯复航！",
+          "tts_phrased": "三月二十九日凌晨，超级月亮带来天文大潮，|水位暴涨四十六厘米一把托起船底，|十四艘拖轮合力拉正，船身摆正，全线绿灯复航！"
+        }
+      ],
+      "triggers": {
+        "dredge_87": "2.7万方",
+        "ballast_9000": "9,000吨",
+        "supermoon_46": "超级月亮",
+        "tugs_14": "14艘拖轮",
+        "refloated": "全线绿灯复航"
+      }
+    },
+    {
+      "id": "S06",
+      "code": "S06_VERDICT_AND_NEXT",
+      "chapter": "05 四重物理破局",
+      "title": "终极结语、1.4s归档缓冲、加勒比海基安海号飞线与1.5s品牌落版",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 1650,
+      "parts": [
+        {
+          "part_id": "S06_P1",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "真正卡住世界的从来不是一艘船，|而是那条只允许一艘船通过的窄缝。",
+          "tts_phrased": "真正卡住世界的从来不是一艘船，|而是那条只允许一艘船通过的窄缝。"
+        },
+        {
+          "part_id": "S06_P2",
+          "rate": "-6%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 1400,
+          "atomic_segment": true,
+          "display_phrased": "全球供应链最怕的不是距离远，而是关键节点没有退路——|一个节点卡住，整条链就一起停摆。",
+          "tts_phrased": "全球供应链最怕的不是距离远，而是关键节点没有退路——|一个节点卡住，整条链就一起停摆。"
+        },
+        {
+          "part_id": "S06_P3",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 380,
+          "atomic_segment": true,
+          "display_phrased": "下一份卷宗：1986年加勒比海，“基安海号”毒灰船。",
+          "tts_phrased": "下一份卷宗：一九八六年加勒比海，基安海号毒灰船。"
+        },
+        {
+          "part_id": "S06_P4",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 0,
+          "atomic_segment": true,
+          "display_phrased": "满载一万四千吨剧毒飞灰遭四大洋拒之门外，|十六年后，悲剧如何再次上演？",
+          "tts_phrased": "满载一万四千吨剧毒飞灰遭四大洋拒之门外，|十六年后，悲剧如何再次上演？"
+        }
+      ],
+      "triggers": {
+        "verdict_choke": "窄缝",
+        "verdict_chain": "关键节点",
+        "verdict_stop": "一起停摆",
+        "outro_next": "下一份卷宗",
+        "outro_carib": "加勒比海",
+        "outro_ash": "剧毒飞灰"
+      }
+    }
+  ]
+}

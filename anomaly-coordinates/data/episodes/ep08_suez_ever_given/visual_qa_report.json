@@ -1,0 +1,19 @@
+{
+  "episode_id": "ep08_suez_ever_given",
+  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\ep08_suez_master_final.mp4",
+  "duration_sec": 181.1,
+  "extracted_qa_frames": 97,
+  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep08_suez_ever_given\\qa_frames",
+  "hard_checks": {
+    "decode_ok": true,
+    "dark_void_ok": true,
+    "dark_void_violations": [],
+    "static_5s_ok": true,
+    "static_5s_violations": [],
+    "loudness_ok": true,
+    "integrated_lufs": -14.0,
+    "lra_lu": 2.2,
+    "true_peak_dbfs": -1.1
+  },
+  "overall_status": "PASS"
+}

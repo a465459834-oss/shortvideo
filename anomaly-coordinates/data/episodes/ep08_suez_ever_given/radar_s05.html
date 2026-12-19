@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.08 Radar S05 — 俯视救援现场 + 无边框透明船首吃水刻度仪 + 14 艘青色拖轮矢量牵引</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./radar_fluid_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_H, clamp, lerp, easeOut, easeOutBack, COLORS, SANS } = window.SuezRadar;
+      const KM151 = [32.5802, 30.0176];
+
+      window.SuezRadar.initScene({
+        chapterIdx: 4,
+        epSub: "KM 151 海洋工程救援雷达 · 四重物理破局",
+        defaultLen: 33.46,
+        maxzoom: 17,
+        brightMax: 0.92,
+        initCam: { center: KM151, zoom: 14.85, pitch: 30, bearing: -12 },
+        getCamera(t, L) {
+          const k = clamp(t / Math.max(1, L), 0, 1);
+          return {
+            center: [KM151[0], lerp(30.0175, 30.0190, k)],
+            zoom: lerp(14.85, 14.25, k),
+            pitch: lerp(30, 24, k),
+            bearing: lerp(-12, -14, k),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tDredge  = Number(qs.get("t_dredge")) || 9.0;
+          const tBallast = Number(qs.get("t_ballast")) || 15.0;
+          const tMoon    = Number(qs.get("t_moon")) || 19.5;
+          const tTugs    = Number(qs.get("t_tugs")) || 24.5;
+          const tFree    = Number(qs.get("t_free")) || 27.5;
+
+          const p = map.project(KM151);
+
+          const dredgeK  = easeOut(clamp((t - tDredge) / Math.max(1.2, tBallast - tDredge), 0, 1));
+          const ballastK = easeOut(clamp((t - tBallast) / 1.8, 0, 1));
+          const moonK    = easeOut(clamp((t - tMoon) / 1.8, 0, 1));
+          const tugsK    = easeOut(clamp((t - tTugs) / 1.6, 0, 1));
+          const freeK    = easeOut(clamp((t - tFree) / 1.2, 0, 1));
+
+          // 1. 超级月亮天文大潮青蓝波面自南向北推进
+          if (moonK > 0.02) {
+            const wy = lerp(STAGE_H + 40, 100, moonK);
+            const g = ctx.createLinearGradient(0, wy - 40, 0, wy + 220);
+            g.addColorStop(0, "rgba(0, 229, 255, 0)");
+            g.addColorStop(0.35, "rgba(0, 229, 255, 0.36)");
+            g.addColorStop(1, "rgba(0, 229, 255, 0.08)");
+            ctx.save();
+            ctx.fillStyle = g;
+            ctx.fillRect(p.x - 108, wy - 40, 216, 260);
+            ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(p.x - 108, wy); ctx.lineTo(p.x + 108, wy); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 2. 复航时全线航道由绯红转为青绿恢复通航
+          if (freeK > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = freeK * 0.45;
+            ctx.strokeStyle = COLORS.emerald; ctx.lineWidth = 10;
+            ctx.shadowColor = COLORS.emerald; ctx.shadowBlur = 22;
+            ctx.beginPath(); ctx.moveTo(p.x + 18, 0); ctx.lineTo(p.x - 18, STAGE_H); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. 长赐号由 42° 逐步摆正至 0°
+          const rot = lerp(0.72, 0.0, easeOut(clamp((t - tTugs) / 2.4, 0, 1)));
+          const sy = p.y - lerp(0, 72, freeK);
+          const bowX = p.x + Math.sin(rot) * 112, bowY = sy - Math.cos(rot) * 112;
+          const stX  = p.x - Math.sin(rot) * 108, stY  = sy + Math.cos(rot) * 108;
+
+          // 14 艘青色拖轮高张力矢量牵引线（tTugs+）
+          if (tugsK > 0.02 && freeK < 0.85) {
+            ctx.save();
+            ctx.globalAlpha = tugsK * (1 - freeK * 0.7);
+            ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.0;
+            ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 10;
+            for (let i = 0; i < 7; i++) {
+              const a1 = -Math.PI * 0.85 + i * 0.22;
+              const tx1 = bowX + Math.cos(a1) * 96, ty1 = bowY + Math.sin(a1) * 96;
+              ctx.beginPath(); ctx.moveTo(bowX, bowY); ctx.lineTo(tx1, ty1); ctx.stroke();
+              ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(tx1, ty1, 4.2, 0, Math.PI * 2); ctx.fill();
+
+              const a2 = Math.PI * 0.15 + i * 0.22;
+              const tx2 = stX + Math.cos(a2) * 96, ty2 = stY + Math.sin(a2) * 96;
+              ctx.beginPath(); ctx.moveTo(stX, stY); ctx.lineTo(tx2, ty2); ctx.stroke();
+              ctx.fillStyle = COLORS.emerald; ctx.beginPath(); ctx.arc(tx2, ty2, 4.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          kit.drawContainerShip(p.x, sy, 232, 35, rot, {
+            stroke: freeK > 0.25 ? COLORS.emerald : (t < tDredge ? COLORS.crimson : COLORS.orange),
+            lw: 2.8,
+          });
+
+          // 4. 左侧无边框逐条落子破局清单（严禁黑框、严禁提前剧透！）
+          if (t < tDredge) {
+            kit.drawNeonStat("22 万吨巨轮死锁", "常规拖船拼尽全力也纹丝不动", 38, 128, {
+              size: 44, subSize: 20, color: COLORS.crimson, alpha: easeOut(clamp(t / 0.4, 0, 1)),
+            });
+          } else {
+            const items = [];
+            items.push({ t: "① 挖泥清淤 2.7 万方", s: `≈ 11 个标准泳池 · 剥离 ${Math.round(87 * dredgeK)}% 阻力`, c: COLORS.orange, a: easeOut(clamp((t - tDredge) / 0.35, 0, 1)) });
+            if (t >= tBallast) items.push({ t: "② 抽空 9,000 吨燃油与压载水", s: `船身减重上浮 -${Math.round(9000 * ballastK).toLocaleString()} 吨`, c: COLORS.cyan, a: easeOut(clamp((t - tBallast) / 0.35, 0, 1)) });
+            if (t >= tMoon)    items.push({ t: "③ 3 月 29 日 超级月亮天文大潮", s: `水位暴涨 +${Math.round(46 * moonK)} cm 托起船底`, c: COLORS.cyan, a: easeOut(clamp((t - tMoon) / 0.35, 0, 1)) });
+            if (t >= tTugs)    items.push({ t: "④ 14 艘青色拖轮合力拉正", s: freeK > 0.2 ? "船身摆正 · 全线绿灯复航" : "高张力矢量牵引摆正中", c: COLORS.emerald, a: easeOut(clamp((t - tTugs) / 0.35, 0, 1)) });
+
+            ctx.save();
+            items.forEach((it, idx) => {
+              const yy = 92 + idx * 72;
+              ctx.save();
+              ctx.globalAlpha = it.a;
+              // 极细左侧霓虹竖条替代黑底框！
+              ctx.fillStyle = it.c;
+              ctx.shadowColor = it.c; ctx.shadowBlur = 10;
+              ctx.fillRect(36, yy - 22, 4, 46);
+              ctx.shadowColor = "rgba(2,8,16,0.98)"; ctx.shadowBlur = 14;
+              ctx.font = `900 22px ${SANS}`;
+              ctx.lineWidth = 4; ctx.strokeStyle = "rgba(4,10,20,0.92)";
+              ctx.strokeText(it.t, 50, yy); ctx.fillStyle = "#FFFFFF"; ctx.fillText(it.t, 50, yy);
+              ctx.font = `800 17px ${SANS}`;
+              ctx.strokeText(it.s, 50, yy + 24); ctx.fillStyle = it.c; ctx.fillText(it.s, 50, yy + 24);
+              ctx.restore();
+            });
+            ctx.restore();
+          }
+
+          // 5. 右侧船首吃水剖面刻度仪整体放大 25% + 深海蓝半透明磨砂底衬（手机端超清可读！）
+          const rx = 744, ry = 192, rw = 294, rh = 256;
+          const waterY = ry + 102 - moonK * 26;
+          const keelY  = ry + 200 - (ballastK * 12 + moonK * 26 + freeK * 18);
+          const slopeX = rx + 124 + dredgeK * 68;
+
+          ctx.save();
+          // 深海蓝半透明磨砂底衬（无硬框，柔和圆角保护对比度）
+          ctx.fillStyle = "rgba(6, 18, 36, 0.80)";
+          ctx.beginPath();
+          ctx.roundRect(rx - 14, ry - 10, rw + 28, rh + 20, 12);
+          ctx.fill();
+
+          ctx.font = `900 22px ${SANS}`; ctx.fillStyle = COLORS.cyan;
+          ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(4,10,20,0.95)";
+          ctx.strokeText("船首吃水剖面刻度仪", rx, ry + 20); ctx.fillText("船首吃水剖面刻度仪", rx, ry + 20);
+
+          ctx.strokeStyle = "rgba(0, 229, 255, 0.65)"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(rx, ry + 42); ctx.lineTo(rx, ry + 224); ctx.stroke();
+          [["0m", ry + 102], ["-12m", ry + 168], ["-16m", ry + 206]].forEach(([lbl, yy]) => {
+            ctx.beginPath(); ctx.moveTo(rx - 6, yy); ctx.lineTo(rx + 8, yy); ctx.stroke();
+            ctx.font = `800 15px ${SANS}`; ctx.fillStyle = COLORS.ice; ctx.fillText(lbl, rx + 12, yy + 5);
+          });
+
+          // 东岸红色阻力块（随清淤削去 87%）
+          ctx.fillStyle = "rgba(255, 42, 75, 0.42)";
+          ctx.strokeStyle = COLORS.crimson; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(rx + rw, ry + 126); ctx.lineTo(slopeX, ry + 174);
+          ctx.lineTo(slopeX - 12, ry + 216); ctx.lineTo(rx + rw, ry + 216);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          // 蓝色天文大潮水位刻度线
+          ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.8; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(rx + 46, waterY); ctx.lineTo(rx + rw, waterY); ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 橙色船首轮廓
+          ctx.fillStyle = "rgba(15, 30, 48, 0.86)";
+          ctx.strokeStyle = freeK > 0.2 ? COLORS.emerald : COLORS.orange; ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(rx + 54, keelY - 82); ctx.lineTo(rx + 162, keelY - 82);
+          ctx.lineTo(rx + 150, keelY); ctx.lineTo(rx + 54, keelY);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          ctx.font = `900 21px ${SANS}`;
+          ctx.fillStyle = freeK > 0.2 ? COLORS.emerald : (moonK > 0.1 ? COLORS.cyan : COLORS.crimson);
+          const stTxt = freeK > 0.2 ? "船底脱离 · 青绿复航"
+            : moonK > 0.1 ? `天文大潮 +${Math.round(46 * moonK)} cm`
+            : t >= tDredge ? `东岸砂岩阻力 -${Math.round(87 * dredgeK)}%`
+            : "船首死死嵌入东岸砂岩";
+          ctx.strokeText(stTxt, rx, ry + 248); ctx.fillText(stTxt, rx, ry + 248);
+          ctx.restore();
+
+          if (freeK > 0.15) {
+            const stK = easeOutBack(clamp((t - tFree) / 0.42, 0, 1));
+            kit.drawStamp("全线绿灯复航", 224, 424, {
+              size: 32, color: COLORS.emerald, scale: lerp(1.5, 1.0, stK), alpha: clamp(stK, 0, 1),
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.08 Radar S02 — 激光青扫描 193km、半透明蓝图正交投影与 15 艘橙色货轮急停</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./radar_fluid_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.SuezRadar;
+      const PORT_SAID = [32.3019, 31.2653];
+      const BITTER    = [32.3833, 30.3333];
+      const KM151     = [32.5802, 30.0176];
+      const CANAL_LINE = [
+        [32.31, 31.27], [32.32, 30.86], [32.34, 30.58], [32.38, 30.33],
+        [32.53, 30.18], [32.5802, 30.0176], [32.56, 29.92]
+      ];
+      const SINGLE_SOUTH = [[32.53, 30.18], [32.5802, 30.0176], [32.56, 29.92]];
+
+      window.SuezRadar.initScene({
+        chapterIdx: 1,
+        epSub: "苏伊士地峡雷达扫描 · 193 公里单向死穴",
+        defaultLen: 29.60,
+        maxzoom: 10,
+        brightMax: 0.90,
+        initCam: { center: [32.42, 30.56], zoom: 8.15, pitch: 26, bearing: -4 },
+        getCamera(t, L, qs) {
+          const tSingle = Number(qs.get("t_single")) || 9.0;
+          if (t < tSingle) {
+            const k1 = easeInOut(clamp(t / Math.max(1, tSingle), 0, 1));
+            return {
+              center: [lerp(32.42, 32.46, k1), lerp(30.62, 30.42, k1)],
+              zoom: lerp(8.10, 8.45, k1),
+              pitch: lerp(24, 30, k1),
+              bearing: lerp(-4, -2, k1),
+            };
+          }
+          const k2 = easeInOut(clamp((t - tSingle) / Math.max(1.5, L - tSingle - 0.35), 0, 1));
+          // 最后 0.35s（00:51.5）平滑加速推近溶解切入第三幕微距视图！
+          const kEnd = easeInOut(clamp((t - (L - 0.35)) / 0.35, 0, 1));
+          return {
+            center: [lerp(32.46, KM151[0], k2), lerp(30.42, KM151[1], k2)],
+            zoom: lerp(8.45, 9.75, k2) + kEnd * 1.45,
+            pitch: lerp(30, 38, k2) - kEnd * 6,
+            bearing: lerp(-2, 4, k2) - kEnd * 10,
+          };
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN }) {
+          const t193    = Number(qs.get("t_193")) || 1.2;
+          const tBitter = Number(qs.get("t_bitter")) || 5.0;
+          const tSingle = Number(qs.get("t_single")) || 9.0;
+          const t205    = Number(qs.get("t_205")) || 11.5;
+          const t400    = Number(qs.get("t_400")) || 16.0;
+          const t15     = Number(qs.get("t_15")) || 21.0;
+
+          const pSaid = map.project(PORT_SAID);
+          const pBit  = map.project(BITTER);
+          const pKm   = map.project(KM151);
+
+          // 1. 激光青雷达波自北向南扫描 193 公里全线
+          const lineProg = easeOut(clamp((t - (t193 - 0.5)) / 2.4, 0, 1));
+          const head = kit.drawGeoFlow(CANAL_LINE, lineProg, { color: COLORS.cyan, width: 4.2, dashed: [14, 6], t, speed: 48, alpha: 0.94 });
+          if (head && lineProg < 0.98) {
+            kit.drawSonarPulse(head.x, head.y, COLORS.cyan, t, { maxR: 34, count: 2, alpha: 0.9 });
+          }
+
+          // 2. 激光引线依次标注塞得港、大苦湖双车道（进入蓝图正交投影前淡出清零）
+          const lblFade = 1 - clamp((t - (t205 - 0.50)) / 0.35, 0, 1);
+          if (lblFade > 0.02) {
+            const aS = easeOut(clamp((t - t193) / 0.4, 0, 1)) * lblFade;
+            kit.drawCallout(pSaid.x, pSaid.y, pSaid.x + 96, pSaid.y + 14, "塞得港 · 北口", "全长 193 公里起点", { color: COLORS.cyan, alpha: aS });
+            const aB = easeOut(clamp((t - tBitter) / 0.4, 0, 1)) * lblFade;
+            kit.drawCallout(pBit.x, pBit.y, pBit.x - 108, pBit.y - 16, "大苦湖 · 双车道", "全线唯一双向错船区", { color: COLORS.emerald, alpha: aB, align: "right" });
+          }
+
+          // 3. 南端单向深槽亮绯红警报
+          const sProg = easeOut(clamp((t - tSingle) / 1.0, 0, 1));
+          if (sProg > 0.02) {
+            kit.drawGeoFlow(SINGLE_SOUTH, sProg, { color: COLORS.crimson, width: 5.2, alpha: 0.96 });
+            kit.drawSonarPulse(pKm.x, pKm.y, COLORS.crimson, t, { maxR: 46, alpha: sProg });
+          }
+
+          // 4. 无边框半透明工程蓝图正交投影（205米宽×24米深 梯形标尺 vs 400米≈4个足球场长 橙色长赐号双端死锁！）
+          const bpIn  = easeOut(clamp((t - t205) / 0.45, 0, 1));
+          const bpOut = 1 - clamp((t - (t15 - 0.55)) / 0.35, 0, 1);
+          const bpA = bpIn * bpOut;
+          if (bpA > 0.02) {
+            const ox = 54, oy = 76, ow = 540, oh = 240;
+            const wY = oy + 102, botY = oy + 196;
+            ctx.save();
+            ctx.globalAlpha = bpA;
+
+            // 极细青色蓝图基准线（无黑底矩形框！）
+            ctx.strokeStyle = "rgba(0, 229, 255, 0.25)"; ctx.lineWidth = 1;
+            for (let gx = ox; gx <= ox + ow; gx += 45) {
+              ctx.beginPath(); ctx.moveTo(gx, oy + 20); ctx.lineTo(gx, oy + oh - 10); ctx.stroke();
+            }
+
+            // 梯形水渠正交蓝图线（激光青描边 + 微透明水体）
+            ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
+            ctx.beginPath();
+            ctx.moveTo(ox + 130, wY); ctx.lineTo(ox + ow - 130, wY);
+            ctx.lineTo(ox + ow - 182, botY); ctx.lineTo(ox + 182, botY);
+            ctx.closePath(); ctx.fill();
+
+            ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.6;
+            ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(ox + 16, wY - 18); ctx.lineTo(ox + 124, wY - 18); ctx.lineTo(ox + 182, botY);
+            ctx.lineTo(ox + ow - 182, botY); ctx.lineTo(ox + ow - 124, wY - 18); ctx.lineTo(ox + ow - 16, wY - 18);
+            ctx.stroke();
+
+            // 205 米宽 × 24 米深 工程尺寸标尺
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(ox + 130, wY - 34); ctx.lineTo(ox + ow - 130, wY - 34); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.font = `900 22px ${SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "center";
+            ctx.lineWidth = 4; ctx.strokeStyle = "rgba(4,10,20,0.92)";
+            ctx.strokeText("水渠断面：205 米宽 × 24 米深", ox + ow / 2, oy + 46);
+            ctx.fillText("水渠断面：205 米宽 × 24 米深", ox + ow / 2, oy + 46);
+
+            // 动态叠压 400 米（≈ 4 个标准足球场）橙色长赐号横转死锁双端砂岩壁！
+            if (t >= t400 - 0.3) {
+              const turnK = easeInOut(clamp((t - t400) / 1.4, 0, 1));
+              const sA = easeOut(clamp((t - (t400 - 0.3)) / 0.4, 0, 1));
+              const shipW = lerp(52, 344, turnK);
+              const mx = ox + ow / 2, my = wY + 16;
+              ctx.save();
+              ctx.globalAlpha = bpA * sA;
+              ctx.translate(mx, my); ctx.rotate(lerp(0, -0.14, turnK));
+              ctx.fillStyle = "rgba(255, 107, 0, 0.35)";
+              ctx.strokeStyle = COLORS.orange; ctx.lineWidth = 3.2;
+              ctx.shadowColor = COLORS.orange; ctx.shadowBlur = 16;
+              ctx.fillRect(-shipW / 2, -16, shipW, 32);
+              ctx.strokeRect(-shipW / 2, -16, shipW, 32);
+              ctx.restore();
+
+              if (turnK > 0.7) {
+                const hitA = clamp((turnK - 0.7) / 0.3, 0, 1) * bpA;
+                kit.drawSonarPulse(ox + 114, my + 12, COLORS.crimson, t, { maxR: 26, count: 2, alpha: hitA });
+                kit.drawSonarPulse(ox + ow - 114, my - 12, COLORS.crimson, t, { maxR: 26, count: 2, alpha: hitA });
+              }
+              ctx.font = `900 24px ${SANS}`; ctx.fillStyle = COLORS.orange; ctx.textAlign = "center";
+              ctx.lineWidth = 4; ctx.strokeStyle = "rgba(4,10,20,0.92)";
+              ctx.strokeText("长赐号 400 米（≈ 4 个标准足球场）双端死锁", ox + ow / 2, oy + 234);
+              ctx.fillText("长赐号 400 米（≈ 4 个标准足球场）双端死锁", ox + ow / 2, oy + 234);
+            }
+            ctx.restore();
+          }
+
+          // 5. 南端 15 艘橙色货轮光点逐艘向北减速排队亮起（消除 00:46–00:51 静止，并在末 0.3s 溶解过渡至第三幕）
+          const cIn = easeOut(clamp((t - t15) / 0.45, 0, 1));
+          if (cIn > 0.02) {
+            const elapsed = Math.max(0, t - t15);
+            for (let i = 0; i < 15; i++) {
+              const appear = clamp((elapsed - i * 0.24) / 0.55, 0, 1);
+              if (appear <= 0.01) continue;
+              const decel = easeOut(clamp((elapsed - i * 0.24) / 1.85, 0, 1));
+              const stopLat = 29.99 - i * 0.011;
+              const startLat = stopLat - 0.045;
+              const ll = [32.57 - i * 0.0025, lerp(startLat, stopLat, decel)];
+              const pt = map.project(ll);
+              ctx.save();
+              ctx.globalAlpha = appear;
+              ctx.fillStyle = COLORS.orange;
+              ctx.shadowColor = COLORS.orange; ctx.shadowBlur = 12;
+              ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.2, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
+            kit.drawNeonStat("身后 15 艘满载巨轮急停", "排在北上船队第 5 · 一船横卡全线锁死", 44, 128, {
+              size: 48, subSize: 22, color: COLORS.crimson, alpha: cIn,
+            });
+          }
+          // 末 0.30s 平滑溶解暗过渡至第三幕微距视图
+          const endDissolve = clamp((t - (PAGE_LEN - 0.30)) / 0.30, 0, 1);
+          if (endDissolve > 0.01) {
+            ctx.save();
+            ctx.fillStyle = `rgba(6, 16, 29, ${(endDissolve * 0.55).toFixed(3)})`;
+            ctx.fillRect(0, 0, 1080, 608);
+            ctx.restore();
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

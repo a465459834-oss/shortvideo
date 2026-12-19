@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.08 Radar S06 — 02:30 取消章节高亮、哲思居中金句、1.4s 归档缓冲、加勒比海飞线与 1.5s 品牌落版</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./radar_fluid_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS, setChapterActive, setChromeOpacity, setSubText } = window.SuezRadar;
+      const SUEZ  = [32.5802, 30.0176];
+      const CARIB = [-72.3000, 18.5000]; // 18.50°N, 72.30°W
+
+      window.SuezRadar.initScene({
+        chapterIdx: -1, // 02:30 进入总结即自动取消顶部五段式章节高亮！
+        epSub: "苏伊士地峡夜景 · 全球供应链节点",
+        defaultLen: 29.74,
+        maxzoom: 10,
+        brightMax: 0.88,
+        initCam: { center: SUEZ, zoom: 7.4, pitch: 32, bearing: -4 },
+        getCamera(t, L, qs) {
+          // 02:46.0–02:47.8 连续平滑指数曲线从苏伊士地峡拉回全球视图（精确对齐 map2，零 1 帧硬跳！）
+          const tNext = Number(qs.get("t_next")) || 14.0;
+          const tArch0 = Math.max(4.0, tNext - 1.80);
+          if (t < tArch0) {
+            const k1 = easeInOut(clamp(t / Math.max(2.0, tArch0), 0, 1));
+            return {
+              center: [lerp(32.58, 28.0, k1), lerp(30.02, 29.0, k1)],
+              zoom: lerp(7.4, 4.4, k1),
+              pitch: lerp(32, 24, k1),
+              bearing: lerp(-4, 0, k1),
+            };
+          }
+          const k2 = easeInOut(clamp((t - tArch0) / 1.80, 0, 1));
+          return {
+            center: [lerp(28.0, -22.0, k2), lerp(29.0, 24.0, k2)],
+            zoom: lerp(4.4, 2.05, k2),
+            pitch: lerp(24, 18, k2),
+            bearing: 0,
+          };
+        },
+        dualMap: {
+          // 强制锁定单层高对比全球母图（minzoom: 2, maxzoom: 3），全程零瓦片切换，彻底根治 02:56->02:57 底图突变！
+          minzoom: 2,
+          maxzoom: 3,
+          brightMax: 0.90,
+          initCam: { center: [-22.0, 24.0], zoom: 2.05, pitch: 18, bearing: 0 },
+          getCameraAndOpacity(t, L, qs) {
+            const tNext  = Number(qs.get("t_next")) || 14.0;
+            const tBrand = Number(qs.get("brand")) || (L - 1.65);
+
+            // 0.60s 双向交叉溶解接管，彻底消除拉远硬切！
+            const opacity = easeInOut(clamp((t - (tNext - 0.60)) / 0.60, 0, 1));
+
+            // 飞线抵达后在恒定同一套全球母图上做三次样条平滑阻尼推近加勒比海（零瓦片切换突变！）
+            const pushK = easeInOut(clamp((t - (tNext + 1.8)) / Math.max(2.5, tBrand - (tNext + 1.8)), 0, 1));
+            return {
+              opacity,
+              cam: {
+                center: [lerp(-22.0, CARIB[0], pushK), lerp(24.0, CARIB[1], pushK)],
+                zoom: lerp(2.05, 4.85, pushK),
+                pitch: lerp(18, 28, pushK),
+                bearing: lerp(0, 4, pushK),
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const tChain = Number(qs.get("t_chain")) || 6.0;
+          const tStop  = Number(qs.get("t_stop")) || 11.0;
+          const tNext  = Number(qs.get("t_next")) || 14.0;
+          const tAsh   = Number(qs.get("t_ash")) || 20.0;
+          const tBrand = Number(qs.get("brand")) || (PAGE_LEN - 1.50);
+          const tArch0 = Math.max(4.0, tNext - 1.40);
+
+          setChapterActive(-1);
+          setSubText(t >= tNext ? "下期卷宗 · 1986 加勒比海（18.50°N 72.30°W）" : "苏伊士地峡夜景 · 全球供应链节点");
+
+          // 02:58.5–02:59.3 加勒比海画面、预告文字与顶部导航条同步渐隐压黑（彻底消除 1 秒裸地图空镜头！）
+          // 紧接着在 02:59.3（tBrand）独立淡入纯黑背景正中央的暗金色“时空多米诺”并停留至片尾！
+          const fadeOutK = easeInOut(clamp((t - (tBrand - 0.80)) / 0.80, 0, 1));
+          const chromeFade = 1 - fadeOutK;
+          setChromeOpacity(chromeFade);
+          const brandA = easeOut(clamp((t - tBrand) / 0.40, 0, 1));
+
+          const stg = document.getElementById("stage-16x9");
+          const frm = document.getElementById("frame-9x16");
+          if (stg) {
+            const ba = (0.38 * chromeFade).toFixed(3);
+            stg.style.borderTopColor = `rgba(0, 229, 255, ${ba})`;
+            stg.style.borderBottomColor = `rgba(0, 229, 255, ${ba})`;
+            stg.style.background = fadeOutK > 0.01 ? "#000000" : "#06101D";
+          }
+          if (frm && fadeOutK > 0.01) {
+            frm.style.background = "#000000";
+            document.body.style.background = "#000000";
+          }
+          if (sceneLayer) {
+            sceneLayer.style.opacity = String(chromeFade);
+          }
+          if (brandLayer) brandLayer.style.opacity = String(brandA);
+
+          // ========== ACT 1：苏伊士地峡夜景 + 居中无边框哲思金句（零黑框、零红虚线） ==========
+          const act1Out = 1 - clamp((t - (tArch0 - 0.10)) / 0.30, 0, 1);
+          if (act1Out > 0.02) {
+            const pS = map.project(SUEZ);
+            kit.drawRadarBackdrop(t, { cx: pS.x, cy: pS.y, alpha: 0.22 * act1Out });
+            kit.drawSonarPulse(pS.x, pS.y, COLORS.crimson, t, { maxR: 60, alpha: act1Out });
+
+            const fade = 0.25;
+            if (t < tChain - 0.15) {
+              const a = easeOut(clamp(t / 0.35, 0, 1)) * clamp((tChain - 0.15 - t) / fade, 0, 1) * act1Out;
+              kit.drawNeonStat("真正卡住世界的从来不是船", "而是那条只允许一艘船通过的窄缝", 540, 152, {
+                align: "center", size: 46, subSize: 22, color: COLORS.cyan, alpha: a,
+              });
+            } else if (t < tStop - 0.15) {
+              const a = easeOut(clamp((t - tChain) / fade, 0, 1)) * clamp((tStop - 0.15 - t) / fade, 0, 1) * act1Out;
+              kit.drawNeonStat("全球供应链最怕关键节点没有退路", "一次失控足以锁死整条海上动脉", 540, 152, {
+                align: "center", size: 44, subSize: 22, color: COLORS.amber, alpha: a,
+              });
+            } else {
+              const a = easeOut(clamp((t - tStop) / fade, 0, 1)) * act1Out;
+              kit.drawNeonStat("一个节点卡住 · 整条链一起停摆", "2021 苏伊士运河大堵塞 · 归档", 540, 152, {
+                align: "center", size: 46, subSize: 22, color: "#FFFFFF", alpha: a,
+              });
+            }
+          }
+
+          // ========== ACT 2：严格绑定地理经纬度飞线 -> 抵达波纹亮起后尾迹自然收拢淡出（不拖僵硬直线到框外！） ==========
+          if (t >= tNext && chromeFade > 0.01 && map2 && kit2) {
+            const arcProg = easeInOut(clamp((t - tNext) / 1.85, 0, 1));
+            // 抵达终点后（t >= tNext + 2.1）尾迹从起点向终点自然收拢并淡出！
+            const tailRetract = easeInOut(clamp((t - (tNext + 2.1)) / 1.45, 0, 1));
+            const arcAlpha = chromeFade * (1 - tailRetract * 0.92);
+            if (arcAlpha > 0.03 && arcProg > tailRetract + 0.01) {
+              kit2.drawGeoArc(SUEZ, CARIB, arcProg, {
+                startU: tailRetract, color: COLORS.amber, width: 4.2, lift: 56, comet: true, alpha: arcAlpha,
+              });
+            }
+
+            const pH = map2.project(CARIB);
+            if (arcProg > 0.85) {
+              kit2.drawSonarPulse(pH.x, pH.y, COLORS.amber, t, { maxR: 54, alpha: chromeFade });
+            }
+
+            const titleA = easeOut(clamp((t - tNext) / 0.42, 0, 1)) * chromeFade;
+            const subTrigger = Math.max(tAsh + 2.0, tBrand - 2.4); // 约 02:56.5 亮出副标题
+            const showSub = t >= subTrigger;
+            const subTxt = showSub ? "16 年后 · 悲剧如何再次上演？" : "1.4 万吨剧毒飞灰 · 遭四大洋拒之门外";
+            kit2.drawNeonStat("1986 加勒比海 · “基安海号”毒灰船", subTxt, 540, 106, {
+              align: "center", size: 40, subSize: 24, color: COLORS.amber, subColor: showSub ? COLORS.crimson : "#FFFFFF", alpha: titleA,
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

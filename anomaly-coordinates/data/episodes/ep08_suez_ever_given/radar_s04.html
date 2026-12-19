@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.08 Radar S04 — 双口海事雷达 422+ 艘倒灌、青绿清航进度条与绕行好望角 +6,500 公里</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./radar_fluid_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.SuezRadar;
+      const SUEZ      = [32.5802, 30.0176];
+      const CAPE      = [18.4730, -34.3568];
+      const ROTTERDAM = [4.4777, 51.9244];
+      // 贴合非洲东西海岸外海的平滑航路控制点（严禁直线斜穿纳米比亚内陆！）
+      const DETOUR_ROUTE = [
+        [43.4, 12.6], [51.0, 11.5], [49.5, 2.0], [43.5, -13.0],
+        [36.5, -26.5], [27.0, -34.8], [18.473, -34.357], [11.2, -29.5],
+        [7.5, -19.0], [4.0, -7.0], [-5.0, 1.5], [-16.5, 8.0],
+        [-19.5, 16.5], [-16.5, 28.0], [-12.0, 38.0], [-7.5, 45.5], [4.478, 51.924]
+      ];
+      const DIRECT_CUT = [[43.4, 12.6], [38.2, 20.4], [32.58, 30.02], [20.0, 35.0], [4.48, 51.92]];
+
+      // 限制地中海北口船队严格分布于运河口东偏北外海（增大间距、限制向上延伸，绝不戳进左上角“422+ 艘滞留”文字区！）
+      const NORTH_SHIPS = [];
+      const SOUTH_SHIPS = [];
+      for (let i = 0; i < 84; i++) {
+        const ang = (i * 2.39996);
+        const rad = 0.10 + Math.sqrt(i / 84) * 0.42;
+        NORTH_SHIPS.push([32.48 + Math.abs(Math.cos(ang)) * rad * 1.45, 31.34 + Math.abs(Math.sin(ang)) * rad * 0.48]);
+        SOUTH_SHIPS.push([32.60 + Math.cos(ang) * rad * 0.46, 29.84 - Math.abs(Math.sin(ang)) * rad * 1.15]);
+      }
+
+      window.SuezRadar.initScene({
+        chapterIdx: 3,
+        epSub: "红海与地中海双口海事雷达 · 全球瘫痪",
+        defaultLen: 33.34,
+        maxzoom: 10,
+        brightMax: 0.88,
+        initCam: { center: [32.48, 30.55], zoom: 6.45, pitch: 26, bearing: 0 },
+        getCamera(t, L, qs) {
+          const t576  = Number(qs.get("t_576")) || 16.0;
+          const tCape = Number(qs.get("t_cape")) || 22.0;
+          const x0 = Math.max(4.0, tCape - 1.50);
+          if (t < t576 + 1.2) {
+            const k = easeInOut(clamp(t / Math.max(2.0, t576 + 1.2), 0, 1));
+            return {
+              center: [lerp(32.48, 32.52, k), lerp(30.55, 30.35, k)],
+              zoom: lerp(6.45, 6.95, k),
+              pitch: lerp(26, 32, k),
+              bearing: lerp(0, -4, k),
+            };
+          }
+          // 01:49.0–01:50.5 连续平滑指数拉远：直接从红海—地中海拉至欧亚非宏观起点 [19.0, 12.0] z=1.65，零瞬移硬切！
+          const kOut = easeInOut(clamp((t - (t576 + 1.2)) / Math.max(1.5, x0 + 1.1 - (t576 + 1.2)), 0, 1));
+          return {
+            center: [lerp(32.52, 19.0, kOut), lerp(30.35, 12.0, kOut)],
+            zoom: lerp(6.95, 1.65, kOut),
+            pitch: lerp(32, 18, kOut),
+            bearing: lerp(-4, 0, kOut),
+          };
+        },
+        dualMap: {
+          maxzoom: 5,
+          brightMax: 0.88,
+          initCam: { center: [19.0, 12.0], zoom: 1.65, pitch: 18, bearing: 0 },
+          getCameraAndOpacity(t, L, qs) {
+            const tCape = Number(qs.get("t_cape")) || 22.0;
+            const x0 = Math.max(4.0, tCape - 1.50);
+            // 0.65s 平滑双向交叉溶解接管，彻底消除 01:49->01:50 跳切！
+            const opacity = easeInOut(clamp((t - (x0 + 0.45)) / 0.65, 0, 1));
+            const k2 = easeInOut(clamp((t - (x0 + 0.45)) / Math.max(1.5, L - (x0 + 0.45)), 0, 1));
+            return {
+              opacity,
+              cam: {
+                center: [lerp(19.0, 17.5, k2), lerp(12.0, 4.0, k2)],
+                zoom: lerp(1.65, 1.85, k2),
+                pitch: lerp(18, 22, k2),
+                bearing: 0,
+              },
+            };
+          },
+        },
+        draw(t, { ctx, map, map2, kit, kit2, qs }) {
+          const t369  = Number(qs.get("t_369")) || 5.2;
+          const t422  = Number(qs.get("t_422")) || 9.0;
+          const t96   = Number(qs.get("t_96")) || 13.0;
+          const t576  = Number(qs.get("t_576")) || 16.0;
+          const tCape = Number(qs.get("t_cape")) || 22.0;
+          const t6500 = Number(qs.get("t_6500")) || 25.0;
+
+          const x0 = Math.max(4.0, tCape - 0.85);
+          const act1Out = 1 - clamp((t - (x0 - 0.25)) / 0.30, 0, 1);
+
+          // ========== ACT 1：双口海事雷达 422+ 艘倒灌拥堵 + 青绿递减清航进度条（零黑框！） ==========
+          if (act1Out > 0.02) {
+            const pS = map.project(SUEZ);
+            kit.drawRadarBackdrop(t, { cx: pS.x, cy: pS.y, alpha: 0.22 * act1Out });
+
+            const clearStart = t576 + 1.5;
+            const isClearing = t >= clearStart;
+            const clearK = isClearing ? easeInOut(clamp((t - clearStart) / Math.max(1.5, x0 - clearStart - 0.3), 0, 1)) : 0;
+
+            let shipCount = 16, nShow = 8;
+            if (isClearing) {
+              shipCount = Math.max(0, Math.round(lerp(422, 14, clearK)));
+              nShow = Math.max(4, Math.round(lerp(84, 6, clearK)));
+            } else if (t >= t422) {
+              const k = easeOut(clamp((t - t422) / 1.4, 0, 1));
+              shipCount = Math.round(lerp(369, 422, k));
+              nShow = Math.round(lerp(60, 84, k));
+            } else if (t >= t369) {
+              const k = easeOut(clamp((t - t369) / 1.6, 0, 1));
+              shipCount = Math.round(lerp(63, 369, k));
+              nShow = Math.round(lerp(16, 60, k));
+            } else {
+              const k = easeOut(clamp(t / Math.max(1.2, t369), 0, 1));
+              shipCount = Math.round(lerp(18, 63, k));
+              nShow = Math.round(lerp(6, 16, k));
+            }
+
+            ctx.save();
+            ctx.globalAlpha = act1Out;
+            for (let i = 0; i < nShow; i++) {
+              const nLL = isClearing
+                ? [lerp(NORTH_SHIPS[i][0], 32.31, clearK * 0.72), lerp(NORTH_SHIPS[i][1], 31.26, clearK * 0.72)]
+                : NORTH_SHIPS[i];
+              const sLL = isClearing
+                ? [lerp(SOUTH_SHIPS[i][0], 32.56, clearK * 0.72), lerp(SOUTH_SHIPS[i][1], 29.92, clearK * 0.72)]
+                : SOUTH_SHIPS[i];
+              const pn = map.project(nLL);
+              const ps = map.project(sLL);
+              ctx.fillStyle = isClearing ? COLORS.emerald : COLORS.orange;
+              ctx.shadowColor = isClearing ? COLORS.emerald : COLORS.orange; ctx.shadowBlur = 6;
+              ctx.beginPath(); ctx.arc(pn.x, pn.y, 3.0, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(ps.x, ps.y, 3.0, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+
+            kit.drawSonarPulse(pS.x, pS.y, isClearing ? COLORS.emerald : COLORS.crimson, t, { maxR: 50, alpha: act1Out });
+            kit.drawCallout(pS.x - 14, pS.y - 122, pS.x + 120, pS.y - 148, isClearing ? "地中海北口 · 清航中" : "地中海北口拥堵", "", {
+              color: isClearing ? COLORS.emerald : COLORS.orange, alpha: act1Out, size: 20,
+            });
+            kit.drawCallout(pS.x + 8, pS.y + 112, pS.x + 128, pS.y + 132, isClearing ? "红海南口 · 清航中" : "红海南口拥堵", "", {
+              color: isClearing ? COLORS.emerald : COLORS.orange, alpha: act1Out, size: 20,
+            });
+
+            // 左上角半透明羽化暗底保护区（确保文字清晰且绝不被北口滞留船队压盖！）
+            ctx.save();
+            ctx.globalAlpha = act1Out;
+            const pg = ctx.createLinearGradient(0, 50, 460, 50);
+            pg.addColorStop(0, "rgba(6, 16, 29, 0.88)");
+            pg.addColorStop(0.78, "rgba(6, 16, 29, 0.65)");
+            pg.addColorStop(1, "rgba(6, 16, 29, 0.0)");
+            ctx.fillStyle = pg;
+            ctx.fillRect(0, 56, 460, 212);
+            ctx.restore();
+
+            // 无边框大号荧光数字 + 裸露发光曲线/青绿递减进度条（零黑底矩形框！）
+            if (!isClearing) {
+              const headVal = t >= t422 ? `${shipCount}+ 艘滞留` : `${shipCount} 艘滞留`;
+              const subTxt = t >= t576 ? "6 天累计冻结 576 亿美元"
+                : t >= t96 ? "每天冻结 96 亿美元货物"
+                : "南北双海锚地货轮急速倒灌";
+              // 左移 15px（34 -> 19），彻底避免副标题擦边碰到地中海北口船队光点！
+              kit.drawNeonStat(headVal, subTxt, 19, 122, {
+                size: 54, subSize: 22, color: t >= t576 ? COLORS.crimson : COLORS.orange, subColor: t >= t576 ? COLORS.amber : "#FFFFFF", alpha: act1Out,
+              });
+              // 无边框荧光递增曲线
+              const prog = clamp(t / Math.max(1, t576), 0, 1);
+              const pts = [[46, 250], [134, 236], [224, 198], [318, 178], [412, 172]];
+              ctx.save();
+              ctx.globalAlpha = act1Out;
+              ctx.strokeStyle = COLORS.crimson; ctx.lineWidth = 3.4;
+              ctx.shadowColor = COLORS.crimson; ctx.shadowBlur = 12;
+              ctx.beginPath();
+              const segs = pts.length - 1, f = prog * segs, mi = Math.min(segs - 1, Math.floor(f));
+              for (let i = 0; i <= mi; i++) i === 0 ? ctx.moveTo(pts[i][0], pts[i][1]) : ctx.lineTo(pts[i][0], pts[i][1]);
+              ctx.lineTo(lerp(pts[mi][0], pts[mi + 1][0], f - mi), lerp(pts[mi][1], pts[mi + 1][1], f - mi));
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              // 青绿色递减清航进度条
+              kit.drawNeonStat(`复航清航第 ${Math.min(5, Math.max(1, Math.ceil(clearK * 5)))} 天`, `剩余排队 ${shipCount} 艘 · 清空船队整整用了 5 天`, 44, 128, {
+                size: 50, subSize: 22, color: COLORS.emerald, alpha: act1Out,
+              });
+              const bw = 370, remW = Math.max(8, bw * (1 - clearK));
+              ctx.save();
+              ctx.globalAlpha = act1Out;
+              ctx.fillStyle = "rgba(0, 229, 168, 0.22)";
+              ctx.fillRect(46, 184, bw, 10);
+              ctx.fillStyle = COLORS.emerald;
+              ctx.shadowColor = COLORS.emerald; ctx.shadowBlur = 12;
+              ctx.fillRect(46, 184, remW, 10);
+              ctx.restore();
+            }
+          }
+
+          // ========== ACT 2：欧亚非海事雷达地球 · 琥珀橙绕行非洲好望角大弧线 ==========
+          const act2In = easeOut(clamp((t - (x0 + 0.15)) / 0.40, 0, 1));
+          if (act2In > 0.02 && map2 && kit2) {
+            kit2.drawGeoFlow(DIRECT_CUT, 1.0, { color: "rgba(255,42,75,0.65)", width: 2.6, dashed: [6, 6], alpha: act2In });
+            const detProg = easeInOut(clamp((t - (x0 + 0.3)) / 2.2, 0, 1));
+            kit2.drawSmoothGeoCurve(DETOUR_ROUTE, detProg, { color: COLORS.orange, width: 4.4, alpha: act2In });
+
+            const pCape = map2.project(CAPE);
+            const pRot  = map2.project(ROTTERDAM);
+            kit2.drawSonarPulse(pCape.x, pCape.y, COLORS.orange, t, { maxR: 38, alpha: act2In });
+            kit2.drawCallout(pCape.x, pCape.y, pCape.x + 86, pCape.y + 18, "非洲好望角", "34.35°S, 18.47°E", { color: COLORS.orange, alpha: act2In, size: 21 });
+            kit2.drawCallout(pRot.x, pRot.y, pRot.x - 80, pRot.y - 16, "欧洲鹿特丹港", "", { color: COLORS.cyan, align: "right", alpha: act2In, size: 20 });
+
+            const sA = easeOut(clamp((t - (t6500 - 0.5)) / 0.45, 0, 1)) * act2In;
+            if (sA > 0.02) {
+              kit2.drawNeonStat("多走 6,500 公里", "绕行非洲好望角 · 多烧 10 天燃料", 44, 134, {
+                size: 54, subSize: 23, color: COLORS.orange, alpha: sA,
+              });
+            }
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

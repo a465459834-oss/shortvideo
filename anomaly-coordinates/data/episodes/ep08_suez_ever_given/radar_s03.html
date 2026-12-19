@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>EP.08 Radar S03 — 40节沙尘横风、实时流体粒子加速变红（流速+38%）、低压漩涡吸盘与扎进东岸砂岩</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./radar_fluid_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.SuezRadar;
+      const KM151 = [32.5802, 30.0176];
+      const STERN_GAP = [32.5794, 30.0167];
+
+      window.SuezRadar.initScene({
+        chapterIdx: 2,
+        epSub: "流体力学雷达微距 · 岸壁效应与伯努利低压",
+        defaultLen: 32.72,
+        maxzoom: 17,
+        brightMax: 0.92,
+        initCam: { center: KM151, zoom: 14.35, pitch: 24, bearing: -12 },
+        getCamera(t, L, qs) {
+          const tBank = Number(qs.get("t_bank")) || 9.0;
+          const tYaw  = Number(qs.get("t_yaw")) || 20.0;
+          if (t < tBank) {
+            const k1 = easeInOut(clamp(t / Math.max(1, tBank), 0, 1));
+            return {
+              center: [KM151[0], lerp(30.0166, 30.0174, k1)],
+              zoom: lerp(14.35, 14.75, k1),
+              pitch: lerp(24, 30, k1),
+              bearing: lerp(-12, -10, k1),
+            };
+          }
+          if (t < tYaw) {
+            const k2 = easeInOut(clamp((t - tBank) / Math.max(1.5, tYaw - tBank), 0, 1));
+            return {
+              center: [lerp(KM151[0], STERN_GAP[0], k2), lerp(30.0174, STERN_GAP[1], k2)],
+              zoom: lerp(14.75, 15.65, k2),
+              pitch: lerp(30, 40, k2),
+              bearing: lerp(-10, -16, k2),
+            };
+          }
+          const k3 = easeInOut(clamp((t - tYaw) / Math.max(1.5, L - tYaw), 0, 1));
+          return {
+            center: [lerp(STERN_GAP[0], KM151[0], k3), lerp(STERN_GAP[1], 30.0182, k3)],
+            zoom: lerp(15.65, 14.70, k3),
+            pitch: lerp(40, 32, k3),
+            bearing: lerp(-16, -10, k3),
+          };
+        },
+        draw(t, { ctx, map, kit, qs }) {
+          const tWind  = Number(qs.get("t_wind")) || 1.8;
+          const tSpeed = Number(qs.get("t_speed")) || 5.2;
+          const tBank  = Number(qs.get("t_bank")) || 9.2;
+          const tVel   = Number(qs.get("t_vel")) || 13.5;
+          const tYaw   = Number(qs.get("t_yaw")) || 20.0;
+          const tStuck = Number(qs.get("t_stuck")) || 25.5;
+
+          const p = map.project(KM151);
+
+          // 激光引线标注两岸（修正文字拼接 Bug：左侧“西岸 · 浅滩区”，右侧“东岸 · 西奈沙漠砂岩”）
+          const bankA = easeOut(clamp(t / 0.5, 0, 1));
+          kit.drawCallout(p.x - 105, 108, p.x - 170, 82, "西岸 · 浅滩区", "窄缝低压形成区", { color: COLORS.cyan, align: "right", alpha: bankA, size: 21 });
+          kit.drawCallout(p.x + 105, 108, p.x + 170, 82, "东岸 · 西奈沙漠砂岩", "40 节横风来向", { color: COLORS.orange, align: "left", alpha: bankA, size: 21 });
+
+          // 巨轮物理运动：贴西岸超速 -> 船尾被吸 -> 杠杆甩尾 42° 扎进东岸砂岩壁
+          const driftK = easeInOut(clamp((t - tBank) / Math.max(1.2, tYaw - tBank), 0, 1));
+          const slamK  = easeOut(clamp((t - tYaw) / Math.max(1.0, tStuck - tYaw), 0, 1));
+          const sx = lerp(p.x - 24, p.x - 2, slamK);
+          const sy = lerp(p.y + 42, p.y - 6, easeOut(clamp(t / Math.max(1, tStuck), 0, 1)));
+          const rot = lerp(-0.04, 0.16, driftK) + lerp(0, 0.56, slamK);
+
+          // 1. 实时流体动力学粒子场 + 加粗加亮红橙色高压水流喷射束（清晰展示窄缝加速 +38% 与低压吸尾）
+          const sternX = sx - Math.sin(rot) * 98;
+          const sternY = sy + Math.cos(rot) * 98;
+          const isHot = t >= tBank;
+          ctx.save();
+          if (isHot) {
+            const jetA = easeOut(clamp((t - tBank) / 0.45, 0, 1));
+            const jg = ctx.createLinearGradient(sx - 56, sy - 90, sx - 16, sternY + 90);
+            jg.addColorStop(0, "rgba(255, 107, 0, 0.0)");
+            jg.addColorStop(0.45, "rgba(255, 59, 31, 0.58)");
+            jg.addColorStop(0.75, "rgba(255, 42, 75, 0.68)");
+            jg.addColorStop(1, "rgba(255, 107, 0, 0.0)");
+            ctx.globalAlpha = jetA;
+            ctx.fillStyle = jg;
+            ctx.fillRect(sx - 58, sy - 85, 36, 225);
+          }
+          for (let i = 0; i < 48; i++) {
+            const lane = (i % 6);
+            const isGapLane = lane < 3;
+            const speed = (isHot && isGapLane) ? 2.15 : 0.72;
+            const ph = (t * speed + (i * 0.137)) % 1;
+            const px = isGapLane
+              ? (sx - 22 - lane * 13 + Math.sin(ph * Math.PI * 2 + i) * 2.5)
+              : (sx + 34 + (lane - 3) * 16);
+            const py = lerp(sy - 135, sy + 155, ph);
+            const inSternZone = isHot && isGapLane && Math.abs(py - sternY) < 92;
+            ctx.strokeStyle = inSternZone ? (i % 2 === 0 ? "#FF2A4B" : "#FF6B00") : COLORS.cyan;
+            ctx.lineWidth = inSternZone ? 4.6 : 1.8;
+            ctx.shadowColor = inSternZone ? "#FF3B1F" : "transparent";
+            ctx.shadowBlur = inSternZone ? 14 : 0;
+            ctx.globalAlpha = inSternZone ? 0.96 : 0.48;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px, py + (inSternZone ? 34 : 14));
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 2. 红色低压漩涡吸盘（在船尾与西岸窄缝间旋转吸住船尾）
+          if (t >= tBank) {
+            const vA = easeOut(clamp((t - tBank) / 0.5, 0, 1));
+            const vx = sternX - 26, vy = sternY;
+            ctx.save();
+            ctx.globalAlpha = vA;
+            ctx.strokeStyle = COLORS.crimson; ctx.lineWidth = 2.8;
+            ctx.shadowColor = COLORS.crimson; ctx.shadowBlur = 16;
+            for (let k = 0; k < 3; k++) {
+              const ang = t * 4.5 + k * 2.09;
+              ctx.beginPath();
+              ctx.arc(vx, vy, 12 + k * 10, ang, ang + 1.45);
+              ctx.stroke();
+            }
+            kit.drawSonarPulse(vx, vy, COLORS.crimson, t, { maxR: 42, count: 2, alpha: vA });
+            ctx.restore();
+          }
+
+          // 3. 右侧 40 节沙尘横风动态流线
+          const windA = easeOut(clamp((t - tWind) / 0.5, 0, 1));
+          if (windA > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = windA * (t >= tYaw ? 0.96 : 0.65);
+            ctx.strokeStyle = COLORS.orange;
+            ctx.lineWidth = t >= tYaw ? 3.8 : 2.4;
+            ctx.shadowColor = COLORS.orange; ctx.shadowBlur = 12;
+            for (let row = 0; row < 5; row++) {
+              const wy = sy - 92 + row * 46;
+              const ph = (t * 1.65 + row * 0.21) % 1;
+              const x1 = p.x + 280 - ph * 110;
+              ctx.beginPath(); ctx.moveTo(x1, wy); ctx.lineTo(x1 - 84, wy + 12); ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // 4. 橙色长赐号模型
+          kit.drawContainerShip(sx, sy, 236, 36, rot, {
+            stroke: t >= tStuck ? COLORS.crimson : COLORS.orange, lw: 2.8,
+          });
+
+          // 5. 左侧无边框霓虹核心数据（严格先清零再切换，零黑框！）
+          const c1In  = easeOut(clamp((t - tSpeed) / 0.35, 0, 1));
+          const c1Out = 1 - clamp((t - (tBank - 0.45)) / 0.3, 0, 1);
+          if (c1In * c1Out > 0.02) {
+            kit.drawNeonStat("40 节横风 + 13 节超速", "贴近西岸行驶触发剧烈岸壁效应", 42, 240, {
+              size: 38, subSize: 20, color: COLORS.orange, alpha: c1In * c1Out,
+            });
+          }
+
+          const c2In  = easeOut(clamp((t - tVel) / 0.35, 0, 1));
+          const c2Out = 1 - clamp((t - (tStuck - 0.50)) / 0.3, 0, 1);
+          if (c2In * c2Out > 0.02) {
+            // 柔和羽化深色渐变底衬（无边框），彻底解决压在白色民房上发虚的问题！
+            ctx.save();
+            ctx.globalAlpha = c2In * c2Out;
+            const sg = ctx.createLinearGradient(20, 185, 420, 185);
+            sg.addColorStop(0, "rgba(6, 16, 29, 0.86)");
+            sg.addColorStop(0.75, "rgba(6, 16, 29, 0.68)");
+            sg.addColorStop(1, "rgba(6, 16, 29, 0.0)");
+            ctx.fillStyle = sg;
+            ctx.fillRect(20, 184, 410, 108);
+            ctx.restore();
+            kit.drawNeonStat("流速暴涨 +38%", "红色低压漩涡像磁铁一样死死吸住船尾", 42, 240, {
+              size: 46, subSize: 20, color: COLORS.crimson, alpha: c2In * c2Out,
+            });
+          }
+
+          // 6. 船首扎进东岸砂岩壁红色冲击波 + 透明霓虹红印
+          const stK = easeOutBack(clamp((t - tStuck) / 0.4, 0, 1));
+          if (stK > 0.05) {
+            const bowX = sx + Math.sin(rot) * 116;
+            const bowY = sy - Math.cos(rot) * 116;
+            kit.drawSonarPulse(bowX, bowY, COLORS.crimson, t, { maxR: 64, count: 4, alpha: clamp(stK, 0, 1) });
+            kit.drawStamp("船首扎进东岸砂岩壁\n（KM 151）", 218, 286, {
+              size: 28, color: COLORS.crimson, scale: lerp(1.5, 1.0, stK), alpha: clamp(stK, 0, 1),
+            });
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>
