@@ -191,3 +191,16 @@ templates/domino_arc_outro.html
 
 
 
+
+
+---
+
+## V13 升级规范：暗色杂志信息图、GSAP 物理阻尼与 Spec-First 硬门禁（从第二季起生效）
+
+完整设计令牌、安全区与算法规范见单一事实来源：[docs/MAP_INFOGRAPHIC_RULES.md](docs/MAP_INFOGRAPHIC_RULES.md)。
+
+- **Spec-First 强约束开发流**：凡涉及新渲染组件或跨文件重构，必须先输出 Spec 方案并获用户确认，再改核心业务代码；每期必须先锁定 Phase A 自愈音轨母带（`-14.0 LUFS`），再启动 Phase B 渲染。
+- **双端同构 HUD 共享库**：
+  - WebGL/Canvas 端统一复用 `anomaly-coordinates/shared/infographic_hud_kit.js`；
+  - Python PIL/OpenCV 端统一复用 `anomaly-coordinates/scripts/infographic_hud_py.py`。
+- **消灭 PPT 堆砌与遮挡**：禁用 `box-shadow` 与等宽三连黑框；单帧焦点色 $\le 2$ 个；所有浮窗必须通过 8 象限防遮挡 `LayoutSolver` 排布并执行 `verify_geometry()` 零重叠/零越界校验；全片禁用 `linear` 匀速动效（卡片入场 `power3.out`，印章落点 `back.out(1.4)`，滚动数字强制 `tabular-nums` 等宽槽位）。

@@ -1,100 +1,227 @@
-"""临时静态校验脚本（跑完即删）：语法 / 字幕结构 / 违禁词 / JS 语法。"""
-import ast
+#!/usr/bin/env python3
+"""
+《经纬卷宗 · 时空多米诺》全系列硬性质量门禁（check_all.py）
+
+硬性执行规则（强制串联 scripts/gatekeeper.py）：
+  - 每次跑完 Phase A 音频必须执行: python anomaly-coordinates/scripts/gatekeeper.py --ep <ep_id> --stage audio
+  - 每次合片渲染完成后必须执行: python anomaly-coordinates/scripts/gatekeeper.py --ep <ep_id> --stage final --video <mp4_path>
+  - 只要返回非 0 退出码，必须自动根据报错项修复重跑，直到全部 PASS 才准汇报。
+
+任一硬门禁不通过即 exit(1) 报错打回，严禁带病交付：
+  1. 分镜节奏门禁：单集分镜数 >= 12 镜，且任意单镜时长 <= 9.0 秒；
+  2. HTML 反 PPT 门禁：
+     - 卡片说明短句（label / verdict / sub）严格 <= 10 汉字；
+     - 禁止横排三列并排卡片布局（>=3 张同屏卡片或 3 列网格）；
+     - 禁止 Consolas 渲染中文，强制使用 Microsoft YaHei；
+  3. 音轨品质门禁：
+     - 必须含 BGM 混音（bgm_embedded=True）且 ebur128 响度在 -14.0 ± 1.0 LUFS；
+     - 全片 silencedetect 检测 0 处 >0.8s 静音空洞；
+     - 成片总时长严格对齐「最后一句口播结束 + 0.35s」（±0.25s），零片尾黑屏死帧；
+  4. 动态防站桩门禁：
+     - 对每个分镜的起始帧（+0.25s）与 3 秒后帧做居中 16:9 像素差分比对，
+       变化像素比例 < 3.5% 即判定为静态 PPT 站桩，直接报错打回！
+
+用法：
+  python check_all.py --ep s02_ep02_project_mohole --video output/s02_ep02_project_mohole_final.mp4
+"""
+import argparse
+import io
 import json
-import pathlib
 import re
-import shutil
 import subprocess
 import sys
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).parent
-fail = []
+import imageio_ffmpeg
+import numpy as np
+from PIL import Image
 
-# 1) Python 语法
-py = ROOT / "scripts" / "10_assemble_ep04_azorian.py"
-ast.parse(py.read_text(encoding="utf-8"))
-print("[OK] python ast:", py.name, py.read_text(encoding="utf-8").count("\n") + 1, "lines")
-
-# 2) SRT 结构
-srt = (ROOT / "03_episodes/ep04_project_azorian/subtitles_v2.srt").read_text(encoding="utf-8-sig")
-blocks = [b for b in re.split(r"\r?\n\r?\n", srt.strip()) if b.strip()]
+ROOT = Path(__file__).resolve().parent
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+STAGE_CROP = (24, 666, 1056, 1254)  # 居中 16:9 舞台区域
 
 
-def ts(s):
-    h, m, rest = s.split(":")
-    sec, ms = rest.split(",")
-    return int(h) * 3600000 + int(m) * 60000 + int(sec) * 1000 + int(ms)
+def probe_duration_sec(video_path: Path) -> float:
+    r = subprocess.run([FFMPEG, "-i", str(video_path)], capture_output=True, text=True)
+    for ln in r.stderr.splitlines():
+        if "Duration:" in ln:
+            tok = ln.split("Duration:")[1].split(",")[0].strip()
+            h, m, s = tok.split(":")
+            return int(h) * 3600 + int(m) * 60 + float(s)
+    return 0.0
 
 
-prev_end = -1
-for i, b in enumerate(blocks, 1):
-    lines = b.splitlines()
-    if int(lines[0]) != i:
-        fail.append(f"SRT 序号错位 @block{i}: {lines[0]}")
-    a, c = [x.strip() for x in lines[1].split("-->")]
-    t0, t1 = ts(a), ts(c)
-    if t1 <= t0:
-        fail.append(f"SRT 时间倒挂 @{i}: {lines[1]}")
-    if t0 < prev_end - 1:
-        fail.append(f"SRT 重叠 @{i}: {lines[1]} < prev {prev_end}")
-    prev_end = t1
-    if len(lines) < 3 or not lines[2].strip():
-        fail.append(f"SRT 空文案 @{i}")
-print("[OK] srt:", len(blocks), "cues, last end =", f"{prev_end/1000:.3f}s")
+def extract_stage_gray(video_path: Path, ts_sec: float) -> np.ndarray:
+    cmd = [
+        FFMPEG, "-v", "error", "-ss", f"{max(0.0, ts_sec):.3f}",
+        "-i", str(video_path), "-vframes", "1", "-f", "image2pipe", "-vcodec", "png", "-",
+    ]
+    r = subprocess.run(cmd, capture_output=True, check=True)
+    im = Image.open(io.BytesIO(r.stdout)).crop(STAGE_CROP).convert("L").resize((320, 180), Image.Resampling.BILINEAR)
+    return np.asarray(im, dtype=np.float32)
 
-# 3) 违禁词
-bad = ["EP.05", "EP05", "肉馅", "MINCEMEAT", "Mincemeat", "即击", "结艇身", "截艇身"]
-targets = [
-    "03_episodes/ep04_project_azorian/storyboard.json",
-    "03_episodes/ep04_project_azorian/subtitles_v2.srt",
-    "data/episodes/ep04_project_azorian/pearl_harbor_outro_plan.json",
-]
-for rel in targets:
-    txt = (ROOT / rel).read_text(encoding="utf-8-sig")
-    for w in bad:
-        if w in txt:
-            fail.append(f"违禁词 {w} 仍在 {rel}")
-print("[OK] 违禁词扫描:", len(targets), "个文件")
 
-# 4) storyboard / plan 关键点
-sb = json.loads((ROOT / "03_episodes/ep04_project_azorian/storyboard.json").read_text(encoding="utf-8-sig"))
-s07 = [s for s in sb["scenes"] if s["id"] == "S07_SERIES_OUTRO"][0]
-if s07["source"] != "renderer/map_3d_cinema.html":
-    fail.append("S07 source 不是 map_3d_cinema.html")
-if "下期见" not in s07["text"]:
-    fail.append("S07 文案缺结语")
-for sid in ("S03_K129_CUTAWAY", "S06_GLOMAR_RESPONSE", "S07_SERIES_OUTRO"):
-    sc = [s for s in sb["scenes"] if s["id"] == sid][0]
-    if not sc.get("force_tts"):
-        fail.append(f"{sid} 缺 force_tts")
-if "38英尺" not in [s for s in sb["scenes"] if s["id"] == "S06_GLOMAR_RESPONSE"][0]["text"]:
-    fail.append("S06 文案不是 38英尺")
-print("[OK] storyboard 关键点")
+def zh_char_count(s: str) -> int:
+    return len(re.findall(r"[\u4e00-\u9fff]", s or ""))
 
-# 5) JS 语法（抽出 <script type="module"> 交给 node --check）
-node = shutil.which("node")
-for rel in ("data/episodes/ep04_project_azorian/sim_k129_museum.html",
-            "renderer/map_3d_cinema.html"):
-    html = (ROOT / rel).read_text(encoding="utf-8")
-    mods = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
-    plain = [m for m in re.findall(r"<script>(.*?)</script>", html, re.S) if len(m.strip()) > 200]
-    mods += plain
-    print(f"[..] {rel}: {len(mods)} script(s) ({len(plain)} classic)")
-    if not node:
-        print("[SKIP] 没有 node，跳过 JS 语法检查")
-        continue
-    for i, src in enumerate(mods):
-        tmp = ROOT / f"_tmp_check_{i}.mjs"
-        tmp.write_text(src, encoding="utf-8")
-        r = subprocess.run([node, "--check", str(tmp)], capture_output=True, text=True)
-        if r.returncode != 0:
-            fail.append(f"JS 语法错误 {rel} #{i}:\n{r.stderr[:1200]}")
-        tmp.unlink(missing_ok=True)
 
-print()
-if fail:
-    print("FAILED:")
-    for f in fail:
-        print(" -", f)
-    sys.exit(1)
-print("ALL CHECKS PASSED")
+def check_html_sources(ep_dir: Path, scenes: list[dict], fails: list[str]):
+    # 收集本期使用的全部场景 HTML
+    html_files = sorted(ep_dir.glob("map_v5_*.html"))
+    if not html_files:
+        html_files = sorted(ep_dir.glob("map_v4_*.html"))
+    if not html_files:
+        fails.append(f"[HTML] 未在 {ep_dir.name} 找到场景 HTML 文件")
+        return
+
+    checked = 0
+    for hf in html_files:
+        src = hf.read_text(encoding="utf-8")
+        checked += 1
+
+        # 1) 检查卡片说明文字 <= 10 汉字
+        for m in re.finditer(r"""\b(?:label|verdict|sub)\s*:\s*["']([^"']+)["']""", src):
+            txt = m.group(1)
+            n_zh = zh_char_count(txt)
+            if n_zh > 10:
+                fails.append(f"[HTML-TEXT] {hf.name} 卡片说明超 10 汉字 ({n_zh}字): {txt!r}")
+
+        # 2) 检查禁止横排三列并排卡片布局
+        if re.search(r"repeat\(\s*3\s*,|grid-template-columns\s*:[^;]*1fr\s+1fr\s+1fr", src):
+            fails.append(f"[HTML-LAYOUT] {hf.name} 检测到禁止的三列并排网格布局")
+        hud_calls = len(re.findall(r"\bdrawHudCard\s*\(", src))
+        if hud_calls >= 3:
+            fails.append(f"[HTML-LAYOUT] {hf.name} 同镜调用 {hud_calls} 次 drawHudCard（严禁三列/多卡片堆砌）")
+
+        # 3) 检查禁止 Consolas 渲染中文
+        if re.search(r"Consolas[^;\n]*[\u4e00-\u9fff]", src):
+            fails.append(f"[HTML-FONT] {hf.name} 疑似使用 Consolas 渲染中文")
+
+    print(f"[OK] HTML 静态门禁扫描完成 ({checked} 个文件)")
+
+
+def check_audio_and_video(ep_dir: Path, video_path: Path, timeline: dict, fails: list[str]):
+    if not video_path.exists():
+        fails.append(f"[VIDEO] 成片不存在: {video_path}")
+        return
+
+    # 1) 无错解码
+    r_dec = subprocess.run([FFMPEG, "-v", "error", "-i", str(video_path), "-f", "null", "-"], capture_output=True, text=True)
+    if r_dec.returncode != 0 or r_dec.stderr.strip():
+        fails.append(f"[VIDEO] FFmpeg 解码报错: {r_dec.stderr[:300]}")
+
+    # 2) BGM 存在标记
+    if not timeline.get("bgm_embedded"):
+        fails.append("[AUDIO] timeline 未标记 bgm_embedded=True（缺少 BGM 混音层）")
+
+    # 3) 静音空洞 > 0.8s 扫描
+    r_sil = subprocess.run(
+        [FFMPEG, "-i", str(video_path), "-af", "silencedetect=noise=-48dB:d=0.8", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    sil_hits = [ln.strip() for ln in r_sil.stderr.splitlines() if "silence_duration:" in ln]
+    if sil_hits:
+        fails.append(f"[AUDIO] 成片存在 {len(sil_hits)} 处 >0.8s 静音空洞: {sil_hits[:3]}")
+
+    # 4) EBU R128 响度 (-14.0 ± 1.0 LUFS)
+    r_eb = subprocess.run([FFMPEG, "-i", str(video_path), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True)
+    int_lufs = None
+    in_sum = False
+    for ln in r_eb.stderr.splitlines():
+        if "Summary:" in ln:
+            in_sum = True
+        if in_sum:
+            m_i = re.search(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", ln)
+            if m_i:
+                int_lufs = float(m_i.group(1))
+    if int_lufs is None or not (-15.0 <= int_lufs <= -13.0):
+        fails.append(f"[AUDIO] 响度不达标: {int_lufs} LUFS（要求 -15.0 ~ -13.0 LUFS）")
+    else:
+        print(f"[OK] 音频响度与静音检测通过: {int_lufs:.1f} LUFS | 0 处 >0.8s 静音 | BGM=ON")
+
+    # 5) 尾帧裁切锁定：total_sec ≈ last_vo_end_ms/1000 + 0.35s
+    vid_dur = probe_duration_sec(video_path)
+    last_vo_ms = timeline.get("last_vo_end_ms")
+    if last_vo_ms:
+        expected_dur = last_vo_ms / 1000.0 + 0.35
+        if abs(vid_dur - expected_dur) > 0.25:
+            fails.append(f"[TAIL] 成片时长 {vid_dur:.3f}s 偏离「尾句结束+0.35s」({expected_dur:.3f}s)")
+        else:
+            print(f"[OK] 尾帧零黑屏锁死通过: 成片 {vid_dur:.3f}s vs 目标 {expected_dur:.3f}s")
+
+    # 6) 逐镜动态防站桩检测（起始帧 vs +3.0s 帧像素差分）
+    min_ratio = 1.0
+    worst_sid = ""
+    for sc in timeline["scenes"]:
+        sid = sc["id"]
+        s0 = sc["start_ms"] / 1000.0
+        s1 = sc["end_ms"] / 1000.0
+        t_a = min(vid_dur - 0.5, s0 + 0.25)
+        t_b = min(vid_dur - 0.15, s1 - 0.15, t_a + 3.0)
+        if t_b <= t_a + 0.5:
+            continue
+        f_a = extract_stage_gray(video_path, t_a)
+        f_b = extract_stage_gray(video_path, t_b)
+        diff_ratio = float((np.abs(f_b - f_a) > 6.0).mean())
+        if diff_ratio < min_ratio:
+            min_ratio = diff_ratio
+            worst_sid = sid
+        if diff_ratio < 0.035:
+            fails.append(
+                f"[STATIC-PPT] {sid} ({t_a:.2f}s -> {t_b:.2f}s) 像素变化率仅 {diff_ratio*100:.2f}% (<3.5%)，判定为静态 PPT 站桩！"
+            )
+    print(f"[OK] 逐镜动态防站桩检测完成 ({len(timeline['scenes'])} 镜 | 最低变化率 {min_ratio*100:.2f}% @ {worst_sid})")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="《经纬卷宗 · 时空多米诺》全系列硬性质量门禁")
+    ap.add_argument("--ep", required=True, help="Episode ID, e.g. s02_ep02_project_mohole")
+    ap.add_argument("--video", required=True, help="Path to rendered final MP4")
+    args = ap.parse_args()
+
+    ep_dir = ROOT / "data" / "episodes" / args.ep
+    video_path = Path(args.video)
+    if not video_path.is_absolute():
+        video_path = ROOT / video_path
+
+    audio_dir = ep_dir / "audio"
+    tls = sorted(audio_dir.glob("*_timeline.json"))
+    if not tls:
+        print(f"[FAIL] 未找到时间轴文件: {audio_dir}", file=sys.stderr)
+        sys.exit(1)
+
+    timeline = json.loads(tls[0].read_text(encoding="utf-8"))
+    scenes = timeline.get("scenes") or []
+    fails = []
+
+    # 1) 分镜数量 >= 12 且单镜时长 <= 9.0s
+    if len(scenes) < 12:
+        fails.append(f"[SHOTS] 分镜总数仅 {len(scenes)} 镜（硬要求 >= 12 镜）")
+    for sc in scenes:
+        dur_s = sc["duration_ms"] / 1000.0
+        if dur_s > 9.0:
+            fails.append(f"[SHOTS] {sc['id']} 单镜时长 {dur_s:.2f}s 超出上限 9.0s")
+    if len(scenes) >= 12 and all(sc["duration_ms"] / 1000.0 <= 9.0 for sc in scenes):
+        max_d = max(sc["duration_ms"] / 1000.0 for sc in scenes)
+        print(f"[OK] 分镜密度门禁通过: {len(scenes)} 镜 | 最长单镜 {max_d:.2f}s (<=9.0s)")
+
+    # 2) HTML 源码反 PPT 门禁
+    check_html_sources(ep_dir, scenes, fails)
+
+    # 3) 音画、响度、静音、尾帧与动态防站桩门禁
+    check_audio_and_video(ep_dir, video_path, timeline, fails)
+
+    print("=" * 68)
+    if fails:
+        print(f"[CHECK_ALL FAILED] {args.ep} 共发现 {len(fails)} 项硬门禁违规：", file=sys.stderr)
+        for f in fails:
+            print(f"  - {f}", file=sys.stderr)
+        print("=" * 68, file=sys.stderr)
+        sys.exit(1)
+
+    print(f"[CHECK_ALL PASSED] {args.ep} 全部硬性质量门禁一次性通过！")
+    print("=" * 68)
+
+
+if __name__ == "__main__":
+    main()

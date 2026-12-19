@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S04C — 三次断钻与1992永久停工</title>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2 } = window.KOLA;
+
+      window.KOLA.initScene({
+        chapterIdx: 3,
+        epSub: "三次断钻事故 · 1992 永久停工",
+        defaultLen: 7.6,
+        stages: [],
+        draw(t, { ctx, bgCtx, kit, qs, PAGE_LEN }) {
+          const tSnap84 = Number(qs.get("t_snap84")) || 0.4;
+          const tSnap90 = Number(qs.get("t_snap90")) || 2.8;
+          const tStop92 = Number(qs.get("t_stop92")) || 4.8;
+
+          // Smooth camera pull-back to medium-shot borehole cutaway (5km -> 12.5km)
+          const u = clamp(t / Math.max(1, PAGE_LEN), 0, 1);
+          const camScale = lerp(1.12, 1.00, EASE.power2Out(u));
+
+          bgCtx.save();
+          bgCtx.translate(STAGE_W * 0.5, STAGE_H * 0.5);
+          bgCtx.scale(camScale, camScale);
+          bgCtx.translate(-STAGE_W * 0.5, -STAGE_H * 0.5);
+
+          // Full-bleed medium-shot geological cutaway (5km -> 13km)
+          kit.drawRockStrata(bgCtx, 0, 0, STAGE_W, 190, "#1F2B3D", "rgba(148,163,184,0.16)", 701, 0.12);
+          kit.drawRockStrata(bgCtx, 0, 190, STAGE_W, 200, "#2E2332", "rgba(255,184,0,0.18)", 702, 0.40);
+          kit.drawRockStrata(bgCtx, 0, 390, STAGE_W, STAGE_H - 390, "#421B20", "rgba(255,59,48,0.28)", 703, 0.85);
+          bgCtx.restore();
+
+          // Left depth ruler (5km -> 12km)
+          ctx.save();
+          const kmToY = (km) => lerp(46, STAGE_H - 42, (km - 5.0) / 7.5);
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.30)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(106, 20); ctx.lineTo(106, STAGE_H - 20); ctx.stroke();
+
+          ctx.font = `800 17px ${MONO}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "right";
+          for (let km = 5; km <= 12; km++) {
+            const ky = kmToY(km);
+            ctx.strokeStyle = "rgba(248, 250, 252, 0.38)";
+            ctx.beginPath(); ctx.moveTo(94, ky); ctx.lineTo(106, ky); ctx.stroke();
+            ctx.fillStyle = "#CBD5E1";
+            ctx.fillText(`${km}.0 km`, 88, ky);
+          }
+          ctx.textAlign = "left";
+
+          // Central Borehole Shaft + Branch Sidetracks (x = 420)
+          const boreX = 420;
+          const yBot = kmToY(12.26);
+          ctx.fillStyle = "rgba(5, 7, 11, 0.86)";
+          ctx.fillRect(boreX - 11, 0, 22, yBot);
+          ctx.strokeStyle = "rgba(255, 184, 0, 0.65)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(boreX - 11, 0); ctx.lineTo(boreX - 11, yBot);
+          ctx.moveTo(boreX + 11, 0); ctx.lineTo(boreX + 11, yBot);
+          ctx.stroke();
+
+          // Broken abandoned drill pipe segments glowing dim red inside shaft
+          ctx.strokeStyle = "#94A3B8";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(boreX, 0); ctx.lineTo(boreX, kmToY(7.0) - 8); ctx.stroke();
+          ctx.strokeStyle = "rgba(255, 59, 48, 0.72)";
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(boreX, kmToY(7.0) + 8); ctx.lineTo(boreX, yBot); ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Sequentially trigger 3 Depth-Staggered Snap Alarm Pulses + Lost Pipe Tags!
+          const snaps = [
+            { tOn: Math.max(0.2, tSnap84 - 0.1), km: 7.0,  label: "1984 断钻 · 丢弃 5,000m", col: COLORS.red,  side: 1 },
+            { tOn: tSnap90 - 0.15,               km: 9.6,  label: "1990 再次断钻 · 卡死",     col: COLORS.gold, side: 1 },
+            { tOn: tStop92 - 0.35,               km: 11.9, label: "1992 180℃ 强制停工",      col: COLORS.red,  side: 1 },
+          ];
+          snaps.forEach((sn) => {
+            if (t >= sn.tOn) {
+              const a = EASE.power3Out(clamp((t - sn.tOn) / 0.42, 0, 1));
+              const sy = kmToY(sn.km);
+              kit.drawTargetPing(boreX, sy, t, a, 46);
+              // Leader line to right tag
+              ctx.save();
+              ctx.globalAlpha = a;
+              ctx.strokeStyle = sn.col;
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([5, 4]);
+              ctx.beginPath(); ctx.moveTo(boreX + 16, sy); ctx.lineTo(boreX + 96, sy); ctx.stroke();
+              ctx.setLineDash([]);
+              kit.drawPill(boreX + 100, sy - 19, sn.label, sn.col, a, 1.15);
+              ctx.restore();
+            }
+          });
+
+          // Heavy Tilted Dark-Red Grunge Stamp: "1992 · 永久停工" slamming onto borehole center!
+          if (t >= tStop92 - 0.1) {
+            const stP = clamp((t - (tStop92 - 0.1)) / 0.32, 0, 1);
+            const scale = lerp(1.65, 1.0, EASE.backOut(stP, 1.3));
+            const alpha = clamp(stP * 2.4, 0, 0.96);
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(460, STAGE_H * 0.50);
+            ctx.rotate(-11 * Math.PI / 180);
+            ctx.scale(scale, scale);
+
+            const bw = 420, bh = 104;
+            // Distressed dark-crimson stamp backing
+            ctx.fillStyle = "rgba(130, 14, 18, 0.88)";
+            ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+
+            // Outer & inner weathered double borders
+            ctx.strokeStyle = "#FF3B30";
+            ctx.lineWidth = 5;
+            ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+            ctx.strokeStyle = "rgba(255, 220, 220, 0.55)";
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(-bw * 0.5 + 8, -bh * 0.5 + 8, bw - 16, bh - 16);
+
+            // Grunge texture speckles across stamp
+            for (let i = 0; i < 45; i++) {
+              const gx = (hash2(i, 1.7) - 0.5) * bw;
+              const gy = (hash2(i, 3.3) - 0.5) * bh;
+              ctx.fillStyle = "rgba(5, 7, 11, 0.35)";
+              ctx.fillRect(gx, gy, 3 + hash2(i, 5.1) * 8, 2 + hash2(i, 8.9) * 3);
+            }
+
+            ctx.font = `900 44px ${SANS}`;
+            ctx.fillStyle = "#FFF5F5";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.shadowColor = "rgba(0,0,0,0.75)";
+            ctx.shadowBlur = 8;
+            ctx.fillText("1992 · 永久停工", 0, 2);
+            ctx.shadowBlur = 0;
+            ctx.restore();
+          }
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "episode_id": "s02_ep01_kola_borehole",
+  "title": "1970 科拉半岛超深钻孔 · 人类垂直钻入地下12,262米的物理极限",
+  "fps": 30,
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "stage_w": 1080,
+    "stage_h": 608,
+    "stage_y0": 560,
+    "sub_bottom_px": 1246,
+    "safe_x": [36, 924],
+    "safe_y": [40, 520]
+  },
+  "audio_master": "../anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/audio/s02_master.mp3",
+  "timeline_json": "../anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/audio/s02_timeline.json",
+  "subtitle_srt": "../anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/audio/s02_v4.srt",
+  "output_mp4": "../anomaly-coordinates/output/s02_ep01_kola_v1.mp4",
+  "qa_contact_sheet": "../anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/qa_s02_ep01_v1_9frames.png",
+  "chapters": [
+    "01 地心禁区",
+    "02 极地深钻",
+    "03 推翻教科书",
+    "04 塑性死锁",
+    "05 地壳三分之一"
+  ],
+  "coordinates": {
+    "kola_sg3": [30.6100, 69.3964],
+    "kola_label": "69°23'47\"N, 30°36'36\"E",
+    "qatar_bd04a": [51.99, 26.58],
+    "project_mohole": [-118.28, 28.88]
+  },
+  "calibrated_facts": {
+    "everest_m": 8848,
+    "kola_max_depth_m": 12262,
+    "kola_temp_c": 180,
+    "kola_temp_depth_m": 11882,
+    "kola_pred_temp_c": 100,
+    "crust_thickness_km": 35,
+    "earth_radius_km": 6371,
+    "earth_radius_permille": 1.92,
+    "qatar_total_m": 12289,
+    "qatar_vertical_m": 1387
+  }
+}

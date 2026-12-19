@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S04 — 180℃塑性断钻物理推演</title>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2 } = window.KOLA;
+
+      window.KOLA.initScene({
+        chapterIdx: 3,
+        epSub: "11,882m 井底物理推演 · 180℃ 塑性断钻",
+        defaultLen: 22.0,
+        stages: [],
+        draw(t, { ctx, bgCtx, kit, qs, PAGE_LEN }) {
+          const t9583 = Number(qs.get("t_9583")) || 1.1;
+          const t12262 = Number(qs.get("t_12262")) || 5.4;
+          const tTemp180 = Number(qs.get("t_temp180")) || 11.2;
+          const tRebound = Number(qs.get("t_rebound")) || 16.5;
+          const tSnap84 = Number(qs.get("t_snap84")) || 19.5;
+          const tSnap90 = Number(qs.get("t_snap90")) || 22.0;
+          const tStop92 = Number(qs.get("t_stop92")) || 23.8;
+
+          // Single main camera zoom-in on borehole bottom fracture zone (scale 1.00 -> 1.18)
+          const u = clamp(t / Math.max(1, PAGE_LEN), 0, 1);
+          const camZoom = lerp(1.00, 1.16, EASE.power2InOut(u));
+          const heatProg = EASE.power2InOut(clamp((t - 1.5) / Math.max(3.5, tTemp180 - 0.5), 0, 1));
+          const squeezeProg = EASE.power2InOut(clamp((t - (tRebound - 2.0)) / 3.8, 0, 1));
+          const snapProg = EASE.power3Out(clamp((t - (tSnap84 - 0.3)) / 0.85, 0, 1));
+
+          const cx = 435; // Borehole vertical axis centered slightly left to give clean room for top-right telemetry gauge
+
+          // 1) Full-bleed Glowing High-Temp Deep Borehole Chamber (100% stage, ZERO black PPT!)
+          bgCtx.save();
+          bgCtx.translate(cx, STAGE_H * 0.52);
+          bgCtx.scale(camZoom, camZoom);
+          bgCtx.translate(-cx, -STAGE_H * 0.52);
+
+          // Deep superheated borehole fluid interior
+          const fluidG = bgCtx.createLinearGradient(0, 0, 0, STAGE_H);
+          fluidG.addColorStop(0, "#1E1418");
+          fluidG.addColorStop(0.5, "#361414");
+          fluidG.addColorStop(1, "#5C1914");
+          bgCtx.fillStyle = fluidG;
+          bgCtx.fillRect(-100, -60, STAGE_W + 200, STAGE_H + 120);
+
+          // Borehole wall inward creep / plastic rebound profile
+          const halfGapBase = lerp(112, 42, squeezeProg);
+          const drawPlasticWall = (side) => {
+            bgCtx.save();
+            bgCtx.beginPath();
+            if (side < 0) {
+              bgCtx.moveTo(-120, -60);
+            } else {
+              bgCtx.moveTo(STAGE_W + 120, -60);
+            }
+            for (let y = -60; y <= STAGE_H + 60; y += 16) {
+              // Plastic bulge peaking around y = 325 (fracture pinch point)
+              const distPinch = Math.abs(y - 325) / 210;
+              const bulge = Math.max(0, 1 - distPinch * distPinch) * lerp(14, 52, squeezeProg);
+              const wave = Math.sin(y * 0.025 + t * 2.4 * side) * (4 + 8 * heatProg);
+              const wx = cx + side * (halfGapBase - bulge + wave);
+              bgCtx.lineTo(wx, y);
+            }
+            if (side < 0) {
+              bgCtx.lineTo(-120, STAGE_H + 60);
+            } else {
+              bgCtx.lineTo(STAGE_W + 120, STAGE_H + 60);
+            }
+            bgCtx.closePath();
+
+            // Superheated creeping granite gradient
+            const wg = bgCtx.createLinearGradient(
+              side < 0 ? 0 : STAGE_W, 0,
+              side < 0 ? cx - 20 : cx + 20, 0
+            );
+            wg.addColorStop(0, "#231B24");
+            wg.addColorStop(0.55, "#422126");
+            wg.addColorStop(0.86, `rgba(185, 42, 28, ${lerp(0.55, 0.96, heatProg)})`);
+            wg.addColorStop(1, `rgba(255, 118, 42, ${lerp(0.45, 0.98, heatProg)})`);
+            bgCtx.fillStyle = wg;
+            bgCtx.fill();
+
+            // Glowing rock rim contour
+            bgCtx.strokeStyle = `rgba(255, 160, 64, ${lerp(0.35, 0.95, heatProg)})`;
+            bgCtx.lineWidth = 2.6;
+            bgCtx.stroke();
+
+            // Internal glowing thermal magma/stress veins inside rock wall
+            bgCtx.clip();
+            for (let i = 0; i < 18; i++) {
+              const vy = hash2(i, side + 5.1) * STAGE_H;
+              const vx = side < 0 ? hash2(i, 2.3) * (cx - 60) : cx + 60 + hash2(i, 7.7) * (STAGE_W - cx);
+              bgCtx.strokeStyle = `rgba(255, 92, 42, ${0.18 + 0.25 * heatProg})`;
+              bgCtx.lineWidth = 1.6;
+              bgCtx.beginPath();
+              bgCtx.moveTo(vx - 45, vy - 12);
+              bgCtx.quadraticCurveTo(vx, vy + Math.sin(t * 2 + i) * 14, vx + 55, vy + 10);
+              bgCtx.stroke();
+            }
+            bgCtx.restore();
+          };
+
+          drawPlasticWall(-1);
+          drawPlasticWall(1);
+
+          // Inward Plastic Creep Stress Arrows (visibly squeezing the drill string!)
+          if (squeezeProg > 0.05) {
+            bgCtx.save();
+            bgCtx.globalAlpha = clamp(squeezeProg * 1.2, 0, 0.92);
+            const arrowShift = ((t * 36) % 28);
+            for (let row = 0; row < 4; row++) {
+              const ay = 215 + row * 72;
+              for (const side of [-1, 1]) {
+                const startX = cx + side * (175 - arrowShift);
+                const endX = cx + side * (102 - arrowShift);
+                bgCtx.strokeStyle = COLORS.red;
+                bgCtx.lineWidth = 3;
+                bgCtx.beginPath();
+                bgCtx.moveTo(startX, ay);
+                bgCtx.lineTo(endX, ay);
+                bgCtx.stroke();
+                // Arrowhead pointing inward toward drill pipe
+                bgCtx.fillStyle = COLORS.red;
+                bgCtx.beginPath();
+                bgCtx.moveTo(endX, ay);
+                bgCtx.lineTo(endX + side * 12, ay - 7);
+                bgCtx.lineTo(endX + side * 12, ay + 7);
+                bgCtx.closePath();
+                bgCtx.fill();
+              }
+            }
+            bgCtx.restore();
+          }
+
+          // Boiling drilling-mud bubbles rising around the drill string
+          for (let i = 0; i < 32; i++) {
+            const bx = cx + (hash2(i, 3.1) - 0.5) * (halfGapBase * 1.6);
+            const spd = 48 + hash2(i, 8.2) * 70;
+            const by = STAGE_H - ((t * spd + hash2(i, 1.4) * STAGE_H) % STAGE_H);
+            const br = 2 + hash2(i, 5.9) * 4.5;
+            bgCtx.beginPath();
+            bgCtx.arc(bx, by, br, 0, Math.PI * 2);
+            bgCtx.fillStyle = `rgba(255, 168, 88, ${0.28 + 0.35 * heatProg})`;
+            bgCtx.fill();
+          }
+
+          // 2) Metallic Rotating Steel Drill String -> Buckling -> Twisting -> Snapping at y = 325!
+          const snapY = 325;
+          const twistAmp = lerp(1.5, 18, squeezeProg) * (1 - snapProg * 0.4);
+          const drawPipeSegment = (yStart, yEnd, xOffset, rotOffset) => {
+            bgCtx.save();
+            bgCtx.lineCap = "butt";
+            // Metallic steel shaft body
+            bgCtx.strokeStyle = "#94A3B8";
+            bgCtx.lineWidth = 24;
+            bgCtx.beginPath();
+            for (let y = yStart; y <= yEnd; y += 8) {
+              const bend = Math.sin((y - snapY) * 0.018 + t * 5.5) * twistAmp * Math.exp(-Math.abs(y - snapY) / 140);
+              const px = cx + xOffset + bend;
+              if (y === yStart) bgCtx.moveTo(px, y);
+              else bgCtx.lineTo(px, y);
+            }
+            bgCtx.stroke();
+
+            // Specular highlight center
+            bgCtx.strokeStyle = "#F8FAFC";
+            bgCtx.lineWidth = 6;
+            bgCtx.stroke();
+
+            // Rotating helical flutes
+            bgCtx.strokeStyle = "rgba(30, 41, 59, 0.78)";
+            bgCtx.lineWidth = 3;
+            const flPhase = ((t * 190 * (1 - snapProg * 0.85)) + rotOffset) % 28;
+            for (let y = yStart + flPhase; y < yEnd; y += 28) {
+              const bend = Math.sin((y - snapY) * 0.018 + t * 5.5) * twistAmp * Math.exp(-Math.abs(y - snapY) / 140);
+              const px = cx + xOffset + bend;
+              bgCtx.beginPath();
+              bgCtx.moveTo(px - 11, y - 5);
+              bgCtx.lineTo(px + 11, y + 6);
+              bgCtx.stroke();
+            }
+            bgCtx.restore();
+          };
+
+          const gapHalf = snapProg * 28;
+          // Upper drill pipe pulling slightly up-left after shear
+          drawPipeSegment(-40, snapY - gapHalf, -snapProg * 9, 0);
+          // Lower broken 5km drill pipe dropping/tilting right into borehole bottom
+          drawPipeSegment(snapY + gapHalf, STAGE_H + 40, snapProg * 14, 14);
+
+          // Fracture Sparks & Red-Hot Stress Flash at snap point
+          if (snapProg > 0.02) {
+            const sparkA = clamp(1.35 - snapProg * 0.45, 0.35, 1);
+            const flash = bgCtx.createRadialGradient(cx, snapY, 4, cx, snapY, 85);
+            flash.addColorStop(0, `rgba(255, 255, 255, ${0.95 * sparkA})`);
+            flash.addColorStop(0.3, `rgba(255, 184, 0, ${0.72 * sparkA})`);
+            flash.addColorStop(0.65, `rgba(255, 59, 48, ${0.38 * sparkA})`);
+            flash.addColorStop(1, "rgba(255, 59, 48, 0)");
+            bgCtx.fillStyle = flash;
+            bgCtx.beginPath();
+            bgCtx.arc(cx, snapY, 85, 0, Math.PI * 2);
+            bgCtx.fill();
+
+            // Flying metallic shear sparks
+            for (let s = 0; s < 20; s++) {
+              const ang = hash2(s, 9.4) * Math.PI * 2;
+              const dist = (14 + ((t * 120 + s * 19) % 92)) * clamp(snapProg * 1.4, 0, 1);
+              const sx = cx + Math.cos(ang) * dist;
+              const sy = snapY + Math.sin(ang) * dist;
+              bgCtx.strokeStyle = s % 2 ? "#FFFBEB" : COLORS.gold;
+              bgCtx.lineWidth = 2;
+              bgCtx.beginPath();
+              bgCtx.moveTo(sx, sy);
+              bgCtx.lineTo(sx - Math.cos(ang) * 10, sy - Math.sin(ang) * 10);
+              bgCtx.stroke();
+            }
+          }
+          bgCtx.restore();
+
+          // 3) Top-Right Compact Real-Time Temperature & Depth Telemetry Gauge (+15% Mobile Font Scale & Synced Depth!)
+          ctx.save();
+          const gx = 748, gy = 22, gw = 304, gh = 248;
+          ctx.fillStyle = "rgba(7, 12, 24, 0.88)";
+          ctx.fillRect(gx, gy, gw, gh);
+          ctx.fillStyle = COLORS.red;
+          ctx.fillRect(gx, gy, 5, gh);
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.24)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(gx + 0.5, gy + 0.5, gw - 1, gh - 1);
+
+          // Gauge Header (+15% font)
+          ctx.font = `700 18px ${SANS}`;
+          ctx.fillStyle = "#E2E8F0";
+          ctx.textBaseline = "top";
+          ctx.fillText("井底实时遥测", gx + 18, gy + 12);
+
+          // Semicircular Temperature Dial (100°C predicted mark -> 180°C redline)
+          const dialCx = gx + 152, dialCy = gy + 140, dialR = 78;
+          const curTemp = Math.round(lerp(88, 180, heatProg));
+          // Strictly synced depth: starts at 9,583m and smoothly climbs 9,583m -> 12,262m across t9583 -> t12262!
+          const depthU = EASE.power2InOut(clamp((t - t9583) / Math.max(1.5, t12262 - t9583), 0, 1));
+          const curDepth = Math.round(lerp(9583, 12262, depthU));
+
+          // Background arc
+          ctx.beginPath();
+          ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI * 2);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+          ctx.lineWidth = 12;
+          ctx.stroke();
+
+          // Active thermal arc
+          const tempFrac = clamp((curTemp - 60) / 140, 0, 1);
+          ctx.beginPath();
+          ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI + Math.PI * tempFrac);
+          ctx.strokeStyle = curTemp > 140 ? COLORS.red : COLORS.gold;
+          ctx.lineWidth = 12;
+          ctx.stroke();
+
+          // Predicted 100°C green reference tick
+          const predAng = Math.PI + Math.PI * ((100 - 60) / 140);
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(dialCx + Math.cos(predAng) * (dialR - 13), dialCy + Math.sin(predAng) * (dialR - 13));
+          ctx.lineTo(dialCx + Math.cos(predAng) * (dialR + 11), dialCy + Math.sin(predAng) * (dialR + 11));
+          ctx.stroke();
+
+          // Digital Temperature Readout (+15% font: 40px)
+          ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+          ctx.shadowBlur = 6;
+          ctx.font = `800 40px ${MONO}`;
+          ctx.fillStyle = curTemp >= 165 ? COLORS.red : COLORS.gold;
+          ctx.textAlign = "center";
+          ctx.fillText(`${curTemp}℃`, dialCx, dialCy - 40);
+          ctx.font = `700 16px ${SANS}`;
+          ctx.fillStyle = COLORS.cyan;
+          ctx.fillText("预测 100℃", dialCx, dialCy + 8);
+
+          // Depth readout bar at bottom of gauge (+15% font: 26px)
+          ctx.textAlign = "left";
+          ctx.font = `700 17px ${SANS}`;
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fillText("实测深度", gx + 18, gy + 202);
+          ctx.textAlign = "right";
+          ctx.font = `800 26px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText(`-${curDepth.toLocaleString("en-US")} m`, gx + gw - 16, gy + 196);
+          ctx.shadowBlur = 0;
+          ctx.textAlign = "left";
+
+          // 4) Compact 1984 / 1990 / 1992 Corner Milestone Badges (+15% mobile font scale!)
+          const tags = [
+            { tOn: tSnap84 - 0.3, text: "1984 断钻 5km", col: COLORS.red },
+            { tOn: tSnap90 - 0.3, text: "1990 再次断钻", col: COLORS.gold },
+            { tOn: tStop92 - 0.3, text: "1992 停工封井", col: COLORS.muted },
+          ];
+          tags.forEach((tg, idx) => {
+            if (t >= tg.tOn) {
+              const a = EASE.power3Out(clamp((t - tg.tOn) / 0.4, 0, 1));
+              kit.drawPill(gx, gy + gh + 14 + idx * 46, tg.text, tg.col, a, 1.15);
+            }
+          });
+
+          // Left-bottom subtle physics callout (+15% mobile font scale)
+          if (t >= tRebound - 0.5) {
+            const rbA = EASE.power2Out(clamp((t - (tRebound - 0.5)) / 0.45, 0, 1));
+            kit.drawPill(32, STAGE_H - 68, "井壁回弹合拢", COLORS.red, rbA, 1.15);
+          }
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

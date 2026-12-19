@@ -1,0 +1,19 @@
+{
+  "episode_id": "s02_ep02_project_mohole",
+  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\s02_ep02_project_mohole_final.mp4",
+  "duration_sec": 100.87,
+  "extracted_qa_frames": 56,
+  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\s02_ep02_project_mohole\\qa_frames",
+  "hard_checks": {
+    "decode_ok": true,
+    "dark_void_ok": true,
+    "dark_void_violations": [],
+    "static_5s_ok": true,
+    "static_5s_violations": [],
+    "loudness_ok": true,
+    "integrated_lufs": -14.0,
+    "lra_lu": 2.5,
+    "true_peak_dbfs": -1.0
+  },
+  "overall_status": "PASS"
+}

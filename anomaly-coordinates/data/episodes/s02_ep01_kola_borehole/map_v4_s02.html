@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S02 — 坐标与钻塔蓝图：科拉半岛卫星俯冲与乌拉尔机械15000型</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp } = window.KOLA;
+      const KOLA_SG3 = [30.61, 69.396];
+
+      // Helper: Draw isometric 3D engineering wireframe model of Uralmash-15000 Derrick Tower
+      function drawUralmashWireframe(ctx, cx, baseY, scale, drawProg, t) {
+        if (drawProg <= 0.01) return;
+        ctx.save();
+        ctx.translate(cx, baseY);
+
+        // Isometric projection helper (x right-down, y left-down, z up)
+        const iso = (x, y, z) => ({
+          x: (x - y) * 0.866 * scale,
+          y: (x + y) * 0.42 * scale - z * scale,
+        });
+
+        const strokeLine = (a, b, col, lw = 1.4) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        };
+
+        // Ground blueprint grid pad
+        const gA = EASE.power2Out(clamp(drawProg / 0.25, 0, 1));
+        ctx.globalAlpha = gA * 0.72;
+        for (let g = -50; g <= 50; g += 25) {
+          strokeLine(iso(g, -50, 0), iso(g, 50, 0), "rgba(0, 229, 168, 0.32)", 1);
+          strokeLine(iso(-50, g, 0), iso(50, g, 0), "rgba(0, 229, 168, 0.32)", 1);
+        }
+
+        // Sub-base industrial hall (Uralmash-15000 enclosed arctic housing)
+        const bP = EASE.power3Out(clamp((drawProg - 0.12) / 0.32, 0, 1));
+        if (bP > 0.01) {
+          const hw = 34, hd = 34, hh = 38 * bP;
+          const b0 = iso(-hw, -hd, 0), b1 = iso(hw, -hd, 0), b2 = iso(hw, hd, 0), b3 = iso(-hw, hd, 0);
+          const t0 = iso(-hw, -hd, hh), t1 = iso(hw, -hd, hh), t2 = iso(hw, hd, hh), t3 = iso(-hw, hd, hh);
+
+          // Semi-transparent blueprint glass fill
+          ctx.globalAlpha = 0.24 * bP;
+          ctx.fillStyle = "#0EA5E9";
+          ctx.beginPath();
+          ctx.moveTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t3.x, t3.y);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#0284C7";
+          ctx.beginPath();
+          ctx.moveTo(b2.x, b2.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y);
+          ctx.closePath(); ctx.fill();
+
+          ctx.globalAlpha = 0.90 * bP;
+          const colB = "#38BDF8";
+          [[b0,b1],[b1,b2],[b2,b3],[b3,b0],[t0,t1],[t1,t2],[t2,t3],[t3,t0],[b0,t0],[b1,t1],[b2,t2],[b3,t3]]
+            .forEach(([p, q]) => strokeLine(p, q, colB, 1.5));
+        }
+
+        // Main 68m Tapered Derrick Tower Lattice rising from hall roof (z: 38 -> 215)
+        const dP = EASE.power3Out(clamp((drawProg - 0.30) / 0.45, 0, 1));
+        if (dP > 0.01) {
+          ctx.globalAlpha = 0.94 * dP;
+          const levels = 6;
+          const z0 = 38;
+          const zMax = lerp(38, 215, dP);
+          const getRing = (frac) => {
+            const z = lerp(z0, zMax, frac);
+            const r = lerp(22, 9, frac);
+            return [iso(-r, -r, z), iso(r, -r, z), iso(r, r, z), iso(-r, r, z)];
+          };
+
+          let prev = getRing(0);
+          for (let lv = 1; lv <= levels; lv++) {
+            const cur = getRing(lv / levels);
+            for (let s = 0; s < 4; s++) {
+              const ns = (s + 1) % 4;
+              // Corner columns
+              strokeLine(prev[s], cur[s], COLORS.cyan, 1.8);
+              // Horizontal truss
+              strokeLine(cur[s], cur[ns], "rgba(0, 229, 168, 0.72)", 1.2);
+              // Cross X-bracing on front two visible faces
+              if (s === 1 || s === 2) {
+                strokeLine(prev[s], cur[ns], "rgba(255, 184, 0, 0.55)", 1.0);
+                strokeLine(prev[ns], cur[s], "rgba(255, 184, 0, 0.38)", 0.9);
+              }
+            }
+            prev = cur;
+          }
+
+          // Crown block beacon at top
+          const crown = iso(0, 0, zMax + 10);
+          const pulse = 0.65 + 0.35 * Math.sin(t * 5.2);
+          ctx.beginPath();
+          ctx.arc(crown.x, crown.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 184, 0, ${pulse})`;
+          ctx.fill();
+
+          // Central rotating kelly/drill shaft down into earth
+          const topPipe = iso(0, 0, zMax);
+          const botPipe = iso(0, 0, -52 * dP);
+          strokeLine(topPipe, botPipe, COLORS.gold, 2.6);
+        }
+
+        // Right-side Engineering Blueprint Vertical Scale Ruler (68m Tower / -15,000m Target)
+        const rP = EASE.power2Out(clamp((drawProg - 0.52) / 0.35, 0, 1));
+        if (rP > 0.01) {
+          ctx.globalAlpha = rP;
+          const rx = 74 * scale;
+          const topY = -215 * scale;
+          const botY = 0;
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(rx, topY); ctx.lineTo(rx, botY);
+          ctx.moveTo(rx - 8, topY); ctx.lineTo(rx + 8, topY);
+          ctx.moveTo(rx - 8, botY); ctx.lineTo(rx + 8, botY);
+          ctx.stroke();
+
+          ctx.font = `700 15px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.textBaseline = "middle";
+          ctx.fillText("68m", rx + 12, (topY + botY) * 0.5 - 10);
+          ctx.font = `700 14px ${SANS}`;
+          ctx.fillStyle = COLORS.ink;
+          ctx.fillText("塔高", rx + 12, (topY + botY) * 0.5 + 10);
+        }
+
+        ctx.restore();
+      }
+
+      window.KOLA.initScene({
+        chapterIdx: 1,
+        epSub: "北极圈 · 科拉半岛 SG-3 钻塔蓝图",
+        defaultLen: 19.0,
+        maxzoom: 14,
+        brightMax: 0.90,
+        saturation: -0.15,
+        stages: [
+          // SINGLE unified Kola Peninsula satellite stage -> ZERO zoom jump at 00:15-00:16.5 and ZERO black-screen dropout at 00:23-00:29.5!
+          { center: KOLA_SG3, zoom: 6.2, pitch: 40, bearing: -12 },
+        ],
+        getStageStates(t, L, qs) {
+          // Single smooth continuous eased zoom-in across the ENTIRE S02A + S02B duration (0 -> PAGE_LEN)
+          const u = EASE.power2InOut(clamp(t / Math.max(1.0, L), 0, 1));
+          return [
+            {
+              idx: 0,
+              alpha: 1,
+              scale: lerp(1.00, 1.82, u),
+              focusLL: KOLA_SG3,
+              panX: lerp(-20, -145, u),
+              panY: lerp(10, 22, u),
+            },
+          ];
+        },
+        draw(t, { ctx, map, kit, qs, PAGE_LEN }) {
+          const tBeast = Number(qs.get("t_beast")) || 4.8;
+          const tCrust = Number(qs.get("t_crust")) || 7.6;
+
+          const pt = map.project(KOLA_SG3);
+
+          // 1) Coordinate Pulse Rings + Tactical Crosshair directly on Kola satellite map
+          kit.drawPulse(pt.x, pt.y, t, COLORS.gold, 0.96, 68);
+          ctx.save();
+          ctx.strokeStyle = "rgba(0, 229, 168, 0.48)";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pt.x - 95, pt.y); ctx.lineTo(pt.x + 95, pt.y);
+          ctx.moveTo(pt.x, pt.y - 95); ctx.lineTo(pt.x, pt.y + 95);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Pin label next to Kola SG-3 (<= 8 chars)
+          const locA = EASE.power2Out(clamp((t - 0.35) / 0.45, 0, 1));
+          kit.drawPill(pt.x + 22, pt.y - 46, "科拉半岛 SG-3", COLORS.gold, locA, 1.1);
+          ctx.font = `700 15px ${MONO}`;
+          ctx.fillStyle = COLORS.cyan;
+          ctx.globalAlpha = locA;
+          ctx.fillText("69°23'47\"N · 30°36'36\"E", pt.x + 22, pt.y - 6);
+          ctx.globalAlpha = 1;
+
+          // 2) Top-Left Corner Badge: 1970 极地深钻
+          const dateA = EASE.power3Out(clamp((t - 1.2) / 0.45, 0, 1));
+          kit.drawBadge({
+            x: 32, y: 42, w: 248, h: 78,
+            tag: "苏联极地深钻",
+            value: "60",
+            unit: "米钻塔",
+            accent: COLORS.gold,
+            alpha: dateA,
+            fontScale: 1.08,
+          });
+
+          // 3) Isometric Uralmash-15000 Wireframe Tower rises IMMEDIATELY at S02 t = 2.0s (00:19 global)!
+          const rigProg = clamp((t - 1.85) / 2.2, 0, 1);
+          if (rigProg > 0.01) {
+            ctx.strokeStyle = "rgba(0, 229, 168, 0.62)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+            ctx.lineTo(750, 428);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawUralmashWireframe(ctx, 750, 428, 1.32, rigProg, t);
+            kit.drawPill(618, 62, "乌拉尔机械15000型", COLORS.cyan, EASE.power2Out(rigProg), 1.1);
+          }
+
+          // 4) Target Depth 15,000m Corner Badge
+          const tgtA = EASE.power3Out(clamp((t - Math.min(tBeast, tCrust - 1.5)) / 0.45, 0, 1));
+          kit.drawBadge({
+            x: 32, y: 140, w: 248, h: 78,
+            tag: "钻穿大陆地壳目标",
+            value: "15,000",
+            unit: "m",
+            accent: COLORS.cyan,
+            alpha: tgtA,
+            fontScale: 1.08,
+          });
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

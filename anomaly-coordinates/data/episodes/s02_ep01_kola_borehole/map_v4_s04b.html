@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S04B — 180℃岩壁塑性合拢：2.2x特写S形扭曲卡死</title>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2 } = window.KOLA;
+
+      window.KOLA.initScene({
+        chapterIdx: 3,
+        epSub: "11,882m 井底2.2x特写 · 180℃ 塑性合拢",
+        defaultLen: 12.5,
+        stages: [],
+        draw(t, { ctx, bgCtx, kit, qs, PAGE_LEN }) {
+          const tTemp180 = Number(qs.get("t_temp180")) || 5.2;
+          const tRebound = Number(qs.get("t_rebound")) || 9.2;
+
+          const u = clamp(t / Math.max(1, PAGE_LEN), 0, 1);
+          // Dramatic 2.2x close-up push into the borehole bottom + subtle high-freq tremor when squeezed!
+          const zoomU = EASE.power2InOut(clamp(t / Math.max(2, PAGE_LEN - 1.2), 0, 1));
+          const camZoom = lerp(1.12, 2.15, zoomU);
+          const heatProg = EASE.power2InOut(clamp((t - 0.6) / Math.max(2.5, tTemp180 - 0.4), 0, 1));
+          const squeezeProg = EASE.power2InOut(clamp((t - (tTemp180 - 0.6)) / Math.max(2.5, PAGE_LEN - (tTemp180 - 0.6)), 0, 1));
+
+          // High-frequency mechanical jam tremor proportional to squeezeProg
+          const shakeAmp = squeezeProg * 3.8;
+          const shakeX = Math.sin(t * 58.0) * shakeAmp + Math.cos(t * 91.0) * shakeAmp * 0.5;
+          const shakeY = Math.cos(t * 64.0) * shakeAmp * 0.7;
+
+          const cx = 425;
+
+          // 1) Full-bleed Superheated Borehole Bottom 2.2x Close-up
+          bgCtx.save();
+          bgCtx.translate(cx + shakeX, STAGE_H * 0.52 + shakeY);
+          bgCtx.scale(camZoom, camZoom);
+          bgCtx.translate(-cx, -STAGE_H * 0.52);
+
+          const fluidG = bgCtx.createLinearGradient(0, 0, 0, STAGE_H);
+          fluidG.addColorStop(0, "#1E1216");
+          fluidG.addColorStop(0.5, "#3E1414");
+          fluidG.addColorStop(1, "#6E1A14");
+          bgCtx.fillStyle = fluidG;
+          bgCtx.fillRect(-140, -100, STAGE_W + 280, STAGE_H + 200);
+
+          // Creeping plastic rock walls squeezing aggressively inward
+          const halfGapBase = lerp(96, 30, squeezeProg);
+          const drawPlasticWall = (side) => {
+            bgCtx.save();
+            bgCtx.beginPath();
+            bgCtx.moveTo(side < 0 ? -160 : STAGE_W + 160, -100);
+            for (let y = -100; y <= STAGE_H + 100; y += 12) {
+              // S-curve opposing bulges that twist the drill pipe into an S-shape!
+              const sBulge = Math.sin((y - 310) * 0.014) * lerp(8, 34, squeezeProg) * side;
+              const pinch = Math.exp(-Math.pow((y - 310) / 140, 2)) * lerp(10, 32, squeezeProg);
+              const creep = Math.sin(y * 0.03 + t * 3.2 * side) * (3 + 6 * heatProg);
+              const wx = cx + side * (halfGapBase - pinch) + sBulge + creep;
+              bgCtx.lineTo(wx, y);
+            }
+            bgCtx.lineTo(side < 0 ? -160 : STAGE_W + 160, STAGE_H + 100);
+            bgCtx.closePath();
+
+            const wg = bgCtx.createLinearGradient(side < 0 ? 0 : STAGE_W, 0, side < 0 ? cx - 15 : cx + 15, 0);
+            wg.addColorStop(0, "#211821");
+            wg.addColorStop(0.52, "#4B1E22");
+            wg.addColorStop(0.84, `rgba(215, 42, 24, ${lerp(0.62, 0.98, heatProg)})`);
+            wg.addColorStop(1, `rgba(255, 126, 40, ${lerp(0.50, 1.0, heatProg)})`);
+            bgCtx.fillStyle = wg;
+            bgCtx.fill();
+
+            bgCtx.strokeStyle = `rgba(255, 175, 72, ${lerp(0.40, 0.98, heatProg)})`;
+            bgCtx.lineWidth = 2.4;
+            bgCtx.stroke();
+
+            bgCtx.clip();
+            for (let i = 0; i < 16; i++) {
+              const vy = hash2(i, side + 4.1) * STAGE_H;
+              const vx = side < 0 ? hash2(i, 2.2) * (cx - 40) : cx + 40 + hash2(i, 7.1) * (STAGE_W - cx);
+              bgCtx.strokeStyle = `rgba(255, 92, 42, ${0.22 + 0.30 * heatProg})`;
+              bgCtx.lineWidth = 1.6;
+              bgCtx.beginPath();
+              bgCtx.moveTo(vx - 40, vy - 10);
+              bgCtx.quadraticCurveTo(vx, vy + Math.sin(t * 2.5 + i) * 12, vx + 45, vy + 8);
+              bgCtx.stroke();
+            }
+            bgCtx.restore();
+          };
+          drawPlasticWall(-1);
+          drawPlasticWall(1);
+
+          // Inward red stress arrows
+          if (squeezeProg > 0.05) {
+            bgCtx.save();
+            bgCtx.globalAlpha = clamp(squeezeProg * 1.3, 0, 0.95);
+            const shift = (t * 42) % 24;
+            for (let row = 0; row < 4; row++) {
+              const ay = 200 + row * 70;
+              for (const side of [-1, 1]) {
+                const sx = cx + side * (138 - shift);
+                const ex = cx + side * (78 - shift);
+                bgCtx.strokeStyle = COLORS.red;
+                bgCtx.lineWidth = 2.8;
+                bgCtx.beginPath(); bgCtx.moveTo(sx, ay); bgCtx.lineTo(ex, ay); bgCtx.stroke();
+                bgCtx.fillStyle = COLORS.red;
+                bgCtx.beginPath();
+                bgCtx.moveTo(ex, ay);
+                bgCtx.lineTo(ex + side * 11, ay - 6);
+                bgCtx.lineTo(ex + side * 11, ay + 6);
+                bgCtx.closePath();
+                bgCtx.fill();
+              }
+            }
+            bgCtx.restore();
+          }
+
+          // Boiling superheated mud bubbles
+          for (let i = 0; i < 28; i++) {
+            const bx = cx + (hash2(i, 3.7) - 0.5) * 90;
+            const by = STAGE_H - ((t * (54 + hash2(i, 6.2) * 65) + hash2(i, 1.9) * STAGE_H) % STAGE_H);
+            bgCtx.beginPath();
+            bgCtx.arc(bx, by, 1.8 + hash2(i, 8.1) * 3.8, 0, Math.PI * 2);
+            bgCtx.fillStyle = `rgba(255, 180, 96, ${0.32 + 0.35 * heatProg})`;
+            bgCtx.fill();
+          }
+
+          // 2) Steel Drill Pipe twisting into dramatic S-shaped buckle/jam under 180℃ squeeze!
+          const sAmp = lerp(2, 26, EASE.power2InOut(squeezeProg));
+          bgCtx.save();
+          bgCtx.lineCap = "round";
+          // Red-hot stress glow behind S-bent pipe
+          if (squeezeProg > 0.2) {
+            bgCtx.strokeStyle = `rgba(255, 59, 48, ${0.42 * squeezeProg})`;
+            bgCtx.lineWidth = 34;
+            bgCtx.beginPath();
+            for (let y = -80; y <= STAGE_H + 80; y += 8) {
+              const sBend = Math.sin((y - 310) * 0.015) * sAmp * Math.exp(-Math.pow((y - 310) / 210, 2));
+              if (y === -80) bgCtx.moveTo(cx + sBend, y);
+              else bgCtx.lineTo(cx + sBend, y);
+            }
+            bgCtx.stroke();
+          }
+
+          // Metallic steel pipe body
+          bgCtx.strokeStyle = "#94A3B8";
+          bgCtx.lineWidth = 20;
+          bgCtx.beginPath();
+          for (let y = -80; y <= STAGE_H + 80; y += 8) {
+            const sBend = Math.sin((y - 310) * 0.015) * sAmp * Math.exp(-Math.pow((y - 310) / 210, 2));
+            if (y === -80) bgCtx.moveTo(cx + sBend, y);
+            else bgCtx.lineTo(cx + sBend, y);
+          }
+          bgCtx.stroke();
+
+          // Specular steel highlight
+          bgCtx.strokeStyle = "#F8FAFC";
+          bgCtx.lineWidth = 5;
+          bgCtx.stroke();
+
+          // Helical flutes slowing to a jammed halt as squeezeProg -> 1
+          const rotSpeed = lerp(180, 12, squeezeProg);
+          const flPhase = (t * rotSpeed) % 24;
+          bgCtx.strokeStyle = "rgba(15, 23, 42, 0.80)";
+          bgCtx.lineWidth = 2.6;
+          for (let y = -80 + flPhase; y <= STAGE_H + 80; y += 24) {
+            const sBend = Math.sin((y - 310) * 0.015) * sAmp * Math.exp(-Math.pow((y - 310) / 210, 2));
+            const px = cx + sBend;
+            bgCtx.beginPath(); bgCtx.moveTo(px - 9, y - 4); bgCtx.lineTo(px + 9, y + 5); bgCtx.stroke();
+          }
+          bgCtx.restore();
+          bgCtx.restore();
+
+          // 3) Top-Right Semicircular 100℃ -> 180℃ Temperature Telemetry Gauge (+15% Mobile Font)
+          ctx.save();
+          const gx = 748, gy = 22, gw = 304, gh = 248;
+          ctx.fillStyle = "rgba(7, 12, 24, 0.88)";
+          ctx.fillRect(gx, gy, gw, gh);
+          ctx.fillStyle = COLORS.red;
+          ctx.fillRect(gx, gy, 5, gh);
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.24)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(gx + 0.5, gy + 0.5, gw - 1, gh - 1);
+
+          ctx.font = `700 18px ${SANS}`;
+          ctx.fillStyle = "#E2E8F0";
+          ctx.textBaseline = "top";
+          ctx.fillText("井底温度警报", gx + 18, gy + 12);
+
+          const dialCx = gx + 152, dialCy = gy + 140, dialR = 78;
+          const curTemp = Math.round(lerp(100, 180, heatProg));
+
+          ctx.beginPath();
+          ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI * 2);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+          ctx.lineWidth = 12;
+          ctx.stroke();
+
+          const tempFrac = clamp((curTemp - 60) / 140, 0, 1);
+          ctx.beginPath();
+          ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI + Math.PI * tempFrac);
+          ctx.strokeStyle = curTemp > 140 ? COLORS.red : COLORS.gold;
+          ctx.lineWidth = 12;
+          ctx.stroke();
+
+          const predAng = Math.PI + Math.PI * ((100 - 60) / 140);
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(dialCx + Math.cos(predAng) * (dialR - 13), dialCy + Math.sin(predAng) * (dialR - 13));
+          ctx.lineTo(dialCx + Math.cos(predAng) * (dialR + 11), dialCy + Math.sin(predAng) * (dialR + 11));
+          ctx.stroke();
+
+          ctx.shadowColor = "rgba(0,0,0,0.85)";
+          ctx.shadowBlur = 6;
+          ctx.font = `800 42px ${MONO}`;
+          ctx.fillStyle = curTemp >= 165 ? COLORS.red : COLORS.gold;
+          ctx.textAlign = "center";
+          ctx.fillText(`${curTemp}℃`, dialCx, dialCy - 42);
+          ctx.font = `700 16px ${SANS}`;
+          ctx.fillStyle = COLORS.cyan;
+          ctx.fillText("原预测 100℃", dialCx, dialCy + 8);
+
+          ctx.textAlign = "left";
+          ctx.font = `700 17px ${SANS}`;
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fillText("实测深度", gx + 18, gy + 202);
+          ctx.textAlign = "right";
+          ctx.font = `800 26px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("-11,882 m", gx + gw - 16, gy + 196);
+          ctx.shadowBlur = 0;
+          ctx.textAlign = "left";
+
+          if (t >= tRebound - 1.2) {
+            const rbA = EASE.power3Out(clamp((t - (tRebound - 1.2)) / 0.45, 0, 1));
+            kit.drawPill(32, STAGE_H - 68, "S形弯曲 · 井壁合拢", COLORS.red, rbA, 1.15);
+          }
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

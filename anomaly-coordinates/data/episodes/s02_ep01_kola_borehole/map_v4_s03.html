@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S03 — 动态地质剖面下潜：高压水、微体化石与7km变质带</title>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2 } = window.KOLA;
+
+      window.KOLA.initScene({
+        chapterIdx: 2,
+        epSub: "动态地质剖面下潜 · 推翻玄武岩假说",
+        defaultLen: 23.0,
+        stages: [],
+        draw(t, { ctx, bgCtx, kit, qs, PAGE_LEN }) {
+          const tSeismic = Number(qs.get("t_seismic")) || 2.0;
+          const tNoBasalt = Number(qs.get("t_nobasalt")) || 7.2;
+          const tMeta = Number(qs.get("t_meta")) || 11.2;
+          const tWater = Number(qs.get("t_water")) || 15.2;
+          const tFossil = Number(qs.get("t_fossil")) || 18.8;
+
+          // Single continuous vertical camera descent tracking drill bit: 1.5km -> 8.6km
+          const u = clamp(t / Math.max(1, PAGE_LEN), 0, 1);
+          // Smoothly descend to 7.8km by tMeta, then hover gently around 5.8km->7.4km so 3-6km water/fossil & 7km band stay crisp
+          let curDepthKm;
+          if (t < tWater - 1.2) {
+            curDepthKm = lerp(1.6, 8.2, EASE.power2InOut(clamp(t / Math.max(2, tWater - 1.2), 0, 1)));
+          } else {
+            curDepthKm = lerp(8.2, 6.2, EASE.power2InOut(clamp((t - (tWater - 1.2)) / Math.max(2, PAGE_LEN - (tWater - 1.2)), 0, 1)));
+          }
+
+          const PX_PER_KM = 68;
+          const camCenterKm = lerp(3.8, 6.4, EASE.power2InOut(u));
+          const kmToY = (km) => STAGE_H * 0.48 + (km - camCenterKm) * PX_PER_KM;
+
+          // 1) Full-bleed Rich Textured Geological Strata (100% stage, ZERO black PPT!)
+          const bands = [
+            { k0: 0.0, k1: 3.0, col: "#1C293B", vein: "rgba(148,163,184,0.16)", heat: 0.00, seed: 101 },
+            { k0: 3.0, k1: 6.0, col: "#1E3042", vein: "rgba(56,189,248,0.22)",  heat: 0.04, seed: 202 },
+            { k0: 6.0, k1: 7.0, col: "#292D3E", vein: "rgba(255,184,0,0.18)",   heat: 0.14, seed: 303 },
+            { k0: 7.0, k1: 11.5, col: "#322634", vein: "rgba(255,100,70,0.20)", heat: 0.34, seed: 404 },
+          ];
+          for (const b of bands) {
+            const y0 = kmToY(b.k0);
+            const y1 = kmToY(b.k1);
+            if (y1 < 0 || y0 > STAGE_H) continue;
+            kit.drawRockStrata(bgCtx, 0, Math.max(0, y0), STAGE_W, Math.min(STAGE_H, y1) - Math.max(0, y0) + 1, b.col, b.vein, b.seed, b.heat);
+          }
+
+          // 1B) 00:30-00:40 Textbook Prediction Dashed Strata Rulers + 00:32 Seismic Bounce Wave + 00:38 Breakthrough Red Flash!
+          const y7Ref = kmToY(7.0);
+          const breakProg = EASE.power3Out(clamp((t - (tNoBasalt - 0.4)) / 0.65, 0, 1));
+          const predRightX = 505;
+          const predW = STAGE_W - predRightX - 28;
+
+          // Upper textbook zone: 0~7km 花岗岩层 (visible immediately at t=0!)
+          const y0Clamp = Math.max(16, kmToY(0.5));
+          const y7Clamp = clamp(y7Ref, 40, STAGE_H - 40);
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 5]);
+          ctx.strokeRect(predRightX, y0Clamp, predW, Math.max(30, y7Clamp - y0Clamp - 4));
+          ctx.setLineDash([]);
+          kit.drawPill(predRightX + 14, clamp((y0Clamp + y7Clamp) * 0.5 - 24, 34, y7Clamp - 52), "0-7km 花岗岩层", COLORS.soft, 0.92, 1.12);
+
+          // 7.0km 地震波折返预测线 (visible immediately at t=0!)
+          if (y7Ref > 24 && y7Ref < STAGE_H - 24) {
+            ctx.strokeStyle = breakProg > 0.2 ? COLORS.red : COLORS.gold;
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(predRightX - 18, y7Ref);
+            ctx.lineTo(STAGE_W - 28, y7Ref);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (breakProg < 0.85) {
+              kit.drawPill(predRightX + 14, y7Ref - 44, "7.0km 地震波折返线", COLORS.gold, 1 - breakProg * 0.9, 1.10);
+            }
+          }
+
+          // Lower textbook zone: 7km 以下 预测玄武岩层 -> flashes red at 00:38 and swaps to "实测：仍为花岗岩"!
+          if (y7Clamp < STAGE_H - 28) {
+            const flashPulse = breakProg > 0.05 && breakProg < 0.95 ? (0.55 + 0.45 * Math.sin(t * 18)) : 0;
+            ctx.fillStyle = breakProg > 0.15
+              ? `rgba(255, 59, 48, ${0.14 + 0.18 * flashPulse})`
+              : "rgba(99, 102, 241, 0.12)";
+            ctx.fillRect(predRightX, y7Clamp + 4, predW, STAGE_H - y7Clamp - 18);
+            ctx.strokeStyle = breakProg > 0.15 ? "rgba(255, 59, 48, 0.78)" : "rgba(129, 140, 248, 0.55)";
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([6, 5]);
+            ctx.strokeRect(predRightX, y7Clamp + 4, predW, STAGE_H - y7Clamp - 18);
+            ctx.setLineDash([]);
+
+            const lowerTagY = clamp(y7Clamp + 22, 60, STAGE_H - 58);
+            if (breakProg < 0.5) {
+              kit.drawPill(predRightX + 14, lowerTagY, "7km以下 预测玄武岩", "#818CF8", 1 - breakProg * 2, 1.12);
+            } else {
+              kit.drawPill(predRightX + 14, lowerTagY, "实测：仍为花岗岩", COLORS.red, (breakProg - 0.5) * 2, 1.15);
+            }
+          }
+
+          // 00:32 Animated Seismic Pulse Wave bouncing sharply off 7.0km boundary!
+          if (t >= 1.2 && t <= tWater - 0.5 && y7Ref > 40 && y7Ref < STAGE_H - 20) {
+            const waveAlpha = EASE.power2Out(clamp((t - 1.2) / 0.4, 0, 1)) * (1 - EASE.power2In(clamp((t - (tWater - 1.5)) / 1.0, 0, 1)));
+            const cycle = ((t - 1.2) % 2.4) / 2.4;
+            const waveStart = { x: 245, y: 18 };
+            const waveHit = { x: 350, y: y7Ref };
+            const waveOut = { x: 465, y: 18 };
+            ctx.save();
+            ctx.globalAlpha = waveAlpha;
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(waveStart.x, waveStart.y);
+            if (cycle < 0.5) {
+              const u1 = cycle * 2;
+              const hx = lerp(waveStart.x, waveHit.x, u1);
+              const hy = lerp(waveStart.y, waveHit.y, u1);
+              ctx.lineTo(hx, hy);
+              ctx.stroke();
+              ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+            } else {
+              const u2 = (cycle - 0.5) * 2;
+              ctx.lineTo(waveHit.x, waveHit.y);
+              const hx = lerp(waveHit.x, waveOut.x, u2);
+              const hy = lerp(waveHit.y, waveOut.y, u2);
+              ctx.lineTo(hx, hy);
+              ctx.stroke();
+              // Bounce ripple ring at 7.0km
+              ctx.beginPath();
+              ctx.arc(waveHit.x, waveHit.y, 8 + u2 * 38, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(255, 184, 0, ${(1 - u2) * 0.85})`;
+              ctx.lineWidth = 2.2;
+              ctx.stroke();
+              ctx.beginPath(); ctx.arc(hx, hy, 5.5, 0, Math.PI * 2); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+            }
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // 2) 3~6 km High-Pressure Water Fissures & Glowing Cyan Droplets
+          const waterA = EASE.power2Out(clamp((t - Math.max(2.0, tWater - 1.8)) / 0.8, 0, 1)) * 0.85 + 0.15;
+          const y3 = kmToY(3.0), y6 = kmToY(6.0);
+          if (y6 > 0 && y3 < STAGE_H) {
+            bgCtx.save();
+            bgCtx.globalAlpha = waterA;
+            for (let i = 0; i < 24; i++) {
+              const fx = 140 + hash2(i, 1.9) * 560;
+              const fkm = 3.2 + hash2(i, 4.3) * 2.6;
+              const fy = kmToY(fkm);
+              const shimmer = 0.55 + 0.45 * Math.sin(t * 4.2 + i * 1.3);
+              // Glowing fissure vein
+              bgCtx.strokeStyle = `rgba(56, 189, 248, ${0.42 * shimmer})`;
+              bgCtx.lineWidth = 1.8;
+              bgCtx.beginPath();
+              bgCtx.moveTo(fx - 26, fy - 4);
+              bgCtx.lineTo(fx, fy + 2);
+              bgCtx.lineTo(fx + 28, fy - 3);
+              bgCtx.stroke();
+              // Pressurized water light dot
+              bgCtx.beginPath();
+              bgCtx.arc(fx, fy + 2, 3.2 * shimmer + 1.2, 0, Math.PI * 2);
+              bgCtx.fillStyle = `rgba(0, 229, 168, ${0.85 * shimmer})`;
+              bgCtx.fill();
+            }
+            bgCtx.restore();
+          }
+
+          // 3) 7.0 km Pressure Metamorphism Ripple Band + Refracted Seismic Waves
+          const y7 = kmToY(7.0);
+          if (y7 > -40 && y7 < STAGE_H + 40) {
+            const metaA = EASE.power2Out(clamp((t - (tSeismic - 0.5)) / 0.8, 0, 1));
+            bgCtx.save();
+            bgCtx.globalAlpha = metaA;
+            // Metamorphic pressure wave band (height 54px centered at 7.0km)
+            const mg = bgCtx.createLinearGradient(0, y7 - 28, 0, y7 + 28);
+            mg.addColorStop(0, "rgba(255, 59, 48, 0.0)");
+            mg.addColorStop(0.5, "rgba(255, 59, 48, 0.34)");
+            mg.addColorStop(1, "rgba(255, 59, 48, 0.0)");
+            bgCtx.fillStyle = mg;
+            bgCtx.fillRect(0, y7 - 28, STAGE_W, 56);
+
+            // Animated horizontal pressure ripples across 7.0km
+            for (let r = -1; r <= 1; r++) {
+              bgCtx.strokeStyle = r === 0 ? "rgba(255, 184, 0, 0.82)" : "rgba(255, 59, 48, 0.45)";
+              bgCtx.lineWidth = r === 0 ? 2.0 : 1.2;
+              bgCtx.beginPath();
+              for (let x = 110; x <= STAGE_W - 40; x += 12) {
+                const wy = y7 + r * 14 + Math.sin(x * 0.035 - t * 3.8 + r) * 4.5;
+                if (x === 110) bgCtx.moveTo(x, wy);
+                else bgCtx.lineTo(x, wy);
+              }
+              bgCtx.stroke();
+            }
+            bgCtx.restore();
+          }
+
+          // 4) Left Depth Ruler (Mobile +15% larger font & higher contrast, ZERO text overlap!)
+          ctx.save();
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.34)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(106, 16);
+          ctx.lineTo(106, STAGE_H - 16);
+          ctx.stroke();
+
+          ctx.font = `800 18px ${MONO}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "right";
+          for (let km = 1; km <= 10; km++) {
+            const ky = kmToY(km);
+            if (ky < 20 || ky > STAGE_H - 20) continue;
+            const isKey = km === 3 || km === 6 || km === 7;
+            ctx.strokeStyle = isKey ? COLORS.gold : "rgba(248, 250, 252, 0.42)";
+            ctx.beginPath();
+            ctx.moveTo(94, ky);
+            ctx.lineTo(106, ky);
+            ctx.stroke();
+            ctx.fillStyle = isKey ? COLORS.gold : "#CBD5E1";
+            ctx.fillText(`${km}.0 km`, 88, ky);
+          }
+          ctx.textAlign = "left";
+
+          // 5) Central Vertical Borehole & Descending Drill Bit (x = 420)
+          const boreX = 420;
+          const drillY = kmToY(curDepthKm);
+          ctx.fillStyle = "rgba(5, 7, 11, 0.82)";
+          ctx.fillRect(boreX - 11, 0, 22, clamp(drillY, 0, STAGE_H));
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(boreX - 11, 0); ctx.lineTo(boreX - 11, drillY);
+          ctx.moveTo(boreX + 11, 0); ctx.lineTo(boreX + 11, drillY);
+          ctx.stroke();
+
+          // Spinning drill pipe
+          ctx.strokeStyle = "#F8FAFC";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(boreX, 0);
+          ctx.lineTo(boreX, Math.max(0, drillY - 8));
+          ctx.stroke();
+
+          // Glowing drill head
+          const bitG = ctx.createRadialGradient(boreX, drillY, 3, boreX, drillY, 42);
+          bitG.addColorStop(0, "rgba(255, 184, 0, 0.95)");
+          bitG.addColorStop(0.5, "rgba(255, 59, 48, 0.35)");
+          bitG.addColorStop(1, "rgba(255, 59, 48, 0.0)");
+          ctx.fillStyle = bitG;
+          ctx.beginPath();
+          ctx.arc(boreX, drillY, 42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = COLORS.gold;
+          ctx.beginPath();
+          ctx.moveTo(boreX - 11, drillY - 9);
+          ctx.lineTo(boreX + 11, drillY - 9);
+          ctx.lineTo(boreX, drillY + 13);
+          ctx.closePath();
+          ctx.fill();
+
+          // 6) Cleanly Spaced Non-Overlapping Stratum Tags (+15% Mobile Font Scale & High Contrast!)
+          const yWaterTag = clamp(kmToY(4.3), 48, STAGE_H - 190);
+          if (t >= tWater - 1.5) {
+            const wA = EASE.power3Out(clamp((t - (tWater - 1.5)) / 0.5, 0, 1));
+            kit.drawPill(122, yWaterTag, "3-6km 高压自由水", COLORS.blue, wA, 1.15);
+          }
+
+          if (y7 > 30 && y7 < STAGE_H - 64) {
+            const mA = EASE.power3Out(clamp((t - (tMeta - 0.8)) / 0.5, 0, 1));
+            kit.drawPill(122, y7 + 16, "7.0km 压力变质带", COLORS.red, mA, 1.15);
+          }
+
+          const nbA = EASE.power3Out(clamp((t - (tNoBasalt - 0.5)) / 0.5, 0, 1));
+          kit.drawBadge({
+            x: STAGE_W - 294, y: 26, w: 238, h: 78,
+            tag: "7km 岩芯实测",
+            value: "无玄武岩",
+            accent: COLORS.red,
+            alpha: nbA,
+            fontScale: 1.15,
+          });
+
+          // 7) Microfossil Magnifier PiP Floating Window (bottom-right quadrant cx=830, cy=345, r=92)
+          const fosStart = Math.min(tFossil - 1.6, PAGE_LEN - 5.2);
+          const fosA = EASE.backOut(clamp((t - fosStart) / 0.65, 0, 1));
+          if (fosA > 0.02) {
+            const cx = 825, cy = 345, r = 92 * clamp(fosA, 0, 1.05);
+            const srcY = clamp(kmToY(6.0), 80, STAGE_H - 80);
+
+            // Leader line from 6.0km borehole wall to magnifier lens
+            ctx.save();
+            ctx.globalAlpha = clamp(fosA, 0, 1);
+            ctx.strokeStyle = COLORS.cyan;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(boreX + 14, srcY);
+            ctx.lineTo(cx - r, cy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Circular microscopic lens backdrop
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = "#081C24";
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Microscope reticle grid
+            ctx.strokeStyle = "rgba(0, 229, 168, 0.16)";
+            ctx.lineWidth = 1;
+            for (let g = -80; g <= 80; g += 26) {
+              ctx.beginPath(); ctx.moveTo(cx + g, cy - r); ctx.lineTo(cx + g, cy + r); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(cx - r, cy + g); ctx.lineTo(cx + r, cy + g); ctx.stroke();
+            }
+
+            // Animated Precambrian Plankton Microfossils (acritarchs / organic micro-spheres)
+            for (let i = 0; i < 9; i++) {
+              const ang = hash2(i, 2.1) * Math.PI * 2 + t * 0.28 * (i % 2 ? 1 : -1);
+              const dist = 16 + hash2(i, 6.4) * 58;
+              const mx = cx + Math.cos(ang) * dist;
+              const my = cy + Math.sin(ang) * dist;
+              const mr = 7 + hash2(i, 8.8) * 9;
+              ctx.beginPath();
+              ctx.arc(mx, my, mr, 0, Math.PI * 2);
+              ctx.fillStyle = i % 2 === 0 ? "rgba(0, 229, 168, 0.32)" : "rgba(255, 184, 0, 0.30)";
+              ctx.fill();
+              ctx.strokeStyle = i % 2 === 0 ? COLORS.cyan : COLORS.gold;
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+              // Nucleus dot
+              ctx.beginPath();
+              ctx.arc(mx + mr * 0.2, my - mr * 0.15, mr * 0.28, 0, Math.PI * 2);
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fill();
+            }
+            ctx.restore();
+
+            // Lens bezel ring
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = COLORS.cyan;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Short label below magnifier (<= 8 chars, +15% mobile font scale)
+            kit.drawPill(cx - 96, cy + r + 12, "6km 微体化石", COLORS.cyan, clamp(fosA, 0, 1), 1.15);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+{
+  "episode_id": "s02_ep01_kola_borehole",
+  "season": 2,
+  "episode_number": 1,
+  "title": "1970 科拉半岛超深钻孔 · 人类垂直钻入地下12,262米的物理极限",
+  "chapters": [
+    "01 纵深极限",
+    "02 极地钻塔",
+    "03 推翻教科书",
+    "04 塑性断钻",
+    "05 地壳尺度"
+  ],
+  "pronunciation_overrides": {
+    "地壳": "帝确"
+  },
+  "scenes": [
+    {
+      "id": "S01A",
+      "code": "S01A_HOOK_EVEREST",
+      "chapter": "01 纵深极限",
+      "voice_lead_ms": 60,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S01A_P1",
+          "rate": "+2%",
+          "display_phrased": "往地下垂直钻进12,262米，|比珠穆朗玛峰高出三公里多。",
+          "tts_sentence": "往地下垂直钻进一万二千二百六十二米，比珠穆朗玛峰高出三公里多。"
+        }
+      ],
+      "triggers": { "hook_depth_12262": "12,262米", "hook_everest": "珠穆朗玛峰" }
+    },
+    {
+      "id": "S01B",
+      "code": "S01B_HOOK_180C",
+      "chapter": "01 纵深极限",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S01B_P1",
+          "rate": "+2%",
+          "display_phrased": "没有沸腾岩浆，|钻头却在十二公里深处，|被180度高温和像塑料一样流动的岩石死死咬断！",
+          "tts_sentence": "没有沸腾岩浆，钻头却在十二公里深处，被一百八十度高温和像塑料一样流动的岩石死死咬断！"
+        }
+      ],
+      "triggers": { "hook_temp_180": "180度高温", "hook_plastic_rock": "像塑料一样流动" }
+    },
+    {
+      "id": "S02A",
+      "code": "S02A_KOLA_LOCK",
+      "chapter": "02 极地钻塔",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S02A_P1",
+          "rate": "+2%",
+          "display_phrased": "这是人类离地心最近的极限远征。|坐标锁定北极圈边缘，俄罗斯科拉半岛。",
+          "tts_sentence": "这是人类离地心最近的极限远征。坐标锁定北极圈边缘，俄罗斯科拉半岛。"
+        }
+      ],
+      "triggers": { "loc_kola": "科拉半岛" }
+    },
+    {
+      "id": "S02B",
+      "code": "S02B_RIG_WIREFRAME",
+      "chapter": "02 极地钻塔",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S02B_P1",
+          "rate": "+2%",
+          "display_phrased": "美苏登月竞赛刚落幕，|苏联转头就在北极圈架起60米高的钢铁巨兽，|誓要一口气钻穿大陆地壳！",
+          "tts_sentence": "美苏登月竞赛刚落幕，苏联转头就在北极圈架起六十米高的钢铁巨兽，誓要一口气钻穿大陆地壳！"
+        }
+      ],
+      "triggers": { "rig_beast": "钢铁巨兽", "target_crust": "大陆地壳" }
+    },
+    {
+      "id": "S03A",
+      "code": "S03A_SEISMIC_PRED",
+      "chapter": "03 推翻教科书",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S03A_P1",
+          "rate": "+2%",
+          "display_phrased": "教科书断言，地震波在七千米拐弯，|正是花岗岩过渡到玄武岩的分界。",
+          "tts_sentence": "教科书断言，地震波在七千米拐弯，正是花岗岩过渡到玄武岩的分界。"
+        }
+      ],
+      "triggers": { "seismic_7000": "七千米" }
+    },
+    {
+      "id": "S03B",
+      "code": "S03B_NO_BASALT",
+      "chapter": "03 推翻教科书",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S03B_P1",
+          "rate": "+2%",
+          "display_phrased": "但一切远超预期。|钻破七千米，提上来的全是花岗岩，|根本没有玄武岩！",
+          "tts_sentence": "但一切远超预期。钻破七千米，提上来的全是花岗岩，根本没有玄武岩！"
+        }
+      ],
+      "triggers": { "no_basalt": "根本没有玄武岩" }
+    },
+    {
+      "id": "S03C",
+      "code": "S03C_METAMORPHISM",
+      "chapter": "03 推翻教科书",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S03C_P1",
+          "rate": "+2%",
+          "display_phrased": "原来是极端高压让花岗岩发生了物理变质。",
+          "tts_sentence": "原来是极端高压让花岗岩发生了物理变质。"
+        }
+      ],
+      "triggers": { "metamorphism": "物理变质" }
+    },
+    {
+      "id": "S03D",
+      "code": "S03D_WATER_FOSSIL",
+      "chapter": "03 推翻教科书",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S03D_P1",
+          "rate": "+2%",
+          "display_phrased": "三到六公里岩缝封存着高压自由水，|六公里深处竟钻出远古浮游生物微体化石！",
+          "tts_sentence": "三到六公里岩缝封存着高压自由水，六公里深处竟钻出远古浮游生物微体化石！"
+        }
+      ],
+      "triggers": { "deep_water": "高压自由水", "deep_fossil": "微体化石" }
+    },
+    {
+      "id": "S04A",
+      "code": "S04A_RECORD_SPRINT",
+      "chapter": "04 塑性断钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S04A_P1",
+          "rate": "+2%",
+          "display_phrased": "1979年破9,583米夺世界第一，|1989年定格在12,262米。",
+          "tts_sentence": "一九七九年破九千五百八十三米夺世界第一，一九八九年定格在一万二千二百六十二米。"
+        }
+      ],
+      "triggers": { "depth_9583": "9,583米", "depth_12262": "12,262米" }
+    },
+    {
+      "id": "S04B1",
+      "code": "S04B1_TEMP_180",
+      "chapter": "04 塑性断钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S04B1_P1",
+          "rate": "+2%",
+          "display_phrased": "可逼停远征的是温度——|原预测仅100度，11,882米实测竟飙到180度！",
+          "tts_sentence": "可逼停远征的是温度——原预测仅一百度，一万一千八百八十二米实测竟飙到一百八十度！"
+        }
+      ],
+      "triggers": { "temp_180": "180度" }
+    },
+    {
+      "id": "S04B2",
+      "code": "S04B2_PLASTIC_SQUEEZE",
+      "chapter": "04 塑性断钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S04B2_P1",
+          "rate": "+2%",
+          "display_phrased": "高温高压下岩石像塑料般流动，|刚钻开的井壁瞬间回弹合拢。",
+          "tts_sentence": "高温高压下岩石像塑料般流动，刚钻开的井壁瞬间回弹合拢。"
+        }
+      ],
+      "triggers": { "rebound": "回弹合拢" }
+    },
+    {
+      "id": "S04C",
+      "code": "S04C_THREE_SNAPS_STAMP",
+      "chapter": "04 塑性断钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S04C_P1",
+          "rate": "+2%",
+          "display_phrased": "1984年咬断五公里钻杆，1990年再断，|1992年被迫停工，最终铁盖焊死。",
+          "tts_sentence": "一九八四年咬断五公里钻杆，一九九零年再断，一九九二年被迫停工，最终铁盖焊死。"
+        }
+      ],
+      "triggers": { "snap_1984": "1984年", "snap_1990": "1990年", "stop_1992": "1992年" }
+    },
+    {
+      "id": "S05A",
+      "code": "S05A_QATAR_LWELL",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05A_P1",
+          "rate": "+2%",
+          "display_phrased": "2008年卡塔尔水平井以12,289米破总长纪录，|但垂深仅1,387米；",
+          "tts_sentence": "二零零八年卡塔尔水平井以一万两千两百八十九米破总长纪录，但垂深仅一千三百八十七米；"
+        }
+      ],
+      "triggers": { "qatar_12289": "12,289米", "qatar_vert_1387": "1,387米" }
+    },
+    {
+      "id": "S05B",
+      "code": "S05B_KOLA_CROWN",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05B_P1",
+          "rate": "+2%",
+          "display_phrased": "论垂直深钻，科拉超深钻孔至今无人超越。",
+          "tts_sentence": "论垂直深钻，科拉超深钻孔至今无人超越。"
+        }
+      ],
+      "triggers": { "kola_crown": "科拉超深钻孔" }
+    },
+    {
+      "id": "S05C",
+      "code": "S05C_CRUST_ARC",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05C_P1",
+          "rate": "+2%",
+          "display_phrased": "可十二公里只划破35公里地壳的三分之一，|不到地球半径千分之二。",
+          "tts_sentence": "可十二公里只划破三十五公里地壳的三分之一，不到地球半径千分之二。"
+        }
+      ],
+      "triggers": { "crust_35km": "35公里地壳", "apple_skin": "千分之二" }
+    },
+    {
+      "id": "S05D",
+      "code": "S05D_SOLAR_ROCK",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05D_P1",
+          "rate": "+2%",
+          "display_phrased": "人类已飞出太阳系，|却连脚下几十公里厚的岩石都凿不穿。",
+          "tts_sentence": "人类已飞出太阳系，却连脚下几十公里厚的岩石都凿不穿。"
+        }
+      ],
+      "triggers": { "thick_rock": "几十公里厚的岩石" }
+    },
+    {
+      "id": "S05E1",
+      "code": "S05E1_OCEAN_PIVOT",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05E1_P1",
+          "rate": "+2%",
+          "display_phrased": "既然大陆地壳太厚凿不穿，|那直接去海底钻最薄的地方呢？",
+          "tts_sentence": "既然大陆地壳太厚凿不穿，那直接去海底钻最薄的地方呢？"
+        }
+      ],
+      "triggers": { "outro_next_file": "既然大陆地壳太厚" }
+    },
+    {
+      "id": "S05E2",
+      "code": "S05E2_MOHOLE_ARC",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 280,
+      "parts": [
+        {
+          "part_id": "S05E2_P1",
+          "rate": "+2%",
+          "display_phrased": "其实早在1961年，|美国人就把钻探船开进墨西哥外海，",
+          "tts_sentence": "其实早在1961年，美国人就把钻探船开进墨西哥外海，"
+        }
+      ],
+      "triggers": { "outro_mexico": "墨西哥外海" }
+    },
+    {
+      "id": "S05F",
+      "code": "S05F_MOHOLE_LOCK_BRAND",
+      "chapter": "05 地壳尺度",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 2700,
+      "parts": [
+        {
+          "part_id": "S05F_P1",
+          "rate": "+2%",
+          "display_phrased": "开启了人类首次深海打穿地壳的疯狂实验——莫霍计划。",
+          "tts_sentence": "开启了人类首次深海打穿地壳的疯狂实验——莫霍计划。"
+        }
+      ],
+      "triggers": { "outro_mohole": "莫霍计划" }
+    }
+  ]
+}

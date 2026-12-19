@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S04A — 破纪录冲刺：9,583m平滑递增至12,262m与贝尔塔罗杰斯钻井对比</title>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2 } = window.KOLA;
+
+      window.KOLA.initScene({
+        chapterIdx: 3,
+        epSub: "破纪录冲刺 · 9,583m → 12,262m",
+        defaultLen: 8.0,
+        stages: [],
+        draw(t, { ctx, bgCtx, kit, qs, PAGE_LEN }) {
+          // Smooth continuous depth climb: reaches EXACT -12,262 m right as narrator speaks "12,262米" and holds rock-solid!
+          const u = clamp(t / Math.max(1.0, PAGE_LEN - 1.15), 0, 1);
+          const depthProg = EASE.power2InOut(u);
+          const curDepthM = u >= 0.999 ? 12262 : lerp(9583, 12262, depthProg);
+          const curYear = Math.round(lerp(1979, 1989, depthProg));
+
+          // Camera pushes continuously vertically downward tracking the Kola drill bit
+          const PX_PER_M = 0.115; // 1km = 115px
+          const camCenterM = lerp(9200, 11400, depthProg);
+          const mToY = (m) => STAGE_H * 0.44 + (m - camCenterM) * PX_PER_M;
+
+          // 1) Full-bleed Textured Deep Granite Strata (8,000m -> 13,500m)
+          const bands = [
+            { m0: 7000,  m1: 9583,  col: "#242B3D", vein: "rgba(56,189,248,0.18)", heat: 0.15, seed: 601 },
+            { m0: 9583,  m1: 11000, col: "#2F2432", vein: "rgba(255,184,0,0.20)",  heat: 0.38, seed: 602 },
+            { m0: 11000, m1: 13800, col: "#3E1E24", vein: "rgba(255,90,48,0.28)",  heat: 0.72, seed: 603 },
+          ];
+          for (const b of bands) {
+            const y0 = mToY(b.m0), y1 = mToY(b.m1);
+            if (y1 < 0 || y0 > STAGE_H) continue;
+            kit.drawRockStrata(bgCtx, 0, Math.max(0, y0), STAGE_W, Math.min(STAGE_H, y1) - Math.max(0, y0) + 1, b.col, b.vein, b.seed, b.heat);
+          }
+
+          // Rising deep thermal sparks
+          for (let i = 0; i < 24; i++) {
+            const px = hash2(i, 4.2) * STAGE_W;
+            const py = STAGE_H - ((t * (32 + hash2(i, 7.1) * 44) + hash2(i, 1.8) * STAGE_H) % STAGE_H);
+            bgCtx.beginPath();
+            bgCtx.arc(px, py, 1.6 + hash2(i, 9.3) * 2.2, 0, Math.PI * 2);
+            bgCtx.fillStyle = "rgba(255, 160, 72, 0.36)";
+            bgCtx.fill();
+          }
+
+          // 2) Left Depth Ruler (9km -> 13km)
+          ctx.save();
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.32)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(108, 16); ctx.lineTo(108, STAGE_H - 16);
+          ctx.stroke();
+
+          ctx.font = `800 18px ${MONO}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "right";
+          for (let km = 8; km <= 13; km++) {
+            const ky = mToY(km * 1000);
+            if (ky < 18 || ky > STAGE_H - 18) continue;
+            ctx.strokeStyle = "rgba(248, 250, 252, 0.42)";
+            ctx.beginPath(); ctx.moveTo(96, ky); ctx.lineTo(108, ky); ctx.stroke();
+            ctx.fillStyle = "#CBD5E1";
+            ctx.fillText(`${km}.0 km`, 90, ky);
+          }
+          ctx.textAlign = "left";
+
+          // 3) Comparison Reference Shaft: US Bertha Rogers Well (-9,583m, 1974 World Record!)
+          const usX = 270;
+          const y9583 = mToY(9583);
+          const usIn = EASE.power3Out(clamp((t - 0.25) / 0.6, 0, 1));
+          if (usIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = usIn;
+            // US shaft descending down to -9,583m and STOPPING there!
+            ctx.fillStyle = "rgba(5, 7, 11, 0.72)";
+            ctx.fillRect(usX - 9, 0, 18, Math.max(0, y9583));
+            ctx.strokeStyle = COLORS.cyan;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(usX, 0); ctx.lineTo(usX, Math.max(0, y9583));
+            ctx.stroke();
+
+            // Horizontal dashed world-record benchmark line at -9,583m
+            if (y9583 > 10 && y9583 < STAGE_H - 10) {
+              ctx.strokeStyle = "rgba(0, 229, 168, 0.68)";
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([7, 5]);
+              ctx.beginPath();
+              ctx.moveTo(116, y9583); ctx.lineTo(STAGE_W - 320, y9583);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.beginPath();
+              ctx.arc(usX, y9583, 6, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.cyan;
+              ctx.fill();
+
+              kit.drawPill(126, y9583 - 46, "美·贝尔塔罗杰斯井", COLORS.cyan, usIn, 1.1);
+              ctx.font = `800 18px ${MONO}`;
+              ctx.fillStyle = COLORS.cyan;
+              ctx.fillText("-9,583 m (1974)", 130, y9583 + 16);
+            }
+            ctx.restore();
+          }
+
+          // 4) Main Kola SG-3 Vertical Borehole Shaft blasting past -9,583m down to -12,262m (x = 530)
+          const kolaX = 530;
+          const drillY = mToY(curDepthM);
+
+          ctx.fillStyle = "rgba(5, 7, 11, 0.85)";
+          ctx.fillRect(kolaX - 13, 0, 26, Math.max(0, drillY));
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(kolaX - 13, 0); ctx.lineTo(kolaX - 13, drillY);
+          ctx.moveTo(kolaX + 13, 0); ctx.lineTo(kolaX + 13, drillY);
+          ctx.stroke();
+
+          // Rotating steel drill pipe
+          ctx.strokeStyle = "#F8FAFC";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(kolaX, 0); ctx.lineTo(kolaX, Math.max(0, drillY - 10));
+          ctx.stroke();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.2;
+          const fl = (t * 210) % 24;
+          for (let ry = fl; ry < drillY - 12; ry += 24) {
+            ctx.beginPath(); ctx.moveTo(kolaX - 6, ry); ctx.lineTo(kolaX + 6, ry + 7); ctx.stroke();
+          }
+
+          // Glowing drill bit head
+          const halo = ctx.createRadialGradient(kolaX, drillY, 4, kolaX, drillY, 56);
+          halo.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+          halo.addColorStop(0.35, "rgba(255, 184, 0, 0.78)");
+          halo.addColorStop(0.7, "rgba(255, 59, 48, 0.34)");
+          halo.addColorStop(1, "rgba(255, 59, 48, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(kolaX, drillY, 56, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = COLORS.gold;
+          ctx.beginPath();
+          ctx.moveTo(kolaX - 13, drillY - 10);
+          ctx.lineTo(kolaX + 13, drillY - 10);
+          ctx.lineTo(kolaX, drillY + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Delta depth ruler showing lead over US Bertha Rogers well!
+          if (curDepthM > 9700 && y9583 < drillY - 20) {
+            const deltaM = Math.round(curDepthM - 9583);
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(kolaX + 28, Math.max(10, y9583));
+            ctx.lineTo(kolaX + 28, drillY);
+            ctx.stroke();
+            ctx.font = `800 18px ${MONO}`;
+            ctx.fillStyle = COLORS.gold;
+            ctx.fillText(`+${deltaM.toLocaleString("en-US")} m`, kolaX + 38, (Math.max(10, y9583) + drillY) * 0.5);
+          }
+
+          // 5) Right-side High-Contrast Depth Sprint Telemetry Panel (-9,583m -> -12,262m)
+          const gx = 744, gy = 28, gw = 308, gh = 228;
+          ctx.fillStyle = "rgba(7, 12, 24, 0.88)";
+          ctx.fillRect(gx, gy, gw, gh);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillRect(gx, gy, 5, gh);
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.22)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(gx + 0.5, gy + 0.5, gw - 1, gh - 1);
+
+          ctx.textBaseline = "top";
+          ctx.font = `700 18px ${SANS}`;
+          ctx.fillStyle = "#E2E8F0";
+          ctx.fillText("世界纪录冲刺", gx + 18, gy + 14);
+
+          ctx.font = `800 22px ${MONO}`;
+          ctx.fillStyle = COLORS.cyan;
+          ctx.textAlign = "right";
+          ctx.fillText(`${curYear} 年`, gx + gw - 16, gy + 12);
+          ctx.textAlign = "left";
+
+          ctx.font = `900 42px ${MONO}`;
+          ctx.fillStyle = COLORS.gold;
+          ctx.shadowColor = "rgba(0,0,0,0.85)";
+          ctx.shadowBlur = 6;
+          ctx.fillText(`-${Math.round(curDepthM).toLocaleString("en-US")}`, gx + 18, gy + 60);
+          ctx.font = `700 20px ${SANS}`;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("米", gx + gw - 42, gy + 74);
+          ctx.shadowBlur = 0;
+
+          // Smooth Progress Bar 9,583m -> 12,262m
+          const bx = gx + 18, by = gy + 132, bw = gw - 36, bh = 14;
+          ctx.fillStyle = "rgba(148, 163, 184, 0.24)";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillRect(bx, by, bw * depthProg, bh);
+
+          ctx.font = `700 15px ${MONO}`;
+          ctx.fillStyle = COLORS.soft;
+          ctx.fillText("9,583m", bx, by + 22);
+          ctx.textAlign = "right";
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("12,262m MAX", bx + bw, by + 22);
+          ctx.textAlign = "left";
+
+          if (depthProg > 0.72) {
+            const winA = EASE.power3Out(clamp((depthProg - 0.72) / 0.22, 0, 1));
+            kit.drawPill(gx, gy + gh + 16, "人类垂直深钻第一", COLORS.gold, winA, 1.15);
+          }
+
+          ctx.restore();
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

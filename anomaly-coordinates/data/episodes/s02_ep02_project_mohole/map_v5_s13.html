@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.02 S13 — 1966 · 美国国会切断拨款</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+
+      const GUA = [-118.28, 28.88];
+      const SD  = [-117.16, 32.72];
+      const BAJA = [-115.72, 29.95];
+      const DC  = [-77.01, 38.89];
+      const ATL = [-60.0, 25.0];
+
+      // Full geographical context around Guadalupe Island (Baja coast, San Diego, 240km ruler, bathymetry, lat/lon)
+      function drawBajaSpatialRef(ctx, map, kit, t, showRoute) {
+        const pG = map.project(GUA);
+        const pSD = map.project(SD);
+        const pB = map.project(BAJA);
+
+        // Procedural bathymetric depth contour rings around Guadalupe trench
+        ctx.save();
+        const contours = [
+          { r: 58, lbl: "-1000m", a: 0.34 },
+          { r: 102, lbl: "-2500m", a: 0.26 },
+          { r: 148, lbl: "-3600m", a: 0.22 },
+        ];
+        contours.forEach((c, i) => {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${c.a})`;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.ellipse(pG.x, pG.y, c.r * 1.25, c.r * 0.85, -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = `700 13px 'Consolas', monospace`;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+          ctx.fillText(c.lbl, pG.x - c.r * 1.18, pG.y + 18 + i * 14);
+        });
+
+        // Lat/Lon coordinate labels along edges
+        ctx.font = `700 13px 'Consolas', monospace`;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
+        ctx.fillText("32°N", 16, 108);
+        ctx.fillText("30°N", 16, 278);
+        ctx.fillText("28°N", 16, 448);
+        ctx.fillText("118°W", 360, 586);
+        ctx.fillText("116°W", 640, 586);
+
+        // 240km tactical distance ruler: Baja Peninsula -> Guadalupe Island
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pG.x, pG.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORS.cyan;
+        ctx.beginPath(); ctx.arc(pB.x, pB.y, 4, 0, Math.PI * 2); ctx.fill();
+        const mx = (pB.x + pG.x) * 0.5, my = (pB.y + pG.y) * 0.5;
+        kit.drawPill(mx + 12, my - 22, "距半岛 240 km", COLORS.cyan, 0.92);
+
+        // San Diego Port reference beacon + optional sailing route
+        ctx.fillStyle = COLORS.gold;
+        ctx.beginPath(); ctx.arc(pSD.x, pSD.y, 5, 0, Math.PI * 2); ctx.fill();
+        kit.drawPill(pSD.x + 76, pSD.y - 8, "圣迭戈港", COLORS.gold, 0.92);
+        if (showRoute) {
+          const u = EASE.power2Out(clamp(t / 2.6, 0, 1));
+          const sx = lerp(pSD.x, pG.x, u), sy = lerp(pSD.y, pG.y, u);
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(pSD.x, pSD.y); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.ink;
+          ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Draw tilted dark-crimson tactical stamp (e.g. '1966 · 国会断供')
+      function drawTiltedStamp(ctx, x, y, text, prog) {
+        if (prog <= 0.01) return;
+        const sc = lerp(1.42, 1.0, EASE.backOut(clamp(prog, 0, 1), 1.4));
+        ctx.save();
+        ctx.globalAlpha = clamp(prog * 2.5, 0, 1);
+        ctx.translate(x, y);
+        ctx.rotate(-0.16);
+        ctx.scale(sc, sc);
+        ctx.font = `900 34px 'Microsoft YaHei', sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 44, bh = 62;
+        ctx.fillStyle = "rgba(127, 29, 29, 0.86)";
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.strokeStyle = "#FF3B30";
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 0, 1);
+        ctx.restore();
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 地幔赌局", "02 悬空下钻", "03 深海取芯", "04 预算崩盘", "05 遗产坐标"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 02 期",
+        epSub: "1966 · 美国国会切断拨款",
+        motion: "zoomOut",
+        defaultLen: 6.2,
+        stages: [{ center: [-77.01, 38.89], zoom: 10.8, pitch: 40, bearing: 6 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+
+     const pDC = map.project(DC);
+     kit.drawPulse(pDC.x, pDC.y, t, COLORS.red, 1, 60);
+     kit.drawHudCard({ side: "left", y: 44, eyebrow: "1966 // HOUSE VOTE", hero: "1966", unit: "年", label: "国会切断项目拨款", accent: COLORS.red, progress: clamp(t / 0.45, 0, 1) });
+     if (t > 0.8) drawTiltedStamp(ctx, 640, 310, "1966 · 国会断供", clamp((t - 0.8) / 0.35, 0, 1));
+     
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

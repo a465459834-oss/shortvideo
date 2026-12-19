@@ -1,0 +1,786 @@
+/* 《经纬卷宗 · 时空多米诺》V5 公共战术地图与立体剖面套件（shared/map_v5_kit.js）
+ *
+ * 硬编码架构约束（消灭 PPT 站桩感）：
+ *  1. 强制持续相机缓动：每镜自动驱动超采样 1920x1080 浮点仿射相机（推进/拉远/平移）+ 实时雷达/等深线扫描，
+ *     保证任意 3 秒内均有肉眼可见的连续空间运动；
+ *  2. 强制 HUD 浮窗约束：单侧悬浮、最大宽度严格锁死 <= 画面宽度 35%（378px），
+ *     严禁横排三列并排卡片或占满全屏的静态折线图页面；
+ *  3. 强制中文字体锁定 Microsoft YaHei（严禁 Consolas 渲染中文）；
+ *  4. 尾帧零黑屏裁切：配合 Phase A/B 严格锁定 total_sec = last_vo_end + 0.35s。
+ */
+window.MAP_V5 = (function () {
+  "use strict";
+
+  const STAGE_W = 1080;
+  const STAGE_H = 608;
+  const MAX_HUD_W = Math.floor(STAGE_W * 0.35); // 378px hard cap (<= 35% width)
+  const SAFE = { x0: 36, x1: 924, y0: 32, y1: 540 };
+  const TAIL_LOCK_SEC = 0.35;
+
+  const COLORS = {
+    bg: "#05070B",
+    surfaceDeep: "#0B1220",
+    surfaceGlass: "rgba(11, 18, 32, 0.78)",
+    ink: "#F8FAFC",
+    muted: "#CBD5E1",
+    soft: "#94A3B8",
+    rule: "rgba(248, 250, 252, 0.16)",
+    gold: "#FFB800",
+    goldDim: "rgba(255, 184, 0, 0.22)",
+    red: "#FF3B30",
+    redDim: "rgba(255, 59, 48, 0.22)",
+    cyan: "#00E5A8",
+    cyanDim: "rgba(0, 229, 168, 0.20)",
+    oceanBlue: "#38BDF8",
+  };
+
+  // STRICT CHINESE FONT LOCK
+  const SANS = "'Microsoft YaHei', sans-serif";
+  const MONO = "'Consolas', 'Courier New', monospace";
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const EASE = {
+    power2Out: (t) => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); },
+    power2In: (t) => { t = clamp(t, 0, 1); return t * t; },
+    power2InOut: (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },
+    power3Out: (t) => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); },
+    power3InOut: (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    backOut: (t, s = 1.4) => {
+      t = clamp(t, 0, 1);
+      const c3 = s + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
+    },
+  };
+
+  function toVec(lon, lat) {
+    const rl = (lon * Math.PI) / 180;
+    const rp = (lat * Math.PI) / 180;
+    return [Math.cos(rp) * Math.cos(rl), Math.cos(rp) * Math.sin(rl), Math.sin(rp)];
+  }
+  function fromVec(v) {
+    return [
+      (Math.atan2(v[1], v[0]) * 180) / Math.PI,
+      (Math.asin(clamp(v[2], -1, 1)) * 180) / Math.PI,
+    ];
+  }
+  function slerpGeo(a, b, u) {
+    const v0 = toVec(a[0], a[1]);
+    const v1 = toVec(b[0], b[1]);
+    const dot = clamp(v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2], -1, 1);
+    const omega = Math.acos(dot);
+    if (omega < 1e-4) return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+    const sinO = Math.sin(omega);
+    const sa = Math.sin((1 - u) * omega) / sinO;
+    const sb = Math.sin(u * omega) / sinO;
+    return fromVec([sa * v0[0] + sb * v1[0], sa * v0[1] + sb * v1[1], sa * v0[2] + sb * v1[2]]);
+  }
+
+  function injectChromeDOM(cfg) {
+    const chapters = cfg.chapters || ["01 开篇", "02 定位", "03 取芯", "04 停摆", "05 遗产"];
+    const chapterIdx = clamp(cfg.chapterIdx || 0, 0, chapters.length - 1);
+    const epTag = cfg.epTag || "经纬卷宗 · 第二季 第 02 期";
+    const epSub = cfg.epSub || "莫霍计划 · 28.88°N 118.28°W";
+
+    const style = document.createElement("style");
+    style.textContent = `
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: #05070B; font-family: ${SANS};
+      }
+      #frame-9x16 {
+        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        background: #05070B;
+      }
+      #stage-bin {
+        position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+        z-index: 0; pointer-events: none; overflow: hidden;
+      }
+      #chrome-cover {
+        position: absolute; inset: 0; z-index: 2; background: #05070B;
+      }
+      #ep-eyebrow {
+        position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
+        display: flex; align-items: center; justify-content: space-between;
+        font: 700 16px/1 ${SANS}; letter-spacing: 1.5px;
+        color: rgba(255, 184, 0, 0.80);
+      }
+      #chapter-bar {
+        position: absolute; top: 598px; left: 24px; right: 24px; height: 48px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 4px;
+        border-top: 1px solid rgba(248, 250, 252, 0.14);
+      }
+      .ch-item {
+        position: relative; flex: 1; text-align: center;
+        font: 700 20px/46px ${SANS}; letter-spacing: 0.5px;
+        color: rgba(248, 250, 252, 0.34);
+      }
+      .ch-item.past { color: rgba(248, 250, 252, 0.56); }
+      .ch-item.active { color: #F8FAFC; }
+      .ch-item.active::after {
+        content: ""; position: absolute; left: 10%; right: 10%; bottom: 2px; height: 3px;
+        background: #FFB800;
+      }
+      .ch-sep {
+        width: 1px; height: 16px; background: rgba(248, 250, 252, 0.14); flex: 0 0 1px;
+      }
+      #stage-16x9 {
+        position: absolute; left: 0; top: 656px; width: 1080px; height: 608px;
+        overflow: hidden; background: #05070B;
+        border-top: 1px solid rgba(255, 184, 0, 0.30);
+        border-bottom: 1px solid rgba(255, 184, 0, 0.30);
+      }
+      #bg-canvas, #hud {
+        position: absolute; inset: 0; width: 1080px; height: 608px; pointer-events: none;
+      }
+      #bg-canvas { z-index: 3; }
+      #hud { z-index: 12; }
+      .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+      #vignette {
+        position: absolute; inset: 0; z-index: 5; pointer-events: none;
+        background:
+          radial-gradient(96% 90% at 48% 50%, rgba(11,18,32,0.0) 56%, rgba(5,7,11,0.44) 100%),
+          linear-gradient(180deg, rgba(5,7,11,0.30) 0%, rgba(5,7,11,0.0) 16%, rgba(5,7,11,0.0) 80%, rgba(5,7,11,0.54) 100%);
+      }
+      #watermark {
+        position: absolute; top: 12px; left: 22px; z-index: 18; pointer-events: none;
+        font: 700 15px/1 ${SANS}; letter-spacing: 2px;
+        color: rgba(248, 250, 252, 0.44);
+      }
+    `;
+    document.head.appendChild(style);
+
+    const barHtml = chapters.map((label, idx) => {
+      const cls = idx === chapterIdx ? "ch-item active" : idx < chapterIdx ? "ch-item past" : "ch-item";
+      return `<div class="${cls}">${label}</div>`;
+    }).join('<div class="ch-sep"></div>');
+
+    document.body.innerHTML = `
+      <div id="frame-9x16">
+        <div id="stage-bin"></div>
+        <div id="chrome-cover">
+          <div id="ep-eyebrow">
+            <span>${epTag}</span>
+            <span id="ep-sub">${epSub}</span>
+          </div>
+          <div id="chapter-bar">${barHtml}</div>
+          <div id="stage-16x9">
+            <canvas id="bg-canvas" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+            <div id="vignette"></div>
+            <canvas id="hud" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+            <div id="watermark">经纬卷宗 · 时空多米诺</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function makeSatStyle(maxzoom, brightMax, saturation, contrast) {
+    return {
+      version: 8,
+      sources: {
+        sat: {
+          type: "raster",
+          tiles: [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          ],
+          tileSize: 256,
+          maxzoom: maxzoom == null ? 15 : maxzoom,
+        },
+      },
+      layers: [
+        {
+          id: "sat-layer",
+          type: "raster",
+          source: "sat",
+          paint: {
+            "raster-brightness-min": 0.12,
+            "raster-brightness-max": brightMax == null ? 0.88 : brightMax,
+            "raster-saturation": saturation == null ? -0.22 : saturation,
+            "raster-contrast": contrast == null ? 0.25 : contrast,
+          },
+        },
+      ],
+    };
+  }
+
+  function makeKit(ctx, map) {
+    // Subtle live tactical grid + moving sonar scanline
+    function drawTacticalGrid(t) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.13)";
+      ctx.lineWidth = 1;
+      for (let x = 90; x < STAGE_W; x += 120) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, STAGE_H); ctx.stroke();
+      }
+      for (let y = 80; y < STAGE_H; y += 110) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(STAGE_W, y); ctx.stroke();
+      }
+      const sy = ((t * 58) % (STAGE_H + 60)) - 30;
+      const g = ctx.createLinearGradient(0, sy - 22, 0, sy + 22);
+      g.addColorStop(0, "rgba(0,229,168,0)");
+      g.addColorStop(0.5, "rgba(0,229,168,0.10)");
+      g.addColorStop(1, "rgba(0,229,168,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, sy - 22, STAGE_W, 44);
+      ctx.restore();
+    }
+
+    function drawTabularNumber(text, x, y, fontSize, color, align = "left", weight = 700) {
+      ctx.save();
+      ctx.font = `${weight} ${fontSize}px ${MONO}`;
+      ctx.fillStyle = color;
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      const digitW = ctx.measureText("0").width;
+      const items = [];
+      let totalW = 0;
+      for (const ch of String(text)) {
+        const isD = /[0-9]/.test(ch);
+        const w = isD ? digitW : ctx.measureText(ch).width;
+        items.push({ ch, w, isD });
+        totalW += w;
+      }
+      let cx = align === "right" ? x - totalW : align === "center" ? x - totalW * 0.5 : x;
+      for (const it of items) {
+        if (it.isD) {
+          const rw = ctx.measureText(it.ch).width;
+          ctx.fillText(it.ch, cx + (it.w - rw) * 0.5, y);
+        } else {
+          ctx.fillText(it.ch, cx, y);
+        }
+        cx += it.w;
+      }
+      ctx.restore();
+      return totalW;
+    }
+
+    // HARD-CAPPED Single-Side Floating Tactical HUD Card (width <= 35% = 378px, ZERO box-shadow, Microsoft YaHei)
+    function drawHudCard(opts) {
+      const side = opts.side === "right" ? "right" : "left";
+      const w = Math.min(MAX_HUD_W, opts.w || 336);
+      const h = opts.h || 114;
+      const x = side === "left" ? SAFE.x0 + 4 : SAFE.x1 - w;
+      const y = clamp(opts.y == null ? 44 : opts.y, SAFE.y0, SAFE.y1 - h);
+      const accent = opts.accent || COLORS.gold;
+      const p = EASE.power3Out(clamp(opts.progress == null ? 1 : opts.progress, 0, 1));
+      if (p <= 0.01) return;
+
+      const dx = side === "left" ? (1 - p) * -22 : (1 - p) * 22;
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(x + dx, y);
+
+      ctx.fillStyle = COLORS.surfaceGlass;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = COLORS.rule;
+      ctx.fillRect(0, h - 1, w, 1);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, 3, h);
+
+      let cy = 12;
+      if (opts.eyebrow) {
+        const hasZh = /[\u4e00-\u9fff]/.test(opts.eyebrow);
+        ctx.font = hasZh ? `700 17px ${SANS}` : `700 16px ${MONO}`;
+        ctx.fillStyle = COLORS.soft;
+        ctx.textBaseline = "top";
+        ctx.fillText(opts.eyebrow, 16, cy);
+        cy += 22;
+      }
+      if (opts.hero) {
+        const hCol = opts.heroColor || accent;
+        const hasZh = /[\u4e00-\u9fff]/.test(opts.hero);
+        if (hasZh) {
+          ctx.font = `900 38px ${SANS}`;
+          ctx.fillStyle = hCol;
+          ctx.textBaseline = "top";
+          ctx.fillText(opts.hero, 16, cy);
+        } else {
+          const nw = drawTabularNumber(opts.hero, 16, cy, 42, hCol, "left", 700);
+          if (opts.unit) {
+            const uZh = /[\u4e00-\u9fff]/.test(opts.unit);
+            ctx.font = uZh ? `700 22px ${SANS}` : `700 22px ${MONO}`;
+            ctx.fillStyle = COLORS.muted;
+            ctx.textBaseline = "top";
+            ctx.fillText(opts.unit, 16 + nw + 6, cy + 16);
+          }
+        }
+        cy += 48;
+      }
+      if (opts.label) {
+        ctx.font = `700 22px ${SANS}`;
+        ctx.fillStyle = COLORS.ink;
+        ctx.textBaseline = "top";
+        ctx.fillText(opts.label, 16, cy);
+      }
+      ctx.restore();
+    }
+
+    // Compact Single-Side Depth / Stratigraphy Cutaway (<= 35% width, floats on one side of live map!)
+    function drawCompactCutaway(opts) {
+      const side = opts.side === "left" ? "left" : "right";
+      const w = Math.min(MAX_HUD_W, opts.w || 350);
+      const h = opts.h || 336;
+      const x = side === "left" ? SAFE.x0 + 4 : SAFE.x1 - w;
+      const y = clamp(opts.y == null ? 168 : opts.y, SAFE.y0, SAFE.y1 - h);
+      const p = EASE.power3Out(clamp(opts.progress == null ? 1 : opts.progress, 0, 1));
+      if (p <= 0.01) return;
+
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.fillStyle = COLORS.surfaceGlass;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = opts.accent || COLORS.cyan;
+      ctx.fillRect(x, y, 3, h);
+
+      ctx.font = `700 18px ${SANS}`;
+      ctx.fillStyle = COLORS.soft;
+      ctx.textBaseline = "top";
+      ctx.fillText(opts.title || "剖面对比", x + 16, y + 12);
+
+      const bars = opts.bars || [];
+      const barTop = y + 52;
+      const maxH = h - 92;
+      const colW = Math.floor((w - 52) / Math.max(1, bars.length));
+      bars.forEach((b, i) => {
+        const bx = x + 20 + i * (colW + 12);
+        const bh = Math.max(16, maxH * clamp(b.ratio || 0.2, 0.05, 1) * p);
+        const by = opts.fromTop ? barTop : (barTop + maxH - bh);
+        ctx.fillStyle = b.fill || COLORS.cyanDim;
+        ctx.fillRect(bx, by, colW, bh);
+        ctx.strokeStyle = b.color || COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, colW, bh);
+
+        ctx.font = `700 20px ${SANS}`;
+        ctx.fillStyle = b.color || COLORS.ink;
+        ctx.fillText(b.val || "", bx + 6, opts.fromTop ? by + 8 : by - 26);
+
+        ctx.font = `700 17px ${SANS}`;
+        ctx.fillStyle = COLORS.muted;
+        ctx.fillText(b.name || "", bx + 4, y + h - 28);
+      });
+      ctx.restore();
+    }
+
+    // Compact Single-Side Trend Sparkline (<= 35% width, never full-screen static chart!)
+    function drawCompactSparkline(opts) {
+      const side = opts.side === "left" ? "left" : "right";
+      const w = Math.min(MAX_HUD_W, opts.w || 356);
+      const h = opts.h || 236;
+      const x = side === "left" ? SAFE.x0 + 4 : SAFE.x1 - w;
+      const y = clamp(opts.y == null ? 210 : opts.y, SAFE.y0, SAFE.y1 - h);
+      const prog = EASE.power2InOut(clamp(opts.progress == null ? 1 : opts.progress, 0, 1));
+      if (prog <= 0.01) return;
+
+      ctx.save();
+      ctx.fillStyle = COLORS.surfaceGlass;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = opts.color || COLORS.red;
+      ctx.fillRect(x, y, 3, h);
+
+      ctx.font = `700 18px ${SANS}`;
+      ctx.fillStyle = COLORS.soft;
+      ctx.textBaseline = "top";
+      ctx.fillText(opts.title || "预算曲线", x + 16, y + 12);
+
+      const ax0 = x + 22, ax1 = x + w - 22;
+      const ay0 = y + h - 42, ay1 = y + 56;
+      ctx.strokeStyle = COLORS.rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ax0, ay1); ctx.lineTo(ax0, ay0); ctx.lineTo(ax1, ay0); ctx.stroke();
+
+      const steps = 36;
+      const maxI = Math.max(1, Math.floor(steps * prog));
+      const pts = [];
+      for (let i = 0; i <= maxI; i++) {
+        const u = i / steps;
+        pts.push([lerp(ax0, ax1, u), lerp(ay0 - 8, ay1 + 8, Math.pow(u, 2.2))]);
+      }
+      ctx.strokeStyle = opts.color || COLORS.red;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+
+      const last = pts[pts.length - 1];
+      ctx.fillStyle = COLORS.ink;
+      ctx.beginPath(); ctx.arc(last[0], last[1], 4.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = `700 16px ${MONO}`;
+      ctx.fillStyle = COLORS.soft;
+      ctx.fillText(opts.startTag || "1958", ax0, ay0 + 10);
+      ctx.textAlign = "right";
+      ctx.fillText(opts.endTag || "1966", ax1, ay0 + 10);
+      ctx.textAlign = "left";
+      ctx.restore();
+    }
+
+    function drawPulse(x, y, t, color = COLORS.cyan, alpha = 1, maxR = 48) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 0.78 + i / 3) % 1;
+        const r = lerp(6, maxR, EASE.power2Out(ph));
+        ctx.globalAlpha = alpha * (1 - ph) * 0.88;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#F8FAFC"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTargetPing(x, y, t, alpha = 1, maxR = 68) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 0.72 + i / 3) % 1;
+        const r = lerp(8, maxR, EASE.power2Out(ph));
+        ctx.globalAlpha = alpha * (1 - ph) * 0.86;
+        ctx.strokeStyle = COLORS.red;
+        ctx.lineWidth = 2.8 - ph * 1.3;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.globalAlpha = alpha * (1 - ph) * 0.76;
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 2.0 - ph * 0.9;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = COLORS.red;
+      ctx.beginPath(); ctx.arc(x, y, 6.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPill(x, y, text, accent = COLORS.gold, alpha = 1) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `700 22px ${SANS}`;
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 28;
+      const ph = 38;
+      const px = clamp(x - pw * 0.5, SAFE.x0, SAFE.x1 - pw);
+      const py = clamp(y - ph * 0.5, SAFE.y0, SAFE.y1 - ph);
+      ctx.fillStyle = "rgba(7, 12, 24, 0.88)";
+      ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = accent;
+      ctx.fillRect(px, py, 4, ph);
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 4;
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, px + 14, py + ph * 0.5 + 1);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    function drawStamp(x, y, title, prog, color = COLORS.red) {
+      if (prog <= 0.01) return;
+      const sc = lerp(1.36, 1.0, EASE.backOut(clamp(prog, 0, 1), 1.4));
+      const a = clamp(prog * 2.5, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.font = `900 30px ${SANS}`;
+      const tw = ctx.measureText(title).width;
+      const bw = tw + 36;
+      const bh = 52;
+      ctx.fillStyle = "rgba(11, 18, 32, 0.90)";
+      ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, 0, 1);
+      ctx.restore();
+    }
+
+    // Season 2 Standard Ballistic Arc:
+    // - Apex Y strictly clamped >= STAGE_H * topSafeFrac (default 18% top safety margin)
+    // - Multi-stop gradient luminous comet tail + high-brightness comet head halo
+    function drawArc(llA, llB, prog, opts = {}) {
+      prog = clamp(prog, 0, 1);
+      if (prog <= 0.005) return null;
+      const steps = opts.steps || 64;
+      const drawn = Math.max(1, Math.floor(steps * prog));
+      const color = opts.color || COLORS.gold;
+      const lift = opts.lift == null ? 78 : opts.lift;
+      const minSafeY = STAGE_H * (opts.topSafeFrac == null ? 0.18 : opts.topSafeFrac);
+      const pts = [];
+      for (let i = 0; i <= drawn; i++) {
+        const u = i / steps;
+        const p = map.project(slerpGeo(llA, llB, u));
+        pts.push([p.x, Math.max(minSafeY, p.y - Math.sin(Math.PI * u) * lift)]);
+      }
+      const head = pts[pts.length - 1];
+      const tailIdx = Math.max(0, Math.floor(pts.length * 0.38));
+      const tailStart = pts[tailIdx];
+      const orig = pts[0];
+
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+      // Luminous gradient comet tail glow
+      const glowG = ctx.createLinearGradient(tailStart[0], tailStart[1], head[0], head[1]);
+      glowG.addColorStop(0, "rgba(255, 184, 0, 0.0)");
+      glowG.addColorStop(0.55, "rgba(255, 184, 0, 0.45)");
+      glowG.addColorStop(1, "rgba(255, 236, 153, 0.95)");
+      ctx.strokeStyle = glowG;
+      ctx.lineWidth = (opts.width || 4.0) * 2.3;
+      ctx.beginPath();
+      for (let i = tailIdx; i < pts.length; i++) {
+        if (i === tailIdx) ctx.moveTo(pts[i][0], pts[i][1]);
+        else ctx.lineTo(pts[i][0], pts[i][1]);
+      }
+      ctx.stroke();
+
+      // Core gradient beam
+      const coreG = ctx.createLinearGradient(orig[0], orig[1], head[0], head[1]);
+      coreG.addColorStop(0, "rgba(255, 184, 0, 0.28)");
+      coreG.addColorStop(0.7, color);
+      coreG.addColorStop(1, "#FFFFFF");
+      ctx.strokeStyle = coreG;
+      ctx.lineWidth = opts.width || 3.6;
+      ctx.beginPath();
+      pts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+
+      // High-brightness Comet Head Halo + Core Dot
+      if (prog > 0.02) {
+        const g = ctx.createRadialGradient(head[0], head[1], 2, head[0], head[1], 24);
+        g.addColorStop(0, "#FFFFFF");
+        g.addColorStop(0.38, color);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(head[0], head[1], 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath(); ctx.arc(head[0], head[1], 4.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return { x: head[0], y: head[1] };
+    }
+
+    return {
+      drawTacticalGrid,
+      drawTabularNumber,
+      drawHudCard,
+      drawCompactCutaway,
+      drawCompactSparkline,
+      drawPulse,
+      drawTargetPing,
+      drawPill,
+      drawStamp,
+      drawArc,
+    };
+  }
+
+  function initTacticalScene(cfg) {
+    const qs = new URLSearchParams(location.search);
+    const PAGE_LEN = Number(qs.get("len")) || cfg.defaultLen || 6.5;
+    injectChromeDOM(cfg);
+
+    const bgCv = document.getElementById("bg-canvas");
+    const bgCtx = bgCv.getContext("2d");
+    const cv = document.getElementById("hud");
+    const ctx = cv.getContext("2d");
+    const stageBin = document.getElementById("stage-bin");
+
+    const SRC_W = 1920;
+    const SRC_H = 1080;
+    const BLEED = cfg.bleed == null ? 1.18 : cfg.bleed;
+    const BASE_EFF = (STAGE_H / SRC_H) * BLEED;
+    const ZOOM_COMP = Math.log2(1 / BASE_EFF);
+
+    window.__ERR__ = "";
+    window.__SIM_LEN__ = PAGE_LEN;
+    window.__READY__ = false;
+
+    const stages = [];
+    const waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
+    const waitRaf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    function sampleMeanLuma(canvas) {
+      const sCtx = canvas.getContext("2d", { willReadFrequently: true });
+      const data = sCtx.getImageData(0, 0, SRC_W, SRC_H).data;
+      let sum = 0, cnt = 0;
+      for (let y = 120; y < SRC_H - 120; y += 64) {
+        for (let x = 120; x < SRC_W - 120; x += 64) {
+          const idx = (y * SRC_W + x) * 4;
+          sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          cnt++;
+        }
+      }
+      return cnt ? sum / cnt : 0;
+    }
+
+    async function buildStage(sd, idx) {
+      const div = document.createElement("div");
+      div.style.cssText = `position:absolute;left:0;top:0;width:${SRC_W}px;height:${SRC_H}px;`;
+      stageBin.appendChild(div);
+
+      const maxz = sd.maxzoom == null ? (cfg.maxzoom == null ? 15 : cfg.maxzoom) : sd.maxzoom;
+      const map = new maplibregl.Map({
+        container: div,
+        interactive: false,
+        attributionControl: false,
+        fadeDuration: 0,
+        preserveDrawingBuffer: true,
+        antialias: true,
+        style: makeSatStyle(maxz, sd.brightMax || cfg.brightMax, sd.saturation || cfg.saturation, sd.contrast || cfg.contrast),
+        center: sd.center,
+        zoom: Math.min(maxz - 0.05, sd.zoom + ZOOM_COMP),
+        pitch: sd.pitch == null ? 40 : sd.pitch,
+        bearing: sd.bearing == null ? 0 : sd.bearing,
+      });
+
+      await new Promise((resolve) => {
+        if (map.loaded()) return resolve();
+        map.once("load", resolve);
+        setTimeout(resolve, 15000);
+      });
+      const t0 = performance.now();
+      while (performance.now() - t0 < 18000) {
+        if (!map.areTilesLoaded || map.areTilesLoaded()) break;
+        await waitMs(80);
+      }
+      await waitMs(400);
+
+      const snap = document.createElement("canvas");
+      snap.width = SRC_W;
+      snap.height = SRC_H;
+      const sCtx = snap.getContext("2d");
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (map._render) map._render();
+        await waitRaf();
+        sCtx.clearRect(0, 0, SRC_W, SRC_H);
+        sCtx.drawImage(map.getCanvas(), 0, 0, SRC_W, SRC_H);
+        if (sampleMeanLuma(snap) >= 12.0) break;
+        await waitMs(700);
+      }
+
+      const st = {
+        idx, map, snap,
+        curEff: BASE_EFF,
+        curTx: STAGE_W / 2 - (SRC_W / 2) * BASE_EFF,
+        curTy: STAGE_H / 2 - (SRC_H / 2) * BASE_EFF,
+        project(ll) {
+          const raw = map.project(ll);
+          return { x: raw.x * st.curEff + st.curTx, y: raw.y * st.curEff + st.curTy };
+        },
+      };
+      st.kit = makeKit(ctx, st);
+      return st;
+    }
+
+    function applyAffineState(st, item) {
+      const sc = Math.max(1.0, Number(item.scale) || 1.0);
+      const eff = BASE_EFF * sc;
+      let ax = SRC_W / 2, ay = SRC_H / 2;
+      if (item.focusLL) {
+        const raw = st.map.project(item.focusLL);
+        ax = raw.x; ay = raw.y;
+      }
+      const rawTx = STAGE_W / 2 + (Number(item.panX) || 0) - ax * eff;
+      const rawTy = STAGE_H / 2 + (Number(item.panY) || 0) - ay * eff;
+      st.curEff = eff;
+      st.curTx = clamp(rawTx, STAGE_W - SRC_W * eff, 0);
+      st.curTy = clamp(rawTy, STAGE_H - SRC_H * eff, 0);
+    }
+
+    // Default mandatory continuous camera motion (zoom + pan) so ZERO static PPT frames can ever occur!
+    function defaultMotion(t, L) {
+      const u = EASE.power2InOut(clamp(t / Math.max(1, L), 0, 1));
+      const mode = cfg.motion || "zoomIn";
+      if (mode === "zoomOut") {
+        return [{ idx: 0, alpha: 1, scale: lerp(1.28, 1.00, u), panX: lerp(36, -36, u), panY: lerp(-18, 18, u) }];
+      }
+      if (mode === "panRight") {
+        return [{ idx: 0, alpha: 1, scale: lerp(1.06, 1.24, u), panX: lerp(-58, 58, u), panY: lerp(14, -14, u) }];
+      }
+      if (mode === "panLeft") {
+        return [{ idx: 0, alpha: 1, scale: lerp(1.06, 1.24, u), panX: lerp(58, -58, u), panY: lerp(-14, 14, u) }];
+      }
+      return [{ idx: 0, alpha: 1, scale: lerp(1.00, 1.28, u), panX: lerp(-34, 34, u), panY: lerp(16, -16, u) }];
+    }
+
+    function seek(sec) {
+      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
+      try {
+        if (window.__READY__) {
+          const stateList = (cfg.getStageStates ? cfg.getStageStates(t, PAGE_LEN, qs) : defaultMotion(t, PAGE_LEN)) || [];
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+          bgCtx.fillStyle = "#0B1220";
+          bgCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+          bgCtx.imageSmoothingEnabled = true;
+          bgCtx.imageSmoothingQuality = "high";
+
+          let primary = stages[0];
+          for (let i = 0; i < stateList.length; i++) {
+            const item = stateList[i];
+            const st = stages[item.idx];
+            if (!st) continue;
+            applyAffineState(st, item);
+            const alpha = clamp(item.alpha == null ? 1 : item.alpha, 0, 1);
+            if (alpha > 0.002) {
+              bgCtx.setTransform(st.curEff, 0, 0, st.curEff, st.curTx, st.curTy);
+              bgCtx.globalAlpha = alpha;
+              bgCtx.drawImage(st.snap, 0, 0);
+              if (alpha >= 0.5) primary = st;
+            }
+          }
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+          primary.kit.drawTacticalGrid(t);
+          if (cfg.draw) {
+            cfg.draw(t, { ctx, stages, map: primary, kit: primary.kit, qs, PAGE_LEN });
+          }
+        }
+      } catch (e) {
+        window.__ERR__ = String(e && e.stack ? e.stack : e);
+      }
+    }
+
+    window.seekTo = seek;
+    window.__SEEK__ = seek;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+
+    (async () => {
+      try {
+        const defs = cfg.stages || [{ center: [-118.28, 28.88], zoom: 6.5, pitch: 40, bearing: -8 }];
+        for (let i = 0; i < defs.length; i++) {
+          stages.push(await buildStage(defs[i], i));
+        }
+        window.__READY__ = true;
+        seek(0);
+      } catch (e) {
+        window.__ERR__ = String(e && e.stack ? e.stack : e);
+      }
+    })();
+  }
+
+  return {
+    STAGE_W, STAGE_H, MAX_HUD_W, SAFE, TAIL_LOCK_SEC,
+    COLORS, SANS, MONO, EASE, clamp, lerp, slerpGeo, initTacticalScene,
+  };
+})();

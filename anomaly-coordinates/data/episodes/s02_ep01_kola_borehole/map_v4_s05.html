@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>S02 EP.01 S05 — 地壳弧面尺度与片尾飞线（莫霍计划）</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./kola_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { STAGE_W, STAGE_H, COLORS, SANS, MONO, EASE, clamp, lerp, hash2, slerpGeo } = window.KOLA;
+      const KOLA_SG3 = [30.61, 69.396];
+      const GUADALUPE = [-118.28, 28.88];
+
+      window.KOLA.initScene({
+        chapterIdx: 4,
+        epSub: "地壳尺度 · 下一站：1961 莫霍计划",
+        defaultLen: 26.0,
+        maxzoom: 12,
+        brightMax: 0.88,
+        saturation: -0.18,
+        stages: [
+          // SINGLE unified non-wrapping Trans-Atlantic + North America stage (renderWorldCopies: false!)
+          // Both Kola (69.4N, 30.6E) and Guadalupe (28.9N, 118.3W) ALWAYS stay in ONE coordinate system -> ZERO double-arc jump!
+          { center: [-46.0, 40.0], zoom: 1.82, pitch: 24, bearing: 0 },
+        ],
+        getStageStates(t, L, qs) {
+          const tOutro = Number(qs.get("t_outro")) || 17.5;
+          const tMexico = Number(qs.get("t_mexico")) || 22.5;
+          if (t < tOutro - 0.5) {
+            return [{ idx: 0, alpha: 0, scale: 1.02 }];
+          }
+          const satIn = EASE.power2InOut(clamp((t - (tOutro - 0.4)) / 0.70, 0, 1));
+          // Single smooth zoom & pan following the single comet arc from Kola -> Atlantic -> Guadalupe Island, then holding steady!
+          const flyU = EASE.power2InOut(clamp((t - (tOutro + 0.35)) / 3.4, 0, 1));
+          const camFocus = slerpGeo(KOLA_SG3, GUADALUPE, flyU);
+
+          return [
+            {
+              idx: 0,
+              alpha: satIn,
+              scale: lerp(1.04, 2.30, flyU),
+              focusLL: camFocus,
+              panX: lerp(20, 130, flyU),
+              panY: lerp(20, 26, flyU),
+            },
+          ];
+        },
+        draw(t, { ctx, bgCtx, map, kit, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const tCrust = Number(qs.get("t_crust")) || 7.8;
+          const tOutro = Number(qs.get("t_outro")) || 17.5;
+          const tVoEnd = Number(qs.get("t_vo_end")) || (PAGE_LEN - 2.70);
+          // Strict outro pacing: last spoken word ends -> 1.2s complete breath dwell -> fade into brand card for final 1.5s!
+          const tBrand = Math.min(PAGE_LEN - 1.50, tVoEnd + 1.20);
+
+          // =========================================================================
+          // PHASE A (0 -> tCrust): True-Scale L-Well (TVD 1,387m / MD 12,289m) vs Vertical Well (12,262m)
+          // =========================================================================
+          const pAOut = EASE.power2InOut(clamp((t - (tCrust - 0.55)) / 0.65, 0, 1));
+          if (pAOut < 0.995) {
+            const pAU = clamp(t / Math.max(2, tCrust), 0, 1);
+            const pAZoom = lerp(1.00, 1.14, EASE.power2InOut(pAU));
+            const pAPanX = lerp(-16, 18, pAU);
+            bgCtx.save();
+            bgCtx.globalAlpha = 1 - pAOut;
+            bgCtx.translate(STAGE_W * 0.5 + pAPanX, STAGE_H * 0.5);
+            bgCtx.scale(pAZoom, pAZoom);
+            bgCtx.translate(-STAGE_W * 0.5, -STAGE_H * 0.5);
+
+            // Rich procedural geological cross-section background (ZERO black PPT!)
+            const skyY = 108;
+            const skyG = bgCtx.createLinearGradient(0, 0, 0, skyY);
+            skyG.addColorStop(0, "#0C1A2E");
+            skyG.addColorStop(1, "#1D3656");
+            bgCtx.fillStyle = skyG;
+            bgCtx.fillRect(0, 0, STAGE_W, skyY);
+
+            kit.drawRockStrata(bgCtx, 0, skyY, STAGE_W, 130, "#1E2D3D", "rgba(56,189,248,0.18)", 501, 0.02);
+            kit.drawRockStrata(bgCtx, 0, skyY + 130, STAGE_W, 160, "#272C3D", "rgba(255,184,0,0.16)", 502, 0.18);
+            kit.drawRockStrata(bgCtx, 0, skyY + 290, STAGE_W, STAGE_H - skyY - 290, "#381F25", "rgba(255,59,48,0.24)", 503, 0.65);
+
+            // Surface horizon line
+            bgCtx.strokeStyle = COLORS.cyan;
+            bgCtx.lineWidth = 1.6;
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, skyY);
+            bgCtx.lineTo(STAGE_W, skyY);
+            bgCtx.stroke();
+
+            // True 1:1 Scale: 1 km = 35.5 px -> 12.262 km = 435 px, 1.387 km = 49 px, horizontal leg ~10.9 km = 387 px
+            const SCALE = 0.0355;
+            const drawU = EASE.power2Out(clamp((t - 0.25) / 3.2, 0, 1));
+
+            // Left: Kola Vertical Deep Well (12,262 m straight down!)
+            const kolaX = 240;
+            const kolaLen = 12262 * SCALE * drawU;
+            bgCtx.strokeStyle = COLORS.gold;
+            bgCtx.lineWidth = 6;
+            bgCtx.beginPath();
+            bgCtx.moveTo(kolaX, skyY);
+            bgCtx.lineTo(kolaX, skyY + kolaLen);
+            bgCtx.stroke();
+
+            // Animated pulse traveling down Kola shaft
+            const kPulseY = skyY + ((t * 160) % Math.max(20, kolaLen));
+            bgCtx.beginPath();
+            bgCtx.arc(kolaX, kPulseY, 6, 0, Math.PI * 2);
+            bgCtx.fillStyle = "#FFFFFF";
+            bgCtx.fill();
+
+            // Right: Qatar L-Shaped Horizontal Well (TVD 1,387 m -> 90° bend -> 10,902 m horizontal = 12,289 m total!)
+            const qatX = 480;
+            const tvdPx = 1387 * SCALE; // 49.2 px!
+            const horizPx = 10902 * SCALE; // 387 px!
+            const totalPx = tvdPx + horizPx;
+            const curQPx = totalPx * drawU;
+
+            bgCtx.strokeStyle = COLORS.cyan;
+            bgCtx.lineWidth = 6;
+            bgCtx.lineJoin = "round";
+            bgCtx.beginPath();
+            bgCtx.moveTo(qatX, skyY);
+            if (curQPx <= tvdPx) {
+              bgCtx.lineTo(qatX, skyY + curQPx);
+            } else {
+              bgCtx.lineTo(qatX, skyY + tvdPx);
+              bgCtx.lineTo(qatX + (curQPx - tvdPx), skyY + tvdPx);
+            }
+            bgCtx.stroke();
+
+            // TVD shallow depth dashed comparison line
+            bgCtx.strokeStyle = "rgba(0, 229, 168, 0.50)";
+            bgCtx.lineWidth = 1.2;
+            bgCtx.setLineDash([6, 5]);
+            bgCtx.beginPath();
+            bgCtx.moveTo(kolaX + 16, skyY + tvdPx);
+            bgCtx.lineTo(qatX + horizPx, skyY + tvdPx);
+            bgCtx.stroke();
+            bgCtx.setLineDash([]);
+
+            bgCtx.restore();
+
+            // Clean Corner HUD Badges for Phase A (<= 8 chars each!)
+            ctx.save();
+            ctx.globalAlpha = 1 - pAOut;
+            kit.drawBadge({
+              x: 34, y: 24, w: 238, h: 74,
+              tag: "科拉垂直深井",
+              value: "12,262",
+              unit: "m",
+              accent: COLORS.gold,
+            });
+            kit.drawBadge({
+              x: 480, y: 24, w: 256, h: 74,
+              tag: "卡塔尔水平井总长",
+              value: "12,289",
+              unit: "m",
+              accent: COLORS.cyan,
+            });
+            kit.drawPill(520, skyY + tvdPx + 18, "垂深仅 1,387m", COLORS.cyan, drawU);
+            kit.drawPill(kolaX + 18, skyY + 12262 * SCALE - 32, "垂直深钻第一", COLORS.gold, drawU);
+            ctx.restore();
+          }
+
+          // =========================================================================
+          // PHASE B (tCrust -> tOutro): Curved Earth Crust Cross-Section (12.26km = 1/3 of 35km Crust, 1.92‰ R)
+          // =========================================================================
+          const pBIn = EASE.power2InOut(clamp((t - (tCrust - 0.55)) / 0.65, 0, 1));
+          const pBOut = EASE.power2InOut(clamp((t - (tOutro - 0.45)) / 0.70, 0, 1));
+          const pBA = pBIn * (1 - pBOut);
+          if (pBA > 0.005) {
+            const zoomOutU = EASE.power2InOut(clamp((t - tCrust) / Math.max(2, tOutro - tCrust), 0, 1));
+            bgCtx.save();
+            bgCtx.globalAlpha = pBA;
+
+            // Deep orbital space starfield background
+            const spG = bgCtx.createLinearGradient(0, 0, 0, STAGE_H);
+            spG.addColorStop(0, "#050B18");
+            spG.addColorStop(1, "#0E1A30");
+            bgCtx.fillStyle = spG;
+            bgCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+            for (let i = 0; i < 65; i++) {
+              const sx = hash2(i, 1.1) * STAGE_W;
+              const sy = hash2(i, 2.7) * (STAGE_H * 0.65);
+              const sr = 0.8 + hash2(i, 4.9) * 1.6;
+              bgCtx.fillStyle = `rgba(226, 232, 240, ${0.35 + 0.45 * hash2(i, 7.3)})`;
+              bgCtx.beginPath();
+              bgCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+              bgCtx.fill();
+            }
+
+            // Curved Planetary Arc: smooth pull-back radius shrinks from 1350 -> 960
+            const arcR = lerp(1320, 960, zoomOutU);
+            const arcCx = STAGE_W * 0.50;
+            const surfaceTopY = lerp(175, 225, zoomOutU);
+            const arcCy = surfaceTopY + arcR;
+            const crustThickPx = lerp(148, 108, zoomOutU); // Represents 35 km continental crust
+
+            // Outer Blue Atmospheric Glow Rim
+            bgCtx.beginPath();
+            bgCtx.arc(arcCx, arcCy, arcR + 18, Math.PI * 1.15, Math.PI * 1.85);
+            bgCtx.strokeStyle = "rgba(56, 189, 248, 0.36)";
+            bgCtx.lineWidth = 26;
+            bgCtx.stroke();
+
+            // 35 km Continental Crust Curved Shell
+            bgCtx.beginPath();
+            bgCtx.arc(arcCx, arcCy, arcR, Math.PI * 1.12, Math.PI * 1.88);
+            bgCtx.arc(arcCx, arcCy, arcR - crustThickPx, Math.PI * 1.88, Math.PI * 1.12, true);
+            bgCtx.closePath();
+            const crustG = bgCtx.createRadialGradient(arcCx, arcCy, arcR - crustThickPx, arcCx, arcCy, arcR);
+            crustG.addColorStop(0, "#472C2A");
+            crustG.addColorStop(0.55, "#2F3B4C");
+            crustG.addColorStop(1, "#1E3A5F");
+            bgCtx.fillStyle = crustG;
+            bgCtx.fill();
+            bgCtx.strokeStyle = "rgba(0, 229, 168, 0.65)";
+            bgCtx.lineWidth = 2;
+            bgCtx.stroke();
+
+            // Glowing Red-Orange Earth Mantle beneath 35 km Moho boundary
+            bgCtx.beginPath();
+            bgCtx.arc(arcCx, arcCy, arcR - crustThickPx, Math.PI * 1.12, Math.PI * 1.88);
+            bgCtx.lineTo(arcCx, arcCy);
+            bgCtx.closePath();
+            const mantleG = bgCtx.createRadialGradient(arcCx, arcCy, arcR - crustThickPx - 260, arcCx, arcCy, arcR - crustThickPx);
+            mantleG.addColorStop(0, "#FF7A1A");
+            mantleG.addColorStop(0.65, "#C8281E");
+            mantleG.addColorStop(1, "#7A1618");
+            bgCtx.fillStyle = mantleG;
+            bgCtx.fill();
+
+            // Moho Boundary glowing dashed arc
+            bgCtx.beginPath();
+            bgCtx.arc(arcCx, arcCy, arcR - crustThickPx, Math.PI * 1.16, Math.PI * 1.84);
+            bgCtx.strokeStyle = COLORS.gold;
+            bgCtx.lineWidth = 2;
+            bgCtx.setLineDash([8, 6]);
+            bgCtx.stroke();
+            bgCtx.setLineDash([]);
+
+            // Kola 12.26km Borehole Needle penetrating EXACTLY 1/3 of the 35km crust!
+            const needleLen = crustThickPx * (12.262 / 35.0);
+            bgCtx.strokeStyle = COLORS.gold;
+            bgCtx.lineWidth = 4.5;
+            bgCtx.beginPath();
+            bgCtx.moveTo(arcCx, surfaceTopY);
+            bgCtx.lineTo(arcCx, surfaceTopY + needleLen);
+            bgCtx.stroke();
+
+            // Glowing tip at 1/3 crust
+            kit.drawPulse(arcCx, surfaceTopY + needleLen, t, COLORS.gold, pBA, 26);
+
+            bgCtx.restore();
+
+            // Phase B Clean Corner HUD Badges (<= 8 chars!)
+            ctx.save();
+            ctx.globalAlpha = pBA;
+            kit.drawBadge({
+              x: 34, y: 28, w: 246, h: 78,
+              tag: "仅划破 35km 地壳",
+              value: "1 / 3",
+              accent: COLORS.gold,
+            });
+            kit.drawBadge({
+              x: STAGE_W - 280, y: 28, w: 246, h: 78,
+              tag: "占地球半径比例",
+              value: "1.92‰",
+              accent: COLORS.red,
+            });
+            kit.drawPill(arcCx + 24, surfaceTopY + needleLen - 14, "科拉 12.26km", COLORS.gold, pBA);
+            kit.drawPill(arcCx - 102, surfaceTopY + crustThickPx + 18, "莫霍面 · 地幔", COLORS.magma, pBA);
+            ctx.restore();
+          }
+
+          // =========================================================================
+          // PHASE C (tOutro -> end): Season 2 Standard Cross-Oceanic Ballistic Arc -> Guadalupe Island
+          // - Origin Kola gold ripple -> 18%-top-safe-clamped luminous comet arc -> Camera follow & zoom-in -> Red/Gold target Ping
+          // - Title card raised UP 70px to upper-center-left safe zone (y = 134 / 166 / 232)
+          // =========================================================================
+          if (t >= tOutro - 0.4 && map) {
+            const satA = EASE.power2Out(clamp((t - (tOutro - 0.4)) / 0.7, 0, 1));
+            // 0.35s origin golden ripple first, then single smooth eased comet sweep to Guadalupe Island (3.0s)
+            const arcU = EASE.power2InOut(clamp((t - (tOutro + 0.35)) / 3.0, 0, 1));
+
+            const origPt = map.project(KOLA_SG3);
+            const tgt = map.project(GUADALUPE);
+
+            ctx.save();
+            ctx.globalAlpha = satA;
+
+            // Single unified Ballistic Arc on ONE non-wrapping map (Apex Y >= 18% from top edge, ZERO duplicate lines!)
+            kit.drawBallisticArc({
+              origPt,
+              tgtPt: tgt,
+              arcU,
+              t,
+              alpha: satA,
+              topSafeFrac: 0.18,
+              arcLift: 92,
+            });
+
+            // Target Arrival Title Card (RAISED UP 70px: y = 134 / 166 / 232, clear of landing ping & Douyin bottom UI!)
+            if (arcU > 0.62) {
+              const pIn = EASE.power3Out(clamp((arcU - 0.62) / 0.38, 0, 1));
+              ctx.globalAlpha = satA * pIn;
+              ctx.textBaseline = "top";
+              ctx.textAlign = "left";
+              ctx.shadowColor = "rgba(5, 7, 11, 0.96)";
+              ctx.shadowBlur = 14;
+
+              ctx.font = `800 20px ${MONO}`;
+              ctx.fillStyle = COLORS.red;
+              ctx.fillText("NEXT FILE // 1961 · 墨西哥外海", 54, 134);
+
+              ctx.font = `900 50px ${SANS}`;
+              ctx.fillStyle = COLORS.ink;
+              ctx.fillText("瓜达卢佩岛 · 莫霍计划", 54, 166);
+
+              ctx.font = `700 26px ${SANS}`;
+              ctx.fillStyle = COLORS.gold;
+              ctx.fillText("深海直击地球最薄软肋", 54, 232);
+              ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+          }
+
+          // =========================================================================
+          // FINAL BRAND CLOSE (last 1.2s): Dim & blur stage to 14%, fade in "时空多米诺"
+          // =========================================================================
+          const brandP = EASE.power2InOut(clamp((t - tBrand) / 0.45, 0, 1));
+          if (brandP > 0.002) {
+            sceneLayer.style.filter = `brightness(${lerp(1, 0.14, brandP).toFixed(3)}) blur(${(4.0 * brandP).toFixed(2)}px)`;
+            brandLayer.style.opacity = brandP.toFixed(3);
+          } else {
+            sceneLayer.style.filter = "none";
+            brandLayer.style.opacity = "0";
+          }
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

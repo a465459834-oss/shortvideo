@@ -1,0 +1,261 @@
+{
+  "episode_id": "s02_ep02_project_mohole",
+  "title": "莫霍计划 · 太平洋深海悬空下钻与预算暴涨60倍内幕",
+  "chapters": [
+    "01 地幔赌局",
+    "02 悬空下钻",
+    "03 深海取芯",
+    "04 预算崩盘",
+    "05 遗产坐标"
+  ],
+  "pronunciation_overrides": {
+    "地壳": "地确",
+    "陆壳": "陆确",
+    "洋壳": "洋确",
+    "莫霍": "莫货",
+    "岩芯": "岩心",
+    "取芯": "取心"
+  },
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "S01_HOOK_183M",
+      "chapter": "01 地幔赌局",
+      "voice_lead_ms": 140,
+      "tail_pause_ms": 380,
+      "parts": [
+        {
+          "part_id": "S01_P1",
+          "rate": "+2%",
+          "display_phrased": "花六年，向地幔下钻，|最后只钻了183米，|连地壳都没穿透！",
+          "tts_sentence": "花六年，向地幔下钻，最后只钻了一百八十三米，连地壳都没穿透！"
+        }
+      ],
+      "triggers": { "t_key": "183米", "t_end": "连地壳都没穿透" }
+    },
+    {
+      "id": "S02",
+      "code": "S02_MUNK_1957",
+      "chapter": "01 地幔赌局",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S02_P1",
+          "rate": "-2%",
+          "display_phrased": "1957年，科学家蒙克提出豪赌：|别在陆地硬钻，去太平洋海底打孔。",
+          "tts_sentence": "一九五七年，科学家蒙克提出豪赌：别在陆地硬钻，去太平洋海底打孔。"
+        }
+      ],
+      "triggers": { "t_key": "海底打孔" }
+    },
+    {
+      "id": "S03",
+      "code": "S03_CRUST_SECTION",
+      "chapter": "01 地幔赌局",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 480,
+      "parts": [
+        {
+          "part_id": "S03_P1",
+          "rate": "-3%",
+          "display_phrased": "莫霍面在陆壳下深达30公里，|在太平洋海底下却只有5到10公里。",
+          "tts_sentence": "莫霍面在陆壳下深达三十公里，在太平洋海底下却只有五到十公里。"
+        }
+      ],
+      "triggers": { "t_key": "30公里", "t_sea": "5到10公里" }
+    },
+    {
+      "id": "S04",
+      "code": "S04_GUADALUPE_REF",
+      "chapter": "02 悬空下钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S04_P1",
+          "rate": "-2%",
+          "display_phrased": "选址锁定墨西哥瓜达卢佩岛外海，|距半岛240公里，洋壳极薄。",
+          "tts_sentence": "选址锁定墨西哥瓜达卢佩岛外海，距半岛二百四十公里，洋壳极薄。"
+        }
+      ],
+      "triggers": { "t_key": "瓜达卢佩岛" }
+    },
+    {
+      "id": "S05",
+      "code": "S05_CUSS1_SHIP",
+      "chapter": "02 悬空下钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S05_P1",
+          "rate": "-2%",
+          "display_phrased": "1961年，不抛锚的钻探船库斯一号|从圣迭戈出发，驶入这片深海。",
+          "tts_sentence": "一九六一年，不抛锚的钻探船库斯一号从圣迭戈出发，驶入这片深海。"
+        }
+      ],
+      "triggers": { "t_key": "库斯一号" }
+    },
+    {
+      "id": "S06",
+      "code": "S06_3600M_CUTAWAY",
+      "chapter": "02 悬空下钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S06_P1",
+          "rate": "-2%",
+          "display_phrased": "脚下是3600米深海，|钻杆相当于12座埃菲尔铁塔，|海浪一推就可能折断。",
+          "tts_sentence": "脚下是三千六百米深海，钻杆相当于十二座埃菲尔铁塔，海浪一推就可能折断。"
+        }
+      ],
+      "triggers": { "t_key": "3600米", "t_end": "折断" }
+    },
+    {
+      "id": "S07",
+      "code": "S07_DP_THRUSTERS",
+      "chapter": "02 悬空下钻",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 480,
+      "parts": [
+        {
+          "part_id": "S07_P1",
+          "rate": "-2%",
+          "display_phrased": "船身加装四向推进器对抗洋流，|靠声呐信标稳住坐标，不碰海底。",
+          "tts_sentence": "船身加装四向推进器对抗洋流，靠声呐信标稳住坐标，不碰海底。"
+        }
+      ],
+      "triggers": { "t_key": "四向推进器" }
+    },
+    {
+      "id": "S08",
+      "code": "S08_STEINBECK_DECK",
+      "chapter": "03 深海取芯",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S08_P1",
+          "rate": "-2%",
+          "display_phrased": "诺贝尔奖得主斯坦贝克登上甲板，|为生活杂志记录下这场深海豪赌。",
+          "tts_sentence": "诺贝尔奖得主斯坦贝克登上甲板，为生活杂志记录下这场深海豪赌。"
+        }
+      ],
+      "triggers": { "t_key": "斯坦贝克" }
+    },
+    {
+      "id": "S09",
+      "code": "S09_SEABED_STRATA",
+      "chapter": "03 深海取芯",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S09_P1",
+          "rate": "-2%",
+          "display_phrased": "钻头刺穿距今千万年的|中新世沉积层，|在183米深处触及黑色玄武岩！",
+          "tts_sentence": "钻头刺穿距今千万年的中新世沉积层，在一百八十三米深处触及黑色玄武岩！"
+        }
+      ],
+      "triggers": { "t_key": "中新世沉积层", "t_end": "玄武岩" }
+    },
+    {
+      "id": "S10",
+      "code": "S10_13M_CORE_CLOSEUP",
+      "chapter": "03 深海取芯",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 480,
+      "parts": [
+        {
+          "part_id": "S10_P1",
+          "rate": "-3%",
+          "display_phrased": "虽只提取出13米玄武岩岩芯，|却首次证明浮船能在深海精准取样。",
+          "tts_sentence": "虽只提取出十三米玄武岩岩芯，却首次证明浮船能在深海精准取样。"
+        }
+      ],
+      "triggers": { "t_key": "13米" }
+    },
+    {
+      "id": "S11",
+      "code": "S11_BUDGET_60X",
+      "chapter": "04 预算崩盘",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S11_P1",
+          "rate": "+0%",
+          "display_phrased": "可二期预算从150万美元|暴涨60倍至超1亿美元，|彻底失控！",
+          "tts_sentence": "可二期预算从一百五十万美元暴涨六十倍至超一亿美元，彻底失控！"
+        }
+      ],
+      "triggers": { "t_key": "60倍", "t_end": "1亿美元" }
+    },
+    {
+      "id": "S12",
+      "code": "S12_CONGRESS_SPLIT",
+      "chapter": "04 预算崩盘",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 360,
+      "parts": [
+        {
+          "part_id": "S12_P1",
+          "rate": "-2%",
+          "display_phrased": "科学家为先打浅井还是直冲地幔|争执不休，国会听证会质询不断。",
+          "tts_sentence": "科学家为先打浅井还是直冲地幔争执不休，国会听证会质询不断。"
+        }
+      ],
+      "triggers": { "t_key": "听证会" }
+    },
+    {
+      "id": "S13",
+      "code": "S13_1966_CUTOFF",
+      "chapter": "04 预算崩盘",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 480,
+      "parts": [
+        {
+          "part_id": "S13_P1",
+          "rate": "-4%",
+          "display_phrased": "1966年，美国国会切断拨款，|莫霍计划就此停摆落幕。",
+          "tts_sentence": "一九六六年，美国国会切断拨款，莫霍计划就此停摆落幕。"
+        }
+      ],
+      "triggers": { "t_key": "切断拨款" }
+    },
+    {
+      "id": "S14",
+      "code": "S14_LEGACY_TECH",
+      "chapter": "05 遗产坐标",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 480,
+      "parts": [
+        {
+          "part_id": "S14_P1",
+          "rate": "-3%",
+          "display_phrased": "它没摸到地幔，|但动力定位与深海取芯技术|却留了下来。",
+          "tts_sentence": "它没摸到地幔，但动力定位与深海取芯技术却留了下来。"
+        }
+      ],
+      "triggers": { "t_key": "深海取芯" }
+    },
+    {
+      "id": "S15",
+      "code": "S15_ATLANTIC_ARC",
+      "chapter": "05 遗产坐标",
+      "voice_lead_ms": 0,
+      "tail_pause_ms": 1500,
+      "parts": [
+        {
+          "part_id": "S15_P1",
+          "rate": "-2%",
+          "display_phrased": "1968年，格洛玛挑战者号驶入大西洋，|深海钻探计划正式启航。",
+          "tts_sentence": "一九六八年，格洛玛挑战者号驶入大西洋，深海钻探计划正式启航。"
+        }
+      ],
+      "triggers": { "t_key": "格洛玛挑战者", "t_end": "深海钻探计划" }
+    }
+  ]
+}
