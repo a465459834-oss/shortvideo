@@ -266,9 +266,72 @@ class SatStage:
         M = np.array([[eff, 0.0, tx], [0.0, eff, ty]], dtype=np.float64)
         return cv2.warpAffine(self.rgb, M, (STAGE_W, STAGE_H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
 
+    def warp_at_cam(self, cam_lon: float, cam_lat: float, cam_z: float) -> tuple[np.ndarray, float]:
+        """
+        Warp this stage to the exact unified Web Mercator camera (cam_lon, cam_lat, cam_z).
+        Returns (warped_rgb, min_src_margin_px) where min_src_margin_px >= 0 guarantees 100% full-frame coverage!
+        """
+        eff = 2.0 ** (cam_z - self.zoom)
+        cx, cy = self.geo_to_src((cam_lon, cam_lat))
+        tx = STAGE_W * 0.5 - cx * eff
+        ty = STAGE_H * 0.5 - cy * eff
+        # Source-space bounds covered by screen [0..STAGE_W, 0..STAGE_H]
+        sx0 = -tx / eff
+        sx1 = (STAGE_W - tx) / eff
+        sy0 = -ty / eff
+        sy1 = (STAGE_H - ty) / eff
+        margin = min(sx0, self.w - sx1, sy0, self.h - sy1)
+        M = np.array([[eff, 0.0, tx], [0.0, eff, ty]], dtype=np.float64)
+        rgb = cv2.warpAffine(self.rgb, M, (STAGE_W, STAGE_H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+        return rgb, margin
+
     def project(self, ll: tuple[float, float], eff: float, tx: float, ty: float) -> tuple[float, float]:
         sx, sy = self.geo_to_src(ll)
         return (sx * eff + tx, sy * eff + ty)
+
+
+def project_cam(ll: tuple[float, float], cam_lon: float, cam_lat: float, cam_z: float) -> tuple[float, float]:
+    """Exact stage-independent Web Mercator screen projection at continuous zoom cam_z (0.0px drift!)."""
+    cx, cy = lonlat_to_world_px(cam_lon, cam_lat, cam_z)
+    px, py = lonlat_to_world_px(ll[0], ll[1], cam_z)
+    return (STAGE_W * 0.5 + (px - cx), STAGE_H * 0.5 + (py - cy))
+
+
+def render_pyramid(stages_dict: dict[str, SatStage], names_coarse_to_fine: list[str], cam_lon: float, cam_lat: float, cam_z: float) -> np.ndarray:
+    """
+    Unified Continuous Web Mercator Pyramid Renderer:
+      Warps coarse-to-fine Esri satellite stages to the EXACT SAME (cam_lon, cam_lat, cam_z)
+      with 0.0px alignment error and smoothly blends finer detail in as coverage margin opens.
+      Eliminates ALL 1-frame jump cuts / scale pops during continuous exponential zooms!
+    """
+    base_st = stages_dict[names_coarse_to_fine[0]]
+    out, _ = base_st.warp_at_cam(cam_lon, cam_lat, cam_z)
+    for name in names_coarse_to_fine[1:]:
+        st = stages_dict.get(name)
+        if st is None:
+            continue
+        eff = 2.0 ** (cam_z - st.zoom)
+        if eff < 0.44:
+            continue
+        cx, cy = st.geo_to_src((cam_lon, cam_lat))
+        tx = STAGE_W * 0.5 - cx * eff
+        ty = STAGE_H * 0.5 - cy * eff
+        margin = min(-tx / eff, st.w - (STAGE_W - tx) / eff, -ty / eff, st.h - (STAGE_H - ty) / eff)
+        if margin <= 4.0:
+            continue
+        # Smooth ease-in-out blend weight governed by both full-frame margin AND native zoom proximity!
+        w_margin = ease_in_out(clamp((margin - 4.0) / 140.0, 0.0, 1.0))
+        w_scale = ease_in_out(clamp((eff - 0.46) / 0.24, 0.0, 1.0))
+        w = min(w_margin, w_scale)
+        if w <= 0.004:
+            continue
+        M = np.array([[eff, 0.0, tx], [0.0, eff, ty]], dtype=np.float64)
+        fine = cv2.warpAffine(st.rgb, M, (STAGE_W, STAGE_H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+        if w >= 0.996:
+            out = fine
+        else:
+            out = cv2.addWeighted(out, 1.0 - w, fine, w, 0.0)
+    return out
 
 
 def build_vignette_mask() -> np.ndarray:
@@ -742,8 +805,9 @@ def extract_cues(timeline: dict) -> dict:
         "t_kola_title": find_sub("俄罗斯科拉半岛", 192.86),
         "t_kola_dive": segs["seg_024"]["global_start_ms"] / 1000.0, # 196.30s
         "t_kola_180": find_sub("180度高温", 200.06),
-        "t_clear": 207.20,                                          # 03:27.20 (clear screen + hide top bar!)
-        "t_brand": 207.40,                                          # 03:27.40 (0.20s pure black -> enlarged 时空多米诺!)
+        "t_fade_start": 206.20,                                     # 03:26.20 (1.0s smooth cross-dissolve to black!)
+        "t_clear": 207.20,                                          # 03:27.20 (clear complete + start brand fade-in!)
+        "t_brand": 207.20,                                          # 03:27.20 (immediate seamless brand fade-in!)
     }
 
 
@@ -763,9 +827,11 @@ class SpectralRenderer:
         c = self.c
         band = Image.new("RGBA", (W_FULL, BAND_H), (5, 7, 11, 255))
 
-        scene_alpha = 1.0 - ease_in_out(clamp((t - (c["t_clear"] - 0.36)) / 0.36, 0.0, 1.0))
-        chrome_alpha = 1.0 - ease_in_out(clamp((t - (c["t_clear"] - 0.28)) / 0.28, 0.0, 1.0))
-        brand_alpha = ease_out(clamp((t - c["t_brand"]) / 0.40, 0.0, 1.0))
+        # 1.0s smooth cross-dissolve to black (03:26.20 -> 03:27.20) + seamless brand fade-in at 03:27.20!
+        fade_u = ease_in_out(clamp((t - c["t_fade_start"]) / max(0.1, c["t_clear"] - c["t_fade_start"]), 0.0, 1.0))
+        scene_alpha = 1.0 - fade_u
+        chrome_alpha = 1.0 - fade_u
+        brand_alpha = ease_out(clamp((t - c["t_brand"]) / 0.55, 0.0, 1.0))
 
         if t < c["s01_end"]:
             ch_idx, ep_sub = 0, "中亚咸海 · 45.00°N 59.00°E"
@@ -888,98 +954,82 @@ class SpectralRenderer:
         c = self.c
         lt = t - c["s01_end"]
         dur = c["s02_end"] - c["s01_end"]
-        # 3-Stage Smooth cv2.warpAffine Zoom-In Progression: Eurasia (0..2.4s) -> Basin (2.4..5.2s) -> Watershed (5.2s..end)
-        t_s1_a, t_s1_b = 2.0, 2.55
-        t_s2_a, t_s2_b = 4.9, 5.45
 
-        if lt < t_s1_a:
-            k0 = ease_in_out(clamp(lt / t_s1_b, 0.0, 1.0))
-            st = self.st["eurasia"]
-            eff, tx, ty = st.compute_affine(scale=lerp(1.00, 1.52, k0), focus_ll=GEO["ARAL"])
-            stage = st.warp(eff, tx, ty)
-            active_st, active_aff = st, (eff, tx, ty)
-        elif lt < t_s1_b:
-            u = ease_in_out((lt - t_s1_a) / (t_s1_b - t_s1_a))
-            s0, s1 = self.st["eurasia"], self.st["basin"]
-            a0 = s0.compute_affine(scale=lerp(1.00, 1.52, lt / t_s1_b), focus_ll=GEO["ARAL"])
-            a1 = s1.compute_affine(scale=1.00, focus_ll=GEO["ARAL"])
-            stage = cv2.addWeighted(s0.warp(*a0), 1.0 - u, s1.warp(*a1), u, 0.0)
-            active_st, active_aff = (s0, a0) if u < 0.5 else (s1, a1)
-        elif lt < t_s2_a:
-            k1 = ease_in_out(clamp((lt - t_s1_a) / (t_s2_b - t_s1_a), 0.0, 1.0))
-            st = self.st["basin"]
-            eff, tx, ty = st.compute_affine(scale=lerp(1.00, 1.46, k1), focus_ll=GEO["ARAL"])
-            stage = st.warp(eff, tx, ty)
-            active_st, active_aff = st, (eff, tx, ty)
-        elif lt < t_s2_b:
-            u = ease_in_out((lt - t_s2_a) / (t_s2_b - t_s2_a))
-            s1, s2 = self.st["basin"], self.st["watershed"]
-            a1 = s1.compute_affine(scale=1.46, focus_ll=GEO["ARAL"])
-            a2 = s2.compute_affine(scale=1.00, pan_x=58.0, pan_y=-14.0)  # Aral basin sits cleanly center-left!
-            stage = cv2.addWeighted(s1.warp(*a1), 1.0 - u, s2.warp(*a2), u, 0.0)
-            active_st, active_aff = (s1, a1) if u < 0.5 else (s2, a2)
+        # Unified Continuous Exponential Zoom-In (00:22.05 .. 00:28.50, ZERO hard jump cuts!)
+        # Web Mercator cam_z linear interpolation IS true exponential scale magnification!
+        t_zoom_end = 6.45  # 22.05 + 6.45 = 28.50s
+        if lt < t_zoom_end:
+            u = ease_in_out(clamp(lt / t_zoom_end, 0.0, 1.0))
+            cam_z = lerp(3.26, 5.62, u)
+            # Exponentially weighted center glide so target Aral Sea tracks dead-smoothly without drift
+            w_pos = (2.0 ** (cam_z - 3.26) - 1.0) / (2.0 ** (5.62 - 3.26) - 1.0)
+            # Blend gentle ease_in_out with exponential tracking for cinematic feel
+            u_pos = lerp(u, w_pos, 0.55)
+            cam_lon = lerp(50.0, 61.55, u_pos)
+            cam_lat = lerp(52.2, 43.35, u_pos)
         else:
-            k2 = ease_in_out(clamp((lt - t_s2_a) / max(1.0, dur - t_s2_a), 0.0, 1.0))
-            st = self.st["watershed"]
-            eff, tx, ty = st.compute_affine(scale=lerp(1.00, 1.22, k2), pan_x=lerp(58.0, 26.0, k2), pan_y=lerp(-14.0, 8.0, k2))
-            stage = st.warp(eff, tx, ty)
-            active_st, active_aff = st, (eff, tx, ty)
+            k2 = ease_in_out(clamp((lt - t_zoom_end) / max(1.0, dur - t_zoom_end), 0.0, 1.0))
+            cam_z = lerp(5.62, 5.92, k2)
+            cam_lon = lerp(61.55, 62.10, k2)
+            cam_lat = lerp(43.35, 43.18, k2)
+
+        stage = render_pyramid(self.st, ["eurasia", "basin", "watershed"], cam_lon, cam_lat, cam_z)
+        proj = lambda ll: project_cam(ll, cam_lon, cam_lat, cam_z)
 
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # Zoom-in progression locator (fades cleanly before Stage 2 locks!)
-        z_out = 1.0 - clamp((lt - (t_s2_a - 0.15)) / 0.35, 0.0, 1.0)
-        if z_out > 0.01:
-            p_aral = active_st.project(GEO["ARAL"], *active_aff)
-            shore_z = [active_st.project(p, *active_aff) for p in GEO["SHORE_1960"]]
-            render_spectral_water(stage, [shore_z], t, alpha=0.88 * z_out)
-            draw_pulse_cv(stage, p_aral[0], p_aral[1], (245, 197, 66), t, 50.0, z_out)
-            a = int(255 * z_out)
-            draw_text_shadow(d, (42, 46), "欧亚大陆 · 中亚腹地" if lt < t_s1_b else "哈乌交界内陆盆地", FONTS.get(44, "bold"), (245, 197, 66, a))
-            draw_text_shadow(d, (42, 102), "三级推近锁定中亚咸海全流域", FONTS.get(26, "bold"), (255, 255, 255, a))
-            if lt > 1.0:
-                draw_laser_pill(d, p_aral[0], p_aral[1], p_aral[0] + 55, p_aral[1] - 48, "中亚咸海", "45.00°N 59.00°E", (255, 72, 60), z_out)
-            return stage, ov
-
-        # Stage 2 Full Watershed — Layer-by-Layer Chessboard Stacking!
-        a3 = ease_out(clamp((lt - t_s2_b) / 0.40, 0.0, 1.0))
-        eff, tx, ty = active_aff
-        shore_px = [active_st.project(p, eff, tx, ty) for p in GEO["SHORE_1960"]]
+        # Continuous sapphire Aral Sea water body (always pixel-locked via unified projection!)
+        shore_px = [proj(p) for p in GEO["SHORE_1960"]]
         cut_k = ease_in_out(clamp((t - c["t_cut"]) / 2.2, 0.0, 1.0))
-        render_spectral_water(stage, [shore_px], t, alpha=lerp(0.95, 0.58, cut_k) * a3)
+        render_spectral_water(stage, [shore_px], t, alpha=lerp(0.95, 0.58, cut_k))
 
-        # Layer 1: Frameless Chinese-scale water metrics in top-left whitespace (strictly on seg_005!)
-        m_a = ease_out(clamp((t - (c["t_68k"] - 0.1)) / 0.50, 0.0, 1.0)) * a3
+        # Top-left Zoom-In Locator Title: smooth 0.7s fade-out over 00:26.50 – 00:27.20 (NEVER snaps off!)
+        title_fade_in = ease_out(clamp(lt / 0.45, 0.0, 1.0))
+        title_fade_out = 1.0 - ease_in_out(clamp((t - 26.50) / 0.70, 0.0, 1.0))
+        z_a = title_fade_in * title_fade_out
+        if z_a > 0.01:
+            p_aral = proj(GEO["ARAL"])
+            draw_pulse_cv(stage, p_aral[0], p_aral[1], (245, 197, 66), t, 50.0, z_a)
+            a = int(255 * z_a)
+            # Smoothly cross-text from Eurasia Macro -> Kazakhstan-Uzbekistan Basin halfway through zoom
+            lbl_top = "欧亚大陆 · 中亚腹地" if lt < 2.6 else "哈乌交界内陆盆地"
+            draw_text_shadow(d, (42, 46), lbl_top, FONTS.get(44, "bold"), (245, 197, 66, a))
+            draw_text_shadow(d, (42, 102), "连续推近锁定中亚咸海全流域", FONTS.get(26, "bold"), (255, 255, 255, a))
+            if lt > 0.9:
+                pa = ease_out(clamp((lt - 0.9) / 0.45, 0.0, 1.0)) * z_a
+                draw_laser_pill(d, p_aral[0], p_aral[1], p_aral[0] + 55, p_aral[1] - 48, "中亚咸海", "45.00°N 59.00°E", (255, 72, 60), pa)
+
+        # Layer 1: Frameless Chinese-scale water metrics in top-left whitespace (strictly on seg_005 = 28.85s!)
+        m_a = ease_out(clamp((t - (c["t_68k"] - 0.1)) / 0.50, 0.0, 1.0))
         if m_a > 0.01:
             ma = int(255 * m_a)
             draw_text_shadow(d, (38, 42), "68,000 km²", FONTS.get(52, "bold"), (255, 255, 255, ma))
             draw_text_shadow(d, (38, 102), "≈ 整个宁夏回族自治区面积", FONTS.get(24, "bold"), (125, 211, 252, ma))
-            v_a = ease_out(clamp((t - (c["t_68k"] + 3.2)) / 0.45, 0.0, 1.0)) * a3
+            v_a = ease_out(clamp((t - (c["t_68k"] + 3.2)) / 0.45, 0.0, 1.0))
             if v_a > 0.01:
                 va = int(255 * v_a)
                 draw_text_shadow(d, (38, 142), "蓄水量 1,100 km³", FONTS.get(36, "bold"), (245, 197, 66, va))
                 draw_text_shadow(d, (38, 186), "≈ 28 个三峡水库", FONTS.get(24, "bold"), (255, 224, 130, va))
 
-        # Layer 2: Syr Darya & Amu Darya luminous blue river arteries (appear on river mention!)
+        # Layer 2: Syr Darya & Amu Darya luminous blue river arteries
         if t >= c["t_rivers"] - 0.3:
             rp = ease_out(clamp((t - (c["t_rivers"] - 0.3)) / 2.6, 0.0, 1.0))
-            syr_px = [active_st.project(p, eff, tx, ty) for p in GEO["SYR_DARYA"]]
-            amu_px = [active_st.project(p, eff, tx, ty) for p in GEO["AMU_DARYA"]]
+            syr_px = [proj(p) for p in GEO["SYR_DARYA"]]
+            amu_px = [proj(p) for p in GEO["AMU_DARYA"]]
             if t < c["t_cut"] - 0.4:
-                draw_glow_polyline(stage, syr_px, rp, (56, 189, 248), 5, True, t, a3)
-                draw_glow_polyline(stage, amu_px, rp, (56, 189, 248), 6, True, t, a3)
+                draw_glow_polyline(stage, syr_px, rp, (56, 189, 248), 5, True, t, 1.0)
+                draw_glow_polyline(stage, amu_px, rp, (56, 189, 248), 6, True, t, 1.0)
             else:
-                draw_glow_polyline(stage, syr_px[:5], 1.0, (56, 189, 248), 5, True, t, a3)
-                draw_glow_polyline(stage, syr_px[4:], 1.0, (255, 66, 56), 5, True, t, a3)
-                draw_glow_polyline(stage, amu_px[:4], 1.0, (56, 189, 248), 5, True, t, a3)
-                draw_glow_polyline(stage, amu_px[3:], 1.0, (255, 66, 56), 5, True, t, a3)
+                draw_glow_polyline(stage, syr_px[:5], 1.0, (56, 189, 248), 5, True, t, 1.0)
+                draw_glow_polyline(stage, syr_px[4:], 1.0, (255, 66, 56), 5, True, t, 1.0)
+                draw_glow_polyline(stage, amu_px[:4], 1.0, (56, 189, 248), 5, True, t, 1.0)
+                draw_glow_polyline(stage, amu_px[3:], 1.0, (255, 66, 56), 5, True, t, 1.0)
 
-            # Place river labels strictly OUTSIDE riverbanks in outer desert whitespace (NEVER covering North Aral or river mouths!)
             p_syr_mid = syr_px[2]
             p_amu_mid = amu_px[2]
-            draw_laser_pill(d, p_syr_mid[0], p_syr_mid[1], 665, 86, "锡尔河 · 北线补水", "冰川融水动脉", (56, 189, 248), rp * a3, align="left")
-            draw_laser_pill(d, p_amu_mid[0], p_amu_mid[1], 110, 446, "阿姆河 · 南线补水", "中亚最大入湖河", (56, 189, 248), rp * a3, align="left")
+            draw_laser_pill(d, p_syr_mid[0], p_syr_mid[1], 665, 86, "锡尔河 · 北线补水", "冰川融水动脉", (56, 189, 248), rp, align="left")
+            draw_laser_pill(d, p_amu_mid[0], p_amu_mid[1], 110, 446, "阿姆河 · 南线补水", "中亚最大入湖河", (56, 189, 248), rp, align="left")
 
         # Layer 3: Drop 6 glowing amber-gold cotton irrigation canals strictly on seg_006 (41.22s)!
         if t >= c["t_divert"] - 0.1:
@@ -988,18 +1038,18 @@ class SpectralRenderer:
                 cp = ease_out(clamp((t - (c["t_divert"] + idx * 1.1)) / 1.1, 0.0, 1.0))
                 if cp > 0.02:
                     n_canals += 1
-                    c_px = [active_st.project(p, eff, tx, ty) for p in canal]
-                    head = draw_glow_polyline(stage, c_px, cp, (255, 184, 0), 4, True, t, a3)
+                    c_px = [proj(p) for p in canal]
+                    head = draw_glow_polyline(stage, c_px, cp, (255, 184, 0), 4, True, t, 1.0)
                     if cp > 0.85 and head is not None:
-                        draw_pulse_cv(stage, head[0], head[1], (255, 184, 0), t + idx * 0.25, 22.0, a3 * 0.85)
-            ca = ease_out(clamp((t - c["t_divert"]) / 0.45, 0.0, 1.0)) * a3
+                        draw_pulse_cv(stage, head[0], head[1], (255, 184, 0), t + idx * 0.25, 22.0, 0.85)
+            ca = ease_out(clamp((t - c["t_divert"]) / 0.45, 0.0, 1.0))
             if ca > 0.01:
                 draw_text_shadow(d, (38, 244), f"1960s 棉花引水渠：{n_canals}/6", FONTS.get(28, "bold"), (255, 198, 42, int(255 * ca)))
 
         # Layer 4: Frameless Crimson Blockade Seal on "生命线切断" (56.25s)!
         if t >= c["t_cut"] - 0.1:
             sk = clamp((t - (c["t_cut"] - 0.1)) / 0.34, 0.0, 1.0)
-            draw_frameless_seal(ov, 680, 345, ["生命线切断 · 零补水"], (255, 66, 56), 40, -5.0, lerp(1.48, 1.0, ease_out_back(sk)), clamp(sk * 1.4, 0.0, 1.0) * a3)
+            draw_frameless_seal(ov, 680, 345, ["生命线切断 · 零补水"], (255, 66, 56), 40, -5.0, lerp(1.48, 1.0, ease_out_back(sk)), clamp(sk * 1.4, 0.0, 1.0))
 
         return stage, ov
 
@@ -1278,126 +1328,128 @@ class SpectralRenderer:
 
         return stage, ov
 
-    # -------------------- ACT 5: 05 季终双界对照 + 1.4s 缓冲 + 第二季科拉钻井 (02:51.30 – 03:29.97) --------------------
+    # -------------------- ACT 5: 05 季终双界对照 + 连续丝滑拉远/俯冲 + 1.0s 渐隐落版 (02:51.30 – 03:29.97) --------------------
     def _render_act5(self, t: float):
         c = self.c
-        t_arch0 = c["t_arch0"]      # 189.04s
-        t_next = c["t_next"]        # 190.44s
-        t_dive = c["t_kola_dive"]   # 196.30s
-        t_x0, t_x1 = t_arch0 + 0.20, t_arch0 + 0.72
-        t_z0, t_z1 = t_dive - 0.55, t_dive + 0.05
+        t_zoom_out_0 = 188.00       # 03:08.00: start continuous exponential zoom-out from Aral Sea -> Eurasia Macro!
+        t_zoom_out_1 = 190.20       # 03:10.20: arrive smoothly at Eurasia Macro (ZERO 1-frame jump!)
+        t_next = c["t_next"]        # 190.44s: shoot amber-gold domino arc -> Kola Peninsula
+        t_dive_0 = 194.50           # 03:14.50: start 1.8s smooth damped dive -> Kola SG-3 borehole!
+        t_dive_1 = 196.30           # 03:16.30: arrive smoothly at SG-3 crosshair & start 0m->12,262m depth gauge!
 
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # ----- Part 5A (171.30 .. 189.76): North Sapphire Sea vs South Salt Desert + Sleek Bottom Ribbon Question -----
-        if t < t_x1:
-            k0 = ease_in_out(clamp((t - c["act5_start"]) / max(1.0, t_x1 - c["act5_start"]), 0.0, 1.0))
-            st0 = self.st["aral_full"]
-            a0 = st0.compute_affine(scale=lerp(1.16, 1.00, k0), pan_x=lerp(-14, 14, k0), pan_y=0.0)
-            s0_img = st0.warp(*a0)
+        # ----- Continuous Unified Web Mercator Camera Trajectory (ZERO hard jumps anywhere in Act 5!) -----
+        if t < t_zoom_out_0:
+            # 02:51.30 .. 03:08.00: Gentle pull over Aral Sea North/South Dual-Fate Horizon
+            k0 = ease_in_out(clamp((t - c["act5_start"]) / max(1.0, t_zoom_out_0 - c["act5_start"]), 0.0, 1.0))
+            cam_z = lerp(6.82, 6.62, k0)
+            cam_lon = lerp(59.95, 59.85, k0)
+            cam_lat = lerp(45.18, 45.10, k0)
+            stage = render_pyramid(self.st, ["eurasia", "basin", "watershed", "aral_full"], cam_lon, cam_lat, cam_z)
+        elif t < t_zoom_out_1:
+            # 03:08.00 .. 03:10.20: Continuous 2.2s Exponential Ease-In-Out Zoom-Out -> Eurasia Macro!
+            u = ease_in_out(clamp((t - t_zoom_out_0) / (t_zoom_out_1 - t_zoom_out_0), 0.0, 1.0))
+            cam_z = lerp(6.62, 3.24, u)
+            cam_lon = lerp(59.85, 48.0, u)
+            cam_lat = lerp(45.10, 56.0, u)
+            stage = render_pyramid(self.st, ["eurasia", "basin", "watershed", "aral_full"], cam_lon, cam_lat, cam_z)
+        elif t < t_dive_0:
+            # 03:10.20 .. 03:14.50: Eurasia Macro glide while amber-gold domino arc flies Aral -> Kola!
+            u = ease_in_out(clamp((t - t_zoom_out_1) / (t_dive_0 - t_zoom_out_1), 0.0, 1.0))
+            cam_z = lerp(3.24, 3.48, u)
+            cam_lon = lerp(48.0, 44.5, u)
+            cam_lat = lerp(56.0, 59.5, u)
+            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
+        elif t < t_dive_1:
+            # 03:14.50 .. 03:16.30: Continuous 1.8s Damped Exponential Dive -> Kola SG-3 Borehole!
+            u = ease_in_out(clamp((t - t_dive_0) / (t_dive_1 - t_dive_0), 0.0, 1.0))
+            cam_z = lerp(3.48, 7.62, u)
+            w_pos = (2.0 ** (cam_z - 3.48) - 1.0) / (2.0 ** (7.62 - 3.48) - 1.0)
+            u_pos = lerp(u, w_pos, 0.45)
+            cam_lon = lerp(44.5, GEO["KOLA"][0], u_pos)
+            cam_lat = lerp(59.5, GEO["KOLA"][1], u_pos)
+            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
+        else:
+            # 03:16.30 .. 03:27.20: Gentle damped push-in around Kola SG-3 borehole crosshair!
+            k2 = ease_in_out(clamp((t - t_dive_1) / max(1.0, c["t_clear"] - t_dive_1), 0.0, 1.0))
+            cam_z = lerp(7.62, 8.06, k2)
+            cam_lon = lerp(GEO["KOLA"][0], GEO["KOLA"][0] + 0.08, k2)
+            cam_lat = lerp(GEO["KOLA"][1], GEO["KOLA"][1] - 0.04, k2)
+            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
 
-            s1960 = [st0.project(p, *a0) for p in GEO["SHORE_1960"]]
-            n2008 = [st0.project(p, *a0) for p in GEO["NORTH_2008"]]
-            render_salt_bathtub_rings(s0_img, s1960, [n2008], alpha=0.95)
-            render_spectral_water(s0_img, [n2008], t, alpha=1.0)
+        proj = lambda ll: project_cam(ll, cam_lon, cam_lat, cam_z)
 
-            if t >= t_x0:
-                u = ease_in_out((t - t_x0) / (t_x1 - t_x0))
-                st1 = self.st["eurasia"]
-                a1 = st1.compute_affine(scale=1.00, pan_x=0.0, pan_y=0.0)
-                stage = cv2.addWeighted(s0_img, 1.0 - u, st1.warp(*a1), u, 0.0)
-            else:
-                stage = s0_img
+        # ----- Part 5A Overlays: North Sapphire vs South Salt Desert (fade smoothly during 03:08.0–03:09.2 zoom-out!) -----
+        aral_fade = 1.0 - ease_in_out(clamp((t - t_zoom_out_0) / 1.15, 0.0, 1.0))
+        if aral_fade > 0.01:
+            fa = ease_out(clamp((t - c["act5_start"]) / 0.45, 0.0, 1.0)) * aral_fade
+            a255 = int(255 * fa)
+            s1960 = [proj(p) for p in GEO["SHORE_1960"]]
+            n2008 = [proj(p) for p in GEO["NORTH_2008"]]
+            render_salt_bathtub_rings(stage, s1960, [n2008], alpha=0.95 * aral_fade)
+            render_spectral_water(stage, [n2008], t, alpha=aral_fade)
 
-            fade_out = 1.0 - clamp((t - (t_arch0 - 0.15)) / 0.32, 0.0, 1.0)
-            if fade_out > 0.01:
-                fa = ease_out(clamp((t - c["act5_start"]) / 0.45, 0.0, 1.0)) * fade_out
-                a255 = int(255 * fa)
-                # Glowing Kok-Aral Dam frontier line horizontally separating North vs South!
-                p_dam = st0.project(GEO["KOK_MID"], *a0)
-                y_div = int(round(p_dam[1]))
+            p_dam = proj(GEO["KOK_MID"])
+            y_div = int(round(p_dam[1]))
+            if 20 < y_div < STAGE_H - 20:
                 for x in range(36, SAFE_X1, 22):
                     d.line([(x, y_div), (min(x + 12, SAFE_X1), y_div)], fill=(245, 197, 66, int(230 * fa)), width=3)
 
-                # Top frameless North vs South dual badges (NO central box!)
-                draw_text_shadow(d, (42, 44), "北侧 · 碧波重现的北咸海", FONTS.get(32, "bold"), (125, 240, 255, a255))
-                draw_text_shadow(d, (42, 84), "科卡拉尔大坝锁水 · 24 种鱼回归", FONTS.get(22, "bold"), (255, 255, 255, a255))
+            draw_text_shadow(d, (42, 44), "北侧 · 碧波重现的北咸海", FONTS.get(32, "bold"), (125, 240, 255, a255))
+            draw_text_shadow(d, (42, 84), "科卡拉尔大坝锁水 · 24 种鱼回归", FONTS.get(22, "bold"), (255, 255, 255, a255))
+            draw_text_shadow(d, (SAFE_X1, 44), "南侧 · 风沙肆虐的荒漠船坟场", FONTS.get(32, "bold"), (255, 92, 76, a255), anchor="ra")
+            draw_text_shadow(d, (SAFE_X1, 84), "阿拉尔库姆盐漠持续扩张", FONTS.get(22, "bold"), (255, 224, 130, a255), anchor="ra")
 
-                draw_text_shadow(d, (SAFE_X1, 44), "南侧 · 风沙肆虐的荒漠船坟场", FONTS.get(32, "bold"), (255, 92, 76, a255), anchor="ra")
-                draw_text_shadow(d, (SAFE_X1, 84), "阿拉尔库姆盐漠持续扩张", FONTS.get(22, "bold"), (255, 224, 130, a255), anchor="ra")
+            nbx, nby = proj((60.65, 46.42))
+            draw_ship_pil(ov, nbx, nby, 0.85, 0, (24, 152, 118), (255, 255, 255), fa)
+            sbx, sby = proj((59.65, 44.35))
+            draw_ship_pil(ov, sbx, sby, 0.95, 11, (206, 56, 38), (255, 224, 130), fa)
 
-                # Floating ships on north water + stranded ships on south desert
-                nbx, nby = st0.project((60.65, 46.42), *a0)
-                draw_ship_pil(ov, nbx, nby, 0.85, 0, (24, 152, 118), (255, 255, 255), fa)
-                sbx, sby = st0.project((59.65, 44.35), *a0)
-                draw_ship_pil(ov, sbx, sby, 0.95, 11, (206, 56, 38), (255, 224, 130), fa)
+            # Fix #3: Concise non-duplicating ribbon label above bottom interactive hard subtitle!
+            if t >= c["t_inter"] - 0.15:
+                ia = ease_out(clamp((t - (c["t_inter"] - 0.15)) / 0.42, 0.0, 1.0)) * aral_fade
+                ry0, ry1 = 448, 500
+                d.rectangle((0, ry0, STAGE_W, ry1), fill=(8, 12, 22, int(172 * ia)))
+                d.line([(120, ry0), (STAGE_W - 120, ry0)], fill=(245, 197, 66, int(235 * ia)), width=2)
+                d.line([(200, ry1), (STAGE_W - 200, ry1)], fill=(245, 197, 66, int(120 * ia)), width=1)
+                draw_text_shadow(d, (STAGE_W // 2, (ry0 + ry1) // 2), "季终抉择 // 1960 年代棉花引水工程", FONTS.get(28, "bold"), (255, 232, 150, int(255 * ia)), anchor="mm", offset=2)
 
-                # Interactive question inside a SLEEK FRAMELESS LUMINOUS RIBBON right above bottom subtitles (ZERO central black box!)
-                if t >= c["t_inter"] - 0.15:
-                    ia = ease_out(clamp((t - (c["t_inter"] - 0.15)) / 0.42, 0.0, 1.0)) * fade_out
-                    ry0, ry1 = 446, 502
-                    d.rectangle((0, ry0, STAGE_W, ry1), fill=(8, 12, 22, int(172 * ia)))
-                    d.line([(60, ry0), (STAGE_W - 60, ry0)], fill=(245, 197, 66, int(235 * ia)), width=2)
-                    d.line([(140, ry1), (STAGE_W - 140, ry1)], fill=(245, 197, 66, int(120 * ia)), width=1)
-                    draw_text_shadow(d, (STAGE_W // 2, (ry0 + ry1) // 2), "回到 1960 年代，你会按下那道引水改道的闸门吗？", FONTS.get(28, "bold"), (255, 232, 150, int(255 * ia)), anchor="mm", offset=2)
-
-            return stage, ov
-
-        # ----- Part 5B (189.76 .. 207.20): Eurasia Ballistic Arc -> Season 02 Russian Kola Superdeep Borehole! -----
-        if t < t_z0:
-            k1 = ease_in_out(clamp((t - t_next) / max(1.0, t_z1 - t_next), 0.0, 1.0))
-            st = self.st["eurasia"]
-            aff = st.compute_affine(scale=lerp(1.00, 1.48, k1), focus_ll=GEO["KOLA"], pan_x=lerp(75.0, 0.0, k1), pan_y=lerp(45.0, 0.0, k1))
-            stage = st.warp(*aff)
-            active_st, active_aff, in_dive = st, aff, False
-        elif t < t_z1:
-            u = ease_in_out((t - t_z0) / (t_z1 - t_z0))
-            s1, s2 = self.st["eurasia"], self.st["kola"]
-            a1 = s1.compute_affine(scale=1.48, focus_ll=GEO["KOLA"])
-            a2 = s2.compute_affine(scale=1.00, focus_ll=GEO["KOLA"])
-            stage = cv2.addWeighted(s1.warp(*a1), 1.0 - u, s2.warp(*a2), u, 0.0)
-            active_st, active_aff, in_dive = (s1, a1, False) if u < 0.5 else (s2, a2, True)
-        else:
-            k2 = ease_in_out(clamp((t - t_z0) / max(1.0, c["t_clear"] - t_z0), 0.0, 1.0))
-            st = self.st["kola"]
-            aff = st.compute_affine(scale=lerp(1.00, 1.38, k2), focus_ll=GEO["KOLA"], pan_x=lerp(14.0, -10.0, k2), pan_y=lerp(0.0, 12.0, k2))
-            stage = st.warp(*aff)
-            active_st, active_aff, in_dive = st, aff, True
-
+        # ----- Part 5B Overlays: Ballistic Arc -> Season 02 Kola Superdeep Borehole! -----
         if t >= t_next - 0.05:
             a2 = ease_out(clamp((t - (t_next - 0.05)) / 0.35, 0.0, 1.0))
-            # Glowing amber-gold domino arc on Eurasia Macro
             arc_p = ease_out(clamp((t - t_next) / 2.6, 0.0, 1.0))
-            if not in_dive:
+            # Arc fades cleanly out as camera dives into Kola Peninsula (03:14.5 .. 03:15.6)
+            arc_fade = 1.0 - ease_in_out(clamp((t - t_dive_0) / 1.1, 0.0, 1.0))
+            if arc_fade > 0.01:
                 arc_pts = []
                 steps = 44
                 for i in range(steps + 1):
                     u = i / float(steps)
-                    px, py = active_st.project(slerp_geo(GEO["ARAL"], GEO["KOLA"], u), *active_aff)
+                    px, py = proj(slerp_geo(GEO["ARAL"], GEO["KOLA"], u))
                     arc_pts.append((px, py - math.sin(math.pi * u) * 64.0))
-                head = draw_glow_polyline(stage, arc_pts, arc_p, (255, 184, 0), 5, False, t, a2)
+                head = draw_glow_polyline(stage, arc_pts, arc_p, (255, 184, 0), 5, False, t, a2 * arc_fade)
                 if head is not None and arc_p < 0.99:
                     cv2.circle(stage, (int(head[0]), int(head[1])), 8, (255, 255, 255), -1, cv2.LINE_AA)
 
-            # Central Kola Borehole Crosshair Target!
-            p_k = active_st.project(GEO["KOLA"], *active_aff)
-            if arc_p > 0.55 or in_dive:
-                ka = ease_out(clamp((arc_p - 0.55) / 0.45, 0.0, 1.0)) * a2 if not in_dive else a2
+            p_k = proj(GEO["KOLA"])
+            if arc_p > 0.55 or t >= t_dive_0:
+                ka = ease_out(clamp((arc_p - 0.55) / 0.45, 0.0, 1.0)) * a2 if t < t_dive_0 else a2
                 draw_pulse_cv(stage, p_k[0], p_k[1], (245, 197, 66), t, 56.0, ka)
-                # Precision crosshair reticle around borehole center
-                if in_dive:
+                dive_in = ease_out(clamp((t - (t_dive_1 - 0.4)) / 0.55, 0.0, 1.0))
+                if dive_in > 0.02:
                     cx, cy = int(round(p_k[0])), int(round(p_k[1]))
-                    d.ellipse((cx - 38, cy - 38, cx + 38, cy + 38), outline=(245, 197, 66, int(210 * ka)), width=2)
-                    d.line([(cx - 56, cy), (cx - 18, cy)], fill=(245, 197, 66, int(220 * ka)), width=2)
-                    d.line([(cx + 18, cy), (cx + 56, cy)], fill=(245, 197, 66, int(220 * ka)), width=2)
-                    d.line([(cx, cy - 56), (cx, cy - 18)], fill=(245, 197, 66, int(220 * ka)), width=2)
-                    d.line([(cx, cy + 18), (cx, cy + 56)], fill=(245, 197, 66, int(220 * ka)), width=2)
+                    d.ellipse((cx - 38, cy - 38, cx + 38, cy + 38), outline=(245, 197, 66, int(210 * dive_in)), width=2)
+                    d.line([(cx - 56, cy), (cx - 18, cy)], fill=(245, 197, 66, int(220 * dive_in)), width=2)
+                    d.line([(cx + 18, cy), (cx + 56, cy)], fill=(245, 197, 66, int(220 * dive_in)), width=2)
+                    d.line([(cx, cy - 56), (cx, cy - 18)], fill=(245, 197, 66, int(220 * dive_in)), width=2)
+                    d.line([(cx, cy + 18), (cx, cy + 56)], fill=(245, 197, 66, int(220 * dive_in)), width=2)
 
-                # Frameless Season 02 Header — AUTOMATICALLY SLIDES UP & SHRINKS AT 03:16 SO IT NEVER BLOCKS BOREHOLE CROSSHAIR!
+                # Frameless Season 02 Header — smoothly glides up & shrinks during the 1.8s dive so it NEVER blocks crosshair!
                 if t >= c["t_kola_title"] - 0.35:
                     ta = ease_out(clamp((t - (c["t_kola_title"] - 0.35)) / 0.40, 0.0, 1.0))
-                    shrink_k = ease_in_out(clamp((t - (t_dive - 0.3)) / 0.75, 0.0, 1.0))
+                    shrink_k = ease_in_out(clamp((t - t_dive_0) / (t_dive_1 - t_dive_0), 0.0, 1.0))
                     y_top = lerp(68.0, 28.0, shrink_k)
                     sz_kicker = int(round(lerp(24, 18, shrink_k)))
                     sz_title = int(round(lerp(38, 28, shrink_k)))
@@ -1405,10 +1457,10 @@ class SpectralRenderer:
                     draw_text_shadow(d, (STAGE_W // 2, y_top), "SEASON 02 // 第二季开篇 · 69.40°N, 30.61°E", FONTS.get(sz_kicker, "bold"), (245, 197, 66, a255), anchor="ma")
                     draw_text_shadow(d, (STAGE_W // 2, y_top + sz_kicker + 10), "俄罗斯科拉半岛 · 12,262 米世界最深钻井", FONTS.get(sz_title, "bold"), (255, 255, 255, a255), anchor="ma")
 
-                # Right-edge Frameless Vertical SG-3 Underground Depth & 180°C Heat Scale (appears on 03:16 dive!)
-                if t >= t_dive - 0.1:
-                    da = ease_out(clamp((t - (t_dive - 0.1)) / 0.45, 0.0, 1.0))
-                    dp = ease_in_out(clamp((t - t_dive) / 4.2, 0.0, 1.0))
+                # Right-edge Frameless Vertical SG-3 Depth & 180°C Heat Gauge (starts once dive finishes at 03:16.30!)
+                if t >= t_dive_1 - 0.05:
+                    da = ease_out(clamp((t - (t_dive_1 - 0.05)) / 0.45, 0.0, 1.0))
+                    dp = ease_in_out(clamp((t - t_dive_1) / 4.2, 0.0, 1.0))
                     cur_d = int(round(lerp(11402, 12262, dp))) if dp > 0.25 else int(round(lerp(0, 11402, dp / 0.25)))
                     a255 = int(255 * da)
 
@@ -1554,10 +1606,55 @@ def _render_chunk_worker(args: tuple[int, int, int, dict]) -> str:
     return str(out_chunk)
 
 
+def fmt_ass_time(ms: int) -> str:
+    ms = max(0, int(round(ms)))
+    h, rem = divmod(ms, 3600000)
+    m, rem = divmod(rem, 60000)
+    s, ms = divmod(rem, 1000)
+    cs = ms // 10
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def build_window_ass(timeline: dict, win_start_ms: int, win_end_ms: int, fade_out_last_ms: int = 0, name: str = "win.ass") -> Path:
+    """Build exact time-shifted ASS subtitles for a spliced window (supports smooth 1.0s fade-out on final cue!)."""
+    out_ass = BUILD_DIR / name
+    mv = int(round(1920 - SUB_BOTTOM_PX))
+    header = (
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Default,Microsoft YaHei,{SUB_SIZE_PX},&H00FFFFFF,&H000000FF,&H00000000,&H64000000,"
+        f"-1,0,0,0,100,100,0,0,1,{SUB_OUTLINE_PX},0.6,2,{SUB_MARGIN_LR_PX},{SUB_MARGIN_LR_PX},{mv},1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    ev_lines = []
+    all_cues = [cue for sc in timeline["scenes"] for cue in sc["sub_cues"]]
+    for idx, cue in enumerate(all_cues):
+        g0, g1 = int(cue["global_start_ms"]), int(cue["global_end_ms"])
+        if g1 <= win_start_ms or g0 >= win_end_ms:
+            continue
+        t0 = max(0, g0 - win_start_ms)
+        t1 = min(win_end_ms - win_start_ms, g1 - win_start_ms)
+        if idx == len(all_cues) - 1 and fade_out_last_ms > 0:
+            # Smoothly fade out final subtitle over 03:26.20 -> 03:27.20 in sync with screen dissolve!
+            t1 = min(t1, 207200 - win_start_ms)
+            txt = f"{{\\fad(0,{fade_out_last_ms})}}{cue['text']}"
+        else:
+            txt = cue["text"]
+        if t1 <= t0 + 60:
+            continue
+        ev_lines.append(f"Dialogue: 0,{fmt_ass_time(t0)},{fmt_ass_time(t1)},Default,,0,0,0,,{txt}")
+    out_ass.write_text(header + "\n".join(ev_lines) + "\n", encoding="utf-8")
+    return out_ass
+
+
 def main():
     ap = argparse.ArgumentParser(description="EP.12 Spectral Hydrology Frameless cv2.warpAffine Renderer")
     ap.add_argument("--approved", action="store_true", help="Confirm locked Phase A audio approved")
-    ap.add_argument("--probe", action="store_true", help="Render 12 keyframe probes only (~2s)")
+    ap.add_argument("--probe", action="store_true", help="Render 12 keyframe probes only (~3s)")
+    ap.add_argument("--probe-transitions", action="store_true", help="Render 9 transition probes for v3 polish verification")
+    ap.add_argument("--splice-from", type=str, default="", help="Fast surgical splice: re-render ONLY Act 2 + Act 5 and splice with untouched Act 1 & Act 3-4 from this MP4")
     ap.add_argument("--workers", type=int, default=6, help="Parallel worker processes for 60fps render")
     args = ap.parse_args()
     if not args.approved:
@@ -1569,7 +1666,38 @@ def main():
     srt_path = build_verified_srt(timeline, cues["t_clear"])
 
     md5 = hashlib.md5(MASTER_MP3.read_bytes()).hexdigest()
-    print(f"[LOCKED AUDIO] ep12_master.mp3 MD5={md5} | total={cues['total']:.2f}s | Act5={cues['act5_start']:.2f}s | Brand={cues['t_brand']:.2f}s", flush=True)
+    print(f"[LOCKED AUDIO] ep12_master.mp3 MD5={md5} | total={cues['total']:.2f}s | Act5={cues['act5_start']:.2f}s | Fade={cues['t_fade_start']:.2f}->{cues['t_clear']:.2f}s", flush=True)
+
+    if args.probe_transitions:
+        meta = json.loads((SAT_DIR / "stages_meta.json").read_text(encoding="utf-8"))
+        stages = {k: SatStage(k, v) for k, v in meta.items()}
+        renderer = SpectralRenderer(stages, cues)
+        probe_dir = BUILD_DIR / "probes_v3"
+        probe_dir.mkdir(exist_ok=True)
+        probe_ts = [
+            ("01_00m24s_zoom_mid", 24.0),
+            ("02_00m26s8_title_fade", 26.85),
+            ("03_00m28s5_watershed", 28.5),
+            ("04_03m06s_ribbon", 186.0),
+            ("05_03m09s1_zoom_out", 189.1),
+            ("06_03m15s4_kola_dive", 195.4),
+            ("07_03m16s8_kola_lock", 196.8),
+            ("08_03m26s7_crossfade", 206.7),
+            ("09_03m28s0_brand", 208.0),
+        ]
+        imgs = []
+        t0 = time.time()
+        for name, ts in probe_ts:
+            rgb = renderer.render_frame(ts)
+            im = Image.fromarray(rgb)
+            im.save(probe_dir / f"{name}.png")
+            imgs.append(im.resize((360, 640)))
+        sheet = Image.new("RGB", (360 * 3, 640 * 3), (5, 7, 11))
+        for idx, im in enumerate(imgs):
+            sheet.paste(im, ((idx % 3) * 360, (idx // 3) * 640))
+        sheet.save(probe_dir / "probe_v3_9grid.png")
+        print(f"[PROBE V3 OK] Exported 9 transition probes in {time.time() - t0:.1f}s -> {probe_dir / 'probe_v3_9grid.png'}", flush=True)
+        return
 
     if args.probe:
         meta = json.loads((SAT_DIR / "stages_meta.json").read_text(encoding="utf-8"))
@@ -1608,6 +1736,91 @@ def main():
     final_audio = build_locked_audio_with_sfx(timeline, cues)
     total_frames = int(round(cues["total"] * FPS))
     n_workers = max(1, min(8, args.workers))
+
+    if args.splice_from:
+        src_mp4 = Path(args.splice_from)
+        if not src_mp4.is_absolute():
+            src_mp4 = ROOT / src_mp4
+        if not src_mp4.exists():
+            raise FileNotFoundError(f"Base video for splice not found: {src_mp4}")
+
+        f_a1_end = int(round(cues["s01_end"] * FPS))      # 22.05s
+        f_a2_end = int(round(cues["s02_end"] * FPS))      # 59.66s
+        f_a4_end = int(round(cues["act5_start"] * FPS))   # 171.30s
+
+        # Split Act 2 (3 chunks) + Act 5 (3 chunks) across 6 parallel workers!
+        jobs = []
+        cid = 0
+        for f0, f1 in ((f_a1_end, f_a2_end), (f_a4_end, total_frames)):
+            sub_n = 3
+            st_len = (f1 - f0 + sub_n - 1) // sub_n
+            for k in range(sub_n):
+                s = f0 + k * st_len
+                e = min(f1, s + st_len)
+                if s < e:
+                    jobs.append((cid, s, e, cues))
+                    cid += 1
+
+        t_start = time.time()
+        print(f"[SURGICAL SPLICE] Rendering Act 2 ({f_a2_end - f_a1_end}f) + Act 5 ({total_frames - f_a4_end}f) across {len(jobs)} workers...", flush=True)
+        with concurrent.futures.ProcessPoolExecutor(max_workers=len(jobs)) as ex:
+            chunk_paths = list(ex.map(_render_chunk_worker, jobs))
+
+        a2_list = BUILD_DIR / "a2_chunks.txt"
+        a5_list = BUILD_DIR / "a5_chunks.txt"
+        a2_list.write_text("\n".join(f"file '{Path(p).as_posix()}'" for p in chunk_paths[:3]), encoding="utf-8")
+        a5_list.write_text("\n".join(f"file '{Path(p).as_posix()}'" for p in chunk_paths[3:]), encoding="utf-8")
+
+        # Burn exact time-shifted ASS subtitles onto newly rendered Act 2 & Act 5 (Act 5 final cue gets 1000ms smooth fade-out!)
+        a2_ass = build_window_ass(timeline, int(round(f_a1_end * 1000 / FPS)), int(round(f_a2_end * 1000 / FPS)), 0, "a2.ass")
+        a5_ass = build_window_ass(timeline, int(round(f_a4_end * 1000 / FPS)), int(round(total_frames * 1000 / FPS)), 1000, "a5.ass")
+        a2_sub_mp4 = BUILD_DIR / "act2_subbed.mp4"
+        a5_sub_mp4 = BUILD_DIR / "act5_subbed.mp4"
+
+        for lst, ass_p, out_p in ((a2_list, a2_ass, a2_sub_mp4), (a5_list, a5_ass, a5_sub_mp4)):
+            ass_esc = str(ass_p).replace("\\", "/").replace(":", "\\:")
+            subprocess.run(
+                [
+                    FFMPEG, "-y", "-v", "error",
+                    "-f", "concat", "-safe", "0", "-i", str(lst),
+                    "-vf", f"ass='{ass_esc}',format=yuv420p",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+                    "-pix_fmt", "yuv420p", "-an",
+                    str(out_p),
+                ],
+                check=True,
+            )
+
+        # Seamless frame-exact 4-part concat: [Act1 from release] + [Act2 new] + [Act3-4 from release] + [Act5 new] + locked audio!
+        print("[SPLICE MUX] Stitching Act 1 + Act 2 (v3) + Act 3-4 + Act 5 (v3) with locked -14 LUFS audio...", flush=True)
+        fc = (
+            f"[0:v]trim=start_frame=0:end_frame={f_a1_end},setpts=PTS-STARTPTS,fps={FPS},settb=1/60000,format=yuv420p[v0];"
+            f"[1:v]setpts=PTS-STARTPTS,fps={FPS},settb=1/60000,format=yuv420p[v1];"
+            f"[0:v]trim=start_frame={f_a2_end}:end_frame={f_a4_end},setpts=PTS-STARTPTS,fps={FPS},settb=1/60000,format=yuv420p[v2];"
+            f"[2:v]setpts=PTS-STARTPTS,fps={FPS},settb=1/60000,format=yuv420p[v3];"
+            f"[v0][v1][v2][v3]concat=n=4:v=1:a=0[vout]"
+        )
+        subprocess.run(
+            [
+                FFMPEG, "-y", "-v", "error",
+                "-i", str(src_mp4),
+                "-i", str(a2_sub_mp4),
+                "-i", str(a5_sub_mp4),
+                "-i", str(final_audio),
+                "-filter_complex", fc,
+                "-map", "[vout]", "-map", "3:a:0",
+                "-t", f"{cues['total']:.4f}",
+                "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
+                "-c:a", "copy", "-movflags", "+faststart",
+                str(FINAL_VIDEO),
+            ],
+            check=True,
+        )
+        print(f"[SUCCESS] EP.12 Release v3 MP4: {FINAL_VIDEO} (total {time.time() - t_start:.1f}s)", flush=True)
+        build_qa_9frames(FINAL_VIDEO)
+        return
+
     step = (total_frames + n_workers - 1) // n_workers
     jobs = [(wi, wi * step, min(total_frames, (wi + 1) * step), cues) for wi in range(n_workers) if wi * step < total_frames]
 

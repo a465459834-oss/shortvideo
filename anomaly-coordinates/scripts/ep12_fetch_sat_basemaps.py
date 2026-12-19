@@ -38,6 +38,7 @@ STAGES = {
     "moynaq":     {"center": [59.03, 43.77], "zoom": 11.2},
     "aralsk":     {"center": [61.52, 46.68], "zoom": 10.2},
     "north_aral": {"center": [60.65, 46.30], "zoom": 8.7},
+    "kola_mid":   {"center": [30.61, 69.40], "zoom": 6.4},
     "kola":       {"center": [30.61, 69.40], "zoom": 8.6},
 }
 
