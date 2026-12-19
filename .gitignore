@@ -45,3 +45,13 @@ anomaly-coordinates/data/episodes/*/_*.py
 anomaly-coordinates/data/episodes/*/_*.js
 
 **/sat_cache/
+.tmp_skills/
+
+renders/
+assets_raw/
+shortvideo_lite/
+
+# QA contact sheets & large example PDFs (keep locally, untrack in Git)
+qa_*.png
+*_proof*.png
+anomaly-coordinates/skills/04_anatomy/examples/**/*.pdf
