@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 04 期 S12</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const UK_SH=[1.26,51.11], FR_SH=[1.76,50.94], MID=[1.51,51.025],
+            LON=[-0.12,51.51], PAR=[2.35,48.86], SEIKAN=[140.33,41.32];
+      function drawStraitLabels(ctx, kit, map) {
+        const pU = map.project([0.92, 51.15]), pF = map.project([2.06, 50.80]), pS = map.project([1.44, 50.84]);
+        kit.drawGeoLabel(pU.x, pU.y, "英 国", "UNITED KINGDOM", { size: 34, accent: COLORS.oceanBlue, alpha: 0.95 });
+        kit.drawGeoLabel(pF.x, pF.y, "法 国", "FRANCE", { size: 34, accent: COLORS.gold, alpha: 0.95 });
+        kit.drawGeoLabel(pS.x, pS.y, "英吉利海峡", "ENGLISH CHANNEL", { isWater: true, size: 26, angle: -0.34, alpha: 0.92 });
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 盲挖奇迹", "02 导向原理", "03 岩层暗战", "04 贯通握手", "05 精度典范"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 04 期",
+        epSub: "50.9°N 1.6°E · 50.46km · 1988–1994",
+        motion: "zoomIn",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [1.51, 51.02], zoom: 9.0, pitch: 22, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+          const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
+
+        kit.drawSatelliteTint(0.28);
+        const cx = 480, cy = 340;
+        for (const r of [120, 80, 40]) {
+          ctx.strokeStyle = "rgba(56,189,248,0.45)"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = COLORS.gold; ctx.beginPath(); ctx.arc(cx + 22, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
+        kit.drawPill(cx, cy + 144, "水平 30cm · 垂直 8cm · 总长 -2cm (< 十万分之一)", COLORS.gold, 1);
+        kit.drawEnclosedCard(36, 54, 460, "实测精度 // < 1 / 100,000", [
+          { text: "宛如足球场两端两根细针在正中相撞", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

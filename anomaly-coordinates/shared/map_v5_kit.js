@@ -14,8 +14,12 @@ window.MAP_V5 = (function () {
   const STAGE_W = 1080;
   const STAGE_H = 608;
   const MAX_HUD_W = Math.floor(STAGE_W * 0.35); // 378px hard cap (<= 35% width)
-  const SAFE = { x0: 36, x1: 924, y0: 32, y1: 540 };
-  const TAIL_LOCK_SEC = 0.35;
+  // Watermark box: x:[22..248], y:[12..30] -> y0=52 guarantees >=22px clearance below watermark!
+  // Right 15% Douyin bar clearance: 1080 * 0.85 = 918 -> x1=918!
+  // Bottom subtitle clearance: subtitles at y:[544..600] -> y1=520 (>=24px margin)!
+  const WM_BOX = { x0: 18, y0: 8, x1: 262, y1: 48 };
+  const SAFE = { x0: 36, x1: 918, y0: 52, y1: 520 };
+  const TAIL_LOCK_SEC = 0.50;
 
   const COLORS = {
     bg: "#05070B",
@@ -469,9 +473,10 @@ window.MAP_V5 = (function () {
       const tw = ctx.measureText(text).width;
       const pw = tw + 28;
       const ph = 38;
-      const px = clamp(x - pw * 0.5, SAFE.x0, SAFE.x1 - pw);
-      const py = clamp(y - ph * 0.5, SAFE.y0, SAFE.y1 - ph);
-      ctx.fillStyle = "rgba(7, 12, 24, 0.88)";
+      const pos = resolveCollision(x - pw * 0.5, y - ph * 0.5, pw, ph);
+      const px = pos.x;
+      const py = pos.y;
+      ctx.fillStyle = "rgba(7, 12, 24, 0.84)";
       ctx.fillRect(px, py, pw, ph);
       ctx.fillStyle = accent;
       ctx.fillRect(px, py, 4, ph);
@@ -576,7 +581,179 @@ window.MAP_V5 = (function () {
       return { x: head[0], y: head[1] };
     }
 
+    const placedBoxes = [];
+    function beginFrame() {
+      placedBoxes.length = 0;
+    }
+    function boxesOverlap(a, b, pad = 6) {
+      return !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
+    }
+    function resolveCollision(x, y, w, h) {
+      let rx = clamp(x, 24, SAFE.x1 - w);
+      let ry = clamp(y, 34, SAFE.y1 - h);
+      if (rx < WM_BOX.x1 + 6 && ry < SAFE.y0) ry = SAFE.y0;
+      for (let pass = 0; pass < 4; pass++) {
+        let moved = false;
+        const cur = { x0: rx, y0: ry, x1: rx + w, y1: ry + h };
+        for (let i = 0; i < placedBoxes.length; i++) {
+          const b = placedBoxes[i];
+          if (boxesOverlap(cur, b, 6)) {
+            if (b.y1 + 10 + h <= SAFE.y1) {
+              ry = b.y1 + 10;
+            } else if (b.y0 - 10 - h >= SAFE.y0) {
+              ry = b.y0 - 10 - h;
+            }
+            cur.y0 = ry; cur.y1 = ry + h;
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+      if (rx < WM_BOX.x1 + 6 && ry < SAFE.y0) ry = SAFE.y0;
+      ry = clamp(ry, 34, SAFE.y1 - h);
+      placedBoxes.push({ x0: rx, y0: ry, x1: rx + w, y1: ry + h });
+      return { x: rx, y: ry };
+    }
+
+    // Lightweight darkened satellite tint (NEVER opaque black/blue PPT!)
+    function drawSatelliteTint(alpha = 0.28) {
+      const a = clamp(alpha, 0.12, 0.36);
+      ctx.save();
+      ctx.fillStyle = `rgba(6, 13, 26, ${a})`;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+      ctx.restore();
+    }
+
+    // Frosted Semi-Transparent HUD Card (auto-fits text width! auto-clamped below watermark, <=918px right, <=520px bottom)
+    function drawEnclosedCard(x, y, w, title, rows, accent = COLORS.gold, alpha = 1) {
+      if (alpha <= 0.01) return 0;
+      const padX = 18, padTop = 12, padBot = 14, rowH = 30;
+      ctx.save();
+      ctx.font = `700 16px ${SANS}`;
+      let maxTW = ctx.measureText(title || "").width;
+      ctx.font = `700 19px ${SANS}`;
+      for (const r of (rows || [])) {
+        const txt = typeof r === "string" ? r : (r.text || "");
+        maxTW = Math.max(maxTW, ctx.measureText(txt).width);
+      }
+      ctx.restore();
+      const cw = Math.min(SAFE.x1 - 24, Math.max(w, Math.ceil(maxTW) + padX * 2 + 12));
+      const h = padTop + 24 + rows.length * rowH + padBot;
+      const pos = resolveCollision(x, y, cw, h);
+      const rx = pos.x, ry = pos.y;
+
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.fillStyle = "rgba(8, 15, 28, 0.80)";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(rx, ry, cw, h, 8); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.fillRect(rx, ry + 6, 4, h - 12);
+
+      ctx.font = `700 16px ${SANS}`;
+      ctx.fillStyle = accent;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(title, rx + padX, ry + padTop);
+
+      rows.forEach((r, idx) => {
+        const lineY = ry + padTop + 26 + idx * rowH;
+        const sz = Math.max(19, r.size || 20);
+        ctx.font = `700 ${sz}px ${SANS}`;
+        ctx.fillStyle = r.color || COLORS.ink;
+        ctx.fillText(r.text, rx + padX, lineY);
+      });
+      ctx.restore();
+      return h;
+    }
+
+    // Frosted Callout Pill with Thin Leader Line (auto-avoids watermark, HUD cards, right 15%, and subtitles)
+    function drawLeaderCallout(tx, ty, lx, ly, text, color = COLORS.cyan, align = "left", alpha = 1) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.font = `700 19px ${SANS}`;
+      const tw = ctx.measureText(text).width + 22;
+      const bh = 32;
+      const rawBx = align === "right" ? lx - tw - 4 : lx + 4;
+      const rawBy = ly - bh * 0.5;
+      const pos = resolveCollision(rawBx, rawBy, tw, bh);
+      const bx = pos.x, by = pos.y;
+      const anchorX = tx < bx ? bx : (tx > bx + tw ? bx + tw : bx + tw * 0.5);
+      const anchorY = by + bh * 0.5;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(anchorX, anchorY); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(tx, ty, 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "rgba(8, 15, 28, 0.82)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, 5); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, bx + 11, by + bh * 0.5 + 1);
+      ctx.restore();
+    }
+
+    // Large bold cartographic territory / strait label (projected directly onto landmasses & waterways)
+    function drawGeoLabel(x, y, zh, en, opts) {
+      opts = opts || {};
+      const isWater = !!opts.isWater;
+      const size = opts.size || (isWater ? 26 : 32);
+      const angle = opts.angle || 0;
+      const alpha = opts.alpha != null ? opts.alpha : (isWater ? 0.88 : 0.96);
+      const col = opts.color || (isWater ? "#7dd3fc" : "#f8fafc");
+      const accent = opts.accent || (isWater ? "#38bdf8" : COLORS.gold);
+
+      ctx.save();
+      ctx.font = `900 ${size}px ${SANS}`;
+      const halfW = Math.max(50, ctx.measureText(zh || "").width * 0.5 + 14);
+      ctx.restore();
+      const cx = clamp(x, SAFE.x0 + halfW, SAFE.x1 - halfW);
+      const cy = clamp(y, SAFE.y0 + 18, SAFE.y1 - 24);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      if (angle) ctx.rotate(angle);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // Main big bold Chinese territory/strait name
+      ctx.font = `900 ${size}px ${SANS}`;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(4, 10, 22, 0.88)";
+      ctx.lineWidth = 6;
+      ctx.strokeText(zh, 0, 0);
+      ctx.fillStyle = col;
+      ctx.fillText(zh, 0, 0);
+
+      // Subtle accent rule + English/sub-label
+      if (en) {
+        const subY = size * 0.62 + 6;
+        ctx.font = `700 ${Math.max(12, Math.round(size * 0.42))}px ${MONO}`;
+        ctx.strokeStyle = "rgba(4, 10, 22, 0.88)";
+        ctx.lineWidth = 4;
+        ctx.strokeText(en, 0, subY);
+        ctx.fillStyle = accent;
+        ctx.fillText(en, 0, subY);
+      }
+      ctx.restore();
+    }
+
     return {
+      beginFrame,
+      drawSatelliteTint,
+      drawEnclosedCard,
+      drawLeaderCallout,
+      drawGeoLabel,
       drawTacticalGrid,
       drawTabularNumber,
       drawHudCard,
@@ -751,6 +928,7 @@ window.MAP_V5 = (function () {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.globalAlpha = 1;
           ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+          primary.kit.beginFrame();
           primary.kit.drawTacticalGrid(t);
           if (cfg.draw) {
             cfg.draw(t, { ctx, stages, map: primary, kit: primary.kit, qs, PAGE_LEN });

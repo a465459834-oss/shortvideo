@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 07 期 S16</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+      const DAM = [111.003, 30.823], LOCKS = [111.008, 30.834], LIFT = [110.999, 30.818],
+            YICHANG = [111.28, 30.70], CHONGQING = [106.55, 29.56], ITAIPU = [-54.59, -25.41];
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 巨坝三难", "02 重力坝原理", "03 船舶上下行", "04 汛期悖论", "05 江河节拍"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 07 期",
+        epSub: "30.82°N 111.00°E · 22.5GW · 175m",
+        motion: "zoomIn",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [111.003, 30.823], zoom: 12.6, pitch: 22, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+
+        kit.drawSatelliteTint(0.28);
+        const uUp = EASE.power2Out(clamp((t - T1 + 0.4) / 2.2, 0, 1));
+        const uDn = EASE.power2Out(clamp((t - T2 + 0.4) / 2.2, 0, 1));
+        const bx = 48, by = 176, bw = 856, bh = 334;
+        window.BlueprintFX.viewport(ctx, bx, by, bw, bh, "水电出力公式 P = ηρgQH · 三难博弈下的水头缩水", "ΔH SHRINKING");
+        const ix = bx + 20, iy = by + 40, iw = bw - 40, ih = bh - 56;
+        const baseY = iy + ih - 20, damX = ix + iw * 0.48;
+        const upY = lerp(iy + 24, iy + 88, uUp);
+        const dnY = lerp(baseY - 36, baseY - 108, uDn);
+        window.BlueprintFX.fillWater(ctx, ix, upY, damX - ix, baseY - upY, t, { amp: 2.2 });
+        window.BlueprintFX.fillWater(ctx, damX + 64, dnY, ix + iw - (damX + 64), baseY - dnY, t, { amp: 3.0, colTop: "rgba(239,68,68,0.48)" });
+        window.BlueprintFX.fillConcrete(ctx, [[damX, baseY], [damX, iy + 12], [damX + 24, iy + 12], [damX + 66, baseY]]);
+        if (t >= T1 && t < T2) {
+          window.BlueprintFX.drawForceArrow(ctx, ix + 150, iy + 14, ix + 150, upY - 4, COLORS.red, "① 防洪压低上游水位 ↓", t, { lx: ix + 150, ly: iy + 12 });
+        }
+        if (t >= T2 && t < T3) {
+          window.BlueprintFX.drawForceArrow(ctx, damX + 220, baseY - 14, damX + 220, dnY + 4, COLORS.red, "② 泄洪抬高下游尾水 ↑", t, { lx: damX + 220, ly: dnY - 22 });
+        }
+        const headM = Math.round(lerp(113, 72, (uUp + uDn) * 0.5));
+        window.BlueprintFX.drawDimension(ctx, damX + 120, upY, damX + 120, dnY, `③ 有效落差 ΔH ≈ ${headM}m`, t >= T3 ? COLORS.gold : "#94a3b8");
+        kit.drawEnclosedCard(36, 52, 460, "物理揭秘 // P = ηρgQH", [
+          { text: "① 压低上游 + ② 抬高下游 → ③ 落差水头缩水", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

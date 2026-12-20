@@ -3,242 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-  <title>S02 EP.03 S03 — 无锚动力定位与6,000米悬钻</title>
+  <title>经纬卷宗 · 第二季 第 03 期 S03</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
 </head>
 <body>
   <script>
     (function () {
-
       const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
       const W = 1080, H = 608;
       const SANS = "'Microsoft YaHei', sans-serif";
       const MONO = "'Consolas', monospace";
 
-      const GOM     = [-95.0, 29.5];     // Gulf of Mexico (示意海域)
-      const SCRIPPS = [-117.25, 32.87];  // Scripps Institution of Oceanography
-      const TAMU    = [-96.34, 30.62];   // Texas A&M University
-      const BREMEN  = [8.80, 53.08];     // Germany archive
-      const KOCHI   = [133.53, 33.56];   // Japan archive
-      const UK      = [-0.12, 51.51];
-      const FRANCE  = [2.35, 48.86];
-      const USSR    = [37.62, 55.75];
-      const MAR_C   = [-14.0, -24.0];    // South Atlantic Mid-Atlantic Ridge
-      const SITE270 = [178.5, -77.44];   // Antarctica Site 270 (77°26.45'S)
-      const CHUNNEL = [1.50, 51.02];     // English Channel Tunnel (EP.04)
-
-      const MAR_SITES = [
-        [-28.5, -26.2], [-24.2, -25.6], [-20.5, -24.8], [-17.2, -24.2], [-14.6, -23.8],
-        [-12.8, -23.6], [-10.2, -24.1], [-7.0,  -24.7], [-3.5,  -25.4], [0.8,   -26.0],
-      ];
-
-      const DSDP_DOTS = [
-        [-95,29],[-90,25],[-84,23],[-76,28],[-68,32],[-60,38],[-50,44],[-40,52],[-32,45],[-28,36],
-        [-35,28],[-45,22],[-52,14],[-42,6],[-34,-4],[-30,-14],[-26,-24],[-18,-25],[-14,-24],[-8,-25],
-        [-2,-26],[-22,-34],[-12,-12],[-18,2],[-22,16],[-20,28],[-14,40],[-24,58],[-10,48],[-38,12],
-        [-118,28],[-125,35],[-140,42],[-155,22],[-165,12],[-148,-8],[-132,-18],[-115,-12],[-102,8],[-95,14],
-        [-138,16],[-160,34],[-175,-20],[170,-15],[158,10],[148,25],[142,35],[162,40],[175,45],[-168,50],
-        [52,12],[62,18],[68,8],[58,-6],[72,-12],[82,-18],[92,-8],[86,4],[76,-28],[60,-32],
-        [46,-22],[98,-24],[145,-56],[165,-64],[175,-72],[178,-77]
-      ];
-
-      function drawDarkOceanBackdrop(ctx, alpha = 0.56) {
-        ctx.save();
-        ctx.fillStyle = `rgba(5, 14, 30, ${alpha})`;
-        ctx.fillRect(0, 0, W, H);
-        const rad = ctx.createRadialGradient(W * 0.5, H * 0.5, 90, W * 0.5, H * 0.5, 580);
-        rad.addColorStop(0, "rgba(14, 165, 233, 0.06)");
-        rad.addColorStop(1, "rgba(2, 6, 16, 0.55)");
-        ctx.fillStyle = rad;
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-      }
-
-      function drawEnclosedCard(ctx, x, y, w, title, rows, accent = COLORS.gold, alpha = 1) {
-        if (alpha <= 0.01) return 0;
-        const padX = 16, padTop = 12, padBot = 14, rowH = 30;
-        const h = padTop + 24 + rows.length * rowH + padBot;
-        ctx.save();
-        ctx.globalAlpha = clamp(alpha, 0, 1);
-        ctx.fillStyle = "rgba(8, 15, 28, 0.90)";
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = accent;
-        ctx.fillRect(x, y + 6, 4, h - 12);
-
-        ctx.font = `700 15px ${SANS}`;
-        ctx.fillStyle = accent;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(title, x + padX, y + padTop);
-
-        rows.forEach((r, idx) => {
-          const ry = y + padTop + 26 + idx * rowH;
-          ctx.font = `700 ${r.size || 19}px ${SANS}`;
-          ctx.fillStyle = r.color || COLORS.ink;
-          ctx.fillText(r.text, x + padX, ry);
-        });
-        ctx.restore();
-        return h;
-      }
-
-      function drawLeaderCallout(ctx, tx, ty, lx, ly, text, color = COLORS.cyan, align = "left", alpha = 1) {
-        if (alpha <= 0.01) return;
-        ctx.save();
-        ctx.globalAlpha = clamp(alpha, 0, 1);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(lx, ly);
-        ctx.stroke();
-
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(tx, ty, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.font = `700 18px ${SANS}`;
-        const tw = ctx.measureText(text).width + 20;
-        const bh = 30;
-        const bx = clamp(align === "right" ? lx - tw - 4 : lx + 4, 18, W - tw - 18);
-        const by = clamp(ly - bh * 0.5, 16, H - bh - 16);
-
-        ctx.fillStyle = "rgba(8, 15, 28, 0.90)";
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, tw, bh, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = COLORS.ink;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillText(text, bx + 10, by + bh * 0.5 + 1);
-        ctx.restore();
-      }
-
-      function drawShipIcon(ctx, x, y, scale = 1, angle = 0) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.scale(scale, scale);
-        ctx.fillStyle = "#1E293B";
-        ctx.strokeStyle = COLORS.gold;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-54, 0); ctx.lineTo(44, 0); ctx.lineTo(60, -11); ctx.lineTo(40, 13); ctx.lineTo(-46, 13);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#334155";
-        ctx.fillRect(-40, -18, 28, 18);
-        ctx.strokeStyle = COLORS.cyan;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-10, 0); ctx.lineTo(0, -52); ctx.lineTo(10, 0);
-        ctx.moveTo(-7, -18); ctx.lineTo(7, -18);
-        ctx.moveTo(-4, -34); ctx.lineTo(4, -34);
-        ctx.stroke();
+      const GOM=[-95.0,29.5], SCRIPPS=[-117.25,32.87], TAMU=[-96.34,30.62], BREMEN=[8.80,53.08],
+            KOCHI=[133.53,33.56], UK=[-0.12,51.51], FRANCE=[2.35,48.86], USSR=[37.62,55.75],
+            MAR_C=[-14.0,-24.0], SITE270=[178.5,-77.44], CHUNNEL=[1.50,51.02];
+      const MAR_SITES=[[-28.5,-26.2],[-24.2,-25.6],[-20.5,-24.8],[-17.2,-24.2],[-14.6,-23.8],
+                       [-12.8,-23.6],[-10.2,-24.1],[-7.0,-24.7],[-3.5,-25.4],[0.8,-26.0]];
+      const DSDP_DOTS=[[-95,29],[-90,25],[-76,28],[-60,38],[-40,52],[-28,36],[-45,22],[-42,6],[-30,-14],
+        [-18,-25],[-14,-24],[-8,-25],[-22,-34],[-18,2],[-20,28],[-14,40],[-118,28],[-140,42],[-155,22],
+        [-148,-8],[-115,-12],[-102,8],[-160,34],[170,-15],[158,10],[148,25],[162,40],[52,12],[68,8],
+        [58,-6],[82,-18],[86,4],[76,-28],[46,-22],[145,-56],[165,-64],[175,-72],[178,-77]];
+      function drawShip(ctx,x,y,sc=1){
+        ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc);
+        ctx.fillStyle="#1E293B"; ctx.strokeStyle=COLORS.gold; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-48,0); ctx.lineTo(40,0); ctx.lineTo(54,-10); ctx.lineTo(36,12); ctx.lineTo(-42,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle=COLORS.cyan; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(-9,0); ctx.lineTo(0,-46); ctx.lineTo(9,0); ctx.stroke();
         ctx.restore();
       }
 
 
       window.MAP_V5.initTacticalScene({
-        chapters: ["01 磁带谜题", "02 脊线实证", "03 岩芯铁证", "04 极地织网", "05 科学坐标"],
+        chapters: ["01 磁带谜题", "02 悬钻原理", "03 脊线实证", "04 极地织网", "05 科学坐标"],
         chapterIdx: 0,
         epTag: "经纬卷宗 · 第二季 第 03 期",
-        epSub: "声呐动力定位 · 6,000米垂直悬钻",
-        motion: "panRight",
-        defaultLen: 8.5,
+        epSub: "29.5°N 95.0°W · 1968–1983 · 15年远征",
+        motion: "zoomIn",
+        defaultLen: 5.5,
         noWrap: true,
-        stages: [{ center: [-45.0, 24.0], zoom: 4.0, pitch: 0, bearing: 0 }],
+        stages: [{ center: [-14.0, -24.0], zoom: 3.6, pitch: 24, bearing: 0 }],
         draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawCurieRidge(ctx, 48, 170, 856, 342, t, "curie");
+        kit.drawEnclosedCard(36, 52, 460, "核心原理 1/2 // 居里点锁磁", [{text:"岩浆冷却跌破居里点 → 磁性矿物冻住磁极",color:COLORS.gold},{text:"洋中脊成为记录地球磁场的天然磁带",color:COLORS.cyan}], COLORS.gold, 1);
 
-        drawDarkOceanBackdrop(ctx, 0.58);
-        const seaY = 128, bedY = 516;
-        const cx = 540 + Math.sin(t * 2.4) * 4;
-
-        ctx.save();
-        ctx.strokeStyle = COLORS.oceanBlue;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        for (let x = 40; x <= 1040; x += 20) {
-          const wy = seaY + Math.sin(x * 0.025 + t * 3.2) * 4;
-          if (x === 40) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-        }
-        ctx.stroke();
-
-        const grad = ctx.createLinearGradient(0, seaY, 0, bedY);
-        grad.addColorStop(0, "rgba(14, 165, 233, 0.14)");
-        grad.addColorStop(1, "rgba(2, 6, 23, 0.72)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(40, seaY, 1000, bedY - seaY);
-
-        ctx.fillStyle = "#1E293B";
-        ctx.strokeStyle = COLORS.gold;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(40, bedY); ctx.lineTo(360, bedY - 8); ctx.lineTo(540, bedY + 3);
-        ctx.lineTo(740, bedY - 8); ctx.lineTo(1040, bedY);
-        ctx.lineTo(1040, H); ctx.lineTo(40, H); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        // Acoustic beacon sonar rings
-        for (let i = 0; i < 4; i++) {
-          const rp = ((t * 0.7 + i * 0.25) % 1);
-          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - rp) * 0.65})`;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(540, bedY + 2, 16 + rp * 330, -Math.PI * 0.82, -Math.PI * 0.18);
-          ctx.stroke();
-        }
-        ctx.fillStyle = COLORS.gold;
-        ctx.beginPath(); ctx.arc(540, bedY + 2, 6, 0, Math.PI * 2); ctx.fill();
-
-        const drillProg = EASE.power2Out(clamp(t / 3.2, 0, 1));
-        const tipY = lerp(seaY + 24, bedY + 28, drillProg);
-        ctx.strokeStyle = "#F8FAFC";
-        ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(cx, seaY + 10); ctx.lineTo(cx, tipY); ctx.stroke();
-
-        const thrust = 14 + Math.sin(t * 14) * 5;
-        ctx.strokeStyle = COLORS.cyan;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 46, seaY + 10); ctx.lineTo(cx - 46 - thrust, seaY + 22);
-        ctx.moveTo(cx + 46, seaY + 10); ctx.lineTo(cx + 46 + thrust, seaY + 22);
-        ctx.stroke();
-
-        drawShipIcon(ctx, cx, seaY - 4, 1.1, Math.sin(t * 1.8) * 0.02);
-
-        // Depth scale on left
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(116, seaY); ctx.lineTo(116, bedY); ctx.stroke();
-        [0, 2000, 4000, 6000].forEach((d, idx) => {
-          const dy = lerp(seaY, bedY, idx / 3);
-          ctx.beginPath(); ctx.moveTo(108, dy); ctx.lineTo(124, dy); ctx.stroke();
-          ctx.font = `700 15px ${MONO}`;
-          ctx.fillStyle = COLORS.oceanBlue;
-          ctx.fillText(`-${d}m`, 132, dy + 5);
-        });
-        ctx.restore();
-
-        const curDepth = Math.round(lerp(0, 6000, drillProg));
-        drawLeaderCallout(ctx, cx + 52, seaY + 12, 680, seaY - 36, "侧向推进器 · 无锚悬停", COLORS.cyan, "left", 1);
-        drawLeaderCallout(ctx, 540, bedY + 2, 670, bedY - 48, "海底声呐信标 · 实时纠偏", COLORS.gold, "left", clamp((t - 0.7) / 0.7, 0, 1));
-        drawEnclosedCard(ctx, 36, 26, 340, "实时下钻深度 // TELEMETRY", [
-          { text: `悬垂钻杆：-${curDepth.toLocaleString()} m`, color: COLORS.gold, size: 22 },
-          { text: "声呐动力定位系统 (DP)", color: COLORS.cyan, size: 18 },
-        ], COLORS.cyan, 1);
-
+    
         },
       });
     })();

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 07 期 S17</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+      const DAM = [111.003, 30.823], LOCKS = [111.008, 30.834], LIFT = [110.999, 30.818],
+            YICHANG = [111.28, 30.70], CHONGQING = [106.55, 29.56], ITAIPU = [-54.59, -25.41];
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 巨坝三难", "02 重力坝原理", "03 船舶上下行", "04 汛期悖论", "05 江河节拍"],
+        chapterIdx: 4,
+        epTag: "经纬卷宗 · 第二季 第 07 期",
+        epSub: "30.82°N 111.00°E · 22.5GW · 175m",
+        motion: "zoomOut",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [111.003, 30.823], zoom: 9.8, pitch: 26, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+
+        kit.drawSatelliteTint(0.26);
+        const u = EASE.power2Out(clamp(t / 3.0, 0, 1));
+        const bx = 68, by = 188, bw = 816, bh = 286;
+        window.BlueprintFX.viewport(ctx, bx, by, bw, bh, "三峡全年水位动态调度日历 // ANNUAL SCHEDULE", "145m ↔ 175m");
+        const pts = [[bx+40,by+96],[bx+180,by+120],[bx+320,by+215],[bx+490,by+215],[bx+630,by+90],[bx+776,by+90]];
+        ctx.save(); ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          const segU = clamp(u * (pts.length - 1) - (i - 1), 0, 1);
+          if (segU <= 0) break;
+          ctx.lineTo(lerp(pts[i-1][0], pts[i][0], segU), lerp(pts[i-1][1], pts[i][1], segU));
+        }
+        ctx.stroke(); ctx.restore();
+        if (t >= T1 - 0.5) kit.drawPill(bx + 405, by + 238, "汛期 145m · 腾库防洪", COLORS.red, 1);
+        if (t >= T2 - 0.5) kit.drawPill(bx + 650, by + 68, "枯期 175m · 高水头发电", COLORS.gold, 1);
+        kit.drawEnclosedCard(36, 54, 460, "江河节拍 // 调度中枢", [
+          { text: "年均 4,000 万吨泥沙淤积 · 一国之内统一调度", color: COLORS.cyan },
+          { text: "防洪 × 发电 × 通航 · 写进日历的动态平衡", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

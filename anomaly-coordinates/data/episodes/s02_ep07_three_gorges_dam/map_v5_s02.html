@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 07 期 S02</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+      const DAM = [111.003, 30.823], LOCKS = [111.008, 30.834], LIFT = [110.999, 30.818],
+            YICHANG = [111.28, 30.70], CHONGQING = [106.55, 29.56], ITAIPU = [-54.59, -25.41];
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 巨坝三难", "02 重力坝原理", "03 船舶上下行", "04 汛期悖论", "05 江河节拍"],
+        chapterIdx: 0,
+        epTag: "经纬卷宗 · 第二季 第 07 期",
+        epSub: "30.82°N 111.00°E · 22.5GW · 175m",
+        motion: "panRight",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [111.003, 30.823], zoom: 11.8, pitch: 26, bearing: 4 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+
+        kit.drawSatelliteTint(0.30);
+        const active = t >= T3 ? 2 : (t >= T2 ? 1 : (t >= T1 ? 0 : -1));
+        const cards = [
+          { idx: 0, x: 56,  col: COLORS.red,  t: "01 // 防洪", s1: "汛期压低水位", s2: "腾空防洪库容" },
+          { idx: 1, x: 344, col: COLORS.gold, t: "02 // 发电", s1: "抬高上游落差", s2: "保持高水头满发" },
+          { idx: 2, x: 632, col: COLORS.cyan, t: "03 // 通航", s1: "稳住江面水流", s2: "翻越百米水位差" },
+        ];
+        const pulse = 0.65 + 0.35 * Math.sin(t * 9.0);
+        for (const c of cards) {
+          const lit = (active === c.idx);
+          ctx.save();
+          ctx.globalAlpha = lit ? 1.0 : 0.88;
+          if (lit) { ctx.shadowColor = c.col; ctx.shadowBlur = 24 * pulse; }
+          ctx.fillStyle = lit ? "rgba(14, 28, 52, 0.94)" : "rgba(8, 15, 28, 0.84)";
+          ctx.fillRect(c.x, 226, 268, 178);
+          ctx.strokeStyle = c.col; ctx.lineWidth = lit ? 3.8 : 1.6;
+          ctx.strokeRect(c.x, 226, 268, 178);
+          ctx.shadowBlur = 0;
+          ctx.font = `900 22px ${SANS}`; ctx.fillStyle = c.col; ctx.textAlign = "left";
+          ctx.fillText(c.t, c.x + 20, 268);
+          ctx.font = `700 18px ${SANS}`; ctx.fillStyle = "#f8fafc";
+          ctx.fillText(c.s1, c.x + 20, 316);
+          ctx.font = `700 15px ${SANS}`; ctx.fillStyle = "#cbd5e1";
+          ctx.fillText(c.s2, c.x + 20, 352);
+          ctx.restore();
+        }
+        kit.drawEnclosedCard(36, 54, 460, "本期核心命题 // 三难物理博弈", [
+          { text: "防洪 × 发电 × 通航 — 三件事天生互相打架", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 07 期 S15</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+      const DAM = [111.003, 30.823], LOCKS = [111.008, 30.834], LIFT = [110.999, 30.818],
+            YICHANG = [111.28, 30.70], CHONGQING = [106.55, 29.56], ITAIPU = [-54.59, -25.41];
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 巨坝三难", "02 重力坝原理", "03 船舶上下行", "04 汛期悖论", "05 江河节拍"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 07 期",
+        epSub: "30.82°N 111.00°E · 22.5GW · 175m",
+        motion: "panLeft",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [111.003, 30.823], zoom: 12.2, pitch: 24, bearing: -4 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+
+        kit.drawSatelliteTint(0.28);
+        const u1 = EASE.power2Out(clamp((t - T1 + 0.8) / 1.6, 0, 1));
+        const u2 = EASE.power2Out(clamp((t - T2 + 0.8) / 1.6, 0, 1));
+        const bx = 120, by = 212, bw = 740, bh = 264;
+        window.BlueprintFX.viewport(ctx, bx, by, bw, bh, "2009 汛期反常识实测 // 为什么水越多反而发不满？", "PARADOX");
+        ctx.save(); ctx.globalAlpha = t >= T2 ? 0.85 : 1.0;
+        ctx.fillStyle = "rgba(56,189,248,0.85)"; ctx.fillRect(bx + 140, by + 224 - 165 * u1, 150, 165 * u1);
+        ctx.restore();
+        if (u1 > 0.1) kit.drawPill(bx + 215, by + 236, "洪峰流量 > 24,000 m³/s ↑", COLORS.cyan, 1);
+        ctx.save(); ctx.globalAlpha = t >= T2 ? 1.0 : 0.82;
+        if (t >= T2) { ctx.shadowColor = COLORS.red; ctx.shadowBlur = 22 * (0.65 + 0.35 * Math.sin(t * 9.0)); }
+        ctx.fillStyle = "rgba(239,68,68,0.88)"; ctx.fillRect(bx + 440, by + 224 - 102 * u2, 150, 102 * u2);
+        ctx.restore();
+        if (u2 > 0.1) kit.drawPill(bx + 515, by + 236, "28 台全开仅 16,100 MW ↓", COLORS.red, 1);
+        kit.drawEnclosedCard(36, 54, 460, "高潮悬念 // 汛期水多反而发不满", [
+          { text: "2009 洪峰超 24,000 m³/s · 出力反受限", color: COLORS.red },
+        ], COLORS.red, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

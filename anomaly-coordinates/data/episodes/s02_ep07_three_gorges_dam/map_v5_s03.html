@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 07 期 S03</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+      const DAM = [111.003, 30.823], LOCKS = [111.008, 30.834], LIFT = [110.999, 30.818],
+            YICHANG = [111.28, 30.70], CHONGQING = [106.55, 29.56], ITAIPU = [-54.59, -25.41];
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 巨坝三难", "02 重力坝原理", "03 船舶上下行", "04 汛期悖论", "05 江河节拍"],
+        chapterIdx: 0,
+        epTag: "经纬卷宗 · 第二季 第 07 期",
+        epSub: "30.82°N 111.00°E · 22.5GW · 175m",
+        motion: "panLeft",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [111.003, 30.823], zoom: 12.6, pitch: 24, bearing: -4 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+
+        kit.drawSatelliteTint(0.24);
+        const pD = map.project(DAM);
+        kit.drawTargetPing(pD.x, pD.y, t, 1, 48);
+        const items = [
+          { y: 210, lit: t >= T1 && t < T2, done: t >= T2, col: COLORS.cyan, lbl: "坝轴全长：2.3 公里" },
+          { y: 292, lit: t >= T2 && t < T3, done: t >= T3, col: COLORS.gold, lbl: "浇筑混凝土：2,720 万立方米" },
+          { y: 374, lit: t >= T3,           done: false,   col: COLORS.red,  lbl: "总蓄水库容：393 亿立方米" },
+        ];
+        const pulse = 0.65 + 0.35 * Math.sin(t * 9.0);
+        for (const it of items) {
+          ctx.save();
+          ctx.globalAlpha = it.lit ? 1.0 : 0.88;
+          if (it.lit) { ctx.shadowColor = it.col; ctx.shadowBlur = 22 * pulse; }
+          ctx.fillStyle = it.lit ? "rgba(14, 28, 52, 0.94)" : "rgba(8, 15, 28, 0.84)";
+          ctx.fillRect(52, it.y, 430, 62);
+          ctx.strokeStyle = it.col; ctx.lineWidth = it.lit ? 3.6 : 1.5;
+          ctx.strokeRect(52, it.y, 430, 62);
+          ctx.font = `900 22px ${SANS}`; ctx.fillStyle = it.col; ctx.textAlign = "left";
+          ctx.fillText(it.lbl, 72, it.y + 39);
+          ctx.restore();
+        }
+        kit.drawEnclosedCard(36, 54, 440, "工程基座 // 1994–2006", [
+          { text: "1994 年开工 · 2006 年大坝全线浇筑到顶", color: COLORS.cyan },
+        ], COLORS.cyan, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

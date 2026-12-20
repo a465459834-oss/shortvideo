@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-  <title>S02 EP.03 S14 — 1968–1983十五年横跨三大洋</title>
+  <title>经纬卷宗 · 第二季 第 03 期 S14</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="/shared/map_v5_kit.js"></script>
@@ -11,243 +11,54 @@
 <body>
   <script>
     (function () {
-
       const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
       const W = 1080, H = 608;
       const SANS = "'Microsoft YaHei', sans-serif";
       const MONO = "'Consolas', monospace";
 
-      const GOM     = [-95.0, 29.5];     // Gulf of Mexico (示意海域)
-      const SCRIPPS = [-117.25, 32.87];  // Scripps Institution of Oceanography
-      const TAMU    = [-96.34, 30.62];   // Texas A&M University
-      const BREMEN  = [8.80, 53.08];     // Germany archive
-      const KOCHI   = [133.53, 33.56];   // Japan archive
-      const UK      = [-0.12, 51.51];
-      const FRANCE  = [2.35, 48.86];
-      const USSR    = [37.62, 55.75];
-      const MAR_C   = [-14.0, -24.0];    // South Atlantic Mid-Atlantic Ridge
-      const SITE270 = [178.5, -77.44];   // Antarctica Site 270 (77°26.45'S)
-      const CHUNNEL = [1.50, 51.02];     // English Channel Tunnel (EP.04)
-
-      const MAR_SITES = [
-        [-28.5, -26.2], [-24.2, -25.6], [-20.5, -24.8], [-17.2, -24.2], [-14.6, -23.8],
-        [-12.8, -23.6], [-10.2, -24.1], [-7.0,  -24.7], [-3.5,  -25.4], [0.8,   -26.0],
-      ];
-
-      const DSDP_DOTS = [
-        [-95,29],[-90,25],[-84,23],[-76,28],[-68,32],[-60,38],[-50,44],[-40,52],[-32,45],[-28,36],
-        [-35,28],[-45,22],[-52,14],[-42,6],[-34,-4],[-30,-14],[-26,-24],[-18,-25],[-14,-24],[-8,-25],
-        [-2,-26],[-22,-34],[-12,-12],[-18,2],[-22,16],[-20,28],[-14,40],[-24,58],[-10,48],[-38,12],
-        [-118,28],[-125,35],[-140,42],[-155,22],[-165,12],[-148,-8],[-132,-18],[-115,-12],[-102,8],[-95,14],
-        [-138,16],[-160,34],[-175,-20],[170,-15],[158,10],[148,25],[142,35],[162,40],[175,45],[-168,50],
-        [52,12],[62,18],[68,8],[58,-6],[72,-12],[82,-18],[92,-8],[86,4],[76,-28],[60,-32],
-        [46,-22],[98,-24],[145,-56],[165,-64],[175,-72],[178,-77]
-      ];
-
-      function drawDarkOceanBackdrop(ctx, alpha = 0.56) {
-        ctx.save();
-        ctx.fillStyle = `rgba(5, 14, 30, ${alpha})`;
-        ctx.fillRect(0, 0, W, H);
-        const rad = ctx.createRadialGradient(W * 0.5, H * 0.5, 90, W * 0.5, H * 0.5, 580);
-        rad.addColorStop(0, "rgba(14, 165, 233, 0.06)");
-        rad.addColorStop(1, "rgba(2, 6, 16, 0.55)");
-        ctx.fillStyle = rad;
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-      }
-
-      function drawEnclosedCard(ctx, x, y, w, title, rows, accent = COLORS.gold, alpha = 1) {
-        if (alpha <= 0.01) return 0;
-        const padX = 16, padTop = 12, padBot = 14, rowH = 30;
-        const h = padTop + 24 + rows.length * rowH + padBot;
-        ctx.save();
-        ctx.globalAlpha = clamp(alpha, 0, 1);
-        ctx.fillStyle = "rgba(8, 15, 28, 0.90)";
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = accent;
-        ctx.fillRect(x, y + 6, 4, h - 12);
-
-        ctx.font = `700 15px ${SANS}`;
-        ctx.fillStyle = accent;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillText(title, x + padX, y + padTop);
-
-        rows.forEach((r, idx) => {
-          const ry = y + padTop + 26 + idx * rowH;
-          ctx.font = `700 ${r.size || 19}px ${SANS}`;
-          ctx.fillStyle = r.color || COLORS.ink;
-          ctx.fillText(r.text, x + padX, ry);
-        });
-        ctx.restore();
-        return h;
-      }
-
-      function drawLeaderCallout(ctx, tx, ty, lx, ly, text, color = COLORS.cyan, align = "left", alpha = 1) {
-        if (alpha <= 0.01) return;
-        ctx.save();
-        ctx.globalAlpha = clamp(alpha, 0, 1);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(lx, ly);
-        ctx.stroke();
-
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(tx, ty, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.font = `700 18px ${SANS}`;
-        const tw = ctx.measureText(text).width + 20;
-        const bh = 30;
-        const bx = clamp(align === "right" ? lx - tw - 4 : lx + 4, 18, W - tw - 18);
-        const by = clamp(ly - bh * 0.5, 16, H - bh - 16);
-
-        ctx.fillStyle = "rgba(8, 15, 28, 0.90)";
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, tw, bh, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = COLORS.ink;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillText(text, bx + 10, by + bh * 0.5 + 1);
-        ctx.restore();
-      }
-
-      function drawShipIcon(ctx, x, y, scale = 1, angle = 0) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.scale(scale, scale);
-        ctx.fillStyle = "#1E293B";
-        ctx.strokeStyle = COLORS.gold;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-54, 0); ctx.lineTo(44, 0); ctx.lineTo(60, -11); ctx.lineTo(40, 13); ctx.lineTo(-46, 13);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#334155";
-        ctx.fillRect(-40, -18, 28, 18);
-        ctx.strokeStyle = COLORS.cyan;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-10, 0); ctx.lineTo(0, -52); ctx.lineTo(10, 0);
-        ctx.moveTo(-7, -18); ctx.lineTo(7, -18);
-        ctx.moveTo(-4, -34); ctx.lineTo(4, -34);
-        ctx.stroke();
+      const GOM=[-95.0,29.5], SCRIPPS=[-117.25,32.87], TAMU=[-96.34,30.62], BREMEN=[8.80,53.08],
+            KOCHI=[133.53,33.56], UK=[-0.12,51.51], FRANCE=[2.35,48.86], USSR=[37.62,55.75],
+            MAR_C=[-14.0,-24.0], SITE270=[178.5,-77.44], CHUNNEL=[1.50,51.02];
+      const MAR_SITES=[[-28.5,-26.2],[-24.2,-25.6],[-20.5,-24.8],[-17.2,-24.2],[-14.6,-23.8],
+                       [-12.8,-23.6],[-10.2,-24.1],[-7.0,-24.7],[-3.5,-25.4],[0.8,-26.0]];
+      const DSDP_DOTS=[[-95,29],[-90,25],[-76,28],[-60,38],[-40,52],[-28,36],[-45,22],[-42,6],[-30,-14],
+        [-18,-25],[-14,-24],[-8,-25],[-22,-34],[-18,2],[-20,28],[-14,40],[-118,28],[-140,42],[-155,22],
+        [-148,-8],[-115,-12],[-102,8],[-160,34],[170,-15],[158,10],[148,25],[162,40],[52,12],[68,8],
+        [58,-6],[82,-18],[86,4],[76,-28],[46,-22],[145,-56],[165,-64],[175,-72],[178,-77]];
+      function drawShip(ctx,x,y,sc=1){
+        ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc);
+        ctx.fillStyle="#1E293B"; ctx.strokeStyle=COLORS.gold; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-48,0); ctx.lineTo(40,0); ctx.lineTo(54,-10); ctx.lineTo(36,12); ctx.lineTo(-42,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle=COLORS.cyan; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(-9,0); ctx.lineTo(0,-46); ctx.lineTo(9,0); ctx.stroke();
         ctx.restore();
       }
 
 
       window.MAP_V5.initTacticalScene({
-        chapters: ["01 磁带谜题", "02 脊线实证", "03 岩芯铁证", "04 极地织网", "05 科学坐标"],
-        chapterIdx: 3,
+        chapters: ["01 磁带谜题", "02 悬钻原理", "03 脊线实证", "04 极地织网", "05 科学坐标"],
+        chapterIdx: 2,
         epTag: "经纬卷宗 · 第二季 第 03 期",
-        epSub: "1968–1983 · 十五年横跨三大洋昼夜钻探",
-        motion: "panRight",
-        defaultLen: 8.5,
+        epSub: "29.5°N 95.0°W · 1968–1983 · 15年远征",
+        motion: "zoomIn",
+        defaultLen: 5.5,
         noWrap: true,
-        stages: [{ center: [-14.0, 2.0], zoom: 1.12, pitch: 10, bearing: 0 }],
+        stages: [{ center: [-45.0, 24.0], zoom: 4.2, pitch: 18, bearing: 0 }],
         draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
 
-        // Semi-transparent ocean watermark labels over open water
-        const watermarks = [
-          { coord: [-130, -14], zh: "太平洋", en: "PACIFIC" },
-          { coord: [-32,  -10], zh: "大西洋", en: "ATLANTIC" },
-          { coord: [76,   -20], zh: "印度洋", en: "INDIAN OCEAN" },
-        ];
+        kit.drawSatelliteTint(0.28);
+        const cx = 500, bedY = 385, gp = EASE.power2InOut(clamp(t / 1.6, 0, 1)), pp = EASE.power2Out(clamp((t - 1.4) / 1.4, 0, 1));
         ctx.save();
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        watermarks.forEach(w => {
-          const pw = map.project(w.coord);
-          ctx.font = `900 30px ${SANS}`;
-          ctx.fillStyle = "rgba(186, 230, 253, 0.24)";
-          ctx.fillText(w.zh, pw.x, pw.y - 10);
-          ctx.font = `700 13px ${MONO}`;
-          ctx.fillStyle = "rgba(186, 230, 253, 0.20)";
-          ctx.fillText(w.en, pw.x, pw.y + 16);
-        });
+        ctx.fillStyle = "rgba(255,184,0,0.28)"; ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx-85,bedY-85); ctx.lineTo(cx+85,bedY-85); ctx.lineTo(cx+20,bedY); ctx.lineTo(cx-20,bedY); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const bx = lerp(cx - 110, cx, gp), by = lerp(190, bedY + 100, pp);
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(bx, 60); ctx.lineTo(bx, by); ctx.stroke();
         ctx.restore();
-
-        // True maritime-only voyage tracks (Panama Canal, Cape of Good Hope, Mozambique Channel — ZERO land crossing!)
-        const legs = [
-          // Atlantic track (Gold): Yucatan/Caribbean (clear of top-left card) -> Mid-Atlantic -> South Atlantic -> Cape of Good Hope
-          {
-            color: COLORS.gold,
-            pts: [[-85, 20], [-74, 23], [-46, 22], [-28, 4], [-14, -22], [2, -36], [18, -37.5]]
-          },
-          // Pacific track (Ocean Blue): Caribbean -> Panama Canal -> East & Central Pacific
-          {
-            color: COLORS.oceanBlue,
-            pts: [[-82, 16], [-79.8, 9.0], [-92, 4], [-112, 10], [-134, 16], [-156, 12]]
-          },
-          // Indian Ocean track (Cyan): Cape of Good Hope -> Mozambique Channel (west of Madagascar) -> Arabian Sea -> South of India -> East Indian Ocean
-          {
-            color: COLORS.cyan,
-            pts: [[18, -37.5], [32, -32], [38, -24], [41.5, -16], [48, -8], [62, 8], [78, 0], [92, -6], [104, -12]]
-          },
-        ];
-
-        const legProg = clamp(t / 4.2, 0, 1);
-        ctx.save();
-        legs.forEach((route, rIdx) => {
-          const rp = clamp((legProg - rIdx * 0.22) / 0.56, 0, 1);
-          if (rp <= 0.01) return;
-          const pts = route.pts.map(c => map.project(c));
-          const segCount = pts.length - 1;
-
-          // Dashed maritime track
-          ctx.strokeStyle = route.color;
-          ctx.lineWidth = 3;
-          ctx.setLineDash([8, 5]);
-          ctx.beginPath();
-          ctx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) {
-            const segP = clamp(rp * segCount - (i - 1), 0, 1);
-            if (segP <= 0) break;
-            ctx.lineTo(lerp(pts[i - 1].x, pts[i].x, segP), lerp(pts[i - 1].y, pts[i].y, segP));
-          }
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Dense cyan/gold drilling station dots along the track & waypoints
-          for (let i = 0; i < pts.length; i++) {
-            const nodeP = i / segCount;
-            if (rp < nodeP) break;
-            ctx.fillStyle = i % 2 === 0 ? COLORS.gold : COLORS.cyan;
-            ctx.strokeStyle = "#0F172A";
-            ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            if (i < pts.length - 1 && rp >= (i + 0.5) / segCount) {
-              const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-              const my = (pts[i].y + pts[i + 1].y) * 0.5;
-              ctx.fillStyle = route.color;
-              ctx.beginPath(); ctx.arc(mx, my, 3.2, 0, Math.PI * 2); ctx.fill();
-            }
-          }
-        });
-        ctx.restore();
-
-        const yr = Math.round(lerp(1968, 1983, EASE.power2Out(clamp(t / 4.0, 0, 1))));
-        drawEnclosedCard(ctx, 36, 26, 396, "全球远征时间轴 // DSDP", [
-          { text: `运行年份：1968 — ${yr}`, color: COLORS.gold, size: 24 },
-          { text: "作业海域：大西洋 / 太平洋 / 印度洋", color: COLORS.cyan, size: 18 },
-          { text: "规划阵容：250位顶尖地学家", color: COLORS.ink, size: 18 },
+        kit.drawLeaderCallout(cx + 80, bedY - 85, 640, 270, "重返钻孔漏斗 · 声呐重插原孔", COLORS.gold, "left", 1);
+        kit.drawEnclosedCard(36, 54, 376, "突破 // RE-ENTRY CONE", [
+          { text: "换钻头不用放弃原井", color: COLORS.gold },
         ], COLORS.gold, 1);
-
+    
         },
       });
     })();

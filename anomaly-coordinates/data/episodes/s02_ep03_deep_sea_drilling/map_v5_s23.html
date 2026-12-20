@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 03 期 S23</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const GOM=[-95.0,29.5], SCRIPPS=[-117.25,32.87], TAMU=[-96.34,30.62], BREMEN=[8.80,53.08],
+            KOCHI=[133.53,33.56], UK=[-0.12,51.51], FRANCE=[2.35,48.86], USSR=[37.62,55.75],
+            MAR_C=[-14.0,-24.0], SITE270=[178.5,-77.44], CHUNNEL=[1.50,51.02];
+      const MAR_SITES=[[-28.5,-26.2],[-24.2,-25.6],[-20.5,-24.8],[-17.2,-24.2],[-14.6,-23.8],
+                       [-12.8,-23.6],[-10.2,-24.1],[-7.0,-24.7],[-3.5,-25.4],[0.8,-26.0]];
+      const DSDP_DOTS=[[-95,29],[-90,25],[-76,28],[-60,38],[-40,52],[-28,36],[-45,22],[-42,6],[-30,-14],
+        [-18,-25],[-14,-24],[-8,-25],[-22,-34],[-18,2],[-20,28],[-14,40],[-118,28],[-140,42],[-155,22],
+        [-148,-8],[-115,-12],[-102,8],[-160,34],[170,-15],[158,10],[148,25],[162,40],[52,12],[68,8],
+        [58,-6],[82,-18],[86,4],[76,-28],[46,-22],[145,-56],[165,-64],[175,-72],[178,-77]];
+      function drawShip(ctx,x,y,sc=1){
+        ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc);
+        ctx.fillStyle="#1E293B"; ctx.strokeStyle=COLORS.gold; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-48,0); ctx.lineTo(40,0); ctx.lineTo(54,-10); ctx.lineTo(36,12); ctx.lineTo(-42,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle=COLORS.cyan; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(-9,0); ctx.lineTo(0,-46); ctx.lineTo(9,0); ctx.stroke();
+        ctx.restore();
+      }
+
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 磁带谜题", "02 悬钻原理", "03 脊线实证", "04 极地织网", "05 科学坐标"],
+        chapterIdx: 4,
+        epTag: "经纬卷宗 · 第二季 第 03 期",
+        epSub: "29.5°N 95.0°W · 1968–1983 · 15年远征",
+        motion: "panRight",
+        defaultLen: 5.5,
+        noWrap: true,
+        stages: [{ center: [-30.0, 20.0], zoom: 2.2, pitch: 16, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+
+        kit.drawSatelliteTint(0.30);
+        kit.drawEnclosedCard(80, 120, 760, "DSDP 核心科学遗产 // SYSTEM", [
+          { text: "不抢“谁先钻穿地壳”的虚名", color: "#94A3B8" },
+          { text: "建立能对年龄、查坐标的全球实证体系", color: COLORS.gold, size: 24 },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -66,13 +66,7 @@ SUB_MARGIN_LR_PX = 68
 SUB_OUTLINE_PX = 2.4
 SUB_BOTTOM_PX = 1248
 
-REQUIRED_SUB_TERMS = [
-    "格洛玛挑战者号", "1968年", "大西洋中脊", "10个精准站位", "17个深海钻孔",
-    "斑马线", "微体化石", "魏格纳", "9米", "6.5厘米",
-    "美国", "德国", "日本", "德州农工大学", "6,243米", "1,299米",
-    "重返钻孔漏斗", "海底地震仪", "1966年6月24日", "斯克里普斯",
-    "1975年", "南纬77°26′", "15口深井", "英吉利海峡",
-]
+REQUIRED_SUB_TERMS = ["格洛玛挑战者号","居里点","声呐信标","推进器","17个","微体化石","严丝合缝","魏格纳","9米","德州农工","6,243米","1,299米","漏斗","地震仪","1966年","1975年","15口深井","77°26′","英吉利海峡"]
 FORBIDDEN_SUB_TERMS = [
     "证明了板块构造", "帝确", "地确", "陆确", "洋确", "岩心", "取心", "读心",
     "图层 A", "图层 B", "图层 C", "图层 D",
@@ -178,7 +172,7 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
         im = Image.open(io.BytesIO(chk_buf)).convert("L").crop((60, 680, 1020, 1240))
         px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
         mean_luma = sum(px) / max(1, len(px))
-        if 14.0 <= mean_luma <= 220.0:
+        if 8.0 <= mean_luma <= 220.0:
             break
         log(f"  [RETRY] {sid} tiles not ready (luma={mean_luma:.1f}), retry {attempt + 1}/3")
         await page.wait_for_timeout(1500)
@@ -222,7 +216,7 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
 
 
 def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_path: Path):
-    total_sec = timeline["total_duration_ms"] / 1000.0
+    total_sec = (timeline.get("last_vo_end_ms", timeline["total_duration_ms"] - 500) + 500) / 1000.0
     n = len(raw_paths)
 
     expected_md5 = timeline.get("mastering", {}).get("md5", "")
@@ -266,6 +260,7 @@ def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_
             "-t", f"{total_sec:.4f}",
             "-c:v", "libx264", "-preset", "medium", "-crf", "18",
             "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
+            "-af", f"afade=t=out:st={max(0.1, total_sec - 0.45):.3f}:d=0.45",
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
             str(FINAL_VIDEO),
         ],

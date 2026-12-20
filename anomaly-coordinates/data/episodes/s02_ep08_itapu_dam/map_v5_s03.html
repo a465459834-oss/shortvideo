@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 08 期 S03</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const ITAIPU=[-54.59,-25.41], GUAIRA=[-54.28,-24.07], SAOPAULO=[-46.63,-23.55], ASWAN=[32.88,23.97];
+      function drawParanaLabels(ctx, kit, map) {
+        const pBR = map.project([-54.44, -25.41]), pPY = map.project([-54.74, -25.41]), pRV = map.project([-54.59, -25.51]);
+        kit.drawGeoLabel(pBR.x, pBR.y, "巴 西", "BRAZIL · 60Hz", { size: 32, accent: COLORS.gold, alpha: 0.95 });
+        kit.drawGeoLabel(pPY.x, pPY.y, "巴拉圭", "PARAGUAY · 50Hz", { size: 32, accent: COLORS.cyan, alpha: 0.95 });
+        kit.drawGeoLabel(pRV.x, pRV.y, "巴拉那河", "PARANÁ RIVER", { isWater: true, size: 24, alpha: 0.92 });
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 跨国死局", "02 改道换流", "03 峰值交接", "04 瀑布生态", "05 命运共坝"],
+        chapterIdx: 1,
+        epTag: "经纬卷宗 · 第二季 第 08 期",
+        epSub: "25.41°S 54.59°W · 14.0GW · 50/60Hz",
+        motion: "zoomIn",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [-54.59, -25.41], zoom: 11.4, pitch: 22, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+          const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
+
+        kit.drawSatelliteTint(0.26);
+        const u = EASE.power2Out(clamp(t / 3.2, 0, 1));
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.arc(480, 340, 118, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * u); ctx.stroke();
+        ctx.fillStyle = COLORS.gold; ctx.fillRect(430, 324, 96, 32);
+        kit.drawPill(340, 340, "旧河床干涸筑坝 · 搬 5,000 万吨土石", COLORS.gold, 1);
+        kit.drawEnclosedCard(36, 54, 460, "大河改道 // 1978.10 爆破导流明渠", [
+          { text: "搬动 5,000 万吨土石方让巴拉那河绕道", color: COLORS.cyan },
+        ], COLORS.cyan, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

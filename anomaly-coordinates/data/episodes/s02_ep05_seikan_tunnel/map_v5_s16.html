@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 05 期 S16</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const AOMORI=[140.42,41.25], HAKODATE=[140.45,41.48], MID=[140.43,41.36],
+            SAPPORO=[141.35,43.06], TOKYO_BAY=[139.87,35.46];
+      function drawTsugaruLabels(ctx, kit, map) {
+        const pH = map.project([140.52, 41.68]), pB = map.project([140.35, 41.02]), pS = map.project([140.98, 41.36]);
+        kit.drawGeoLabel(pH.x, pH.y, "北海道 · 函馆", "HOKKAIDO", { size: 30, accent: COLORS.cyan, alpha: 0.95 });
+        kit.drawGeoLabel(pB.x, pB.y, "本州 · 青森", "HONSHU", { size: 30, accent: COLORS.gold, alpha: 0.95 });
+        kit.drawGeoLabel(pS.x, pS.y, "津轻海峡", "TSUGARU STRAIT", { isWater: true, size: 26, alpha: 0.92 });
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 冠军反差", "02 探水注浆", "03 百米贯通", "04 账单维护", "05 尺度真相"],
+        chapterIdx: 4,
+        epTag: "经纬卷宗 · 第二季 第 05 期",
+        epSub: "41.34°N 140.87°E · 53.85km · -240m",
+        motion: "zoomOut",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [140.2, 38.4], zoom: 5.2, pitch: 18, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+          const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
+
+        const pB = map.project(TOKYO_BAY);
+        const u = EASE.power2Out(clamp(t / 3.0, 0, 1));
+        kit.drawArc(MID, TOKYO_BAY, u, { color: COLORS.gold, width: 4 });
+        if (u > 0.85) kit.drawTargetPing(pB.x, pB.y, t, 1, 52);
+        kit.drawEnclosedCard(260, 56, 480, "NEXT DOSSIER // S02 EP.06", [
+          { text: "东京湾跨海公路 · 海萤人工岛硬接桥与隧", color: COLORS.gold },
+        ], COLORS.red, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

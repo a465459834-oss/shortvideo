@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 06 期 S13</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const KAWASAKI=[139.77,35.51], KAZE=[139.83,35.485], UMI=[139.874,35.464],
+            KISARAZU=[139.92,35.44], HANEDA=[139.78,35.55], THREE_GORGES=[111.003,30.823];
+      function drawBayLabels(ctx, kit, map) {
+        const pK = map.project([139.67, 35.53]), pC = map.project([140.02, 35.42]), pB = map.project([139.82, 35.36]);
+        kit.drawGeoLabel(pK.x, pK.y, "神奈川 · 川崎", "KAWASAKI", { size: 28, accent: COLORS.cyan, alpha: 0.95 });
+        kit.drawGeoLabel(pC.x, pC.y, "千叶 · 木更津", "KISARAZU", { size: 28, accent: COLORS.gold, alpha: 0.95 });
+        kit.drawGeoLabel(pB.x, pB.y, "东京湾主航道", "TOKYO BAY", { isWater: true, size: 25, alpha: 0.92 });
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 空间死锁", "02 盾构防撞", "03 天价悖论", "04 海萤地标", "05 三难平衡"],
+        chapterIdx: 3,
+        epTag: "经纬卷宗 · 第二季 第 06 期",
+        epSub: "35.5°N 139.9°E · 23.7km · 桥隧组合",
+        motion: "zoomIn",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [139.874, 35.464], zoom: 14.2, pitch: 30, bearing: -14 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+          const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
+
+        const pU = map.project(UMI);
+        kit.drawTargetPing(pU.x, pU.y, t, 1, 56);
+        kit.drawPill(pU.x, pU.y + 40, "650m 邮轮造型 · 海萤人工岛", COLORS.gold, 1);
+        kit.drawEnclosedCard(36, 54, 440, "海上地标 // UMIHOTARU", [
+          { text: "俯瞰东京湾万吨巨轮与富士山的人气休息站", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

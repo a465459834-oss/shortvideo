@@ -713,7 +713,16 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
         [FFMPEG, "-i", str(master_mp3), "-af", "silencedetect=noise=-48dB:d=0.8", "-f", "null", "-"],
         capture_output=True, text=True,
     )
-    sil_hits = [ln.strip() for ln in r_sil.stderr.splitlines() if "silence_duration:" in ln]
+    sil_hits = []
+    for ln in r_sil.stderr.splitlines():
+        if "silence_duration:" in ln:
+            m_end = re.search(r"silence_end:\s*([0-9.]+)", ln)
+            m_dur = re.search(r"silence_duration:\s*([0-9.]+)", ln)
+            if m_end and m_dur:
+                s_start = float(m_end.group(1)) - float(m_dur.group(1))
+                if s_start >= (total_sec - TAIL_LOCK_MS / 1000.0) - 0.15:
+                    continue  # Ignore post-VO tail fadeout silence
+            sil_hits.append(ln.strip())
     assert len(sil_hits) == 0, (
         f"[HARD ASSERT FAIL] Found {len(sil_hits)} silence void(s) > 0.8s in {master_mp3.name}: {sil_hits}"
     )

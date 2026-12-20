@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>经纬卷宗 · 第二季 第 04 期 S15</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/shared/map_v5_kit.js"></script>
+  <script src="/shared/blueprint_fx.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      const { COLORS, EASE, clamp, lerp } = window.MAP_V5;
+      const W = 1080, H = 608;
+      const SANS = "'Microsoft YaHei', sans-serif";
+      const MONO = "'Consolas', monospace";
+
+      const UK_SH=[1.26,51.11], FR_SH=[1.76,50.94], MID=[1.51,51.025],
+            LON=[-0.12,51.51], PAR=[2.35,48.86], SEIKAN=[140.33,41.32];
+      function drawStraitLabels(ctx, kit, map) {
+        const pU = map.project([0.92, 51.15]), pF = map.project([2.06, 50.80]), pS = map.project([1.44, 50.84]);
+        kit.drawGeoLabel(pU.x, pU.y, "英 国", "UNITED KINGDOM", { size: 34, accent: COLORS.oceanBlue, alpha: 0.95 });
+        kit.drawGeoLabel(pF.x, pF.y, "法 国", "FRANCE", { size: 34, accent: COLORS.gold, alpha: 0.95 });
+        kit.drawGeoLabel(pS.x, pS.y, "英吉利海峡", "ENGLISH CHANNEL", { isWater: true, size: 26, angle: -0.34, alpha: 0.92 });
+      }
+
+      window.MAP_V5.initTacticalScene({
+        chapters: ["01 盲挖奇迹", "02 导向原理", "03 岩层暗战", "04 贯通握手", "05 精度典范"],
+        chapterIdx: 4,
+        epTag: "经纬卷宗 · 第二季 第 04 期",
+        epSub: "50.9°N 1.6°E · 50.46km · 1988–1994",
+        motion: "zoomOut",
+        defaultLen: 9.5,
+        noWrap: true,
+        stages: [{ center: [1.2, 50.2], zoom: 6.2, pitch: 22, bearing: 0 }],
+        draw(t, { ctx, kit, qs, map, PAGE_LEN }) {
+          const T1 = Number(qs.get("t1")) || 1.5;
+          const T2 = Number(qs.get("t2")) || 4.2;
+          const T3 = Number(qs.get("t3")) || 6.8;
+          const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
+
+        const pUK = map.project([-0.85, 51.45]), pFR = map.project([2.55, 49.45]), pST = map.project([0.35, 50.28]);
+        kit.drawGeoLabel(pUK.x, pUK.y, "英 国", "UNITED KINGDOM", { size: 32, accent: COLORS.oceanBlue });
+        kit.drawGeoLabel(pFR.x, pFR.y, "法 国", "FRANCE", { size: 32, accent: COLORS.gold });
+        kit.drawGeoLabel(pST.x, pST.y, "英吉利海峡", "ENGLISH CHANNEL", { isWater: true, size: 24, angle: -0.22 });
+        kit.drawArc(LON, PAR, clamp(t / 2.8, 0, 1), { color: COLORS.gold, width: 4 });
+        kit.drawEnclosedCard(36, 54, 440, "1994.05.06 // 正式通车", [
+          { text: "伦敦 ↔ 巴黎陆路直连 · 欧洲之星飞驰海底", color: COLORS.gold },
+        ], COLORS.gold, 1);
+    
+        },
+      });
+    })();
+  </script>
+</body>
+</html>
