@@ -18,6 +18,7 @@
   5. 校验硬字幕中“公海轻倒”显示为“公海倾倒”、校验“装船起运”独立清晰合成；
   6. 覆盖输出 ep09_master.mp3、ep09_timeline.json、ep09_v4.srt，严禁触发 Phase B 渲染。
 """
+import argparse
 import asyncio
 import difflib
 import hashlib
@@ -31,16 +32,21 @@ from pathlib import Path
 import edge_tts
 import imageio_ffmpeg
 
+_parser = argparse.ArgumentParser(add_help=False)
+_parser.add_argument("--ep", default="ep09_khian_sea")
+_known, _ = _parser.parse_known_args()
+
 ROOT = Path(__file__).resolve().parent.parent
-EP_ID = "ep09_khian_sea"
+EP_ID = _known.ep
+EP_PREFIX = EP_ID.split("_")[0]  # ep09 / ep10 / ep11 / ep12
 EP_DIR = ROOT / "data" / "episodes" / EP_ID
 STORYBOARD_V4 = EP_DIR / "storyboard_v4.json"
 AUDIO_DIR = EP_DIR / "audio"
 WORK_DIR = AUDIO_DIR / "_phase_a_parts"
 
-MASTER_MP3 = AUDIO_DIR / "ep09_master.mp3"
-TIMELINE_JSON = AUDIO_DIR / "ep09_timeline.json"
-SUB_SRT = AUDIO_DIR / "ep09_v4.srt"
+MASTER_MP3 = AUDIO_DIR / f"{EP_PREFIX}_master.mp3"
+TIMELINE_JSON = AUDIO_DIR / f"{EP_PREFIX}_timeline.json"
+SUB_SRT = AUDIO_DIR / f"{EP_PREFIX}_v4.srt"
 
 VOICE = "zh-CN-YunjianNeural"
 DEFAULT_RATE = "-2%"
@@ -594,18 +600,19 @@ async def main():
     shutil.rmtree(WORK_DIR, ignore_errors=True)
 
     srt_content = "\n".join(srt_lines)
-    if "公海轻倒" in srt_content or "公海倾倒" not in srt_content:
-        raise AssertionError("Subtitle check failed: expected '公海倾倒' (never '公海轻倒') in display SRT!")
-    if "装船起运" not in srt_content:
-        raise AssertionError("Subtitle check failed: expected '装船起运' in display SRT!")
+    if EP_ID == "ep09_khian_sea":
+        if "公海轻倒" in srt_content or "公海倾倒" not in srt_content:
+            raise AssertionError("Subtitle check failed: expected '公海倾倒' (never '公海轻倒') in display SRT!")
+        if "装船起运" not in srt_content:
+            raise AssertionError("Subtitle check failed: expected '装船起运' in display SRT!")
 
     timeline_doc = {
-        "schema_version": "ep09_timeline_v4_expressive",
+        "schema_version": f"{EP_PREFIX}_timeline_v4_expressive",
         "episode_id": EP_ID,
         "phase_a_status": "READY_FOR_USER_AUDIO_APPROVAL",
         "phase_b_locked_until_approved": True,
-        "master_audio": "audio/ep09_master.mp3",
-        "subtitle_srt": "audio/ep09_v4.srt",
+        "master_audio": f"audio/{EP_PREFIX}_master.mp3",
+        "subtitle_srt": f"audio/{EP_PREFIX}_v4.srt",
         "voice": {
             "engine": "edge-tts",
             "name": VOICE,

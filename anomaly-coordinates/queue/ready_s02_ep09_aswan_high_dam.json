@@ -3,5 +3,9 @@
   "unit": "巨型水坝",
   "title_zh": "1960 阿斯旺高坝开工",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep09_aswan_high_dam",
-  "status": "READY_FOR_CODE"
+  "status": "仅初稿",
+  "html_count": 0,
+  "qa_report_exists": false,
+  "latest_mp4": "",
+  "publish_ready_mp4s": []
 }

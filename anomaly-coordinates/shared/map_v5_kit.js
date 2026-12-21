@@ -14,11 +14,12 @@ window.MAP_V5 = (function () {
   const STAGE_W = 1080;
   const STAGE_H = 608;
   const MAX_HUD_W = Math.floor(STAGE_W * 0.35); // 378px hard cap (<= 35% width)
-  // Watermark box: x:[22..248], y:[12..30] -> y0=52 guarantees >=22px clearance below watermark!
-  // Right 15% Douyin bar clearance: 1080 * 0.85 = 918 -> x1=918!
+  // Watermark box: x:[72..310], y:[12..30] -> y0=54 guarantees >=22px clearance below watermark!
+  // Strict Douyin 9:16 safe zone: left x>=72px, ordinary top text x<=1008px, mid-lower HUD/labels x<=880px!
   // Bottom subtitle clearance: subtitles at y:[544..600] -> y1=520 (>=24px margin)!
-  const WM_BOX = { x0: 18, y0: 8, x1: 262, y1: 48 };
-  const SAFE = { x0: 36, x1: 918, y0: 52, y1: 520 };
+  const WM_BOX = { x0: 66, y0: 8, x1: 316, y1: 50 };
+  const SAFE = { x0: 72, x1: 880, y0: 54, y1: 520 };
+  const IS_LANDSCAPE_16X9 = new URLSearchParams(window.location.search).get("aspect") === "16x9";
   const TAIL_LOCK_SEC = 0.50;
 
   const COLORS = {
@@ -91,11 +92,16 @@ window.MAP_V5 = (function () {
     style.textContent = `
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body {
-        width: 1080px; height: 1920px; overflow: hidden;
+        width: ${IS_LANDSCAPE_16X9 ? "1920px" : "1080px"};
+        height: ${IS_LANDSCAPE_16X9 ? "1080px" : "1920px"};
+        overflow: hidden;
         background: #05070B; font-family: ${SANS};
       }
       #frame-9x16 {
-        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        position: relative;
+        width: ${IS_LANDSCAPE_16X9 ? "1920px" : "1080px"};
+        height: ${IS_LANDSCAPE_16X9 ? "1080px" : "1920px"};
+        overflow: hidden;
         background: #05070B;
       }
       #stage-bin {
@@ -106,23 +112,30 @@ window.MAP_V5 = (function () {
         position: absolute; inset: 0; z-index: 2; background: #05070B;
       }
       #ep-eyebrow {
-        position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
+        position: absolute;
+        top: ${IS_LANDSCAPE_16X9 ? "14px" : "562px"};
+        left: 72px; right: 72px; height: 26px;
+        z-index: 20;
         display: flex; align-items: center; justify-content: space-between;
         font: 700 16px/1 ${SANS}; letter-spacing: 1.5px;
-        color: rgba(255, 184, 0, 0.80);
+        color: rgba(255, 184, 0, 0.86);
       }
       #chapter-bar {
-        position: absolute; top: 598px; left: 24px; right: 24px; height: 48px;
+        position: absolute;
+        top: ${IS_LANDSCAPE_16X9 ? "44px" : "598px"};
+        left: 72px; right: 72px; height: 48px;
+        z-index: 20;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 4px;
         border-top: 1px solid rgba(248, 250, 252, 0.14);
+        ${IS_LANDSCAPE_16X9 ? "background: rgba(5, 7, 11, 0.62); border-radius: 6px;" : ""}
       }
       .ch-item {
         position: relative; flex: 1; text-align: center;
-        font: 700 20px/46px ${SANS}; letter-spacing: 0.5px;
-        color: rgba(248, 250, 252, 0.34);
+        font: 700 19px/46px ${SANS}; letter-spacing: 0.4px;
+        color: rgba(248, 250, 252, 0.36);
       }
-      .ch-item.past { color: rgba(248, 250, 252, 0.56); }
+      .ch-item.past { color: rgba(248, 250, 252, 0.58); }
       .ch-item.active { color: #F8FAFC; }
       .ch-item.active::after {
         content: ""; position: absolute; left: 10%; right: 10%; bottom: 2px; height: 3px;
@@ -132,7 +145,12 @@ window.MAP_V5 = (function () {
         width: 1px; height: 16px; background: rgba(248, 250, 252, 0.14); flex: 0 0 1px;
       }
       #stage-16x9 {
-        position: absolute; left: 0; top: 656px; width: 1080px; height: 608px;
+        position: absolute;
+        left: 0;
+        top: ${IS_LANDSCAPE_16X9 ? "0px" : "666px"};
+        width: 1080px; height: 608px;
+        transform-origin: ${IS_LANDSCAPE_16X9 ? "top left" : "top center"};
+        transform: ${IS_LANDSCAPE_16X9 ? "scale(1.777778)" : "scale(0.896296)"};
         overflow: hidden; background: #05070B;
         border-top: 1px solid rgba(255, 184, 0, 0.30);
         border-bottom: 1px solid rgba(255, 184, 0, 0.30);
@@ -150,7 +168,7 @@ window.MAP_V5 = (function () {
           linear-gradient(180deg, rgba(5,7,11,0.30) 0%, rgba(5,7,11,0.0) 16%, rgba(5,7,11,0.0) 80%, rgba(5,7,11,0.54) 100%);
       }
       #watermark {
-        position: absolute; top: 12px; left: 22px; z-index: 18; pointer-events: none;
+        position: absolute; top: 12px; left: 72px; z-index: 18; pointer-events: none;
         font: 700 15px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(248, 250, 252, 0.44);
       }
@@ -589,7 +607,7 @@ window.MAP_V5 = (function () {
       return !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
     }
     function resolveCollision(x, y, w, h) {
-      let rx = clamp(x, 24, SAFE.x1 - w);
+      let rx = clamp(x, SAFE.x0, SAFE.x1 - w);
       let ry = clamp(y, 34, SAFE.y1 - h);
       if (rx < WM_BOX.x1 + 6 && ry < SAFE.y0) ry = SAFE.y0;
       for (let pass = 0; pass < 4; pass++) {
@@ -624,27 +642,27 @@ window.MAP_V5 = (function () {
       ctx.restore();
     }
 
-    // Frosted Semi-Transparent HUD Card (auto-fits text width! auto-clamped below watermark, <=918px right, <=520px bottom)
+    // Frosted Semi-Transparent HUD Card (+15-20% mobile font size, strict Douyin safe zone x:[72..880], y:[54..520])
     function drawEnclosedCard(x, y, w, title, rows, accent = COLORS.gold, alpha = 1) {
       if (alpha <= 0.01) return 0;
-      const padX = 18, padTop = 12, padBot = 14, rowH = 30;
+      const padX = 20, padTop = 14, padBot = 16, rowH = 34;
       ctx.save();
-      ctx.font = `700 16px ${SANS}`;
-      let maxTW = ctx.measureText(title || "").width;
       ctx.font = `700 19px ${SANS}`;
+      let maxTW = ctx.measureText(title || "").width;
+      ctx.font = `700 22px ${SANS}`;
       for (const r of (rows || [])) {
         const txt = typeof r === "string" ? r : (r.text || "");
         maxTW = Math.max(maxTW, ctx.measureText(txt).width);
       }
       ctx.restore();
-      const cw = Math.min(SAFE.x1 - 24, Math.max(w, Math.ceil(maxTW) + padX * 2 + 12));
-      const h = padTop + 24 + rows.length * rowH + padBot;
+      const cw = Math.min(SAFE.x1 - SAFE.x0, Math.max(w, Math.ceil(maxTW) + padX * 2 + 12));
+      const h = padTop + 28 + rows.length * rowH + padBot;
       const pos = resolveCollision(x, y, cw, h);
       const rx = pos.x, ry = pos.y;
 
       ctx.save();
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      ctx.fillStyle = "rgba(8, 15, 28, 0.80)";
+      ctx.fillStyle = "rgba(8, 15, 28, 0.84)";
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.roundRect(rx, ry, cw, h, 8); ctx.fill(); ctx.stroke();
@@ -652,15 +670,15 @@ window.MAP_V5 = (function () {
       ctx.fillStyle = accent;
       ctx.fillRect(rx, ry + 6, 4, h - 12);
 
-      ctx.font = `700 16px ${SANS}`;
+      ctx.font = `700 19px ${SANS}`;
       ctx.fillStyle = accent;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(title, rx + padX, ry + padTop);
 
       rows.forEach((r, idx) => {
-        const lineY = ry + padTop + 26 + idx * rowH;
-        const sz = Math.max(19, r.size || 20);
+        const lineY = ry + padTop + 30 + idx * rowH;
+        const sz = Math.max(22, Math.round((r.size || 20) * 1.15));
         ctx.font = `700 ${sz}px ${SANS}`;
         ctx.fillStyle = r.color || COLORS.ink;
         ctx.fillText(r.text, rx + padX, lineY);

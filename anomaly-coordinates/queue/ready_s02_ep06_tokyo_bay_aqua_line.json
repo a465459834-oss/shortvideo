@@ -3,5 +3,12 @@
   "unit": "海底穿行",
   "title_zh": "1997 东京湾跨海公路通车",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep06_tokyo_bay_aqua_line",
-  "status": "READY_FOR_CODE"
+  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "html_count": 16,
+  "qa_report_exists": true,
+  "latest_mp4": "s02_ep06_release_208.mp4",
+  "publish_ready_mp4s": [
+    "S02_EP06_东京湾跨海公路_16x9.mp4",
+    "S02_EP06_东京湾跨海公路_9x16_safe.mp4"
+  ]
 }

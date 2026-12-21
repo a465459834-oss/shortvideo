@@ -3,5 +3,12 @@
   "unit": "巨型水坝",
   "title_zh": "1994 三峡工程开工",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep07_three_gorges_dam",
-  "status": "READY_FOR_CODE"
+  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "html_count": 18,
+  "qa_report_exists": true,
+  "latest_mp4": "s02_ep07_release_205.mp4",
+  "publish_ready_mp4s": [
+    "S02_EP07_三峡大坝_16x9.mp4",
+    "S02_EP07_三峡大坝_9x16_safe.mp4"
+  ]
 }

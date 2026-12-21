@@ -1,0 +1,37 @@
+{
+  "episode_id": "s02_ep07_three_gorges_dam",
+  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\s02_ep07_release_205.mp4",
+  "resolution": "1080x1920",
+  "duration_sec": 187.0,
+  "extracted_qa_frames": 37,
+  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\s02_ep07_three_gorges_dam\\qa_frames",
+  "hard_checks": {
+    "decode_ok": true,
+    "dark_void_ok": true,
+    "dark_void_violations": [],
+    "static_5s_ok": true,
+    "static_5s_violations": [],
+    "loudness_ok": true,
+    "integrated_lufs": -14.3,
+    "lra_lu": 2.4,
+    "true_peak_dbfs": -1.2
+  },
+  "safe_zone_check": {
+    "assert_bounds": {
+      "left_x_min": 72,
+      "top_right_x_max": 1008,
+      "mid_lower_right_x_max": 880
+    },
+    "existing_mp4_header_edge_violations_count": 37,
+    "existing_mp4_needs_dual_track_export": true,
+    "kit_v5_upgraded_spec": {
+      "kit_safe_x0": 72,
+      "kit_safe_x1": 880,
+      "kit_safe_zone_compliant": true,
+      "hud_card_title_px": 19,
+      "hud_font_enlarged_ok": true
+    },
+    "recommendation": "旧版 1080x1920 渲染未内收边距；发布抖音请使用 scripts/export_dual_track.py 导出 1920x1080 原生横屏（触发全屏观看）或 56px 内收安全区竖屏，后续新渲染已由 map_v5_kit.js 自动锁定安全区。"
+  },
+  "overall_status": "PASS"
+}

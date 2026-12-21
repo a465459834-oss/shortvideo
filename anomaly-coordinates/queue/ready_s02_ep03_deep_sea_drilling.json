@@ -3,5 +3,12 @@
   "unit": "地壳深钻",
   "title_zh": "1968 深海钻探计划启航",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep03_deep_sea_drilling",
-  "status": "READY_FOR_CODE"
+  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "html_count": 25,
+  "qa_report_exists": true,
+  "latest_mp4": "s02_ep03_release_203.mp4",
+  "publish_ready_mp4s": [
+    "S02_EP03_深海钻探计划_16x9.mp4",
+    "S02_EP03_深海钻探计划_9x16_safe.mp4"
+  ]
 }

@@ -53,6 +53,21 @@ shortvideo_lite/
 
 # QA contact sheets & large example PDFs (keep locally, untrack in Git)
 qa_*.png
+qa_frames/
 *_proof*.png
 anomaly-coordinates/skills/04_anatomy/examples/**/*.pdf
 s02e01_kola_superdeep/basemaps/
+anomaly-coordinates/data/archive/s02e01_kola_superdeep_legacy/basemaps/
+
+# Local publisher runtime data, cookies, social-auto-upload clone & exports
+publisher/.venv/
+publisher/cookies/
+publisher/metrics.db
+publisher/publish_log.json
+publisher/social-auto-upload/
+publisher/*.mp4
+publisher/*.mov
+publisher/*.mp3
+publisher/*.wav
+publisher/*.csv
+publisher/*.xlsx

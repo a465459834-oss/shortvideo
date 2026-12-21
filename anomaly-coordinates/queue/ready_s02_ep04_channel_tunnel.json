@@ -3,5 +3,12 @@
   "unit": "海底穿行",
   "title_zh": "1994 英吉利海峡隧道贯通",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep04_channel_tunnel",
-  "status": "READY_FOR_CODE"
+  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "html_count": 17,
+  "qa_report_exists": true,
+  "latest_mp4": "s02_ep04_release_208.mp4",
+  "publish_ready_mp4s": [
+    "S02_EP04_英法海底隧道_16x9.mp4",
+    "S02_EP04_英法海底隧道_9x16_safe.mp4"
+  ]
 }

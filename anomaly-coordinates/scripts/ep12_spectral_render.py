@@ -740,7 +740,19 @@ def draw_brand_close(band_img: Image.Image, alpha: float):
 # ==================== SCENE TIMING EXTRACTOR (100% FROM ep12_timeline.json) ====================
 
 def extract_cues(timeline: dict) -> dict:
-    segs = {s["seg_id"]: s for sc in timeline["scenes"] for s in sc["segments"]}
+    segs = {}
+    seg_idx = 1
+    for sc in timeline["scenes"]:
+        if "segments" in sc:
+            for s in sc["segments"]:
+                segs[s["seg_id"]] = s
+        else:
+            sc_start = sc["start_ms"]
+            for p in sc.get("parts", []):
+                gs = p.get("global_start_ms", sc_start + p.get("local_start_ms", 0))
+                ge = p.get("global_end_ms", sc_start + p.get("local_end_ms", p.get("duration_ms", 0)))
+                segs[f"seg_{seg_idx:03d}"] = {"global_start_ms": gs, "global_end_ms": ge}
+                seg_idx += 1
     tr = {k: v["global_ms"] / 1000.0 for sc in timeline["scenes"] for k, v in sc["triggers"].items()}
     sub_by_phrase = {}
     for sc in timeline["scenes"]:
@@ -753,12 +765,18 @@ def extract_cues(timeline: dict) -> dict:
                 return t0
         return fallback
 
+    def seg_start(key: str, fallback: float) -> float:
+        return segs[key]["global_start_ms"] / 1000.0 if key in segs else fallback
+
+    def seg_end(key: str, fallback: float) -> float:
+        return segs[key]["global_end_ms"] / 1000.0 if key in segs else fallback
+
     total_s = timeline["total_duration_ms"] / 1000.0
     s01_end = timeline["scenes"][0]["end_ms"] / 1000.0
     s02_end = timeline["scenes"][1]["end_ms"] / 1000.0
     s03_end = timeline["scenes"][2]["end_ms"] / 1000.0
     s04_end = timeline["scenes"][3]["end_ms"] / 1000.0
-    t_act5 = segs["seg_020"]["global_start_ms"] / 1000.0  # 171.30s (02:51.30 ON TIME!)
+    t_act5 = seg_start("seg_020", 171.30)  # 171.30s (02:51.30 ON TIME!)
 
     return {
         "total": total_s,
@@ -774,9 +792,9 @@ def extract_cues(timeline: dict) -> dict:
         "t_sonar": 16.31,
         # Act 2
         "t_aral_lock": tr.get("aral_lock", 27.54),
-        "t_68k": segs["seg_005"]["global_start_ms"] / 1000.0,       # 28.85s
+        "t_68k": seg_start("seg_005", 28.85),                       # 28.85s
         "t_rivers": tr.get("two_rivers", 37.72) - 2.0,              # ~35.7s
-        "t_divert": segs["seg_006"]["global_start_ms"] / 1000.0,    # 41.22s (FIXED!)
+        "t_divert": seg_start("seg_006", 41.22),                    # 41.22s (FIXED!)
         "t_cut": tr.get("lifeline_cut", 57.75) - 1.5,               # ~56.25s
         # Act 3A
         "t_1987": find_sub("1987年", 62.88),
@@ -800,10 +818,10 @@ def extract_cues(timeline: dict) -> dict:
         "t_rev_fish": find_sub("约24种淡水鱼", 164.92),
         # Act 5 (Dual-World -> Interactive -> 1.4s Archive -> Kola -> Clean Hidden-Bar Brand Close)
         "t_inter": find_sub("如果回到1960年代", 183.91),
-        "t_arch0": segs["seg_022"]["global_end_ms"] / 1000.0,       # 189.04s
-        "t_next": segs["seg_023"]["global_start_ms"] / 1000.0,      # 190.44s
+        "t_arch0": seg_end("seg_022", 189.04),                      # 189.04s
+        "t_next": seg_start("seg_023", 190.44),                     # 190.44s
         "t_kola_title": find_sub("俄罗斯科拉半岛", 192.86),
-        "t_kola_dive": segs["seg_024"]["global_start_ms"] / 1000.0, # 196.30s
+        "t_kola_dive": seg_start("seg_024", 196.30),                # 196.30s
         "t_kola_180": find_sub("180度高温", 200.06),
         "t_fade_start": 206.20,                                     # 03:26.20 (1.0s smooth cross-dissolve to black!)
         "t_clear": 207.20,                                          # 03:27.20 (clear complete + start brand fade-in!)

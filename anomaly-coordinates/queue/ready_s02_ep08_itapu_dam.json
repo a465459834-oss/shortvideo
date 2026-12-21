@@ -3,5 +3,12 @@
   "unit": "巨型水坝",
   "title_zh": "1984 伊泰普水电站投运",
   "data_dir": "anomaly-coordinates/data/episodes/s02_ep08_itapu_dam",
-  "status": "READY_FOR_CODE"
+  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "html_count": 16,
+  "qa_report_exists": true,
+  "latest_mp4": "s02_ep08_release_208_vertical_safe9x16.mp4",
+  "publish_ready_mp4s": [
+    "S02_EP08_伊泰普大坝_16x9.mp4",
+    "S02_EP08_伊泰普大坝_9x16_safe.mp4"
+  ]
 }
