@@ -1497,10 +1497,155 @@
     ctx.restore();
   }
 
+  /* ── MODULE 11: EP05 Train 12‰ Slope Limit (Steep Slip ✕ vs Gentle 30km Approach ✓) ── */
+  function drawTrainSlopeLimit(ctx, x, y, w, h, t, dur) {
+    dur = Math.max(4.0, Number(dur) || 10.0);
+    viewport(ctx, x, y, w, h, "为什么青函总长 53.85km 但海底只有 23.3km？铁路 12‰ 爬坡极限！", "MAX SLOPE 12‰");
+    const ix = x + 14, iy = y + 32, iw = w - 28, ih = h - 42;
+    const uAll = clamp(t / Math.max(1.0, dur - 0.4), 0, 1);
+    const leftW = iw * 0.45, rightX = ix + leftW + 16, rightW = iw - leftW - 16;
+
+    // Left Box: Steep slope -> steel train wheels slip with red sparks ✕
+    ctx.save();
+    ctx.fillStyle = "rgba(30, 15, 22, 0.72)"; ctx.fillRect(ix, iy, leftW, ih);
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.8; ctx.strokeRect(ix, iy, leftW, ih);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(ix + 24, iy + ih - 32); ctx.lineTo(ix + leftW - 24, iy + 46); ctx.stroke();
+    // Slipping train body halfway up steep slope
+    const slip = Math.sin(t * 14) * 4;
+    ctx.save(); ctx.translate(ix + leftW * 0.48 + slip, iy + ih * 0.56 - slip * 0.6); ctx.rotate(-0.56);
+    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-34, -18, 68, 18);
+    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(-18, 2, 5, 0, Math.PI * 2); ctx.arc(18, 2, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.font = "900 16px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#fca5a5"; ctx.textAlign = "center";
+    ctx.fillText("✕ 陡坡铁轮打滑 · 爬不出 -240m 深坑", ix + leftW * 0.5, iy + 26);
+
+    // Right Box: Gentle 12‰ slope -> train climbs smoothly, requiring 30.5km land approaches!
+    ctx.fillStyle = "rgba(8, 28, 42, 0.72)"; ctx.fillRect(rightX, iy, rightW, ih);
+    ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.8; ctx.strokeRect(rightX, iy, rightW, ih);
+    const p1 = [rightX + 20, iy + ih - 36], p2 = [rightX + rightW - 24, iy + 78];
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    const tx = lerp(p1[0] + 36, p2[0] - 36, uAll);
+    const ty = lerp(p1[1] - 6, p2[1] - 6, uAll);
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(-0.26);
+    ctx.fillStyle = "#fde047"; ctx.fillRect(-38, -18, 76, 18);
+    ctx.restore();
+    ctx.font = "900 16px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#86efac"; ctx.textAlign = "center";
+    ctx.fillText("✓ 拉长至 12‰ 缓坡 → 两岸被迫建 30.5km 引洞", rightX + rightW * 0.5, iy + 26);
+    ctx.font = "700 13px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#bae6fd";
+    ctx.fillText("每前进 1 公里最多爬升 12 米", rightX + rightW * 0.5, iy + ih - 14);
+    ctx.restore();
+  }
+
+  /* ── MODULE 12: EP06 Tokyo Bay Dual Deadlock (Mega Ship Below + Haneda Jet Height Limit Above) ── */
+  function drawTokyoBayDeadlock(ctx, x, y, w, h, t, dur) {
+    dur = Math.max(4.0, Number(dur) || 10.0);
+    viewport(ctx, x, y, w, h, "西侧为什么不能架桥？万吨巨轮主航道 × 羽田机场航线双重限高！", "DUAL DEADLOCK");
+    const ix = x + 14, iy = y + 32, iw = w - 28, ih = h - 42;
+    const uAll = clamp(t / Math.max(1.0, dur - 0.4), 0, 1);
+    const wy = iy + ih * 0.64;
+    fillWater(ctx, ix, wy, iw, iy + ih - wy, t, { amp: 2.4 });
+
+    // Top: Haneda Airport descending passenger jet + red height limit slope!
+    const jetX = lerp(ix + iw - 60, ix + 110, uAll);
+    const jetY = lerp(iy + 24, iy + 84, uAll);
+    ctx.save();
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(ix + 10, iy + 96); ctx.lineTo(ix + iw - 10, iy + 30); ctx.stroke();
+    ctx.setLineDash([]);
+    // Jet silhouette
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath(); ctx.moveTo(jetX - 24, jetY); ctx.lineTo(jetX + 26, jetY - 6); ctx.lineTo(jetX + 20, jetY + 5); ctx.closePath(); ctx.fill();
+    ctx.font = "700 13px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#fca5a5"; ctx.textAlign = "left";
+    ctx.fillText("① 羽田机场起降限高红线（桥塔太高会撞飞机！）", ix + 16, iy + 22);
+
+    // Bottom: Mega container ship sailing under shipping channel
+    const shipX = lerp(ix + 90, ix + iw - 110, uAll);
+    drawShipSilhouette(ctx, shipX, wy - 8, 1.35, "#e2e8f0");
+    // Tall mast/crane height
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(shipX, wy - 20); ctx.lineTo(shipX, wy - 64); ctx.stroke();
+    ctx.font = "700 13px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#7dd3fc"; ctx.textAlign = "right";
+    ctx.fillText("② 万吨巨轮主航道（桥太低会撞船！）", ix + iw - 16, wy + 26);
+
+    // Center: Attempted bridge pylon colliding with red limit line -> RED X!
+    const bx = ix + iw * 0.5;
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.72)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(bx, wy + 20); ctx.lineTo(bx, iy + 52); ctx.stroke();
+    ctx.font = "900 26px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#ef4444"; ctx.textAlign = "center";
+    ctx.fillText("✕ 高桥撞限高 · 必须钻海底！", bx, iy + ih * 0.44);
+    ctx.restore();
+  }
+
+  /* ── MODULE 13: EP08 50Hz vs 60Hz Direct Connection Crash ✕ ── */
+  function drawFreqClash(ctx, x, y, w, h, t) {
+    viewport(ctx, x, y, w, h, "跨国死局：巴拉圭 50Hz 与巴西 60Hz 电网直接相连 → 相位冲突瞬间炸机！", "50Hz ✕ 60Hz");
+    const ix = x + 14, iy = y + 32, iw = w - 28, ih = h - 42;
+    const midY = iy + ih * 0.54, cx = ix + iw * 0.5;
+
+    ctx.save();
+    // Left 50Hz cyan wave
+    ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3.2; ctx.beginPath();
+    for (let px = ix + 16; px <= cx - 20; px += 3) {
+      const py = midY + Math.sin(px * 0.065 - t * 5.0) * 42;
+      if (px === ix + 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // Right 60Hz amber wave
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3.2; ctx.beginPath();
+    for (let px = cx + 20; px <= ix + iw - 16; px += 3) {
+      const py = midY + Math.sin(px * 0.095 + t * 6.0) * 42;
+      if (px === cx + 20) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Red collision sparks at center junction
+    const r = 24 + Math.sin(t * 16) * 8;
+    ctx.fillStyle = "rgba(239, 68, 68, 0.35)"; ctx.beginPath(); ctx.arc(cx, midY, r + 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(cx, midY, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = "900 28px 'Microsoft YaHei', sans-serif"; ctx.fillStyle = "#fef08a"; ctx.textAlign = "center";
+    ctx.fillText("✕", cx, midY + 9);
+
+    ctx.font = "700 14px 'Microsoft YaHei', sans-serif";
+    ctx.fillStyle = "#67e8f9"; ctx.fillText("巴拉圭电网：50 赫兹", ix + iw * 0.23, iy + 28);
+    ctx.fillStyle = "#fbbf24"; ctx.fillText("巴西电网：60 赫兹", ix + iw * 0.77, iy + 28);
+    ctx.fillStyle = "#fca5a5"; ctx.fillText("频率不同步 · 直接并网会瞬间烧毁发电机与变压器！", cx, iy + ih - 16);
+    ctx.restore();
+  }
+
+  /* ── MODULE 14: EP08 Guaíra Falls Submersion & Fish Barrier Removal (One-Way!) ── */
+  function drawGuairaFlood(ctx, x, y, w, h, t, dur) {
+    dur = Math.max(4.0, Number(dur) || 9.0);
+    viewport(ctx, x, y, w, h, "1982 蓄水生态剧变：瓜伊拉瀑布天然屏障淹没 → 上下游鱼群跨界混流", "ECOLOGICAL SHIFT");
+    const ix = x + 14, iy = y + 32, iw = w - 28, ih = h - 42;
+    const uAll = clamp(t / Math.max(1.0, dur - 0.4), 0, 1);
+    const stepX = ix + iw * 0.48, topStepY = iy + ih * 0.46, botStepY = iy + ih * 0.78;
+
+    // Rocky river step (Guaíra Falls cliff)
+    fillBedrock(ctx, ix, topStepY, stepX - ix, iy + ih - topStepY, "#3f3833");
+    fillBedrock(ctx, stepX, botStepY, ix + iw - stepX, iy + ih - botStepY, "#292524");
+
+    // Reservoir water rises ONE-WAY from botStepY up past topStepY, submerging the waterfall!
+    const waterY = lerp(botStepY - 22, topStepY - 46, uAll);
+    fillWater(ctx, ix, Math.min(waterY, topStepY - 24), stepX - ix + 6, topStepY - Math.min(waterY, topStepY - 24), t, { amp: 2.0 });
+    fillWater(ctx, stepX - 4, waterY, ix + iw - stepX + 4, botStepY - waterY, t, { amp: 2.6 });
+
+    ctx.save();
+    ctx.font = "700 13px 'Microsoft YaHei', sans-serif"; ctx.textAlign = "center";
+    if (uAll < 0.45) {
+      ctx.fillStyle = "#fca5a5"; ctx.fillText("原瓜伊拉瀑布悬崖：隔绝上下游鱼群百万年", stepX, topStepY - 42);
+    } else {
+      drawForceArrow(ctx, stepX - 140, waterY + 28, stepX + 140, waterY + 28, "#22c55e", "上游鱼群越过淹没瀑布 →", t, { ly: waterY + 10 });
+      drawForceArrow(ctx, stepX + 140, waterY + 62, stepX - 140, waterY + 62, "#f59e0b", "← 下游鱼群逆流侵入上游", t, { ly: waterY + 82 });
+    }
+    ctx.restore();
+  }
+
   global.BlueprintFX = {
     viewport, fillWater, fillConcrete, fillBedrock, drawForceArrow, drawDimension, drawShipSilhouette,
     drawCurieRidge, drawDrillShip, drawTBMGuide, drawChannelGeology, drawEPBShield, drawThreeBores, drawPilotGrouting,
     drawUmihotaruCutaway, drawGravityDam, drawFiveStageLock, drawVerticalShipLift,
-    drawHVDCGrid, drawFrancisTurbine,
+    drawHVDCGrid, drawFrancisTurbine, drawTrainSlopeLimit, drawTokyoBayDeadlock, drawFreqClash, drawGuairaFlood,
   };
 })(window);

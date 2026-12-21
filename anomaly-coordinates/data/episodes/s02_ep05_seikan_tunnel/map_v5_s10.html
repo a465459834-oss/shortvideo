@@ -19,7 +19,13 @@
 
       const AOMORI=[140.42,41.25], HAKODATE=[140.45,41.48], MID=[140.43,41.36],
             SAPPORO=[141.35,43.06], TOKYO_BAY=[139.87,35.46];
-      function drawTsugaruLabels(ctx, kit, map) {
+      const HOK_POLY=[[139.95,41.45],[140.45,41.48],[141.15,41.78],[140.95,42.05],[139.85,41.95]];
+      const HON_POLY=[[140.15,41.22],[140.68,41.24],[141.35,41.15],[141.30,40.75],[140.05,40.75]];
+      const TS_FLOW=[[139.80,41.34],[140.35,41.37],[140.95,41.38],[141.55,41.44]];
+      function drawTsugaruLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(HOK_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(HON_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(TS_FLOW, COLORS.cyan, t || 0, { width: 4.5, arrows: 5, speed: 0.28 });
         const pH = map.project([140.52, 41.68]), pB = map.project([140.35, 41.02]), pS = map.project([140.98, 41.36]);
         kit.drawGeoLabel(pH.x, pH.y, "北海道 · 函馆", "HOKKAIDO", { size: 30, accent: COLORS.cyan, alpha: 0.95 });
         kit.drawGeoLabel(pB.x, pB.y, "本州 · 青森", "HONSHU", { size: 30, accent: COLORS.gold, alpha: 0.95 });
@@ -41,21 +47,10 @@
           const T3 = Number(qs.get("t3")) || 6.8;
           const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
 
-        kit.drawSatelliteTint(0.28);
-        const u = EASE.power2Out(clamp(t / 3.0, 0, 1));
-        const bx = 68, by = 186, bw = 816, bh = 296;
-        window.BlueprintFX.viewport(ctx, bx, by, bw, bh, "铁路 12‰ 缓坡极限 → 为什么两岸被迫拉出 30km 引洞？", "12‰ SLOPE");
-        ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(bx + 40, by + 84);
-        ctx.lineTo(lerp(bx + 40, bx + 260, u), lerp(by + 84, by + 234, u));
-        ctx.lineTo(lerp(bx + 40, bx + 560, u), lerp(by + 84, by + 234, u));
-        ctx.lineTo(lerp(bx + 40, bx + 776, u), lerp(by + 84, by + 84, u));
-        ctx.stroke();
-        kit.drawPill(bx + 150, by + 190, "陆地引洞 30.5 km（12‰ 缓坡）", COLORS.gold, 1);
-        kit.drawPill(bx + 410, by + 256, "水下段仅 23.3 km", COLORS.cyan, 1);
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawTrainSlopeLimit(ctx, 48, 176, 856, 334, t, PAGE_LEN);
         kit.drawEnclosedCard(36, 52, 460, "物理真相 // 铁路坡度极限 12‰", [
-          { text: "每走 1 公里最多爬升 12 米 → 被迫拉出 30km 引洞", color: COLORS.gold },
+          { text: "陡坡铁轮打滑 → 两岸被迫拉出 30.5km 缓坡引洞", color: COLORS.gold },
         ], COLORS.gold, 1);
     
         },

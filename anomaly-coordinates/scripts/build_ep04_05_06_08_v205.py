@@ -104,7 +104,13 @@ def write_episode(ep_id, ep_num, title, ep_tag, ep_sub, chapters, req_terms, con
 EP04_CONSTS = """
       const UK_SH=[1.26,51.11], FR_SH=[1.76,50.94], MID=[1.51,51.025],
             LON=[-0.12,51.51], PAR=[2.35,48.86], SEIKAN=[140.33,41.32];
-      function drawStraitLabels(ctx, kit, map) {
+      const UK_POLY=[[0.65,51.35],[1.42,51.38],[1.45,51.14],[1.10,51.02],[0.88,50.90],[0.55,50.92]];
+      const FR_POLY=[[1.62,50.96],[2.35,51.05],[2.42,50.62],[1.58,50.62],[1.55,50.85]];
+      const CH_FLOW=[[1.10,50.72],[1.38,50.92],[1.62,51.10],[1.92,51.28]];
+      function drawStraitLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(UK_POLY, COLORS.oceanBlue, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(FR_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(CH_FLOW, COLORS.cyan, t || 0, { width: 4, arrows: 4, speed: 0.22 });
         const pU = map.project([0.92, 51.15]), pF = map.project([2.06, 50.80]), pS = map.project([1.44, 50.84]);
         kit.drawGeoLabel(pU.x, pU.y, "英 国", "UNITED KINGDOM", { size: 34, accent: COLORS.oceanBlue, alpha: 0.95 });
         kit.drawGeoLabel(pF.x, pF.y, "法 国", "FRANCE", { size: 34, accent: COLORS.gold, alpha: 0.95 });
@@ -315,7 +321,7 @@ EP04_HTMLS = [
         ], COLORS.gold, 1);
     """),
     (4, "panLeft", "[{ center: [1.51, 51.02], zoom: 8.6, pitch: 24, bearing: 0 }]", r"""
-        drawStraitLabels(ctx, kit, map);
+        drawStraitLabels(ctx, kit, map, t);
         const pU = map.project(UK_SH), pF = map.project(FR_SH);
         ctx.save(); ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 5; ctx.shadowColor = COLORS.gold; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.moveTo(pU.x, pU.y); ctx.lineTo(pF.x, pF.y); ctx.stroke(); ctx.restore();
@@ -359,7 +365,13 @@ EP04_HTMLS = [
 EP05_CONSTS = """
       const AOMORI=[140.42,41.25], HAKODATE=[140.45,41.48], MID=[140.43,41.36],
             SAPPORO=[141.35,43.06], TOKYO_BAY=[139.87,35.46];
-      function drawTsugaruLabels(ctx, kit, map) {
+      const HOK_POLY=[[139.95,41.45],[140.45,41.48],[141.15,41.78],[140.95,42.05],[139.85,41.95]];
+      const HON_POLY=[[140.15,41.22],[140.68,41.24],[141.35,41.15],[141.30,40.75],[140.05,40.75]];
+      const TS_FLOW=[[139.80,41.34],[140.35,41.37],[140.95,41.38],[141.55,41.44]];
+      function drawTsugaruLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(HOK_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(HON_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(TS_FLOW, COLORS.cyan, t || 0, { width: 4.5, arrows: 5, speed: 0.28 });
         const pH = map.project([140.52, 41.68]), pB = map.project([140.35, 41.02]), pS = map.project([140.98, 41.36]);
         kit.drawGeoLabel(pH.x, pH.y, "北海道 · 函馆", "HOKKAIDO", { size: 30, accent: COLORS.cyan, alpha: 0.95 });
         kit.drawGeoLabel(pB.x, pB.y, "本州 · 青森", "HONSHU", { size: 30, accent: COLORS.gold, alpha: 0.95 });
@@ -500,21 +512,10 @@ EP05_HTMLS = [
         ], COLORS.cyan, 1);
     """),
     (2, "panRight", "[{ center: [140.48, 41.36], zoom: 8.4, pitch: 22, bearing: 0 }]", r"""
-        kit.drawSatelliteTint(0.28);
-        const u = EASE.power2Out(clamp(t / 3.0, 0, 1));
-        const bx = 68, by = 186, bw = 816, bh = 296;
-        window.BlueprintFX.viewport(ctx, bx, by, bw, bh, "铁路 12‰ 缓坡极限 → 为什么两岸被迫拉出 30km 引洞？", "12‰ SLOPE");
-        ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(bx + 40, by + 84);
-        ctx.lineTo(lerp(bx + 40, bx + 260, u), lerp(by + 84, by + 234, u));
-        ctx.lineTo(lerp(bx + 40, bx + 560, u), lerp(by + 84, by + 234, u));
-        ctx.lineTo(lerp(bx + 40, bx + 776, u), lerp(by + 84, by + 84, u));
-        ctx.stroke();
-        kit.drawPill(bx + 150, by + 190, "陆地引洞 30.5 km（12‰ 缓坡）", COLORS.gold, 1);
-        kit.drawPill(bx + 410, by + 256, "水下段仅 23.3 km", COLORS.cyan, 1);
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawTrainSlopeLimit(ctx, 48, 176, 856, 334, t, PAGE_LEN);
         kit.drawEnclosedCard(36, 52, 460, "物理真相 // 铁路坡度极限 12‰", [
-          { text: "每走 1 公里最多爬升 12 米 → 被迫拉出 30km 引洞", color: COLORS.gold },
+          { text: "陡坡铁轮打滑 → 两岸被迫拉出 30.5km 缓坡引洞", color: COLORS.gold },
         ], COLORS.gold, 1);
     """),
     (2, "panLeft", "[{ center: [140.48, 41.36], zoom: 8.4, pitch: 22, bearing: 0 }]", r"""
@@ -588,7 +589,13 @@ EP05_HTMLS = [
 EP06_CONSTS = """
       const KAWASAKI=[139.77,35.51], KAZE=[139.83,35.485], UMI=[139.874,35.464],
             KISARAZU=[139.92,35.44], HANEDA=[139.78,35.55], THREE_GORGES=[111.003,30.823];
-      function drawBayLabels(ctx, kit, map) {
+      const KW_POLY=[[139.55,35.60],[139.77,35.58],[139.76,35.42],[139.55,35.42]];
+      const CH_POLY=[[139.92,35.52],[140.15,35.52],[140.15,35.30],[139.88,35.32]];
+      const BAY_FLOW=[[139.78,35.28],[139.81,35.42],[139.82,35.52],[139.80,35.60]];
+      function drawBayLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(KW_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(CH_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(BAY_FLOW, COLORS.cyan, t || 0, { width: 4, arrows: 4, speed: 0.25 });
         const pK = map.project([139.67, 35.53]), pC = map.project([140.02, 35.42]), pB = map.project([139.82, 35.36]);
         kit.drawGeoLabel(pK.x, pK.y, "神奈川 · 川崎", "KAWASAKI", { size: 28, accent: COLORS.cyan, alpha: 0.95 });
         kit.drawGeoLabel(pC.x, pC.y, "千叶 · 木更津", "KISARAZU", { size: 28, accent: COLORS.gold, alpha: 0.95 });
@@ -668,11 +675,9 @@ EP06_HTMLS = [
         ], COLORS.red, 1);
     """),
     (0, "zoomIn", "[{ center: [139.83, 35.50], zoom: 10.8, pitch: 24, bearing: 0 }]", r"""
-        drawBayLabels(ctx, kit, map, t, T1, T2, pulse);
-        const pH = map.project(HANEDA);
-        kit.drawTargetPing(pH.x, pH.y, t, 1, t >= T2 ? 56 : 38);
-        kit.drawPill(pH.x, pH.y - 30, "羽田机场 · 严控净空限高", COLORS.red, 1);
-        kit.drawEnclosedCard(36, 54, 460, "空间死锁 // 为什么西侧必须钻海底？", [
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawTokyoBayDeadlock(ctx, 48, 176, 856, 334, t, PAGE_LEN);
+        kit.drawEnclosedCard(36, 52, 460, "空间死锁 // 为什么西侧必须钻海底？", [
           { text: "万吨巨轮主航道 + 羽田机场航线双重限高", color: COLORS.red },
         ], COLORS.red, 1);
     """),
@@ -793,11 +798,17 @@ EP06_HTMLS = [
 # ==============================================================================
 EP08_CONSTS = """
       const ITAIPU=[-54.59,-25.41], GUAIRA=[-54.28,-24.07], SAOPAULO=[-46.63,-23.55], ASWAN=[32.88,23.97];
-      function drawParanaLabels(ctx, kit, map) {
-        const pBR = map.project([-54.44, -25.41]), pPY = map.project([-54.74, -25.41]), pRV = map.project([-54.59, -25.51]);
+      const BR_POLY=[[-54.57,-25.15],[-54.18,-25.15],[-54.18,-25.68],[-54.58,-25.68]];
+      const PY_POLY=[[-55.02,-25.15],[-54.61,-25.15],[-54.62,-25.68],[-55.02,-25.68]];
+      const PARANA_FLOW=[[-54.48,-25.10],[-54.56,-25.28],[-54.59,-25.41],[-54.60,-25.55],[-54.62,-25.72]];
+      function drawParanaLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(BR_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(PY_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(PARANA_FLOW, COLORS.cyan, t || 0, { width: 5, arrows: 5, speed: 0.28 });
+        const pBR = map.project([-54.40, -25.41]), pPY = map.project([-54.78, -25.41]), pRV = map.project([-54.59, -25.54]);
         kit.drawGeoLabel(pBR.x, pBR.y, "巴 西", "BRAZIL · 60Hz", { size: 32, accent: COLORS.gold, alpha: 0.95 });
         kit.drawGeoLabel(pPY.x, pPY.y, "巴拉圭", "PARAGUAY · 50Hz", { size: 32, accent: COLORS.cyan, alpha: 0.95 });
-        kit.drawGeoLabel(pRV.x, pRV.y, "巴拉那河", "PARANÁ RIVER", { isWater: true, size: 24, alpha: 0.92 });
+        kit.drawGeoLabel(pRV.x, pRV.y, "巴拉那河 (自北向南)", "PARANÁ RIVER ↓", { isWater: true, size: 22, alpha: 0.94 });
       }
 """
 EP08_ROWS = [
@@ -862,8 +873,9 @@ EP08_HTMLS = [
         ], COLORS.gold, 1);
     """),
     (0, "panRight", "[{ center: [-54.59, -25.41], zoom: 10.2, pitch: 24, bearing: 4 }]", r"""
-        drawParanaLabels(ctx, kit, map, t, T1, T2, pulse);
-        kit.drawEnclosedCard(36, 54, 460, "1973 跨国频率死局 // 50Hz vs 60Hz", [
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawFreqClash(ctx, 48, 176, 856, 334, t);
+        kit.drawEnclosedCard(36, 52, 460, "1973 跨国频率死局 // 50Hz vs 60Hz", [
           { text: "巴拉圭 50Hz × 巴西 60Hz · 两网直连瞬间炸机", color: COLORS.red },
         ], COLORS.red, 1);
     """),
@@ -948,8 +960,9 @@ EP08_HTMLS = [
     """),
     (3, "panLeft", "[{ center: [-54.44, -24.75], zoom: 8.6, pitch: 22, bearing: 0 }]", r"""
         kit.drawSatelliteTint(0.26);
-        kit.drawEnclosedCard(36, 54, 460, "生态大洗牌 // 屏障消失", [
-          { text: "原本隔绝的上下游鱼类汇合 · 重塑河流生态", color: COLORS.red },
+        window.BlueprintFX.drawGuairaFlood(ctx, 48, 176, 856, 334, t, PAGE_LEN);
+        kit.drawEnclosedCard(36, 52, 460, "生态大洗牌 // 瀑布屏障淹没", [
+          { text: "原本隔绝的上下游鱼群跨界混流 · 重塑生态", color: COLORS.red },
         ], COLORS.red, 1);
     """),
     (3, "panRight", "[{ center: [-54.59, -25.41], zoom: 9.8, pitch: 22, bearing: 0 }]", r"""

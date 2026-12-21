@@ -19,7 +19,13 @@
 
       const UK_SH=[1.26,51.11], FR_SH=[1.76,50.94], MID=[1.51,51.025],
             LON=[-0.12,51.51], PAR=[2.35,48.86], SEIKAN=[140.33,41.32];
-      function drawStraitLabels(ctx, kit, map) {
+      const UK_POLY=[[0.65,51.35],[1.42,51.38],[1.45,51.14],[1.10,51.02],[0.88,50.90],[0.55,50.92]];
+      const FR_POLY=[[1.62,50.96],[2.35,51.05],[2.42,50.62],[1.58,50.62],[1.55,50.85]];
+      const CH_FLOW=[[1.10,50.72],[1.38,50.92],[1.62,51.10],[1.92,51.28]];
+      function drawStraitLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(UK_POLY, COLORS.oceanBlue, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(FR_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(CH_FLOW, COLORS.cyan, t || 0, { width: 4, arrows: 4, speed: 0.22 });
         const pU = map.project([0.92, 51.15]), pF = map.project([2.06, 50.80]), pS = map.project([1.44, 50.84]);
         kit.drawGeoLabel(pU.x, pU.y, "英 国", "UNITED KINGDOM", { size: 34, accent: COLORS.oceanBlue, alpha: 0.95 });
         kit.drawGeoLabel(pF.x, pF.y, "法 国", "FRANCE", { size: 34, accent: COLORS.gold, alpha: 0.95 });
@@ -41,7 +47,7 @@
           const T3 = Number(qs.get("t3")) || 6.8;
           const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
 
-        drawStraitLabels(ctx, kit, map);
+        drawStraitLabels(ctx, kit, map, t);
         const pU = map.project(UK_SH), pF = map.project(FR_SH);
         ctx.save(); ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 5; ctx.shadowColor = COLORS.gold; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.moveTo(pU.x, pU.y); ctx.lineTo(pF.x, pF.y); ctx.stroke(); ctx.restore();

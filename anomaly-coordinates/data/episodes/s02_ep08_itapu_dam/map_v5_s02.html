@@ -18,11 +18,17 @@
       const MONO = "'Consolas', monospace";
 
       const ITAIPU=[-54.59,-25.41], GUAIRA=[-54.28,-24.07], SAOPAULO=[-46.63,-23.55], ASWAN=[32.88,23.97];
-      function drawParanaLabels(ctx, kit, map) {
-        const pBR = map.project([-54.44, -25.41]), pPY = map.project([-54.74, -25.41]), pRV = map.project([-54.59, -25.51]);
+      const BR_POLY=[[-54.57,-25.15],[-54.18,-25.15],[-54.18,-25.68],[-54.58,-25.68]];
+      const PY_POLY=[[-55.02,-25.15],[-54.61,-25.15],[-54.62,-25.68],[-55.02,-25.68]];
+      const PARANA_FLOW=[[-54.48,-25.10],[-54.56,-25.28],[-54.59,-25.41],[-54.60,-25.55],[-54.62,-25.72]];
+      function drawParanaLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(BR_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(PY_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(PARANA_FLOW, COLORS.cyan, t || 0, { width: 5, arrows: 5, speed: 0.28 });
+        const pBR = map.project([-54.40, -25.41]), pPY = map.project([-54.78, -25.41]), pRV = map.project([-54.59, -25.54]);
         kit.drawGeoLabel(pBR.x, pBR.y, "巴 西", "BRAZIL · 60Hz", { size: 32, accent: COLORS.gold, alpha: 0.95 });
         kit.drawGeoLabel(pPY.x, pPY.y, "巴拉圭", "PARAGUAY · 50Hz", { size: 32, accent: COLORS.cyan, alpha: 0.95 });
-        kit.drawGeoLabel(pRV.x, pRV.y, "巴拉那河", "PARANÁ RIVER", { isWater: true, size: 24, alpha: 0.92 });
+        kit.drawGeoLabel(pRV.x, pRV.y, "巴拉那河 (自北向南)", "PARANÁ RIVER ↓", { isWater: true, size: 22, alpha: 0.94 });
       }
 
       window.MAP_V5.initTacticalScene({
@@ -40,8 +46,9 @@
           const T3 = Number(qs.get("t3")) || 6.8;
           const pulse = 0.68 + 0.32 * Math.sin(t * 9.0);
 
-        drawParanaLabels(ctx, kit, map, t, T1, T2, pulse);
-        kit.drawEnclosedCard(36, 54, 460, "1973 跨国频率死局 // 50Hz vs 60Hz", [
+        kit.drawSatelliteTint(0.26);
+        window.BlueprintFX.drawFreqClash(ctx, 48, 176, 856, 334, t);
+        kit.drawEnclosedCard(36, 52, 460, "1973 跨国频率死局 // 50Hz vs 60Hz", [
           { text: "巴拉圭 50Hz × 巴西 60Hz · 两网直连瞬间炸机", color: COLORS.red },
         ], COLORS.red, 1);
     

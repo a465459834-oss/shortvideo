@@ -748,12 +748,92 @@ window.MAP_V5 = (function () {
       ctx.restore();
     }
 
+    // Highlight a country/region territory polygon on the live satellite map (projected [lng,lat] ring)
+    function drawTerritoryOutline(llPts, color, opts) {
+      if (!llPts || llPts.length < 3) return;
+      opts = opts || {};
+      const fillAlpha = opts.fillAlpha != null ? opts.fillAlpha : 0.13;
+      const strokeAlpha = opts.strokeAlpha != null ? opts.strokeAlpha : 0.82;
+      const lw = opts.width || 2.6;
+      const pts = llPts.map(ll => map.project(ll));
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.globalAlpha = fillAlpha;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = strokeAlpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      if (opts.dash) ctx.setLineDash(opts.dash);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw a glowing river/strait waterway with animated directional flow chevrons ([lng,lat] polyline)
+    function drawRiverFlow(llPts, color, t, opts) {
+      if (!llPts || llPts.length < 2) return;
+      opts = opts || {};
+      const lw = opts.width || 4.5;
+      const speed = opts.speed || 0.28;
+      const count = opts.arrows || 5;
+      const pts = llPts.map(ll => map.project(ll));
+      // Cumulative segment lengths
+      const lens = [0];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        lens.push(total);
+      }
+      if (total < 10) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = lw;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Animated directional chevron arrowheads gliding downstream
+      ctx.globalAlpha = 0.96;
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 2.6;
+      for (let k = 0; k < count; k++) {
+        const d = ((t * speed + k / count) % 1) * total;
+        let seg = 0;
+        while (seg < lens.length - 2 && lens[seg + 1] < d) seg++;
+        const segLen = Math.max(1, lens[seg + 1] - lens[seg]);
+        const f = (d - lens[seg]) / segLen;
+        const px = lerp(pts[seg].x, pts[seg + 1].x, f);
+        const py = lerp(pts[seg].y, pts[seg + 1].y, f);
+        const ang = Math.atan2(pts[seg + 1].y - pts[seg].y, pts[seg + 1].x - pts[seg].x);
+        const sz = 9;
+        ctx.beginPath();
+        ctx.moveTo(px - Math.cos(ang - 0.55) * sz, py - Math.sin(ang - 0.55) * sz);
+        ctx.lineTo(px, py);
+        ctx.lineTo(px - Math.cos(ang + 0.55) * sz, py - Math.sin(ang + 0.55) * sz);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     return {
       beginFrame,
       drawSatelliteTint,
       drawEnclosedCard,
       drawLeaderCallout,
       drawGeoLabel,
+      drawTerritoryOutline,
+      drawRiverFlow,
       drawTacticalGrid,
       drawTabularNumber,
       drawHudCard,

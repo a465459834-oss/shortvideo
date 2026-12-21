@@ -19,7 +19,13 @@
 
       const KAWASAKI=[139.77,35.51], KAZE=[139.83,35.485], UMI=[139.874,35.464],
             KISARAZU=[139.92,35.44], HANEDA=[139.78,35.55], THREE_GORGES=[111.003,30.823];
-      function drawBayLabels(ctx, kit, map) {
+      const KW_POLY=[[139.55,35.60],[139.77,35.58],[139.76,35.42],[139.55,35.42]];
+      const CH_POLY=[[139.92,35.52],[140.15,35.52],[140.15,35.30],[139.88,35.32]];
+      const BAY_FLOW=[[139.78,35.28],[139.81,35.42],[139.82,35.52],[139.80,35.60]];
+      function drawBayLabels(ctx, kit, map, t) {
+        kit.drawTerritoryOutline(KW_POLY, COLORS.cyan, { fillAlpha: 0.12 });
+        kit.drawTerritoryOutline(CH_POLY, COLORS.gold, { fillAlpha: 0.12 });
+        kit.drawRiverFlow(BAY_FLOW, COLORS.cyan, t || 0, { width: 4, arrows: 4, speed: 0.25 });
         const pK = map.project([139.67, 35.53]), pC = map.project([140.02, 35.42]), pB = map.project([139.82, 35.36]);
         kit.drawGeoLabel(pK.x, pK.y, "神奈川 · 川崎", "KAWASAKI", { size: 28, accent: COLORS.cyan, alpha: 0.95 });
         kit.drawGeoLabel(pC.x, pC.y, "千叶 · 木更津", "KISARAZU", { size: 28, accent: COLORS.gold, alpha: 0.95 });
