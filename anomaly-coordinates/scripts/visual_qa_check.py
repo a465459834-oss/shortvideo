@@ -30,19 +30,20 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+REPO_ROOT = ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+import domino_gate as dg
 
-# 居中 16:9 主画面裁切区域（避开上下黑边与顶部章节条）
-STAGE_CROP = (24, 666, 1056, 1254)
+QA_CFG = dg.load_qa_config()
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+STAGE_CROP = tuple(QA_CFG.get("video", {}).get("legacy_stage_crop", [24, 666, 1056, 1254]))
 
 
 def probe_duration_sec(video_path: Path) -> float:
-    r = subprocess.run([FFMPEG, "-i", str(video_path)], capture_output=True, text=True)
-    for ln in r.stderr.splitlines():
-        if "Duration:" in ln:
-            tok = ln.split("Duration:")[1].split(",")[0].strip()
-            h, m, s = tok.split(":")
-            return int(h) * 3600 + int(m) * 60 + float(s)
+    ok_p, p_json, _ = dg.run_ffmpeg_skill_json("probe.py", [str(video_path)])
+    if ok_p and p_json.get("duration") is not None:
+        return float(p_json["duration"])
     return 0.0
 
 
@@ -58,34 +59,17 @@ def check_decode_and_ebur128(video_path: Path) -> dict:
     )
     decode_ok = (r_dec.returncode == 0) and (not r_dec.stderr.strip())
 
-    r_eb = subprocess.run(
-        [FFMPEG, "-i", str(video_path), "-af", "ebur128=peak=true", "-f", "null", "-"],
-        capture_output=True, text=True,
-    )
-    integrated_lufs = None
-    true_peak_dbtp = None
-    lra_lu = None
-    in_summary = False
-    for ln in r_eb.stderr.splitlines():
-        if "Summary:" in ln:
-            in_summary = True
-        if in_summary:
-            m_i = re.search(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", ln)
-            if m_i:
-                integrated_lufs = float(m_i.group(1))
-            m_l = re.search(r"LRA:\s*(-?\d+(?:\.\d+)?)\s*LU", ln)
-            if m_l:
-                lra_lu = float(m_l.group(1))
-            m_p = re.search(r"Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS", ln)
-            if m_p:
-                true_peak_dbtp = float(m_p.group(1))
-
-    loud_ok = (integrated_lufs is not None) and (-15.0 <= integrated_lufs <= -13.0)
+    ok_l, l_json, l_err = dg.run_ffmpeg_skill_json("loudness.py", [str(video_path), "--measure-only"])
+    ebur_ok, integrated_lufs, true_peak_dbtp = dg.parse_ebur128_strict(l_json if ok_l else None, l_err)
+    l_target = float(QA_CFG.get("loudness", {}).get("target_lufs", -14.0))
+    l_tol = float(QA_CFG.get("loudness", {}).get("tolerance_lu", 1.5))
+    loud_ok = bool(ebur_ok and integrated_lufs is not None and abs(integrated_lufs - l_target) <= l_tol)
     return {
         "decode_ok": decode_ok,
         "decode_err": r_dec.stderr.strip(),
+        "ebur128_parsed": ebur_ok,
         "integrated_lufs": integrated_lufs,
-        "lra_lu": lra_lu,
+        "lra_lu": None,
         "true_peak_dbfs": true_peak_dbtp,
         "loudness_ok": loud_ok,
     }

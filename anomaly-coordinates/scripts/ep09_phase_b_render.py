@@ -290,7 +290,8 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
         else:
             t = i / float(FPS)
         await page.evaluate(f"window.__SEEK__({t:.5f})")
-        if i in (0, 30, 120, 360, 720, 1200) or (FRAME_LIMIT > 0):
+        # For S06 fast-to-slow zoom dive, wait for tiles every 6 frames so zero tile drops occur!
+        if (sid == "S06" and i % 6 == 0) or i in (0, 30, 120, 360, 720, 1200) or (FRAME_LIMIT > 0):
             await page.evaluate("window.__WAIT_TILES__(3000)")
         if i % 90 == 0 or FRAME_LIMIT > 0:
             err = await page.evaluate("() => window.__ERR__ || ''")
@@ -402,7 +403,7 @@ def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_
     v_filt = (
         v_norm
         + f"{c_in}concat=n={n}:v=1:a=0[vcat];"
-        + f"[vcat]subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
+        + f"[vcat]fps={FPS},setpts=N/({FPS}*TB),subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
     )
 
     subprocess.run(
@@ -411,6 +412,7 @@ def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_
             "-filter_complex", v_filt,
             "-map", "[vout]", "-map", f"{n}:a:0",
             "-t", f"{total_sec:.4f}",
+            "-fps_mode", "cfr", "-r", str(FPS),
             "-c:v", "libx264", "-preset", "medium", "-crf", "18",
             "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
             "-c:a", "copy", "-movflags", "+faststart",

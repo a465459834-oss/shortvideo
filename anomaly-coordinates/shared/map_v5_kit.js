@@ -219,6 +219,7 @@ window.MAP_V5 = (function () {
           type: "raster",
           source: "sat",
           paint: {
+            "raster-fade-duration": 0,
             "raster-brightness-min": 0.12,
             "raster-brightness-max": brightMax == null ? 0.88 : brightMax,
             "raster-saturation": saturation == null ? -0.22 : saturation,

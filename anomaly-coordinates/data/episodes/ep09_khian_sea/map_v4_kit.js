@@ -11,7 +11,7 @@ window.DME4 = (function () {
 
   const STAGE_W = 1080;
   const STAGE_H = 608;
-  const SAFE = { x0: 40, x1: 916, y0: 36, y1: 520 };
+  const SAFE = { x0: 72, x1: 900, y0: 64, y1: 520 };
 
   const COLORS = {
     bg: "#05070B",
@@ -81,13 +81,13 @@ window.DME4 = (function () {
         background: #05070B;
       }
       #ep-eyebrow {
-        position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
+        position: absolute; top: 562px; left: 72px; right: 72px; height: 26px;
         display: flex; align-items: center; justify-content: space-between;
         font: 700 16px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(245, 197, 66, 0.65);
       }
       #chapter-bar {
-        position: absolute; top: 598px; left: 26px; right: 26px; height: 48px;
+        position: absolute; top: 598px; left: 72px; right: 72px; height: 48px;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 6px;
         border-top: 1px solid rgba(255, 255, 255, 0.10);
@@ -118,9 +118,13 @@ window.DME4 = (function () {
       }
       #scene-layer {
         position: absolute; inset: 0; width: 1080px; height: 608px;
-        will-change: filter;
+        transform: translate3d(0, 0, 0);
+        will-change: transform, filter;
       }
-      #map, #map2 { position: absolute; inset: 0; width: 1080px; height: 608px; }
+      #map, #map2 {
+        position: absolute; inset: 0; width: 1080px; height: 608px;
+        transform: translate3d(0, 0, 0);
+      }
       #map { z-index: 1; }
       #map2 { z-index: 2; opacity: 0; pointer-events: none; }
       .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
@@ -132,7 +136,7 @@ window.DME4 = (function () {
       }
       #hud { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
       #watermark {
-        position: absolute; top: 12px; left: 22px; z-index: 18; pointer-events: none;
+        position: absolute; top: 14px; left: 72px; z-index: 18; pointer-events: none;
         font: 700 15px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(255, 255, 255, 0.45);
         text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92);
@@ -671,6 +675,7 @@ window.DME4 = (function () {
             type: "raster",
             source: "sat",
             paint: {
+              "raster-fade-duration": 0,
               "raster-brightness-min": 0.04,
               "raster-brightness-max": brightMax == null ? 0.74 : brightMax,
               "raster-saturation": saturation == null ? -0.44 : saturation,
@@ -744,6 +749,16 @@ window.DME4 = (function () {
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, STAGE_W, STAGE_H);
         cfg.draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer });
+        // Continuous subtle sonar telemetry pulse so no scene ever stalls into duplicate freeze frames
+        ctx.save();
+        const progX = 72 + ((t * 48) % (STAGE_W - 144));
+        const g = ctx.createLinearGradient(progX - 36, 0, progX + 36, 0);
+        g.addColorStop(0, "rgba(245, 197, 66, 0)");
+        g.addColorStop(0.5, "rgba(245, 197, 66, 0.42)");
+        g.addColorStop(1, "rgba(245, 197, 66, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(progX - 36, STAGE_H - 4, 72, 3);
+        ctx.restore();
       } catch (e) {
         window.__ERR__ = String(e && e.stack ? e.stack : e);
       }

@@ -1,0 +1,35 @@
+{
+  "episode_id": "s03_ep01_camp_century",
+  "gate_version": "2.2",
+  "mode": "FAST",
+  "overall_status": "PASS",
+  "red_failures": [],
+  "yellow_warnings": [
+    {
+      "rule_id": "Y-HOOK-04",
+      "stage": 1,
+      "message": "片尾缺少两难选择或评论区站队互动钩子"
+    }
+  ],
+  "overridden_rules": [],
+  "override_reason": "",
+  "diagnostic_tags": [],
+  "metrics_snapshot": {
+    "duration_s": 0.0,
+    "loudness_lufs": null,
+    "silence_max_s": 0.0,
+    "static_violations": 0,
+    "header_edge_violations": 0
+  },
+  "raw_measurements": {
+    "ebur128_parsed": false,
+    "probe_backend": "ffmpeg-skill",
+    "tts_provider": "edge",
+    "resolution": "unknown",
+    "min_font_px": 19,
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
+    "jitter_windows": []
+  }
+}

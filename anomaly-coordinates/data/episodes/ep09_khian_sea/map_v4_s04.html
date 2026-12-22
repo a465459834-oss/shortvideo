@@ -204,8 +204,8 @@
             kit.drawPill(pInd.x, pInd.y, "印度洋倾倒区", { bg: COLORS.red, dx: -16, dy: 42, size: 19, alpha: oa });
           }
 
-          // ========== Top-Left Clean Chinese-Only 1.4x Step Cargo Chart ==========
-          const cx = 42, cy = 32, cw = 336, ch = 166;
+          // ========== Top-Left Clean Chinese-Only 1.4x Step Cargo Chart (strictly below watermark y>=64) ==========
+          const cx = 72, cy = 68, cw = 336, ch = 166;
           kit.drawFrostedCard(cx, cy, cw, ch, {
             border: t >= tZero ? "rgba(255, 66, 56, 0.56)" : "rgba(245, 197, 66, 0.48)",
             accent: t >= tZero ? COLORS.redHi : COLORS.gold,
@@ -271,11 +271,12 @@
             const p = clamp((t - (tSgSl + 0.8)) / Math.max(1.2, tZero + 0.4 - (tSgSl + 0.8)), 0, 1);
             curT = Math.round(lerp(10000, 0, easeOut(p)));
           }
+          // Live 1.4x Big Readout right beside the chart (x=438 leaves 30px clean gap after chart right edge x=408!)
           kit.drawStatPopup(
             `${curT.toLocaleString()} 吨`,
             t < tDrop1 ? "16 个月一动不动" : curT > 0 ? "公海持续倾倒中" : "印度洋公海彻底归零",
-            404,
-            96,
+            438,
+            116,
             { size: 52, subSize: 21, color: curT === 0 ? COLORS.redHi : COLORS.gold }
           );
 

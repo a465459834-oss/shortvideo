@@ -29,7 +29,7 @@
         epSub: "跨大西洋折返 · 1986.08—1987.12",
         defaultLen: 30.67,
         maxzoom: 8,
-        initCam: { center: [-74.0, 25.5], zoom: 3.15, pitch: 24, bearing: -4 },
+        initCam: { center: [-74.0, 26.5], zoom: 3.15, pitch: 24, bearing: -4 },
         getCamera(t, L, qs) {
           const tCross = Number(qs.get("t_cross")) || 15.89;
           const tP6 = Number(qs.get("t_p6")) || 18.00;
@@ -139,8 +139,8 @@
             }
           }
 
-          // L4 (Top-Right inside X<=912 safe zone): Clean Chinese-only 1.4x Counter Card!
-          const cardX = 602, cardY = 22, cardW = 310, cardH = 166;
+          // L4 (Top-Right inside X<=912 safe zone, aligned at y=68 below top safe margin)
+          const cardX = 602, cardY = 68, cardW = 310, cardH = 166;
           kit.drawFrostedCard(cardX, cardY, cardW, cardH, {
             border: "rgba(255, 66, 56, 0.52)",
             accent: COLORS.redHi,

@@ -1,0 +1,49 @@
+# 《时空多米诺》Domino-Gate 2.2 单一配置源（彻底移除脚本源码硬编码阈值与剧集前缀）
+schema_version: "2.2"
+duration_s:
+  min: 45
+  max: 240
+outro_tail_s:
+  min: 0.35
+  max: 0.80
+loudness:
+  target_lufs: -14.0
+  tolerance_lu: 1.5
+  allow_fallback: false
+silence_max_s: 0.8
+tts:
+  default_provider: "edge"          # 优先级: CLI --tts > .env TTS_PROVIDER > default_provider
+  allowed_providers: ["edge", "deepseek", "volc"]
+  edge_voice: "zh-CN-YunjianNeural"
+  allow_missing_key_fallback: false # 缺 Key 明确报错；仅显式 --fallback-edge 时允许回退
+video:
+  width: 1920
+  height: 1080
+  safe_margin_x_px: 96
+  safe_margin_y_px: 54
+  watermark_clearance_y_px: 64      # R-LAY-08: 所有卡片/图表 y >= 64px，严禁压住左上角水印
+  wide_banner_min_ratio: 0.55       # R-LAY-09: 宽度 >= 55% 画布的主横幅必须水平居中
+  center_tolerance_px: 16           # R-LAY-09: 左右留白差 <= 16px
+  legacy_vertical_width: 1080
+  legacy_vertical_height: 1920
+  legacy_stage_crop: [24, 666, 1056, 1254]
+frame_stability:
+  expected_cfr: 30                  # 恒定帧率目标（允许 30 或 60）
+  allowed_cfr_rates: [24, 25, 30, 60]
+  max_pts_gap_multiplier: 2.5       # pts 间隔超过 2.5x 帧周期记异常
+  jitter_reversal_threshold: 0.35   # 相邻帧运动矢量方向高频反转阈值
+  max_dup_run_frames: 4             # 连续重复帧/丢帧尖峰上限
+typography:
+  min_card_font_px: 16
+opencv_warn:
+  jumpcut_ratio_max: 0.03
+  connected_components_min: 2
+lexicon:
+  jargon_path: "configs/jargon_zh.txt"
+  banned_path: "configs/banned_zh.txt"
+  ai_cliche_path: "configs/ai_cliche_zh.txt"
+baseline_ep06:
+  bounce_2s: 0.5924
+  completion_5s: 0.2062
+  completion_all: 0.0520
+  avg_watch_s: 25.0

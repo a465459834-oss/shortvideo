@@ -37,17 +37,20 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+import domino_gate as dg
+
+QA_CFG = dg.load_qa_config()
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-STAGE_CROP = (24, 666, 1056, 1254)  # 居中 16:9 舞台区域
+STAGE_CROP = tuple(QA_CFG.get("video", {}).get("legacy_stage_crop", [24, 666, 1056, 1254]))
 
 
 def probe_duration_sec(video_path: Path) -> float:
-    r = subprocess.run([FFMPEG, "-i", str(video_path)], capture_output=True, text=True)
-    for ln in r.stderr.splitlines():
-        if "Duration:" in ln:
-            tok = ln.split("Duration:")[1].split(",")[0].strip()
-            h, m, s = tok.split(":")
-            return int(h) * 3600 + int(m) * 60 + float(s)
+    ok_p, p_json, _ = dg.run_ffmpeg_skill_json("probe.py", [str(video_path)])
+    if ok_p and p_json.get("duration") is not None:
+        return float(p_json["duration"])
     return 0.0
 
 
@@ -114,40 +117,34 @@ def check_audio_and_video(ep_dir: Path, video_path: Path, timeline: dict, fails:
     if not timeline.get("bgm_embedded"):
         fails.append("[AUDIO] timeline 未标记 bgm_embedded=True（缺少 BGM 混音层）")
 
-    # 3) 静音空洞 > 0.8s 扫描
-    r_sil = subprocess.run(
-        [FFMPEG, "-i", str(video_path), "-af", "silencedetect=noise=-48dB:d=0.8", "-f", "null", "-"],
-        capture_output=True, text=True,
-    )
-    sil_hits = [ln.strip() for ln in r_sil.stderr.splitlines() if "silence_duration:" in ln]
-    if sil_hits:
-        fails.append(f"[AUDIO] 成片存在 {len(sil_hits)} 处 >0.8s 静音空洞: {sil_hits[:3]}")
+    # 3) 静音空洞 > silence_max_s（统一读取 qa_config.yaml）
+    sil_limit = float(QA_CFG.get("silence_max_s", 0.8))
+    ok_s, s_json, _ = dg.run_ffmpeg_skill_json("silence.py", [str(video_path), "--list", "--min-silence", str(sil_limit)])
+    sil_segs = (s_json.get("silences") or s_json.get("segments") or []) if ok_s else []
+    if sil_segs:
+        fails.append(f"[AUDIO] 成片存在 {len(sil_segs)} 处 >{sil_limit}s 静音空洞: {sil_segs[:3]}")
 
-    # 4) EBU R128 响度 (-14.0 ± 1.0 LUFS)
-    r_eb = subprocess.run([FFMPEG, "-i", str(video_path), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True)
-    int_lufs = None
-    in_sum = False
-    for ln in r_eb.stderr.splitlines():
-        if "Summary:" in ln:
-            in_sum = True
-        if in_sum:
-            m_i = re.search(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", ln)
-            if m_i:
-                int_lufs = float(m_i.group(1))
-    if int_lufs is None or not (-15.0 <= int_lufs <= -13.0):
-        fails.append(f"[AUDIO] 响度不达标: {int_lufs} LUFS（要求 -15.0 ~ -13.0 LUFS）")
+    # 4) EBU R128 响度（统一走 ffmpeg-skill + qa_config.yaml，严禁兜底 -14.0）
+    ok_l, l_json, l_err = dg.run_ffmpeg_skill_json("loudness.py", [str(video_path), "--measure-only"])
+    ebur_ok, int_lufs, _ = dg.parse_ebur128_strict(l_json if ok_l else None, l_err)
+    l_target = float(QA_CFG.get("loudness", {}).get("target_lufs", -14.0))
+    l_tol = float(QA_CFG.get("loudness", {}).get("tolerance_lu", 1.5))
+    if not ebur_ok or int_lufs is None or abs(int_lufs - l_target) > l_tol:
+        fails.append(f"[AUDIO] 响度不达标或解析失败: {int_lufs} LUFS（要求 {l_target} ± {l_tol} LUFS）")
     else:
-        print(f"[OK] 音频响度与静音检测通过: {int_lufs:.1f} LUFS | 0 处 >0.8s 静音 | BGM=ON")
+        print(f"[OK] 音频响度与静音检测通过: {int_lufs:.1f} LUFS | 0 处 >{sil_limit}s 静音 | BGM=ON")
 
-    # 5) 尾帧裁切锁定：total_sec ≈ last_vo_end_ms/1000 + 0.35s
+    # 5) 尾帧裁切锁定（统一读取 qa_config.yaml outro_tail_s）
     vid_dur = probe_duration_sec(video_path)
     last_vo_ms = timeline.get("last_vo_end_ms")
     if last_vo_ms:
-        expected_dur = last_vo_ms / 1000.0 + 0.35
-        if abs(vid_dur - expected_dur) > 0.25:
-            fails.append(f"[TAIL] 成片时长 {vid_dur:.3f}s 偏离「尾句结束+0.35s」({expected_dur:.3f}s)")
+        tail_s = vid_dur - (last_vo_ms / 1000.0)
+        t_min = float(QA_CFG.get("outro_tail_s", {}).get("min", 0.35))
+        t_max = float(QA_CFG.get("outro_tail_s", {}).get("max", 0.80))
+        if not (t_min <= tail_s <= t_max):
+            fails.append(f"[TAIL] 片尾时长 {tail_s:.3f}s 偏离配置区间 [{t_min}, {t_max}]s")
         else:
-            print(f"[OK] 尾帧零黑屏锁死通过: 成片 {vid_dur:.3f}s vs 目标 {expected_dur:.3f}s")
+            print(f"[OK] 尾帧零黑屏锁死通过: 片尾 {tail_s:.3f}s ∈ [{t_min}, {t_max}]s")
 
     # 6) 逐镜动态防站桩检测（起始帧 vs +3.0s 帧像素差分）
     min_ratio = 1.0

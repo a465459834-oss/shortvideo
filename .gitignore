@@ -12,6 +12,7 @@ desktop.ini
 # Secrets & local env
 .env
 .env.*
+!.env.example
 
 # Generated media, caches, renders, audio assets & local SQLite databases
 output/

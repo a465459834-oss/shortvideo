@@ -109,8 +109,9 @@
               });
             }
 
-            // Left clean Chinese 1.4x Court & Evidence Card
-            const cx = 42, cy = 48, cw = 408, ch = 300;
+            // Left clean Chinese 1.4x Court & Evidence Card (strictly below watermark y>=64, dynamic height!)
+            const cx = 72, cy = 68, cw = 408;
+            const ch = t >= tPhoto - 0.2 ? 296 : (t >= tScrap - 0.15 ? 204 : 144);
             kit.drawFrostedCard(cx, cy, cw, ch, {
               border: "rgba(245, 197, 66, 0.55)",
               accent: COLORS.gold,
@@ -295,9 +296,9 @@
 
             kit.drawPulse(pBas.x, pBas.y, COLORS.cyan, t, { maxR: 52, alpha: a3 });
 
-            // Center golden impact banner slamming in cleanly on "1989年，联合国《巴塞尔公约》"
+            // Strictly centered golden impact banner below watermark (R-LAY-08 & R-LAY-09)
             const bk = clamp((t - (tBaselIn + 0.12)) / 0.35, 0, 1);
-            const bx = 56, by = 52, bw = 840, bh = 114;
+            const bw = 840, bx = 120, by = 68, bh = 114;
             kit.drawFrostedCard(bx, by, bw, bh, {
               border: COLORS.gold,
               accent: COLORS.gold,
@@ -314,7 +315,7 @@
             ctx.fillText("封死跨国危废倾倒漏洞 · 建立全球五洲监管锁链", bx + bw / 2, by + 90);
             ctx.restore();
 
-            // 3 Hard Rules lighting up side-by-side cleanly above subtitles!
+            // 3 Hard Rules strictly horizontally centered (119..961) above subtitles!
             const rules = [
               { tAt: tG1, num: "①", txt: "出口国事先申报" },
               { tAt: tG2, num: "②", txt: "进口国书面同意" },
@@ -323,7 +324,7 @@
             rules.forEach((r, idx) => {
               const lit = easeOut(clamp((t - (r.tAt - 0.15)) / 0.35, 0, 1));
               if (lit <= 0.02) return;
-              const rx = 56 + idx * 288, ry = 350, rw = 266, rh = 86;
+              const rx = 119 + idx * 288, ry = 350, rw = 266, rh = 86;
               kit.drawFrostedCard(rx, ry, rw, rh, {
                 border: COLORS.green,
                 accent: COLORS.green,
@@ -340,7 +341,7 @@
 
             if (t >= tIllegal - 0.2) {
               const ia = easeOut(clamp((t - (tIllegal - 0.2)) / 0.35, 0, 1));
-              const ix = 216, iy = 454, iw = 520, ih = 58;
+              const iw = 540, ix = 270, iy = 454, ih = 58;
               kit.drawFrostedCard(ix, iy, iw, ih, {
                 bg: "rgba(185, 28, 28, 0.88)",
                 border: "#FFE082",

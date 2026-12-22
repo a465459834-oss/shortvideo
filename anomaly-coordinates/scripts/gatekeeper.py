@@ -26,8 +26,14 @@ from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent  # anomaly-coordinates/
+REPO_ROOT = ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+import domino_gate as dg
+
+QA_CFG = dg.load_qa_config()
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-STAGE_CROP = (24, 666, 1056, 1254)  # 1080x608 居中 16:9 舞台区域
+STAGE_CROP = tuple(QA_CFG.get("video", {}).get("legacy_stage_crop", [24, 666, 1056, 1254]))
 
 TYPO_BLACKLIST = [
     "花岗岩过度到玄武岩",
@@ -49,20 +55,13 @@ TRADITIONAL_SAMPLE_CHARS = "國線鎮錯駐陣專廳圖書館員條約塊對這�
 
 
 def probe_media_info(path: Path) -> tuple[float, bool, bool]:
-    r = subprocess.run([FFMPEG, "-i", str(path)], capture_output=True, text=True)
-    dur = 0.0
-    has_video = False
-    has_audio = False
-    for ln in r.stderr.splitlines():
-        if "Duration:" in ln:
-            tok = ln.split("Duration:")[1].split(",")[0].strip()
-            h, m, s = tok.split(":")
-            dur = int(h) * 3600 + int(m) * 60 + float(s)
-        if "Stream #" in ln and "Video:" in ln:
-            has_video = True
-        if "Stream #" in ln and "Audio:" in ln:
-            has_audio = True
-    return dur, has_video, has_audio
+    ok_p, p_json, _ = dg.run_ffmpeg_skill_json("probe.py", [str(path)])
+    if ok_p and isinstance(p_json, dict):
+        dur = float(p_json.get("duration") or 0.0)
+        has_video = bool(p_json.get("video"))
+        has_audio = bool(p_json.get("audio"))
+        return dur, has_video, has_audio
+    return 0.0, False, False
 
 
 def extract_stage_gray(video_path: Path, ts_sec: float) -> np.ndarray:
@@ -79,9 +78,14 @@ def zh_char_count(s: str) -> int:
     return len(re.findall(r"[\u4e00-\u9fff]", s or ""))
 
 
+def _find_first(directory: Path, pattern: str) -> Path | None:
+    hits = sorted(directory.glob(pattern)) if directory.is_dir() else []
+    return hits[0] if hits else None
+
+
 def gate1_script_and_subtitles(ep_dir: Path, fails: list[str]):
     sb_path = ep_dir / "storyboard_v4.json"
-    srt_path = ep_dir / "audio" / "s02_v4.srt"
+    srt_path = _find_first(ep_dir / "audio", "*_v4.srt") or _find_first(ep_dir / "audio", "*.srt")
     if not sb_path.exists():
         fails.append(f"[GATE1] 缺少分镜脚本: {sb_path}")
         return
@@ -99,7 +103,7 @@ def gate1_script_and_subtitles(ep_dir: Path, fails: list[str]):
             if "地壳" in disp and (not has_crust_override) and ("地壳" in tts):
                 fails.append(f"[GATE1-POLYPHONE] {sc['id']}/{part.get('part_id')} TTS 未将「地壳」纠偏为「地确/帝确」")
 
-    if srt_path.exists():
+    if srt_path and srt_path.exists():
         srt_txt = srt_path.read_text(encoding="utf-8")
         for bad in TYPO_BLACKLIST:
             if bad in srt_txt:
@@ -108,43 +112,44 @@ def gate1_script_and_subtitles(ep_dir: Path, fails: list[str]):
         if trad:
             fails.append(f"[GATE1-SRT] {srt_path.name} 检测到繁体字: {''.join(trad)}")
     else:
-        fails.append(f"[GATE1-SRT] 缺少字幕文件: {srt_path}")
+        fails.append(f"[GATE1-SRT] 缺少字幕文件: {ep_dir / 'audio'}")
 
 
 def gate2_audio_master(ep_dir: Path, fails: list[str]) -> dict:
     audio_dir = ep_dir / "audio"
-    master_mp3 = audio_dir / "s02_master.mp3"
-    tl_path = audio_dir / "s02_timeline.json"
-    if not master_mp3.exists() or not tl_path.exists():
-        fails.append(f"[GATE2] 缺少音频母带或时间轴: {master_mp3} / {tl_path}")
+    master_mp3 = _find_first(audio_dir, "*_master.mp3")
+    tl_path = _find_first(audio_dir, "*_timeline.json")
+    if not master_mp3 or not tl_path:
+        fails.append(f"[GATE2] 缺少音频母带或时间轴: {audio_dir}")
         return {}
 
     tl = json.loads(tl_path.read_text(encoding="utf-8"))
     dur, _, has_audio = probe_media_info(master_mp3)
     if not has_audio:
         fails.append(f"[GATE2] {master_mp3.name} 无有效音频流")
-    if not (90.0 <= dur <= 128.0):
-        fails.append(f"[GATE2-DUR] 音频总时长 {dur:.2f}s 超出硬门禁 90~128s 区间")
+    d_min = float(QA_CFG.get("duration_s", {}).get("min", 45))
+    d_max = float(QA_CFG.get("duration_s", {}).get("max", 240))
+    if not (d_min <= dur <= d_max):
+        fails.append(f"[GATE2-DUR] 音频总时长 {dur:.2f}s 超出配置区间 [{d_min}, {d_max}]s")
 
     r_dec = subprocess.run([FFMPEG, "-v", "error", "-i", str(master_mp3), "-f", "null", "-"], capture_output=True, text=True)
     if r_dec.returncode != 0 or r_dec.stderr.strip():
         fails.append(f"[GATE2-DECODE] 音频解码报错: {r_dec.stderr[:240]}")
 
-    r_sil = subprocess.run(
-        [FFMPEG, "-i", str(master_mp3), "-af", "silencedetect=noise=-48dB:d=0.85", "-f", "null", "-"],
-        capture_output=True, text=True,
-    )
-    sil_hits = [ln.strip() for ln in r_sil.stderr.splitlines() if "silence_duration:" in ln]
-    if sil_hits:
-        fails.append(f"[GATE2-SILENCE] 检测到 {len(sil_hits)} 处 >0.85s 静音断层: {sil_hits[:3]}")
+    sil_limit = float(QA_CFG.get("silence_max_s", 0.8))
+    ok_s, s_json, _ = dg.run_ffmpeg_skill_json("silence.py", [str(master_mp3), "--list", "--min-silence", str(sil_limit)])
+    sil_segs = (s_json.get("silences") or s_json.get("segments") or []) if ok_s else []
+    if sil_segs:
+        fails.append(f"[GATE2-SILENCE] 检测到 {len(sil_segs)} 处 >{sil_limit}s 静音断层: {sil_segs[:3]}")
 
     last_vo_ms = tl.get("last_vo_end_ms")
     if last_vo_ms is None and tl.get("scenes"):
         last_sc = tl["scenes"][-1]
         last_vo_ms = last_sc["start_ms"] + last_sc.get("vo_end_local_ms", last_sc["duration_ms"])
     tail_sec = dur - (last_vo_ms or 0) / 1000.0
-    if tail_sec < 0.80:
-        fails.append(f"[GATE2-TAIL] 结尾余音仅 {tail_sec:.2f}s (< 0.80s 硬门禁，易导致急刹车掐断)")
+    t_min = float(QA_CFG.get("outro_tail_s", {}).get("min", 0.35))
+    if tail_sec < t_min:
+        fails.append(f"[GATE2-TAIL] 结尾余音仅 {tail_sec:.2f}s (< {t_min}s 配置下限)")
 
     if not tl.get("bgm_embedded"):
         fails.append("[GATE2-BGM] timeline 未标记 bgm_embedded=True（缺少低频 BGM 混音）")

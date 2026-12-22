@@ -17,37 +17,53 @@
       const TARGET = [-76.34, 40.80];    // Centralia, Pennsylvania (40.80°N, 76.34°W)
       const MID = [-35.0, 46.0];
 
+      const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+
       window.DME4.initScene({
         chapterIdx: 4,
         epSub: "下期卷宗 · 宾夕法尼亚州森特勒利亚",
-        defaultLen: 9.96,
-        maxzoom: 11,
-        initCam: { center: [-10.0, 44.0], zoom: 1.55, pitch: 18, bearing: 0 },
+        defaultLen: 19.80,
+        maxzoom: 9,
+        initCam: { center: [-24.0, 36.0], zoom: 1.58, pitch: 16, bearing: 0 },
         getCamera(t, L, qs) {
-          const tCent = Number(qs.get("t_centralia")) || 3.08;
-          const tBrand = Number(qs.get("brand")) || 8.75;
-          // 0..tCent+0.4: Smooth ballistic flight across Atlantic into Centralia forested mountain terrain!
-          if (t <= tCent + 0.6) {
-            const k = easeInOut(clamp(t / Math.max(1.2, tCent + 0.6), 0, 1));
+          const tCent = Number(qs.get("t_centralia")) || 13.16;
+          const tBrand = Number(qs.get("brand")) || 18.80;
+          const tZoomStart = Math.max(2.0, tCent - 1.35);
+          const tZoomEnd = tZoomStart + 2.6;
+
+          // Phase 1 (0 .. tZoomStart): Full-map steady view while drawing complete trans-Atlantic arc!
+          if (t <= tZoomStart) {
+            const k = clamp(t / Math.max(1.0, tZoomStart), 0, 1);
             return {
-              center: [lerp(-18.0, TARGET[0] + 1.6, k), lerp(44.0, TARGET[1] - 0.15, k)],
-              zoom: lerp(1.55, 6.2, k),
-              pitch: lerp(18, 36, k),
-              bearing: lerp(0, 6, k),
+              center: [lerp(-24.0, -28.0, k), lerp(36.0, 38.0, k)],
+              zoom: lerp(1.58, 1.82, k),
+              pitch: 16,
+              bearing: 0,
             };
           }
-          // Hold + gentle creeping zoom into Centralia forest until brand close
-          const k = easeOut(clamp((t - (tCent + 0.6)) / Math.max(1.0, tBrand - (tCent + 0.6)), 0, 1));
+          // Phase 2 (tZoomStart .. tZoomEnd): Crisp fast-then-slow (easeOutQuart) deceleration lock onto Centralia!
+          if (t <= tZoomEnd) {
+            const k = easeOutQuart(clamp((t - tZoomStart) / (tZoomEnd - tZoomStart), 0, 1));
+            return {
+              center: [lerp(-28.0, TARGET[0], k), lerp(38.0, TARGET[1] - 0.35, k)],
+              zoom: lerp(1.82, 5.85, k),
+              pitch: lerp(16, 32, k),
+              bearing: lerp(0, 4, k),
+            };
+          }
+          // Phase 3 (tZoomEnd .. end): Locked steady with ultra-smooth creeping drift until brand fade
+          const k = easeOut(clamp((t - tZoomEnd) / Math.max(1.0, tBrand - tZoomEnd), 0, 1));
           return {
-            center: [lerp(TARGET[0] + 1.6, TARGET[0] + 1.2, k), lerp(TARGET[1] - 0.15, TARGET[1], k)],
-            zoom: lerp(6.2, 7.1, k),
-            pitch: lerp(36, 40, k),
-            bearing: lerp(6, 10, k),
+            center: [TARGET[0], lerp(TARGET[1] - 0.35, TARGET[1] - 0.25, k)],
+            zoom: lerp(5.85, 6.15, k),
+            pitch: lerp(32, 34, k),
+            bearing: lerp(4, 5, k),
           };
         },
         draw(t, { ctx, map, kit, qs, PAGE_LEN, sceneLayer, brandLayer }) {
-          const tCent = Number(qs.get("t_centralia")) || 3.08;
-          const tBrand = Number(qs.get("brand")) || 8.75;
+          const tCent = Number(qs.get("t_centralia")) || 13.16;
+          const tBrand = Number(qs.get("brand")) || 18.80;
+          const tZoomStart = Math.max(2.0, tCent - 1.35);
 
           // Final brand close: dim & blur satellite map to 12% brightness, fade in dark-gold "时空多米诺" cleanly!
           const dimP = easeInOut(clamp((t - tBrand) / 0.24, 0, 1));
@@ -59,14 +75,15 @@
             brandLayer.style.opacity = "0";
           }
 
-          // Amber-Gold Domino Ballistic Arc launching into Centralia, PA!
-          const flightP = easeInOut(clamp((t - 0.25) / Math.max(1.2, tCent - 0.15), 0, 1));
-          const arcA = t <= tCent + 0.4 ? 1.0 : lerp(1.0, 0.72, clamp((t - (tCent + 0.4)) / 0.8, 0, 1));
+          // Full-map Amber-Gold Domino Ballistic Arc completes right before fast-then-slow zoom lock!
+          const tArcStart = Math.max(0.4, tZoomStart - 3.0);
+          const flightP = easeOut(clamp((t - tArcStart) / Math.max(1.2, tZoomStart - tArcStart), 0, 1));
+          const arcA = t <= tCent + 0.6 ? 1.0 : lerp(1.0, 0.55, clamp((t - (tCent + 0.6)) / 0.8, 0, 1));
           if (flightP > 0.01) {
             kit.drawArc(ORIGIN, TARGET, flightP, {
               color: COLORS.amber,
-              width: 4.8,
-              lift: 108,
+              width: 4.6,
+              lift: 92,
               groundShadow: true,
               comet: flightP < 0.99,
               alpha: arcA,
@@ -92,41 +109,34 @@
 
             const lblP = easeOut(clamp((dt - 0.1) / 0.35, 0, 1));
             if (lblP > 0.01) {
-              const lx = clamp(pt.x + 56, 280, 415) + (1 - lblP) * 20;
-              const ly = clamp(pt.y - 68, 128, 250);
+              // Strictly centered frosted card BELOW landing dot (zero arc-over-text clash per R-VIS-10 & R-LAY-09!)
+              const cw = 640, ch = 148;
+              const cx = Math.round((1080 - cw) / 2);
+              const cy = clamp(Math.round(pt.y + 56), 316, 362) + Math.round((1 - lblP) * 14);
+              kit.drawFrostedCard(cx, cy, cw, ch, {
+                bg: "rgba(9, 14, 24, 0.86)",
+                border: "rgba(245, 197, 66, 0.62)",
+                accent: COLORS.redHi,
+                alpha: lblP,
+              });
 
               ctx.save();
               ctx.globalAlpha = lblP;
-              ctx.strokeStyle = COLORS.amber;
-              ctx.lineWidth = 2.2;
-              ctx.beginPath();
-              ctx.moveTo(pt.x + 14, pt.y);
-              ctx.lineTo(lx - 22, ly + 32);
-              ctx.lineTo(lx - 12, ly + 32);
-              ctx.stroke();
-
-              const barG = ctx.createLinearGradient(0, ly - 10, 0, ly + 132);
-              barG.addColorStop(0, COLORS.redHi);
-              barG.addColorStop(0.5, "#FFFFFF");
-              barG.addColorStop(1, COLORS.amber);
-              ctx.fillStyle = barG;
-              ctx.fillRect(lx - 12, ly - 10, 4.5, 142);
-
-              ctx.textAlign = "left";
-              ctx.shadowColor = "rgba(0,0,0,0.98)";
-              ctx.shadowBlur = 18;
+              ctx.textAlign = "center";
+              ctx.shadowColor = "rgba(0,0,0,0.92)";
+              ctx.shadowBlur = 10;
 
               ctx.font = `800 19px ${SANS}`;
               ctx.fillStyle = COLORS.redHi;
-              ctx.fillText("NEXT FILE // 1962 · 宾夕法尼亚州森特勒利亚", lx + 8, ly + 12);
+              ctx.fillText("NEXT FILE // 1962 · 宾夕法尼亚州森特勒利亚", cx + cw / 2, cy + 36);
 
               ctx.font = `900 36px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("地下煤火燃烧超 60 年", lx + 8, ly + 62);
+              ctx.fillText("地下煤火燃烧超 60 年", cx + cw / 2, cy + 84);
 
-              ctx.font = `900 28px ${SANS}`;
+              ctx.font = `900 26px ${SANS}`;
               ctx.fillStyle = COLORS.gold;
-              ctx.fillText("整座小镇邮编永久注销", lx + 8, ly + 110);
+              ctx.fillText("整座小镇邮编永久注销", cx + cw / 2, cy + 126);
               ctx.restore();
             }
           }
