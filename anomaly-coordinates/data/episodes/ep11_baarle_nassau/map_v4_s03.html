@@ -82,23 +82,23 @@
             const pw = st0.project(wLL);
             kit0.drawPulse(pw.x, pw.y, COLORS.cyan, t, { maxR: 26, count: 2, alpha: act1Out });
 
-            // Top-Left Enlarged H7 Stat Card
-            const cx = 72, cy = 68, cw = 480, ch = 152;
+            // Top-Left Compact H7 Stat Card (<= 368px width per R-LAY-09!)
+            const cx = 72, cy = 68, cw = 368, ch = 148;
             kit0.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
-            ctx.font = `800 18px ${SANS}`;
+            ctx.font = `800 17px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("世界最小跨国飞地之一 · 比利时地块", cx + 20, cy + 32);
-            ctx.font = `900 38px ${SANS}`;
+            ctx.fillText("世界最小跨国飞地之一 · 比利时地块", cx + 16, cy + 30);
+            ctx.font = `900 32px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("编号 H7 · 仅 2,469 ㎡", cx + 20, cy + 84);
-            ctx.font = `800 22px ${SANS}`;
+            ctx.fillText("编号 H7 · 仅 2,469 ㎡", cx + 16, cy + 78);
+            ctx.font = `800 18px ${SANS}`;
             ctx.fillStyle = COLORS.amberHi;
-            ctx.fillText("约 1/3 个标准足球场 · 散步 1 分钟绕全国", cx + 20, cy + 126);
+            ctx.fillText("约 1/3 足球场 · 散步 1 分钟绕全国", cx + 16, cy + 118);
 
-            // Visual FIFA Football Pitch Wireframe with Glowing Left 1/3 Highlight (NO redundant text!)
+            // Visual FIFA Football Pitch Wireframe with Glowing Left 1/3 Highlight (aligned at x=72!)
             if (t >= tField - 0.6) {
               const fa = easeOut(clamp((t - (tField - 0.6)) / 0.45, 0, 1)) * act1Out;
-              const fx = 42, fy = 362, fw = 368, fh = 140;
+              const fx = 72, fy = 362, fw = 368, fh = 140;
               kit0.drawFrostedCard(fx, fy, fw, fh, { border: COLORS.green, accent: COLORS.green, alpha: fa });
               ctx.save();
               ctx.globalAlpha = fa;

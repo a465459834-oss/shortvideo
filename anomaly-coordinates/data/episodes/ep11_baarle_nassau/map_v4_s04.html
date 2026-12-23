@@ -43,12 +43,13 @@
         brightMax: 0.78,
         saturation: -0.36,
         stages: [
-          { center: BAARLE, zoom: 11.45, pitch: 32, bearing: -2 },
+          // Shifted slightly WEST so the yellow/blue medieval chessboard sits cleanly on the RIGHT half (zero overlap with left card!)
+          { center: [4.908, 51.442], zoom: 11.40, pitch: 32, bearing: -2 },
         ],
         getStageStates(t, L) {
           const k = easeInOut(clamp(t / Math.max(2.0, L), 0, 1));
           return [
-            { idx: 0, alpha: 1, scale: lerp(1.00, 1.34, k), focusLL: BAARLE, panX: lerp(-22, 16, k), panY: lerp(10, -10, k) },
+            { idx: 0, alpha: 1, scale: lerp(1.00, 1.28, k), focusLL: [4.908, 51.442], panX: lerp(-16, 12, k), panY: lerp(8, -8, k) },
           ];
         },
         draw(t, { ctx, map, kit, qs }) {
@@ -83,38 +84,38 @@
               kit.drawArc(BRABANT, BAARLE, swP, { color: COLORS.gold, width: 3.6, dashed: [8, 5], lift: 32, t, alpha: act1Out });
             }
 
-            const cx = 72, cy = 68, cw = 436, ch = 196;
+            const cx = 72, cy = 68, cw = 356, ch = 192;
             kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
-            ctx.font = `800 18px ${SANS}`;
+            ctx.font = `800 17px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("12—18 世纪 · 碎裂国界源头", cx + 20, cy + 32);
-            ctx.font = `900 32px ${SANS}`;
+            ctx.fillText("12—18 世纪 · 碎裂国界源头", cx + 16, cy + 30);
+            ctx.font = `900 28px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("中世纪领主土地交换", cx + 20, cy + 78);
+            ctx.fillText("中世纪领主土地交换", cx + 16, cy + 72);
 
             // Two feudal factions
             ctx.fillStyle = "rgba(245, 197, 66, 0.16)";
-            kit.rr(cx + 18, cy + 98, cw - 36, 38, 6); ctx.fill();
-            ctx.font = `800 19px ${SANS}`; ctx.fillStyle = COLORS.gold;
-            ctx.fillText("布拉班特公爵（今比利时侧）", cx + 30, cy + 123);
+            kit.rr(cx + 14, cy + 92, cw - 28, 38, 6); ctx.fill();
+            ctx.font = `800 17px ${SANS}`; ctx.fillStyle = COLORS.gold;
+            ctx.fillText("🏰 布拉班特公爵（今比利时侧）", cx + 22, cy + 117);
 
             ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
-            kit.rr(cx + 18, cy + 144, cw - 36, 38, 6); ctx.fill();
+            kit.rr(cx + 14, cy + 138, cw - 28, 38, 6); ctx.fill();
             ctx.fillStyle = COLORS.nlBlue;
-            ctx.fillText("布雷达领主（今荷兰侧） · 农田买卖抵押", cx + 30, cy + 169);
+            ctx.fillText("📜 布雷达领主（今荷兰侧）· 农田抵押", cx + 22, cy + 163);
             ctx.restore();
           }
 
-          // ========== ACT 2: 1830 Independence -> 1843 Treaty of Maastricht Gavel (zero overlap!) ==========
+          // ========== ACT 2: 1830 Independence -> 1843 Treaty of Maastricht Gavel (strictly centered & zero text overflow!) ==========
           if (t >= t1830 - 0.35) {
             const a2 = easeOut(clamp((t - (t1830 - 0.35)) / 0.45, 0, 1));
 
-            // Top Historical Timeline Card
-            const tx = 44, ty = 48, tw = 864, th = 112;
+            // Strictly horizontally centered Top Historical Timeline Card (x=108, w=864, left=108 & right=108, y=66 >= 64px!)
+            const tx = 108, ty = 66, tw = 864, th = 114;
             kit.drawFrostedCard(tx, ty, tw, th, { border: COLORS.gold, accent: COLORS.gold, alpha: a2 });
             ctx.save();
             ctx.globalAlpha = a2;
-            const lx0 = tx + 64, lx1 = tx + tw - 64, ly = ty + 54;
+            const lx0 = tx + 112, lx1 = tx + tw - 148, ly = ty + 54;
             const tp = t < t1843 ? lerp(0.42, 0.78, clamp((t - t1830) / Math.max(1, t1843 - t1830), 0, 1)) : 1.0;
             ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 4;
             ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lx1, ly); ctx.stroke();
@@ -123,7 +124,7 @@
 
             [
               { u: 0.0, yr: "中世纪", lbl: "领主土地交换", col: COLORS.amberHi },
-              { u: 0.50, yr: "1830", lbl: "比利时独立 · 逐块核契", col: COLORS.nlBlue },
+              { u: 0.48, yr: "1830", lbl: "比利时独立 · 逐块核契", col: COLORS.nlBlue },
               { u: 1.0, yr: "1843", lbl: "《马斯特里赫特条约》定案", col: COLORS.gold },
             ].forEach((m) => {
               const mx = lerp(lx0, lx1, m.u), lit = tp >= m.u - 0.04;
@@ -132,17 +133,17 @@
               ctx.textAlign = "center";
               ctx.font = `900 18px ${SANS}`; ctx.fillStyle = lit ? "#FFFFFF" : "rgba(255,255,255,0.35)";
               ctx.fillText(m.yr, mx, ly - 16);
-              ctx.font = `800 18px ${SANS}`; ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.35)";
+              ctx.font = `800 17px ${SANS}`; ctx.fillStyle = lit ? m.col : "rgba(255,255,255,0.35)";
               ctx.fillText(m.lbl, mx, ly + 30);
             });
             ctx.restore();
 
-            // 1843 Treaty of Maastricht Gavel Impact Stamp!
+            // 1843 Treaty of Maastricht Gavel Impact Stamp (horizontally centered at x=540!)
             if (t >= tGavel - 0.35) {
               const sk = clamp((t - (tGavel - 0.35)) / 0.32, 0, 1);
-              kit.drawStamp("1843《马斯特里赫特条约》\n尊重历史地契 · 飞地原样保留", 500, 326, {
+              kit.drawStamp("1843《马斯特里赫特条约》\n尊重历史地契 · 飞地原样保留", 540, 332, {
                 size: 32,
-                rot: -0.05,
+                rot: -0.04,
                 scale: lerp(1.55, 1.0, easeOutBack(sk)),
                 alpha: clamp(sk * 1.4, 0, 1) * a2,
                 color: COLORS.gold,

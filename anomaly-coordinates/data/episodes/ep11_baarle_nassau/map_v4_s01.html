@@ -157,7 +157,8 @@
             ctx.font = `900 18px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
             ctx.textAlign = "center";
-            ctx.fillText(cupX < midX ? "荷兰端起咖啡" : "迈一步 → 比利时坐下", cupX, cupY + 34);
+            // Lock caption at fixed integer screen coordinate below floor (fl1Y + 22) so it never overlaps the door icon!
+            ctx.fillText(cupX < midX ? "☕ 荷兰厨房端起咖啡" : "☕ 迈一步 → 比利时客厅坐下", midX, fl1Y + 22);
             ctx.restore();
           }
 

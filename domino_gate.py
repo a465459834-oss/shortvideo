@@ -559,15 +559,17 @@ def stage1_script_checks(
     return red, yellow, diag
 
 
-def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Static HTML gate for R-LAY-08 (watermark clearance y>=64) and R-LAY-09 (wide banner centering)."""
+def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Static HTML/JS gate for R-LAY-08/09, R-MAP-11/12, R-TYP-13, R-VIS-14, and Y-VIS-15."""
     errs: List[Dict[str, Any]] = []
+    warns: List[Dict[str, Any]] = []
     if not ep_dir.is_dir():
-        return errs
+        return errs, warns
     vcfg = cfg.get("video", {})
     min_y = int(vcfg.get("watermark_clearance_y_px", 64))
     wide_min_w = int(round(1080 * float(vcfg.get("wide_banner_min_ratio", 0.55))))
     center_tol = int(vcfg.get("center_tolerance_px", 16))
+    side_card_max_w = int(vcfg.get("side_card_max_w_px", 380))
 
     htmls = sorted(ep_dir.glob("map_v5_*.html")) or sorted(ep_dir.glob("map_v4_*.html"))
     for hf in htmls:
@@ -575,7 +577,7 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[D
         # Match literal card boxes: cx/bx/x, cy/by/y, cw/bw/w or drawFrostedCard(x, y, w, ...)
         boxes: List[Tuple[int, int, int]] = []
         for m in re.finditer(
-            r"(?:cx|bx|ix|x)\s*=\s*(\d+)\s*,\s*(?:cy|by|iy|y)\s*=\s*(\d+)\s*,\s*(?:cw|bw|iw|w)\s*=\s*(\d+)",
+            r"(?:cx|bx|ix|tx|x0|x)\s*=\s*(\d+)\s*,\s*(?:cy|by|iy|ty|y0|y)\s*=\s*(\d+)\s*,\s*(?:cw|bw|iw|tw|w)\s*=\s*(\d+)",
             txt,
         ):
             boxes.append((int(m.group(1)), int(m.group(2)), int(m.group(3))))
@@ -605,6 +607,13 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[D
                         "stage": 3,
                         "message": f"{hf.name} 宽横幅 (x={x}, w={w}) 未水平居中（左留白 {left_m}px vs 右留白 {right_m}px，容差 {center_tol}px）",
                     })
+            # R-LAY-09C: side HUD card width cap (<= 380px / 35% width) to prevent occluding center map/subject
+            elif x <= 84 and w > side_card_max_w:
+                errs.append({
+                    "rule_id": "R-LAY-09",
+                    "stage": 3,
+                    "message": f"{hf.name} 左侧浮窗卡片过宽 (x={x}, w={w} > {side_card_max_w}px)，易压盖地图中心主体",
+                })
 
         # R-LAY-09B: adjacent stat popup must keep >=20px horizontal gap from left card right edge
         for sm in re.finditer(r"drawStatPopup\([^,]+,[^,]+,\s*(\d+)\s*,\s*(\d+)", txt):
@@ -616,6 +625,25 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[D
                         "stage": 3,
                         "message": f"{hf.name} 大字读数 (x={sx}, y={sy}) 与左侧卡片 (right={bx + bw}) 间距不足 20px（易遮挡边框）",
                     })
+
+        # R-VIS-14: dynamic interpolated numeric readout must not hardcode static converted unit in same popup
+        for dm in re.finditer(r"drawStatPopup\(\s*`[^`]*\$\{[^}]+\}\s*(?:英尺|英里|英亩)[^`]*`\s*,\s*`([^`]+)`", txt):
+            sub_tpl = dm.group(1)
+            if re.search(r"约\s*\d+\s*(?:米|公里|平方公里)", sub_tpl):
+                errs.append({
+                    "rule_id": "R-VIS-14",
+                    "stage": 3,
+                    "message": f"{hf.name} 动态数字卡片副标题硬编码了静态换算值（{sub_tpl}），须随主数值动态同步计算",
+                })
+
+        # Y-VIS-15: bare/low-effort chart curve without gradient area fill or gridlines
+        if re.search(r"(?:curvePts|chartPts|popNow|evalCliffY)", txt) and "drawFrostedCard" in txt:
+            if "createLinearGradient" not in txt or "setLineDash" not in txt:
+                warns.append({
+                    "rule_id": "Y-VIS-15",
+                    "stage": 3,
+                    "message": f"{hf.name} 折线图卡片缺少坐标网格线或渐暗面积填充，建议升级为纪录片级数据看板",
+                })
 
         # R-MAP-11: initCam.center must match first frame getCamera(0) (no frame-0 jump)
         ic_m = re.search(r"initCam\s*:\s*\{\s*center\s*:\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]", txt)
@@ -630,9 +658,10 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[D
                     "message": f"{hf.name} initCam.center ({ic_m.group(1)}, {ic_m.group(2)}) 与 getCamera(0) ({gc_m.group(1)}, {gc_m.group(2)}) 不一致（开镜硬跳引发瓦片抖帧）",
                 })
 
-    # R-MAP-11B: active map kit (v4/v5) must disable raster-fade-duration (0) and lock watermark top<=24px
+    # R-MAP-11B / R-MAP-12 / R-TYP-13: active map kit checks
     active_kits = list(ep_dir.glob("map_v5_kit.js")) or list(ep_dir.glob("map_v4_kit.js"))
-    active_kits += list((AC_ROOT / "shared").glob("map_v5_kit.js"))
+    if not active_kits:
+        active_kits = list((AC_ROOT / "shared").glob("map_v5_kit.js"))
     for kf in active_kits:
         ktxt = kf.read_text(encoding="utf-8")
         if '"raster-fade-duration": 0' not in ktxt and "'raster-fade-duration': 0" not in ktxt and "raster-fade-duration" not in ktxt:
@@ -648,7 +677,53 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> List[D
                 "stage": 3,
                 "message": f"{kf.name} 水印 #watermark top={wm_m.group(1)}px 偏低（须固定 <=24px 防止跨镜跳动及与卡片冲突）",
             })
-    return errs
+        # R-MAP-12: forbid per-frame map.jumpTo() inside any seek() (causes WebGL raster tile micro-jitter!)
+        if any(re.search(r"\bmap2?\.jumpTo\s*\(", sm.group(1)) for sm in re.finditer(r"function\s+seek\s*\([^)]*\)\s*\{([\s\S]{0,1200})", ktxt)):
+            errs.append({
+                "rule_id": "R-MAP-12",
+                "stage": 3,
+                "message": f"{kf.name} 在 seek() 内逐帧调用 map.jumpTo()，会引发全篇 WebGL 瓦片像素吸附抖帧（须改用 2x 超采样离屏快照 + 浮点 setTransform）",
+            })
+        # R-TYP-13: drawPill boxes must lock to integer screen pixels (pillBoxCache + Math.round) to prevent text shimmer
+        pill_m = re.search(r"function\s+drawPill\s*\([^)]*\)\s*\{([\s\S]{0,1800})", ktxt)
+        if pill_m and ("pillBoxCache" not in ktxt or "Math.round(" not in pill_m.group(1)):
+            errs.append({
+                "rule_id": "R-TYP-13",
+                "stage": 3,
+                "message": f"{kf.name} 的 drawPill() 未将标签框锁死在整数像素坐标（缺少 pillBoxCache / Math.round），地图平移时框内中文字体会发生亚像素微颤",
+            })
+
+    # R-MAP-12B: Python/OpenCV renderer (e.g. ep12_spectral_render.py) must not rasterize lake polygons at half-res integer coords
+    ep_prefix = ep_dir.name.split("_")[0]
+    py_renderers = list((AC_ROOT / "scripts").glob(f"{ep_prefix}_*render*.py"))
+    for prf in py_renderers:
+        ptxt = prf.read_text(encoding="utf-8", errors="ignore")
+        if "poly_mask_scaled" in ptxt and "STAGE_W // 2" in ptxt and "shift=4" not in ptxt:
+            errs.append({
+                "rule_id": "R-MAP-12",
+                "stage": 3,
+                "message": f"{prf.name} 在半分辨率 (STAGE_W // 2) 用整数坐标光栅化湖泊/多边形掩码，会导致湖岸线与等深线逐帧 2px 抖动（须改用全分辨率 + shift=4 亚像素抗锯齿）",
+            })
+
+    # Y-VIS-16: narration-to-visual concreteness reminder (key physical nouns in storyboard should have matching visual cues)
+    sb_p = ep_dir / "storyboard_v4.json"
+    if sb_p.is_file() and (htmls or py_renderers):
+        sb_txt = sb_p.read_text(encoding="utf-8", errors="ignore")
+        vis_txt = "\n".join(h.read_text(encoding="utf-8", errors="ignore") for h in htmls)
+        vis_txt += "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in py_renderers)
+        concrete_pairs = [
+            ("水浇", ("water", "水柱", "droplet", "38BDF8", "56, 189, 248")),
+            ("图书馆", ("📚", "library", "LIBRARY")),
+            ("渔船", ("draw_ship", "🚢", "ship", "船")),
+        ]
+        for kw, cues in concrete_pairs:
+            if kw in sb_txt and not any(c in vis_txt for c in cues):
+                warns.append({
+                    "rule_id": "Y-VIS-16",
+                    "stage": 3,
+                    "message": f"口播提及「{kw}」但画面脚本未检测到对应具象图标/动效（避免纯文字干等）",
+                })
+    return errs, warns
 
 
 def check_typography_min_font(ep_dir: Path, cfg: Dict[str, Any]) -> Tuple[int, Optional[Dict[str, Any]]]:
@@ -768,7 +843,9 @@ def run_domino_gate(
     if typ_err:
         red_failures.append(typ_err)
     if require_tts_checks:
-        red_failures.extend(check_layout_and_watermark_html(ep_dir, cfg))
+        lay_reds, lay_yel = check_layout_and_watermark_html(ep_dir, cfg)
+        red_failures.extend(lay_reds)
+        yellow_warnings.extend(lay_yel)
 
     # ---- Stage 2 & Stage 3: Media / Audio / Video / Frame Stability ----
     probe_backend = "ffmpeg-skill"

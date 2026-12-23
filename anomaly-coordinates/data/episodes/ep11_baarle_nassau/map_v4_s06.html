@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-  <title>EP.11 S06 — 互动留白、1.4s 归档缓冲、三级推进 EP.12 中亚咸海与时空多米诺落版</title>
+  <title>EP.11 S06 — 互动留白收尾与时空多米诺落版（无下期预告）</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./map_v4_kit.js"></script>
@@ -11,84 +11,31 @@
 <body>
   <script>
     (function () {
-      const { clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.DME11;
+      const { STAGE_W, clamp, lerp, easeOut, easeInOut, COLORS, SANS } = window.DME11;
       const BAARLE = [4.93, 51.44];
-      const ARAL = [60.00, 45.00]; // Aral Sea (45.00°N, 60.00°E)
-      // Historic 1960 Aral Sea full 68,000 km2 contour vs remnant 10% water body!
-      const ARAL_1960 = [
-        [58.4, 43.6], [58.2, 44.8], [58.7, 46.1], [60.2, 46.8], [61.6, 46.3],
-        [61.7, 45.0], [60.9, 43.9], [59.6, 43.4], [58.4, 43.6],
-      ];
-      const ARAL_REMNANT = [
-        [58.5, 44.7], [58.8, 45.6], [59.1, 45.2], [58.8, 44.3], [58.5, 44.7],
-      ];
 
       window.DME11.initAffineScene({
         chapterIdx: 4,
         epSub: "巴勒纳绍 · 卷宗留白",
-        defaultLen: 24.22,
+        defaultLen: 10.76,
         maxzoom: 16,
         brightMax: 0.80,
         saturation: -0.32,
         stages: [
-          // Stage 0: Baarle-Nassau (Interactive Question)
           { center: BAARLE, zoom: 13.5, pitch: 32, bearing: 0, maxzoom: 16 },
-          // Stage 1: Eurasia Macro (Baarle -> Aral Sea Domino Arc, ZERO jitter!)
-          { center: [33.5, 48.0], zoom: 2.50, pitch: 18, bearing: 0, maxzoom: 10, saturation: -0.30 },
-          // Stage 2: Central Asia Aral Sea Basin Close-Up (ZERO jitter!)
-          { center: ARAL, zoom: 5.55, pitch: 32, bearing: 2, maxzoom: 12, saturation: -0.30 },
         ],
-        getStageStates(t, L, qs) {
-          const tNext = Number(qs.get("t_next")) || 11.36;
-          const tAral = Number(qs.get("t_aral")) || 13.00;
-          const tClear = Number(qs.get("t_clear")) || 22.03;
-          const tArch0 = Math.max(4.0, tNext - 1.40);
-          const tX0 = tArch0 + 0.25;
-          const tX1 = tArch0 + 0.72;
-          const tZ0 = tAral + 1.60;
-          const tZ1 = tZ0 + 0.55;
-
-          const out = [];
-          // Stage 0 (0 .. tX1): Gentle float affine pull-back over Baarle
-          if (t < tX1 + 0.05) {
-            const k0 = easeInOut(clamp(t / Math.max(2.0, tX1), 0, 1));
-            const a0 = 1 - easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            out.push({ idx: 0, alpha: a0, scale: lerp(1.16, 1.00, k0), panX: lerp(-10, 10, k0), panY: 0 });
-          }
-          // Stage 1 (tX0 .. tZ1): Eurasia Macro with silky sub-pixel zoom toward Central Asia
-          if (t >= tX0 - 0.05 && t < tZ1 + 0.05) {
-            const k1 = easeInOut(clamp((t - tNext) / Math.max(1.5, tZ1 - tNext), 0, 1));
-            const aIn = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            const aOut = 1 - easeInOut(clamp((t - tZ0) / (tZ1 - tZ0), 0, 1));
-            out.push({ idx: 1, alpha: Math.min(aIn, aOut), scale: lerp(1.00, 1.54, k1), focusLL: ARAL, panX: lerp(-90, 0, k1), panY: 0 });
-          }
-          // Stage 2 (tZ0 .. L): Aral Sea Vanished Shoreline Close-Up (sub-pixel float zoom, ZERO 1px jitter!)
-          if (t >= tZ0 - 0.05) {
-            const k2 = easeInOut(clamp((t - tZ0) / Math.max(1.5, tClear - tZ0), 0, 1));
-            const a2 = easeInOut(clamp((t - tZ0) / (tZ1 - tZ0), 0, 1));
-            out.push({ idx: 2, alpha: a2, scale: lerp(1.00, 1.38, k2), focusLL: ARAL, panX: lerp(12, -10, k2), panY: lerp(-6, 6, k2) });
-          }
-          return out;
+        getStageStates(t, L) {
+          const k0 = easeInOut(clamp(t / Math.max(2.0, L), 0, 1));
+          return [
+            { idx: 0, alpha: 1, scale: lerp(1.16, 1.00, k0), panX: lerp(-10, 10, k0), panY: 0 },
+          ];
         },
-        draw(t, { ctx, stages, qs, PAGE_LEN, sceneLayer, brandLayer, epSubEl }) {
-          const tNext = Number(qs.get("t_next")) || 11.36;
-          const tReveal = Number(qs.get("t_reveal")) || 10.23; // 03:07.00 global (ZERO premature spoiler at 02:57!)
-          const tAral = Number(qs.get("t_aral")) || 13.00;
-          const tShrink = Number(qs.get("t_shrink")) || 18.20;
-          const tClear = Number(qs.get("t_clear")) || 22.03;   // 03:18.80 global (100% cleared!)
-          const tBrand = Number(qs.get("brand")) || 22.23;     // 03:19.00 global (after 0.20s pure black gap!)
-          const tArch0 = Math.max(4.0, tNext - 1.40);
-          const tZ0 = tAral + 1.60;
-          const tZ1 = tZ0 + 0.55;
+        draw(t, { ctx, stages, qs, PAGE_LEN, sceneLayer, brandLayer }) {
+          const tClear = Number(qs.get("t_clear")) || (PAGE_LEN - 0.90);
+          const tBrand = Number(qs.get("brand")) || (PAGE_LEN - 0.72);
 
-          // Dynamic Top-Right Eyebrow: NO premature Aral Sea spoiler during 02:57 interactive question!
-          if (epSubEl) {
-            epSubEl.textContent = t >= tReveal ? "下期预告 · 中亚咸海 (45.00°N, 60.00°E)" : "巴勒纳绍 · 卷宗留白";
-          }
-
-          // ========== CLEAN ZERO-GHOSTING BRAND CLOSE (03:18.80 total black -> 0.20s pure black -> 03:19.00 时空多米诺!) ==========
-          const sceneFade = 1 - easeInOut(clamp((t - (tClear - 0.38)) / 0.38, 0, 1));
-          const brandA = easeOut(clamp((t - tBrand) / 0.38, 0, 1));
+          const sceneFade = 1 - easeInOut(clamp((t - (tClear - 0.35)) / 0.35, 0, 1));
+          const brandA = easeOut(clamp((t - tBrand) / 0.35, 0, 1));
           if (sceneLayer) {
             sceneLayer.style.opacity = sceneFade.toFixed(4);
             sceneLayer.style.filter = sceneFade < 0.99 ? `brightness(${(sceneFade * 0.85).toFixed(3)})` : "";
@@ -97,11 +44,13 @@
             brandLayer.style.opacity = brandA.toFixed(4);
           }
 
-          // ========== ACT 1: Golden Interactive Card (clears 100% BEFORE 1.4s buffer crossfade starts!) ==========
-          const act1Out = 1 - clamp((t - (tArch0 - 0.10)) / 0.32, 0, 1);
-          if (act1Out > 0.01) {
-            const qa = easeOut(clamp(t / 0.45, 0, 1)) * act1Out;
-            const qx = 96, qy = 196, qw = 760, qh = 154;
+          // Strictly horizontally centered Interactive Question Card (x=150, w=780, left=150 & right=150!)
+          const actOut = 1 - clamp((t - (tClear - 0.30)) / 0.28, 0, 1);
+          if (actOut > 0.01) {
+            const qa = easeOut(clamp(t / 0.45, 0, 1)) * actOut;
+            const qw = 780, qh = 156;
+            const qx = Math.round((STAGE_W - qw) / 2);
+            const qy = 204;
             stages[0].kit.drawFrostedCard(qx, qy, qw, qh, { border: COLORS.gold, accent: COLORS.gold, alpha: qa });
             ctx.save();
             ctx.globalAlpha = qa;
@@ -114,59 +63,8 @@
             ctx.fillText("你会为低税率把大门改朝另一国开吗？", qx + qw / 2, qy + 92);
             ctx.font = `800 24px ${SANS}`;
             ctx.fillStyle = COLORS.amberHi;
-            ctx.fillText("还是觉得在家走两步就出国实在太折腾？", qx + qw / 2, qy + 132);
+            ctx.fillText("还是觉得在家走两步就出国实在太折腾？", qx + qw / 2, qy + 134);
             ctx.restore();
-          }
-
-          // ========== ACT 2: 3-Stage Zoom-In Domino Ballistic Arc -> EP.12 Aral Sea (100% cleared by 03:18.80!) ==========
-          const act2FadeOut = 1 - easeInOut(clamp((t - (tClear - 0.38)) / 0.36, 0, 1));
-          if (t >= tNext - 0.05 && act2FadeOut > 0.01) {
-            const a2 = easeOut(clamp((t - (tNext - 0.05)) / 0.35, 0, 1)) * act2FadeOut;
-            const stCur = t < (tZ0 + tZ1) * 0.5 ? stages[1] : stages[2];
-            const kCur = stCur.kit;
-
-            // Ballistic domino arc on Stage 1 Eurasia macro (fades cleanly as Stage 2 Aral basin locks in)
-            const arcFade = 1 - clamp((t - tZ0) / (tZ1 - tZ0), 0, 1);
-            const arcP = easeOut(clamp((t - tNext) / Math.max(1.5, tAral - tNext + 0.8), 0, 1));
-            if (arcFade > 0.01) {
-              stages[1].kit.drawArc(BAARLE, ARAL, arcP, {
-                color: COLORS.gold, width: 4.4, lift: 76, comet: arcP < 0.99, t, alpha: a2 * arcFade,
-              });
-            }
-
-            const pA = stCur.project(ARAL);
-            if (arcP > 0.55) {
-              const aa = easeOut(clamp((arcP - 0.55) / 0.45, 0, 1)) * a2;
-              kCur.drawPulse(pA.x, pA.y, COLORS.gold, t, { maxR: 54, alpha: aa });
-
-              // Layer-by-layer historic 1960 shoreline (68,000 km2) collapsing to 10% remnant!
-              if (t >= tAral + 0.4) {
-                const shA = easeOut(clamp((t - (tAral + 0.4)) / 0.5, 0, 1)) * aa;
-                kCur.drawRegionGlow(ARAL_1960, {
-                  fill: "rgba(56, 189, 248, 0.16)", stroke: COLORS.nlBlue, lineWidth: 2.6, alpha: shA,
-                });
-                if (t >= tShrink - 0.4) {
-                  const rA = easeOut(clamp((t - (tShrink - 0.4)) / 0.5, 0, 1)) * aa;
-                  kCur.drawRegionGlow(ARAL_REMNANT, {
-                    fill: "rgba(255, 66, 56, 0.42)", stroke: COLORS.redHi, lineWidth: 2.6, alpha: rA,
-                  });
-                }
-              }
-
-              // Single-line centered Next File Teaser Card (100% opacity=0 by 03:18.80!)
-              const cx = 110, cy = 68, cw = 860, ch = 116;
-              kCur.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: aa });
-              ctx.save();
-              ctx.globalAlpha = aa;
-              ctx.textAlign = "center";
-              ctx.font = `800 20px ${SANS}`;
-              ctx.fillStyle = COLORS.gold;
-              ctx.fillText("NEXT FILE // 中亚咸海 (45.00°N, 60.00°E)", cx + cw / 2, cy + 38);
-              ctx.font = `900 30px ${SANS}`;
-              ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("世界第四大湖萎缩至 10% · 渔船搁浅荒漠", cx + cw / 2, cy + 86);
-              ctx.restore();
-            }
           }
         },
       });

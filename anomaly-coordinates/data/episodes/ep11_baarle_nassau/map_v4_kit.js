@@ -201,6 +201,9 @@ window.DME11 = (function () {
   }
 
   function makeKit(ctx, map) {
+    // Integer-locked pill box cache so hinted Chinese text NEVER shimmers while map pans!
+    const pillBoxCache = Object.create(null);
+
     function rr(x, y, w, h, r) {
       r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
       ctx.beginPath();
@@ -412,13 +415,21 @@ window.DME11 = (function () {
         ctx.font = `700 14px ${SANS}`;
         sw = ctx.measureText(sub).width;
       }
-      const pw = Math.max(tw, sw) + 24;
-      const ph = sub ? size + 26 : size + 14;
+      const pw = Math.ceil(Math.max(tw, sw) + 24);
+      const ph = Math.ceil(sub ? size + 26 : size + 14);
 
-      let px = ax + dx - (dx < 0 ? pw : 0);
-      let py = ay + dy - ph / 2;
-      px = clamp(px, SAFE.x0, SAFE.x1 - pw);
-      py = clamp(py, SAFE.y0, SAFE.y1 - ph);
+      const cacheKey = `${text}|${sub}|${dx}|${dy}`;
+      let px, py;
+      if (pillBoxCache[cacheKey]) {
+        px = pillBoxCache[cacheKey].px;
+        py = pillBoxCache[cacheKey].py;
+      } else {
+        px = ax + dx - (dx < 0 ? pw : 0);
+        py = ay + dy - ph / 2;
+        px = Math.round(clamp(px, SAFE.x0, SAFE.x1 - pw));
+        py = Math.round(clamp(py, SAFE.y0, SAFE.y1 - ph));
+        pillBoxCache[cacheKey] = { px, py };
+      }
 
       const cx = clamp(ax, px + 8, px + pw - 8);
       const cy = py + (ay > py + ph / 2 ? ph : 0);
@@ -443,11 +454,11 @@ window.DME11 = (function () {
       ctx.textBaseline = "middle";
       ctx.fillStyle = fg;
       ctx.font = `800 ${size}px ${SANS}`;
-      ctx.fillText(text, px + 12, sub ? py + 16 : py + ph / 2 + 0.5);
+      ctx.fillText(text, px + 12, Math.round(sub ? py + 16 : py + ph / 2));
       if (sub) {
         ctx.fillStyle = "rgba(255,255,255,0.92)";
         ctx.font = `700 14px ${SANS}`;
-        ctx.fillText(sub, px + 12, py + ph - 11);
+        ctx.fillText(sub, px + 12, Math.round(py + ph - 11));
       }
       ctx.restore();
     }
@@ -798,117 +809,9 @@ window.DME11 = (function () {
     })();
   }
 
-  function initScene(cfg) {
-    const qs = new URLSearchParams(location.search);
-    const PAGE_LEN = Number(qs.get("len")) || cfg.defaultLen || 20.0;
-    injectChromeDOM(cfg.chapterIdx || 0, cfg.epSub);
-
-    const cv = document.getElementById("hud");
-    const ctx = cv.getContext("2d");
-    const sceneLayer = document.getElementById("scene-layer");
-    const brandLayer = document.getElementById("brand-layer");
-    const epSubEl = document.getElementById("ep-sub");
-
-    const map = new maplibregl.Map({
-      container: "map",
-      interactive: false,
-      attributionControl: false,
-      fadeDuration: 0,
-      style: makeSatStyle(cfg.maxzoom, cfg.brightMax, cfg.saturation, cfg.contrast),
-      center: cfg.initCam.center,
-      zoom: cfg.initCam.zoom,
-      pitch: cfg.initCam.pitch || 26,
-      bearing: cfg.initCam.bearing || 0,
-    });
-
-    const map2El = document.getElementById("map2");
-    let map2 = null;
-    let kit2 = null;
-    if (cfg.dualMap) {
-      const dm = cfg.dualMap;
-      map2 = new maplibregl.Map({
-        container: "map2",
-        interactive: false,
-        attributionControl: false,
-        fadeDuration: 0,
-        style: makeSatStyle(
-          dm.maxzoom == null ? cfg.maxzoom : dm.maxzoom,
-          dm.brightMax == null ? cfg.brightMax : dm.brightMax,
-          dm.saturation == null ? cfg.saturation : dm.saturation,
-          dm.contrast == null ? cfg.contrast : dm.contrast
-        ),
-        center: dm.initCam.center,
-        zoom: dm.initCam.zoom,
-        pitch: dm.initCam.pitch || 26,
-        bearing: dm.initCam.bearing || 0,
-      });
-      kit2 = makeKit(ctx, map2);
-    } else if (map2El) {
-      map2El.style.display = "none";
-    }
-
-    const kit = makeKit(ctx, map);
-    let ready1 = false;
-    let ready2 = !map2;
-    let ready = false;
-    window.__ERR__ = "";
-    window.__SIM_LEN__ = PAGE_LEN;
-
-    function seek(sec) {
-      const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
-      try {
-        if (ready) {
-          const cam = cfg.getCamera(t, PAGE_LEN, qs);
-          map.jumpTo(cam);
-          if (map._render) map._render();
-          if (map2 && cfg.dualMap) {
-            const d2 = cfg.dualMap.getCameraAndOpacity(t, PAGE_LEN, qs);
-            map2El.style.opacity = String(clamp(d2.opacity, 0, 1));
-            map2.jumpTo(d2.cam);
-            if (map2._render) map2._render();
-          }
-        }
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = 1;
-        ctx.clearRect(0, 0, STAGE_W, STAGE_H);
-        cfg.draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer, epSubEl });
-      } catch (e) {
-        window.__ERR__ = String(e && e.stack ? e.stack : e);
-      }
-    }
-
-    function maybeReady() {
-      if (ready1 && ready2 && !ready) {
-        ready = true;
-        window.__READY__ = true;
-        seek(0);
-      }
-    }
-
-    map.on("load", () => { ready1 = true; maybeReady(); });
-    if (map2) map2.on("load", () => { ready2 = true; maybeReady(); });
-
-    window.seekTo = seek;
-    window.__SEEK__ = seek;
-    window.__WAIT_TILES__ = (ms = 8000) =>
-      new Promise((res) => {
-        const allLoaded = () =>
-          (!map.areTilesLoaded || map.areTilesLoaded()) &&
-          (!map2 || !map2.areTilesLoaded || map2.areTilesLoaded());
-        if (allLoaded()) return res(true);
-        const t0 = performance.now();
-        const iv = setInterval(() => {
-          if (allLoaded() || performance.now() - t0 > ms) {
-            clearInterval(iv);
-            res(true);
-          }
-        }, 60);
-      });
-  }
-
   return {
     STAGE_W, STAGE_H, SAFE, COLORS, SANS, MONO,
     clamp, lerp, easeOut, easeInOut, easeOutBack, slerpGeo,
-    initScene, initAffineScene,
+    initScene: initAffineScene, initAffineScene,
   };
 })();

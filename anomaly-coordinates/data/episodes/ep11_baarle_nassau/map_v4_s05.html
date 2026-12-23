@@ -25,8 +25,9 @@
         brightMax: 0.80,
         saturation: -0.28,
         stages: [
-          { center: BAARLE, zoom: 14.55, pitch: 36, bearing: -2 },
-          { center: LIBRARY, zoom: 15.45, pitch: 36, bearing: 2 },
+          // Shifted WEST so Dutch & Belgian Town Halls + map icons sit cleanly on the RIGHT half (zero overlap with left card!)
+          { center: [4.9220, 51.4422], zoom: 14.45, pitch: 36, bearing: -2 },
+          { center: [4.9255, 51.4428], zoom: 15.35, pitch: 36, bearing: 2 },
         ],
         getStageStates(t, L, qs) {
           const tLib = Number(qs.get("t_lib")) || 23.0;
@@ -36,12 +37,12 @@
           if (t < tX1 + 0.05) {
             const k0 = easeInOut(clamp(t / Math.max(2.0, tX1), 0, 1));
             const a0 = 1 - easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.22, k0), focusLL: BAARLE, panX: lerp(-14, 14, k0), panY: 0 });
+            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.20, k0), focusLL: [4.9220, 51.4422], panX: lerp(-10, 10, k0), panY: 0 });
           }
           if (t >= tX0 - 0.05) {
             const k1 = easeInOut(clamp((t - tX0) / Math.max(2.0, L - tX0), 0, 1));
             const a1 = easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            out.push({ idx: 1, alpha: a1, scale: lerp(1.00, 1.24, k1), focusLL: LIBRARY, panX: lerp(12, -12, k1), panY: lerp(6, -6, k1) });
+            out.push({ idx: 1, alpha: a1, scale: lerp(1.00, 1.22, k1), focusLL: [4.9255, 51.4428], panX: lerp(8, -8, k1), panY: lerp(4, -4, k1) });
           }
           return out;
         },
@@ -66,100 +67,176 @@
             const pBE = st0.project(BE_HALL);
             if (t >= tHalls - 0.4) {
               const ha = easeOut(clamp((t - (tHalls - 0.4)) / 0.4, 0, 1)) * act1Out;
-              kit0.drawPulse(pNL.x, pNL.y, COLORS.nlBlue, t, { maxR: 38, alpha: ha });
-              kit0.drawPill(pNL.x, pNL.y, "荷兰市政厅 · 巴勒纳绍", { bg: COLORS.nlDeep, dx: 24, dy: -46, size: 19, alpha: ha });
-              kit0.drawPulse(pBE.x, pBE.y, COLORS.gold, t, { maxR: 38, alpha: ha });
-              kit0.drawPill(pBE.x, pBE.y, "比利时市政厅 · 巴勒海尔托赫", { bg: "#B45309", dx: 24, dy: 42, size: 19, alpha: ha });
+              kit0.drawPulse(pNL.x, pNL.y, COLORS.nlBlue, t, { maxR: 36, alpha: ha });
+              kit0.drawPill(pNL.x, pNL.y, "🏛️ 荷兰市政厅 · 巴勒纳绍", { bg: COLORS.nlDeep, dx: 26, dy: -46, size: 18, alpha: ha });
+              kit0.drawPulse(pBE.x, pBE.y, COLORS.gold, t, { maxR: 36, alpha: ha });
+              kit0.drawPill(pBE.x, pBE.y, "🏛️ 比利时市政厅 · 巴勒海尔托赫", { bg: "#B45309", dx: 26, dy: 44, size: 18, alpha: ha });
+            }
+            // Concrete map badges locked at FIXED integer screen coordinates (ZERO text shimmer!) with smooth leader lines
+            const pMid = st0.project(BAARLE);
+            if (t >= tHalls + 1.4) {
+              const pa = easeOut(clamp((t - (tHalls + 1.4)) / 0.35, 0, 1)) * act1Out;
+              const bx = 668, by = 278;
+              ctx.save();
+              ctx.globalAlpha = pa;
+              ctx.strokeStyle = COLORS.nlBlue; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.moveTo(pMid.x, pMid.y); ctx.lineTo(bx, by + 18); ctx.stroke();
+              ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+              kit0.rr(bx, by, 124, 36, 18);
+              ctx.fill();
+              ctx.stroke();
+              ctx.font = `800 17px ${SANS}`; ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center";
+              ctx.fillText("🚓 联合巡逻", bx + 62, by + 24);
+              ctx.restore();
+            }
+            if (t >= tHalls + 2.8) {
+              const poA = easeOut(clamp((t - (tHalls + 2.8)) / 0.35, 0, 1)) * act1Out;
+              const bx = 816, by = 216;
+              ctx.save();
+              ctx.globalAlpha = poA;
+              ctx.strokeStyle = COLORS.amberHi; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.moveTo(pMid.x + 28, pMid.y - 24); ctx.lineTo(bx, by + 18); ctx.stroke();
+              ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+              kit0.rr(bx, by, 124, 36, 18);
+              ctx.fill();
+              ctx.stroke();
+              ctx.font = `800 17px ${SANS}`; ctx.fillStyle = COLORS.amberHi; ctx.textAlign = "center";
+              ctx.fillText("📮 双国邮筒", bx + 62, by + 24);
+              ctx.restore();
+            }
+            if (t >= tTax - 0.4) {
+              const ta = easeOut(clamp((t - (tTax - 0.4)) / 0.35, 0, 1)) * act1Out;
+              const bx = 796, by = 368;
+              ctx.save();
+              ctx.globalAlpha = ta;
+              ctx.strokeStyle = COLORS.redHi; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.moveTo(pMid.x + 20, pMid.y + 30); ctx.lineTo(bx, by + 18); ctx.stroke();
+              ctx.fillStyle = "rgba(38, 10, 10, 0.92)";
+              kit0.rr(bx, by, 156, 36, 18);
+              ctx.fill();
+              ctx.stroke();
+              ctx.font = `800 17px ${SANS}`; ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center";
+              ctx.fillText("🏪 同街双税率", bx + 78, by + 24);
+              ctx.restore();
             }
 
-            // Left Chessboard Dual-System Checklist Card (IMMEDIATE dual-town subtitle badge + pre-drawn blueprint slots!)
-            const cx = 72, cy = 68, cw = 482, ch = 342;
+            // Compact Left Dual-System Checklist Card (w=364 <= 380px per R-LAY-09 — zero overlap with Dutch Town Hall!)
+            const cx = 72, cy = 68, cw = 364, ch = 336;
             kit0.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
-            ctx.font = `800 18px ${SANS}`;
+            ctx.font = `800 16px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("不到 1 万人的小镇 · 同时运转两套国家系统", cx + 18, cy + 32);
+            ctx.fillText("不到 1 万人小镇 · 两套国家系统", cx + 16, cy + 30);
 
-            // Immediate Subtitle Badge: 荷兰巴勒纳绍 (NL) ⇄ 比利时巴勒海尔托赫 (B)
+            // Immediate Subtitle Badge: 荷兰 (NL) ⇄ 比利时 (B)
             ctx.fillStyle = "rgba(245, 197, 66, 0.14)";
-            kit0.rr(cx + 16, cy + 46, cw - 32, 38, 7);
+            kit0.rr(cx + 14, cy + 44, cw - 28, 36, 7);
             ctx.fill();
             ctx.strokeStyle = "rgba(245, 197, 66, 0.42)";
             ctx.lineWidth = 1.2;
             ctx.stroke();
-            kit0.drawFlag("NL", cx + 26, cy + 56, 26, 17, act1Out);
-            kit0.drawFlag("BE", cx + cw - 52, cy + 56, 26, 17, act1Out);
+            kit0.drawFlag("NL", cx + 22, cy + 54, 24, 16, act1Out);
+            kit0.drawFlag("BE", cx + cw - 46, cy + 54, 24, 16, act1Out);
             ctx.textAlign = "center";
-            ctx.font = `800 16px ${SANS}`;
+            ctx.font = `800 15px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("荷兰巴勒纳绍 (NL) ⇄ 比利时巴勒海尔托赫 (B)", cx + cw / 2, cy + 71);
+            ctx.fillText("巴勒纳绍 (NL) ⇄ 巴勒海尔托赫 (B)", cx + cw / 2, cy + 68);
             ctx.textAlign = "left";
 
             const items = [
-              { num: "01", tAt: tHalls - 0.3, title: "两座市政厅", sub: "NL 巴勒纳绍  ×  B 巴勒海尔托赫", col: COLORS.gold },
-              { num: "02", tAt: tHalls + 1.4, title: "两套警务巡逻", sub: "荷兰警察  ×  比利时警察联合值守", col: COLORS.nlBlue },
-              { num: "03", tAt: tHalls + 2.8, title: "两个邮政体系", sub: "各自邮筒、邮编与派件系统", col: COLORS.amberHi },
-              { num: "04", tAt: tTax - 0.4, title: "同街不同税率法规", sub: "左右两侧商铺执行不同营业时间", col: COLORS.redHi },
+              { num: "01", icon: "🏛️", tAt: tHalls - 0.3, title: "两座市政厅", sub: "NL 巴勒纳绍 × B 巴勒海尔托赫", col: COLORS.gold },
+              { num: "02", icon: "🚓", tAt: tHalls + 1.4, title: "两套警务巡逻", sub: "荷兰警察 × 比利时警察联合值守", col: COLORS.nlBlue },
+              { num: "03", icon: "📮", tAt: tHalls + 2.8, title: "两个邮政体系", sub: "各自邮筒、邮编与派件系统", col: COLORS.amberHi },
+              { num: "04", icon: "🏪", tAt: tTax - 0.4, title: "同街不同税率法规", sub: "左右商铺执行不同营业时间", col: COLORS.redHi },
             ];
             items.forEach((it, idx) => {
               const k = easeOut(clamp((t - it.tAt) / 0.35, 0, 1));
-              const ry = cy + 96 + idx * 58;
+              const ry = cy + 92 + idx * 58;
               ctx.save();
-              // Pre-rendered blueprint slot eliminates empty black void during first 6 seconds, then illuminates cleanly!
               const rowAlpha = act1Out * lerp(0.32, 1.0, k);
               ctx.globalAlpha = rowAlpha;
               ctx.fillStyle = k > 0.05 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.03)";
-              kit0.rr(cx + 16, ry, cw - 32, 48, 7);
+              kit0.rr(cx + 14, ry, cw - 28, 48, 7);
               ctx.fill();
               ctx.strokeStyle = k > 0.05 ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)";
               ctx.lineWidth = 1;
               ctx.stroke();
               ctx.fillStyle = it.col;
-              ctx.fillRect(cx + 16, ry + 8, 4, 32);
-              ctx.font = `900 20px ${SANS}`;
+              ctx.fillRect(cx + 14, ry + 8, 4, 32);
+              ctx.font = `900 18px ${SANS}`;
               ctx.fillStyle = k > 0.05 ? "#FFFFFF" : "rgba(226,232,240,0.72)";
-              ctx.fillText(`${it.num}  ${it.title}`, cx + 30, ry + 22);
-              ctx.font = `700 15px ${SANS}`;
+              ctx.fillText(`${it.icon} ${it.title}`, cx + 26, ry + 22);
+              ctx.font = `700 14px ${SANS}`;
               ctx.fillStyle = COLORS.muted;
-              ctx.fillText(it.sub, cx + 30, ry + 42);
+              ctx.fillText(it.sub, cx + 26, ry + 41);
               ctx.restore();
             });
             ctx.restore();
           }
 
-          // ========== ACT 2: Warm Joint NL–BE Library (荷比合办图书馆) + Brick Coordinates Conclusion ==========
+          // ========== ACT 2: Warm Joint NL–BE Library (📚 Animated Cross-Border Library Building Icon + Centered Quote!) ==========
           if (t >= tLib - 2.0) {
             const a2 = easeOut(clamp((t - (tLib - 2.0)) / 0.50, 0, 1));
             const pL = st1.project(LIBRARY);
-            kit1.drawPulse(pL.x, pL.y, COLORS.cyan, t, { maxR: 56, alpha: a2 });
+            kit1.drawPulse(pL.x, pL.y, COLORS.cyan, t, { maxR: 58, alpha: a2 });
             kit1.drawPulse(pL.x, pL.y, COLORS.gold, t + 0.5, { maxR: 42, count: 2, alpha: a2 });
 
-            // Clean Joint Library Card (Top-Left)
-            const lx = 46, ly = 48, lw = 488, lh = 186;
+            // Vivid Cross-Border Library Visual Badge locked at FIXED integer screen coordinates (ZERO text shimmer!)
+            const bw = 228, bh = 128;
+            const bx = 748, by = 166;
+            ctx.save();
+            ctx.globalAlpha = a2;
+            ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(bx, by + bh / 2); ctx.stroke();
+            kit1.drawFrostedCard(bx, by, bw, bh, { bg: "rgba(10, 18, 28, 0.92)", border: COLORS.cyan, accent: COLORS.cyan, alpha: a2 });
+            // Split NL/BE floor tint inside library mini-card
+            ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+            ctx.fillRect(bx + 6, by + 10, bw / 2 - 6, bh - 16);
+            ctx.fillStyle = "rgba(245, 197, 66, 0.14)";
+            ctx.fillRect(bx + bw / 2, by + 10, bw / 2 - 6, bh - 16);
+            // Dashed border line slicing library icon in half
+            ctx.strokeStyle = COLORS.redHi; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + 12); ctx.lineTo(bx + bw / 2, by + bh - 8); ctx.stroke();
+            ctx.setLineDash([]);
+            // Large Library Emoji + Joint Staff Collaboration
+            ctx.textAlign = "center";
+            ctx.font = `900 42px ${SANS}`;
+            ctx.fillText("📚", bx + bw / 2, by + 58);
+            ctx.font = `900 17px ${SANS}`;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText("荷比合办图书馆", bx + bw / 2, by + 88);
+            ctx.font = `700 14px ${SANS}`;
+            ctx.fillStyle = COLORS.amberHi;
+            ctx.fillText("🇳🇱 馆员 🤝 🇧🇪 馆员", bx + bw / 2, by + 112);
+            ctx.restore();
+
+            // Clean Compact Joint Library Card (Top-Left, y=66 >= 64px, w=368 <= 380px!)
+            const lx = 72, ly = 66, lw = 368, lh = 178;
             kit1.drawFrostedCard(lx, ly, lw, lh, { border: COLORS.cyan, accent: COLORS.cyan, alpha: a2 });
             ctx.save();
             ctx.globalAlpha = a2;
-            ctx.font = `800 18px ${SANS}`;
+            ctx.font = `800 17px ${SANS}`;
             ctx.fillStyle = COLORS.cyan;
-            ctx.fillText("镇中心温情奇观 · 跨国共建", lx + 20, ly + 32);
-            ctx.font = `900 36px ${SANS}`;
+            ctx.fillText("镇中心温情奇观 · 跨国共建", lx + 16, ly + 30);
+            ctx.font = `900 32px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("荷比合办图书馆", lx + 20, ly + 82);
+            ctx.fillText("📚 荷比合办图书馆", lx + 16, ly + 78);
 
             // Dual staff icons side-by-side (NL + BE)
-            kit1.drawFlag("NL", lx + 20, ly + 106, 44, 28, a2);
-            kit1.drawFlag("BE", lx + 76, ly + 106, 44, 28, a2);
-            ctx.font = `800 21px ${SANS}`;
+            kit1.drawFlag("NL", lx + 16, ly + 100, 36, 24, a2);
+            kit1.drawFlag("BE", lx + 60, ly + 100, 36, 24, a2);
+            ctx.font = `800 18px ${SANS}`;
             ctx.fillStyle = COLORS.amberHi;
-            ctx.fillText("荷兰馆员 × 比利时馆员并肩上班", lx + 134, ly + 128);
-            ctx.font = `700 17px ${SANS}`;
+            ctx.fillText("两国馆员每天并肩上班", lx + 108, ly + 119);
+            ctx.font = `700 16px ${SANS}`;
             ctx.fillStyle = COLORS.muted;
-            ctx.fillText("门里门外无缝协作 · 边界化作日常风景", lx + 20, ly + 164);
+            ctx.fillText("门里门外无缝协作 · 边界化作风景", lx + 16, ly + 156);
             ctx.restore();
 
-            // Final Philosophical Quote Banner (above subtitles, zero overlap!)
+            // Strictly Centered Final Philosophical Quote Banner (x=150, w=780, left=150 & right=150!)
             if (t >= tCoord - 2.5) {
               const qa = easeOut(clamp((t - (tCoord - 2.5)) / 0.45, 0, 1)) * a2;
-              const qx = 96, qy = 422, qw = 760, qh = 84;
+              const qw = 780, qh = 84;
+              const qx = 150, qy = 422;
               kit1.drawFrostedCard(qx, qy, qw, qh, { border: COLORS.gold, accent: COLORS.gold, alpha: qa });
               ctx.save();
               ctx.globalAlpha = qa;

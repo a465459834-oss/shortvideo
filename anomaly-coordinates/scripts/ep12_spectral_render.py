@@ -357,47 +357,48 @@ _rng = np.random.default_rng(42)
 SALT_GRAIN_HALF = (_rng.normal(0.0, 9.0, (STAGE_H // 2, STAGE_W // 2))).astype(np.float32)
 
 
-def poly_mask_scaled(pts_list: list[list[tuple[float, float]]], w: int, h: int, sc: float) -> np.ndarray:
+def poly_mask_scaled(pts_list: list[list[tuple[float, float]]], w: int, h: int, sc: float = 1.0) -> np.ndarray:
+    """Sub-pixel anti-aliased polygon mask using OpenCV shift=4 (1/16th pixel precision, zero 2px staircase jitter!)."""
     m = np.zeros((h, w), dtype=np.uint8)
+    scale_fixed = sc * 16.0
     for pts in pts_list:
         if len(pts) >= 3:
-            arr = np.round(np.array(pts, dtype=np.float32) * sc).astype(np.int32)
-            cv2.fillPoly(m, [arr], 255)
+            arr = np.round(np.array(pts, dtype=np.float32) * scale_fixed).astype(np.int32)
+            cv2.fillPoly(m, [arr], 255, lineType=cv2.LINE_AA, shift=4)
     return m
 
 
 def render_spectral_water(canvas: np.ndarray, water_rings_px: list[list[tuple[float, float]]], t: float, alpha: float = 1.0):
     """
-    Deep sapphire true-color satellite hydrology + concentric white bathymetry contour ripples.
-    Computed at 540x304 smooth spectral resolution & bilinear-upsampled for 4x speed & silky anti-aliasing.
+    Deep sapphire true-color satellite hydrology + silky sub-pixel anti-aliased bathymetry contours.
+    Rendered at FULL 1080x608 resolution with shift=4 + Gaussian-smoothed distance field (ZERO lake shoreline jitter!).
     """
     if alpha <= 0.01 or not water_rings_px:
         return
-    hw, hh = STAGE_W // 2, STAGE_H // 2
-    mask = poly_mask_scaled(water_rings_px, hw, hh, 0.5)
+    mask = poly_mask_scaled(water_rings_px, STAGE_W, STAGE_H, 1.0)
     if not mask.any():
         return
-    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5) * 2.0  # Convert to full-res px units
+    dist_raw = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    # Smooth distance field eliminates any 1px contour boiling/jumping during slow zoom!
+    dist = cv2.GaussianBlur(dist_raw, (7, 7), 1.8)
     max_d = max(12.0, float(dist.max()))
     depth = np.clip(dist / (max_d * 0.85), 0.0, 1.0)
-    soft = cv2.GaussianBlur(mask.astype(np.float32) / 255.0, (3, 3), 0.8)
+    soft = cv2.GaussianBlur(mask.astype(np.float32) / 255.0, (5, 5), 1.1)
 
     r = lerp(42.0, 8.0, depth)
     g = lerp(152.0, 56.0, depth)
     b = lerp(226.0, 134.0, depth)
 
-    wave = np.sin(dist * 0.30 - t * 2.2)
-    ripple = np.clip((wave - 0.82) / 0.18, 0.0, 1.0) * (1.0 - depth * 0.45) * 0.48
-    rim = np.exp(-((dist - 2.2) ** 2) / 2.8) * 0.65
+    # Gentle, slow bathymetry contour shimmer (no harsh high-frequency strobing)
+    wave = np.sin(dist * 0.24 - t * 1.35)
+    ripple = np.clip((wave - 0.85) / 0.15, 0.0, 1.0) * (1.0 - depth * 0.45) * 0.36
+    rim = np.exp(-((dist - 2.4) ** 2) / 4.2) * 0.58
 
     wr = np.clip(r + (238.0 - r) * (ripple + rim), 0, 255)
     wg = np.clip(g + (248.0 - g) * (ripple + rim), 0, 255)
     wb = np.clip(b + (255.0 - b) * (ripple + rim), 0, 255)
-    water_half = np.stack([wr, wg, wb], axis=-1).astype(np.float32)
-    blend_half = (soft * (0.76 * alpha)).astype(np.float32)
-
-    water_rgb = cv2.resize(water_half, (STAGE_W, STAGE_H), interpolation=cv2.INTER_LINEAR)
-    blend = cv2.resize(blend_half, (STAGE_W, STAGE_H), interpolation=cv2.INTER_LINEAR)[:, :, None]
+    water_rgb = np.stack([wr, wg, wb], axis=-1).astype(np.float32)
+    blend = (soft * (0.76 * alpha))[:, :, None].astype(np.float32)
     canvas[:] = np.clip(canvas.astype(np.float32) * (1.0 - blend) + water_rgb * blend, 0, 255).astype(np.uint8)
 
 
@@ -410,37 +411,33 @@ def render_salt_bathtub_rings(
 ):
     """
     Authentic white concentric evaporite salt-crust 'Bath-tub Rings' (年轮状干涸盐壳)
-    etched into the exposed desiccated lakebed between 1960 shoreline and current water!
+    rendered at FULL 1080x608 resolution with shift=4 sub-pixel anti-aliasing (zero jitter!).
     """
     if alpha <= 0.01:
         return
-    hw, hh = STAGE_W // 2, STAGE_H // 2
-    m1960 = poly_mask_scaled([full_1960_px], hw, hh, 0.5)
-    mcur = poly_mask_scaled(water_rings_px, hw, hh, 0.5) if water_rings_px else np.zeros_like(m1960)
+    m1960 = poly_mask_scaled([full_1960_px], STAGE_W, STAGE_H, 1.0)
+    mcur = poly_mask_scaled(water_rings_px, STAGE_W, STAGE_H, 1.0) if water_rings_px else np.zeros_like(m1960)
     exposed = cv2.subtract(m1960, mcur)
     if not exposed.any():
         return
 
-    dist_outer = cv2.distanceTransform(m1960, cv2.DIST_L2, 5) * 2.0
-    rings = np.clip((np.sin(dist_outer * 0.44) - 0.58) / 0.42, 0.0, 1.0)
-    soft_exp = cv2.GaussianBlur(exposed.astype(np.float32) / 255.0, (3, 3), 0.9)
+    dist_outer = cv2.GaussianBlur(cv2.distanceTransform(m1960, cv2.DIST_L2, 5), (7, 7), 1.8)
+    rings = np.clip((np.sin(dist_outer * 0.36) - 0.62) / 0.38, 0.0, 1.0)
+    soft_exp = cv2.GaussianBlur(exposed.astype(np.float32) / 255.0, (5, 5), 1.1)
 
-    base_r = np.clip(218.0 + rings * 34.0 + SALT_GRAIN_HALF, 170, 255)
-    base_g = np.clip(212.0 + rings * 34.0 + SALT_GRAIN_HALF, 165, 255)
-    base_b = np.clip(196.0 + rings * 38.0 + SALT_GRAIN_HALF, 150, 250)
-    salt_half = np.stack([base_r, base_g, base_b], axis=-1).astype(np.float32)
-    blend_half = (soft_exp * (0.48 + 0.24 * rings) * alpha).astype(np.float32)
-
-    salt_rgb = cv2.resize(salt_half, (STAGE_W, STAGE_H), interpolation=cv2.INTER_LINEAR)
-    blend = cv2.resize(blend_half, (STAGE_W, STAGE_H), interpolation=cv2.INTER_LINEAR)[:, :, None]
+    base_r = np.clip(218.0 + rings * 30.0, 170, 255)
+    base_g = np.clip(212.0 + rings * 30.0, 165, 255)
+    base_b = np.clip(196.0 + rings * 34.0, 150, 250)
+    salt_rgb = np.stack([base_r, base_g, base_b], axis=-1).astype(np.float32)
+    blend = (soft_exp * (0.46 + 0.22 * rings) * alpha)[:, :, None].astype(np.float32)
     canvas[:] = np.clip(canvas.astype(np.float32) * (1.0 - blend) + salt_rgb * blend, 0, 255).astype(np.uint8)
 
-    pts = np.round(np.array(full_1960_px, dtype=np.float32)).astype(np.int32)
-    cv2.polylines(canvas, [pts], True, (226, 220, 204), 2, cv2.LINE_AA)
+    pts_fixed = np.round(np.array(full_1960_px, dtype=np.float32) * 16.0).astype(np.int32)
+    cv2.polylines(canvas, [pts_fixed], True, (226, 220, 204), 2, cv2.LINE_AA, shift=4)
 
     if highlight_east_px:
-        me = poly_mask_scaled([highlight_east_px], hw, hh, 0.5)
-        se = cv2.resize(cv2.GaussianBlur(me.astype(np.float32) / 255.0, (3, 3), 0.8), (STAGE_W, STAGE_H), interpolation=cv2.INTER_LINEAR)[:, :, None] * (0.30 * alpha)
+        me = poly_mask_scaled([highlight_east_px], STAGE_W, STAGE_H, 1.0)
+        se = cv2.GaussianBlur(me.astype(np.float32) / 255.0, (5, 5), 1.1)[:, :, None] * (0.30 * alpha)
         tint = np.array([[[235.0, 120.0, 68.0]]], dtype=np.float32)
         canvas[:] = np.clip(canvas.astype(np.float32) * (1.0 - se) + tint * se, 0, 255).astype(np.uint8)
 
@@ -467,11 +464,11 @@ def draw_glow_polyline(
 
     overlay = np.zeros_like(canvas)
     if not dashed:
-        arr = np.round(np.array(out, dtype=np.float32)).astype(np.int32)
-        cv2.polylines(overlay, [arr], False, color_rgb, width + 5, cv2.LINE_AA)
+        arr = np.round(np.array(out, dtype=np.float32) * 16.0).astype(np.int32)
+        cv2.polylines(overlay, [arr], False, color_rgb, width + 5, cv2.LINE_AA, shift=4)
         glow = cv2.GaussianBlur(overlay, (11, 11), 3.0)
         canvas[:] = np.clip(canvas.astype(np.float32) + glow.astype(np.float32) * (0.55 * alpha), 0, 255).astype(np.uint8)
-        cv2.polylines(canvas, [arr], False, color_rgb, width, cv2.LINE_AA)
+        cv2.polylines(canvas, [arr], False, color_rgb, width, cv2.LINE_AA, shift=4)
     else:
         # Animated flowing dashes along polyline!
         dash_len, gap_len = 16.0, 11.0
@@ -576,8 +573,8 @@ def draw_laser_pill(
     ph = (th + sh + 8 if sub else th) + pad_y * 2
 
     px = tx if align == "left" else (tx - pw if align == "right" else tx - pw / 2.0)
-    px = clamp(px, SAFE_X0, SAFE_X1 - pw)
-    py = clamp(ty - ph / 2.0, 34, STAGE_H - 96 - ph)
+    px = int(round(clamp(px, SAFE_X0, SAFE_X1 - pw)))
+    py = int(round(clamp(ty - ph / 2.0, 64, STAGE_H - 96 - ph)))
 
     # Ultra-thin laser leader line from anchor (ax, ay) to nearest pill edge
     edge_x = px if ax < px else (px + pw if ax > px + pw else ax)
