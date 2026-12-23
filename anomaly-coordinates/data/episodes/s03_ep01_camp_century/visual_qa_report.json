@@ -2,7 +2,10 @@
   "episode_id": "s03_ep01_camp_century",
   "gate_version": "2.2",
   "mode": "FAST",
-  "overall_status": "PASS",
+  "profile": "landscape_180s",
+  "theme": "editorial",
+  "media_checked": false,
+  "overall_status": "DRAFT_PASS",
   "red_failures": [],
   "yellow_warnings": [
     {

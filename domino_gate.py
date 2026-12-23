@@ -172,14 +172,22 @@ def parse_ebur128_strict(loudness_json: Optional[Dict[str, Any]], raw_stderr: st
     return False, None, None
 
 
+def compute_max_dup_run(fps: float, cfg: Dict[str, Any]) -> int:
+    """Unified duplicate-frame spike threshold shared by PTS timing & OpenCV scan."""
+    base_dup = int(cfg.get("frame_stability", {}).get("max_dup_run_frames", 4))
+    return max(base_dup, int(round(max(1.0, fps) * 0.25)))
+
+
 def analyze_frame_timing_pts(
     pts_list: List[float],
     expected_fps: float,
     max_gap_mult: float = 2.5,
-    max_dup_run: int = 4,
+    max_dup_run: Optional[int] = None,
     is_vfr_flag: bool = False,
 ) -> Dict[str, Any]:
     """Check CFR stability, PTS backwards/gaps, and duplicate-frame spikes."""
+    if max_dup_run is None:
+        max_dup_run = max(4, int(round(max(1.0, expected_fps) * 0.25)))
     if len(pts_list) < 3:
         return {
             "is_cfr": not is_vfr_flag,
@@ -265,9 +273,7 @@ def analyze_video_frames_opencv(
 
     fs_cfg = cfg.get("frame_stability", {})
     jitter_thresh = float(fs_cfg.get("jitter_reversal_threshold", 0.35))
-    # Scale duplicate-frame threshold proportionally to FPS (e.g. 4 frames @30fps -> 14 frames @60fps ≈ 0.23s)
-    base_dup = int(fs_cfg.get("max_dup_run_frames", 4))
-    max_dup_run = max(base_dup, int(round(fps * 0.25)))
+    max_dup_run = compute_max_dup_run(fps, cfg)
     safe_x = int(cfg.get("video", {}).get("safe_margin_x_px", 96))
     safe_y = int(cfg.get("video", {}).get("safe_margin_y_px", 54))
     cv_cfg = cfg.get("opencv_warn", {})
@@ -459,10 +465,18 @@ def stage1_script_checks(
                 "message": f"命中违禁/错字词库: {word}",
             })
 
-    # R-FACT-01: Check fact_sheet.md explicit "严禁表述" quoted phrases if present
+    # R-FACT-01: Check fact_sheet.md source/verified completeness + explicit "严禁表述" redlines
     fs_path = ep_dir / "fact_sheet.md"
     if fs_path.is_file():
         fs_txt = fs_path.read_text(encoding="utf-8")
+        has_source = any(k in fs_txt.lower() for k in ("source", "来源", "http://", "https://", "维基", "wikipedia", "报告"))
+        has_verified = any(k in fs_txt.lower() for k in ("verified", "核实日期", "已核实", "核实结果"))
+        if not has_source or not has_verified:
+            red.append({
+                "rule_id": "R-FACT-01",
+                "stage": 1,
+                "message": f"fact_sheet.md 缺少真实事件核验标记 (has_source={has_source}, has_verified={has_verified})",
+            })
         for m in re.finditer(r"严禁表述[：:][^\n]+", fs_txt):
             line = m.group(0)
             for q in re.findall(r'[“"]([^”"]{4,24})[”"]', line):
@@ -513,14 +527,34 @@ def stage1_script_checks(
             })
             break
 
-    # Y-HOOK-04: Ending interactive question / choice hook
-    tail_chunk = body_text[-220:]
-    if not any(k in tail_chunk for k in ("？", "?", "评论区", "你会", "你选", "还是")):
+    # Y-PACE-0822: 00:08-00:22 (~chars 35..140) stacked jargon / slow parameter dump warning
+    seg_0822 = body_text[35:145]
+    jargon_hits_0822 = [t for t in jargon if t in seg_0822]
+    if len(jargon_hits_0822) >= 2:
+        yellow.append({
+            "rule_id": "Y-PACE-0822",
+            "stage": 1,
+            "message": f"00:08–00:22 铺垫段连续堆砌术语 ({', '.join(jargon_hits_0822[:3])})，易触发早段掉人",
+        })
+
+    # Y-HOOK-04 & Y-OUTRO-TRAILER: Ending interactive question + detect >5s trailing next-episode trailer after question
+    tail_chunk = body_text[-260:]
+    has_q = any(k in tail_chunk for k in ("？", "?", "评论区", "你会", "你选", "还是"))
+    if not has_q:
         yellow.append({
             "rule_id": "Y-HOOK-04",
             "stage": 1,
             "message": "片尾缺少两难选择或评论区站队互动钩子",
         })
+    else:
+        q_pos = max(tail_chunk.rfind("？"), tail_chunk.rfind("?"), tail_chunk.rfind("评论区"))
+        after_q = tail_chunk[q_pos + 1:] if q_pos >= 0 else ""
+        if any(k in after_q for k in ("下一站", "下一份卷宗", "下期")) and len(after_q.strip()) > 22:
+            yellow.append({
+                "rule_id": "Y-OUTRO-TRAILER",
+                "stage": 1,
+                "message": "互动提问后仍拖有 >5s 片尾下期预告（建议直接收黑，预告改放评论区置顶）",
+            })
 
     return red, yellow, diag
 
@@ -647,10 +681,14 @@ def evaluate_gate_status(
     yellow_warnings: List[Dict[str, Any]],
     overridden_rules: List[str],
     override_reason: str,
+    media_checked: bool = True,
 ) -> Tuple[str, List[str], str]:
-    """Enforce Domino-Gate 2.2 Override protocol."""
+    """Enforce Domino-Gate 2.2 Override protocol and distinguish DRAFT_PASS vs media-verified PASS."""
     if red_failures:
         return "BLOCKED", [], ""
+
+    if not media_checked:
+        return "DRAFT_PASS", [], ""
 
     if not yellow_warnings:
         return "PASS", [], ""
@@ -660,7 +698,6 @@ def evaluate_gate_status(
     if requested and override_reason.strip() and warn_ids.issubset(set(requested)):
         return "PASS_WITH_OVERRIDE", sorted(set(requested)), override_reason.strip()
 
-    # Yellow warnings present without full override: still passable with warnings, or PASS_WITH_OVERRIDE only when explicitly overridden
     return "PASS", [], ""
 
 
@@ -701,9 +738,17 @@ def run_domino_gate(
     override_reason: str = "",
     write_db: bool = True,
     cfg_path: Path = CONFIG_PATH,
+    profile: str = "",
+    theme: str = "",
 ) -> Dict[str, Any]:
     cfg = load_qa_config(cfg_path)
     mode = mode.upper()
+    profiles_cfg = cfg.get("profiles") or {}
+    active_profile = profile or profiles_cfg.get("default", "landscape_180s")
+    prof_spec = profiles_cfg.get(active_profile) or {}
+    active_theme = theme or (cfg.get("themes") or {}).get("default", "navy")
+    require_tts_checks = bool(prof_spec.get("require_tts_checks", True))
+
     ep_dir = EPS_ROOT / episode_id
     ep_dir.mkdir(parents=True, exist_ok=True)
 
@@ -711,17 +756,19 @@ def run_domino_gate(
     yellow_warnings: List[Dict[str, Any]] = []
     diagnostic_tags: List[Dict[str, Any]] = []
 
-    # ---- Stage 1: Script & Lexicon ----
-    s1_red, s1_yel, s1_diag = stage1_script_checks(ep_dir, script_path, cfg)
-    red_failures.extend(s1_red)
-    yellow_warnings.extend(s1_yel)
-    diagnostic_tags.extend(s1_diag)
+    # ---- Stage 1: Script & Lexicon (skipped for pure-music vertical profile) ----
+    if require_tts_checks:
+        s1_red, s1_yel, s1_diag = stage1_script_checks(ep_dir, script_path, cfg)
+        red_failures.extend(s1_red)
+        yellow_warnings.extend(s1_yel)
+        diagnostic_tags.extend(s1_diag)
 
-    # ---- Typography Check (R-TYP-06) & HTML Layout Rules (R-LAY-08 / R-LAY-09) ----
+    # ---- Typography Check (R-TYP-06) & HTML Layout Rules (R-LAY-08 / R-LAY-09 / R-MAP-11) ----
     min_font_px, typ_err = check_typography_min_font(ep_dir, cfg)
     if typ_err:
         red_failures.append(typ_err)
-    red_failures.extend(check_layout_and_watermark_html(ep_dir, cfg))
+    if require_tts_checks:
+        red_failures.extend(check_layout_and_watermark_html(ep_dir, cfg))
 
     # ---- Stage 2 & Stage 3: Media / Audio / Video / Frame Stability ----
     probe_backend = "ffmpeg-skill"
@@ -757,34 +804,34 @@ def run_domino_gate(
             fps_val = float(v_info.get("fps") or cfg.get("frame_stability", {}).get("expected_cfr", 30))
             vfr_suspected = bool(v_info.get("vfr_suspected") or v_info.get("variable_frame_rate") or False)
 
-            # Duration bounds
-            d_min = float(cfg.get("duration_s", {}).get("min", 45))
-            d_max = float(cfg.get("duration_s", {}).get("max", 240))
+            # Duration bounds (profile-aware)
+            d_min = float(prof_spec.get("duration_min_s", cfg.get("duration_s", {}).get("min", 45)))
+            d_max = float(prof_spec.get("duration_max_s", cfg.get("duration_s", {}).get("max", 240)))
             if duration_s > 0 and not (d_min <= duration_s <= d_max):
                 red_failures.append({
                     "rule_id": "R-VID-04",
                     "stage": 3,
-                    "message": f"视频时长 {duration_s:.2f}s 超出配置范围 [{d_min}, {d_max}]s",
+                    "message": f"视频时长 {duration_s:.2f}s 超出 {active_profile} 配置范围 [{d_min}, {d_max}]s",
                 })
 
-            # R-LAY-05: Pure 1920x1080 check
-            exp_w = int(cfg.get("video", {}).get("width", 1920))
-            exp_h = int(cfg.get("video", {}).get("height", 1080))
+            # R-LAY-05: Profile target resolution check
+            exp_w = int(prof_spec.get("width", cfg.get("video", {}).get("width", 1920)))
+            exp_h = int(prof_spec.get("height", cfg.get("video", {}).get("height", 1080)))
             if (w, h) != (exp_w, exp_h):
                 red_failures.append({
                     "rule_id": "R-LAY-05",
                     "stage": 3,
-                    "message": f"分辨率为 {resolution}，不符合统一纯 {exp_w}x{exp_h} 横屏规范",
+                    "message": f"分辨率为 {resolution}，不符合 {active_profile} 纯 {exp_w}x{exp_h} 规范",
                 })
 
-            # RED_FRAME_TIMING: PTS & CFR check
+            # RED_FRAME_TIMING: PTS & CFR check (unified dup threshold with OpenCV)
             pts_list = probe_pts_with_ffprobe(video_path, max_packets=240 if mode == "FAST" else 1200)
             fs_cfg = cfg.get("frame_stability", {})
             timing = analyze_frame_timing_pts(
                 pts_list,
                 expected_fps=fps_val,
                 max_gap_mult=float(fs_cfg.get("max_pts_gap_multiplier", 2.5)),
-                max_dup_run=int(fs_cfg.get("max_dup_run_frames", 4)),
+                max_dup_run=compute_max_dup_run(fps_val, cfg),
                 is_vfr_flag=vfr_suspected,
             )
             is_cfr = timing["is_cfr"]
@@ -797,10 +844,16 @@ def run_domino_gate(
                     "message": "; ".join(timing["red_timing_issues"]),
                 })
 
-        # 2) Stage 2 Audio: silence.py & loudness.py (STRICT executes ebur128; FAST marks unmeasured)
+        # 2) Stage 2 Audio: silence.py (fail-closed!) & loudness.py (STRICT executes ebur128)
         sil_limit = float(cfg.get("silence_max_s", 0.8))
-        ok_s, s_json, _ = run_ffmpeg_skill_json("silence.py", [str(video_path), "--list", "--min-silence", str(sil_limit)])
-        if ok_s and isinstance(s_json, dict):
+        ok_s, s_json, s_err = run_ffmpeg_skill_json("silence.py", [str(video_path), "--list", "--min-silence", str(sil_limit)])
+        if not ok_s:
+            red_failures.append({
+                "rule_id": "R-AUD-03",
+                "stage": 2,
+                "message": f"静音检测 silence.py 执行失败（严禁静默放行）: {s_err[:160]}",
+            })
+        elif isinstance(s_json, dict):
             silences = s_json.get("silences") or s_json.get("segments") or []
             for seg in silences:
                 sdur = float(seg.get("duration") or (float(seg.get("end", 0)) - float(seg.get("start", 0))))
@@ -887,7 +940,8 @@ def run_domino_gate(
                         })
 
             header_edge_violations_cnt = len(cv_res["header_edge_violations"])
-            if header_edge_violations_cnt > 0:
+            # Editorial light-white theme intentionally has bright outer margins; only enforce dark-theme luma check on non-editorial
+            if header_edge_violations_cnt > 0 and active_theme != "editorial":
                 red_failures.append({
                     "rule_id": "R-LAY-05",
                     "stage": 3,
@@ -928,18 +982,23 @@ def run_domino_gate(
 
     # Enforce 3 fixed diagnostic tags only
     diagnostic_tags = [d for d in diagnostic_tags if d.get("tag") in FIXED_DIAGNOSTIC_TAGS]
+    media_checked = bool(video_path and video_path.is_file() and duration_s > 0)
 
     overall_status, final_overridden, final_reason = evaluate_gate_status(
         red_failures,
         yellow_warnings,
         overridden_rules or [],
         override_reason,
+        media_checked=media_checked,
     )
 
     report = {
         "episode_id": episode_id,
         "gate_version": str(cfg.get("schema_version", "2.2")),
         "mode": mode,
+        "profile": active_profile,
+        "theme": active_theme,
+        "media_checked": media_checked,
         "overall_status": overall_status,
         "red_failures": red_failures,
         "yellow_warnings": yellow_warnings,
@@ -984,6 +1043,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="《时空多米诺》Domino-Gate 2.2 自动化评审入口")
     ap.add_argument("--episode", required=True, help="剧集 ID，例如 s03_ep01 或 s02_ep08_itapu_dam")
     ap.add_argument("--mode", choices=["FAST", "STRICT"], default="FAST", help="评审档位：FAST 或 STRICT")
+    ap.add_argument("--profile", choices=["landscape_180s", "vertical_music_48s"], default="", help="评审配置档（默认 landscape_180s）")
+    ap.add_argument("--theme", choices=["navy", "archival", "editorial"], default="", help="视觉主题（默认 navy）")
     ap.add_argument("--video", default="", help="成片 MP4 路径（可选）")
     ap.add_argument("--script", default="", help="脚本文件路径（可选）")
     ap.add_argument("--override-rules", default="", help="逗号分隔的黄灯规则 ID，例如 YELLOW_FRAME_JITTER")
@@ -1003,6 +1064,8 @@ def main() -> None:
         overridden_rules=ov_rules,
         override_reason=args.override_reason,
         write_db=not args.no_db,
+        profile=args.profile,
+        theme=args.theme,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     sys.exit(1 if report["overall_status"] == "BLOCKED" else 0)

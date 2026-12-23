@@ -1,19 +1,23 @@
 {
   "episode_id": "ep10_centralia",
-  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep10_centralia_release.mp4",
-  "duration_sec": 193.0,
-  "extracted_qa_frames": 103,
-  "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep10_centralia\\qa_frames",
+  "gate_version": "2.2",
+  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\ep10_centralia_release_205_9x16.mp4",
+  "resolution": "1080x1920",
+  "duration_sec": 179.85,
+  "extracted_qa_frames": 36,
+  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep10_centralia\\qa_frames",
   "hard_checks": {
     "decode_ok": true,
+    "ebur128_parsed": true,
     "dark_void_ok": true,
     "dark_void_violations": [],
     "static_5s_ok": true,
     "static_5s_violations": [],
+    "header_edge_ok": true,
+    "header_edge_violations": [],
     "loudness_ok": true,
-    "integrated_lufs": -14.0,
-    "lra_lu": 2.3,
-    "true_peak_dbfs": -1.1
+    "integrated_lufs": -14.06,
+    "true_peak_dbfs": -1.01
   },
   "overall_status": "PASS"
 }

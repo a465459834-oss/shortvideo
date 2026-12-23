@@ -134,13 +134,22 @@
           "tts_phrased": "火线最深钻到地下300英尺，"
         },
         {
-          "part_id": "S03_P2",
+          "part_id": "S03_P2A",
+          "rate": "-4%",
+          "pause_before_ms": 0,
+          "pause_after_ms": 280,
+          "atomic_segment": true,
+          "display_phrased": "相当于整整30层楼深，",
+          "tts_phrased": "相当于整整30层楼深。"
+        },
+        {
+          "part_id": "S03_P2B",
           "rate": "-4%",
           "pause_before_ms": 0,
           "pause_after_ms": 380,
           "atomic_segment": true,
-          "display_phrased": "相当于整整30层楼深，|继续向下延伸着！",
-          "tts_phrased": "相当于整整30层楼深，|继续向下延伸着！"
+          "display_phrased": "继续向下延伸着！",
+          "tts_phrased": "继续向下延伸着！"
         },
         {
           "part_id": "S03_P3",
@@ -309,9 +318,9 @@
     },
     {
       "id": "S06",
-      "code": "S06_INTERACTIVE_AND_NEXT_FILE",
-      "chapter": "下期卷宗",
-      "title": "互动收尾、EP.11 巴勒纳绍预告与 0.8s 品牌余韵",
+      "code": "S06_INTERACTIVE_CLOSE",
+      "chapter": "05 行政抹除",
+      "title": "互动收尾与 0.8s 品牌余韵",
       "voice_lead_ms": 0,
       "tail_pause_ms": 800,
       "parts": [
@@ -319,7 +328,7 @@
           "part_id": "S06_P1",
           "rate": "-4%",
           "pause_before_ms": 0,
-          "pause_after_ms": 380,
+          "pause_after_ms": 350,
           "atomic_segment": true,
           "display_phrased": "人类百年采煤亲手挖出的地下通氧迷宫，|最终把整座城市变成了无人禁区。",
           "tts_phrased": "人类百年采煤亲手挖出的地下通氧迷宫，|最终把整座城市变成了无人禁区。"
@@ -328,38 +337,15 @@
           "part_id": "S06_P2",
           "rate": "-4%",
           "pause_before_ms": 0,
-          "pause_after_ms": 1400,
-          "sfx_after": "dossier_archive_switch",
+          "pause_after_ms": 0,
           "atomic_segment": true,
           "display_phrased": "如果换作是你，你会选择拿补偿款离开故土，|还是像最后那位老人一样守到最后？",
           "tts_phrased": "如果换作是你，你会选择拿补偿款离开故土，|还是像最后那位老人一样守到最后？"
-        },
-        {
-          "part_id": "S06_P3",
-          "rate": "-4%",
-          "pause_before_ms": 0,
-          "pause_after_ms": 350,
-          "atomic_segment": true,
-          "display_phrased": "下一份卷宗：荷比边境小镇巴勒纳绍——",
-          "tts_phrased": "下一份卷宗：河比边境小镇巴勒纳哨——"
-        },
-        {
-          "part_id": "S06_P4",
-          "rate": "-4%",
-          "pause_before_ms": 0,
-          "pause_after_ms": 0,
-          "atomic_segment": true,
-          "display_phrased": "二十多块飞地套着八块反向飞地，|国界线直接穿过客厅和咖啡馆门牌，|决定你归哪个国家！",
-          "tts_phrased": "二十多块飞地套着八块反向飞地，|国界线直接穿过客厅和咖啡馆门牌，|决定你归哪个国家！"
         }
       ],
       "triggers": {
         "no_mans_land": "无人禁区",
-        "interactive_q": "守到最后",
-        "outro_next_file": "下一份卷宗",
-        "outro_baarle_lock": "巴勒纳绍",
-        "outro_enclaves": "反向飞地",
-        "outro_doorplate": "哪个国家"
+        "interactive_q": "守到最后"
       }
     }
   ]

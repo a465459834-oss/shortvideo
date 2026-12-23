@@ -119,7 +119,7 @@
               bg: COLORS.red, sub: "宾夕法尼亚州 · 无烟煤产区", dx: 24, dy: -36, size: 21,
               alpha: easeOut(clamp((t - 0.5) / 0.5, 0, 1)) * act1Fade,
             });
-            kit.drawStatPopup("1962 年 5 月", "美国宾夕法尼亚 · 无烟煤核心带", 46, 110, {
+            kit.drawStatPopup("1962 年 5 月", "美国宾夕法尼亚 · 无烟煤核心带", 72, 110, {
               size: 52, subSize: 22, color: COLORS.gold, alpha: easeOut(clamp(t / 0.45, 0, 1)) * act1Fade,
             });
             ctx.restore();
@@ -134,9 +134,9 @@
           const pPit = m2.project(LANDFILL);
           const pTown = m2.project(CENTRALIA);
 
-          // Town center reference marker
+          // Town center reference marker — offset cleanly to the right away from top-left timeline card (x <= 404)
           k2.drawPill(pTown.x, pTown.y, "森特勒利亚镇中心", {
-            bg: "rgba(15, 23, 42, 0.88)", sub: "40.80°N · 76.34°W", dx: -24, dy: -40, size: 18, alpha: a2 * 0.9,
+            bg: "rgba(15, 23, 42, 0.90)", sub: "40.80°N · 76.34°W", dx: 48, dy: -56, size: 18, alpha: a2 * 0.92,
           });
 
           // Phase 2A (May 27 burn + water extinguish)
@@ -148,9 +148,60 @@
             k2.drawEmberGlow(pPit.x, pPit.y, isReignited ? 118 : 74, a2, t);
             k2.drawSmokePlume(pPit.x, pPit.y, isReignited ? 150 : 95, a2, t, 7);
           } else {
-            // Brief blue water suppression wave on "明火很快被水浇灭"
-            k2.drawPulse(pPit.x, pPit.y, COLORS.blue, t, { maxR: 54, alpha: a2 });
-            k2.drawSmokePlume(pPit.x, pPit.y, 65, a2 * 0.55, t, 7);
+            // Vivid animated firefighting water jet spraying onto the pit + splashing droplets + rising steam!
+            const extU = clamp((t - extinguishStart) / 3.4, 0, 1);
+            // Shrinking ember being doused
+            if (extU < 0.75) {
+              k2.drawEmberGlow(pPit.x, pPit.y, 64 * (1 - extU / 0.75), a2 * 0.85, t);
+            }
+            ctx.save();
+            ctx.globalAlpha = a2;
+            // Water nozzle origin (upper-right) spraying parabolic arc into pit
+            const nx = pPit.x + 128, ny = pPit.y - 86;
+            const cpx = pPit.x + 56, cpy = pPit.y - 118;
+            // Outer glow stream
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.lineWidth = 14;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+            ctx.quadraticCurveTo(cpx, cpy, pPit.x, pPit.y);
+            ctx.stroke();
+            // Core animated dashed water stream
+            ctx.strokeStyle = "#38BDF8";
+            ctx.lineWidth = 5.5;
+            ctx.setLineDash([14, 8]);
+            ctx.lineDashOffset = -t * 140;
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+            ctx.quadraticCurveTo(cpx, cpy, pPit.x, pPit.y);
+            ctx.stroke();
+            // Bright white foam highlight
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.85)";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([8, 14]);
+            ctx.lineDashOffset = -t * 170;
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+            ctx.quadraticCurveTo(cpx, cpy, pPit.x, pPit.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Splashing blue water droplets bouncing off the pit
+            for (let d = 0; d < 10; d++) {
+              const ph = (t * 2.6 + d * 0.17) % 1;
+              const ang = -Math.PI * (0.15 + (d % 5) * 0.17);
+              const dist = ph * (28 + (d % 3) * 14);
+              const dx = pPit.x + Math.cos(ang) * dist;
+              const dy = pPit.y + Math.sin(ang) * dist + ph * ph * 22;
+              ctx.fillStyle = `rgba(125, 211, 252, ${(1 - ph) * 0.92})`;
+              ctx.beginPath();
+              ctx.arc(dx, dy, 3.2 * (1 - ph * 0.5), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+            k2.drawPulse(pPit.x, pPit.y, COLORS.blue, t, { maxR: 50, alpha: a2 * 0.8 });
+            k2.drawSmokePlume(pPit.x, pPit.y, 105, a2 * 0.78, t, 7);
           }
 
           k2.drawPill(pPit.x, pPit.y, isReignited ? "坑壁深处复燃！" : "镇垃圾填埋坑", {
@@ -159,10 +210,10 @@
             dx: 24, dy: 28, size: 20, alpha: a2,
           });
 
-          // Left timeline card (clears cleanly when Shaft Network kicks in? No, stays top-left away from shafts!)
+          // Left timeline card (strictly <= 32% stage width = 332px to avoid overlapping center landmarks!)
           const cardA = a2 * (1 - clamp((t - (tShaft - 0.8)) / 0.40, 0, 1));
           if (cardA > 0.01) {
-            const cx = 42, cy = 48, cw = 390, ch = 228;
+            const cx = 72, cy = 68, cw = 332, ch = 216;
             k2.drawFrostedCard(cx, cy, cw, ch, {
               border: isReignited ? COLORS.redHi : COLORS.gold,
               accent: isReignited ? COLORS.redHi : COLORS.gold,
@@ -170,32 +221,32 @@
             });
             ctx.save();
             ctx.globalAlpha = cardA;
-            ctx.font = `800 18px ${SANS}`;
+            ctx.font = `800 17px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("1962 垃圾坑起火时间线", cx + 18, cy + 32);
+            ctx.fillText("1962 垃圾坑起火时间线", cx + 16, cy + 30);
 
-            ctx.font = `900 24px ${SANS}`;
+            ctx.font = `900 22px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("05.27  垃圾坑焚烧作业", cx + 18, cy + 78);
-            ctx.font = `700 17px ${SANS}`;
+            ctx.fillText("05.27  垃圾坑焚烧作业", cx + 16, cy + 72);
+            ctx.font = `700 16px ${SANS}`;
             ctx.fillStyle = COLORS.muted;
-            ctx.fillText("原始起因有争议 · 当晚用水扑灭明火", cx + 18, cy + 106);
+            ctx.fillText("起因有争议 · 当晚扑灭明火", cx + 16, cy + 98);
 
             if (isReignited) {
               const rk = easeOut(clamp((t - (tMay29 - 0.15)) / 0.35, 0, 1));
               ctx.globalAlpha = cardA * rk;
               ctx.fillStyle = "rgba(217, 56, 41, 0.22)";
-              k2.rr(cx + 16, cy + 128, cw - 32, 82, 8);
+              k2.rr(cx + 14, cy + 120, cw - 28, 80, 8);
               ctx.fill();
               ctx.strokeStyle = COLORS.redHi;
               ctx.lineWidth = 1.6;
               ctx.stroke();
-              ctx.font = `900 28px ${SANS}`;
+              ctx.font = `900 23px ${SANS}`;
               ctx.fillStyle = COLORS.redHi;
-              ctx.fillText("05.29  两天后坑壁复燃！", cx + 28, cy + 166);
-              ctx.font = `700 17px ${SANS}`;
+              ctx.fillText("05.29  两天后坑壁复燃！", cx + 24, cy + 156);
+              ctx.font = `700 16px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("地底暗火早已点燃下方煤层", cx + 28, cy + 196);
+              ctx.fillText("地底暗火已点燃下方煤层", cx + 24, cy + 184);
             }
             ctx.restore();
           }
@@ -217,7 +268,7 @@
               if (h) k2.drawEmberGlow(h.x, h.y, 44, shA * 0.85, t);
             });
 
-            k2.drawStatPopup("未封死废弃矿口", "火种直贯地下百年无烟煤层", 46, 112, {
+            k2.drawStatPopup("未封死废弃矿口", "火种直贯地下百年无烟煤层", 72, 112, {
               size: 48, subSize: 22, color: COLORS.ember, alpha: shA,
             });
           }

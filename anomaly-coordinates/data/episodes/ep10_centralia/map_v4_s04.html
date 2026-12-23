@@ -46,13 +46,13 @@
               bearing: lerp(-6, 6, k),
             };
           }
-          // Act 2 (tFail-5.2..end): Pull slightly wider & tilt to show all 3 engineering barriers bypassed by fire!
+          // Act 2 (tFail-5.2..end): Shift camera WEST so the fire snake & 3 barriers sit cleanly on the RIGHT half (zero overlap with left card!)
           const k = easeInOut(clamp((t - (tFail - 5.2)) / Math.max(2.0, L - (tFail - 5.2)), 0, 1));
           return {
-            center: [lerp(-76.3405, -76.3418, k), lerp(40.8015, 40.8042, k)],
-            zoom: lerp(13.45, 13.75, k),
+            center: [lerp(-76.3455, -76.3485, k), lerp(40.8025, 40.8042, k)],
+            zoom: lerp(13.40, 13.65, k),
             pitch: lerp(42, 46, k),
-            bearing: lerp(6, 16, k),
+            bearing: lerp(6, 14, k),
           };
         },
         draw(t, { ctx, map, kit, qs }) {
@@ -70,14 +70,14 @@
             ctx.save();
             ctx.globalAlpha = act1Out;
 
-            // 1. Church CO fumes (July 1962)
+            // 1. Church CO fumes (July 1962) — long leader to TOP-RIGHT open area
             if (t >= tJul - 0.3) {
               const a = easeOut(clamp((t - (tJul - 0.3)) / 0.35, 0, 1)) * act1Out;
               const pCh = map.project(CHURCH);
-              kit.drawSmokePlume(pCh.x, pCh.y, 110, a, t, 2);
-              kit.drawPulse(pCh.x, pCh.y, COLORS.amber, t, { maxR: 38, alpha: a });
+              kit.drawSmokePlume(pCh.x, pCh.y, 105, a, t, 2);
+              kit.drawPulse(pCh.x, pCh.y, COLORS.amber, t, { maxR: 34, alpha: a });
               kit.drawPill(pCh.x, pCh.y, "1962.07 教堂飘入毒气", {
-                bg: "#B45309", sub: "裂隙检出高浓度一氧化碳", dx: 46, dy: -54, size: 19, alpha: a,
+                bg: "#B45309", sub: "裂隙检出高浓度一氧化碳", dx: 120, dy: -112, size: 19, alpha: a,
               });
             }
 
@@ -85,7 +85,7 @@
             if (t >= tCO - 0.4) {
               const ca = easeOut(clamp((t - (tCO - 0.4)) / 0.4, 0, 1)) * act1Out;
               const coLv = easeOut(clamp((t - (tCO - 0.2)) / 3.5, 0, 1));
-              const cx = 42, cy = 46, cw = 342, ch = 122;
+              const cx = 72, cy = 68, cw = 342, ch = 122;
               kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.redHi, accent: COLORS.redHi, alpha: ca });
               ctx.save();
               ctx.globalAlpha = ca;
@@ -105,28 +105,28 @@
               ctx.restore();
             }
 
-            // 2. Underground Oil Tank Heating
+            // 2. Underground Oil Tank Heating — long leader to LEFT open mountain area (below CO card)
             if (t >= tTank - 0.2) {
               const a = easeOut(clamp((t - (tTank - 0.2)) / 0.35, 0, 1)) * act1Out;
               const pT = map.project(GAS_TANK);
-              kit.drawEmberGlow(pT.x, pT.y, 62, a, t);
+              kit.drawEmberGlow(pT.x, pT.y, 56, a, t);
               kit.drawPill(pT.x, pT.y, "地下油罐异常滚烫", {
-                bg: COLORS.ember, dx: -38, dy: -58, size: 19, alpha: a,
+                bg: COLORS.ember, dx: -145, dy: -40, size: 19, alpha: a,
               });
             }
 
-            // 3. Backyard Steaming Sinkhole Collapse
+            // 3. Backyard Steaming Sinkhole Collapse — long leader to LOWER-LEFT open mountain area
             if (t >= tSink - 0.2) {
               const a = easeOut(clamp((t - (tSink - 0.2)) / 0.35, 0, 1)) * act1Out;
               const pS = map.project(SINKHOLE);
-              kit.drawHazardZone(SINKHOLE, 34, 24, { alpha: a });
-              kit.drawSmokePlume(pS.x, pS.y, 130, a, t, 8);
+              kit.drawHazardZone(SINKHOLE, 30, 22, { alpha: a });
+              kit.drawSmokePlume(pS.x, pS.y, 120, a, t, 8);
               kit.drawPill(pS.x, pS.y, "后院塌出冒烟深坑", {
-                bg: COLORS.red, dx: -40, dy: 44, size: 19, alpha: a,
+                bg: COLORS.red, dx: -145, dy: 96, size: 19, alpha: a,
               });
             }
 
-            // 4. PA Route 61 Cracked, Closed & Rerouted!
+            // 4. PA Route 61 Cracked, Closed & Rerouted! — long leader straight DOWN leaving intersection clear
             if (t >= tRt61 - 0.25) {
               const rProg = easeOut(clamp((t - (tRt61 - 0.25)) / 1.4, 0, 1));
               kit.drawPolylineGeo(RT61_OLD, rProg, { color: COLORS.redHi, width: 5.0, dashed: [8, 6], t, alpha: act1Out });
@@ -136,7 +136,7 @@
               const pMid = map.project([-76.3420, 40.8012]);
               kit.drawXBadge(pMid.x, pMid.y, clamp((t - (tRt61 + 0.5)) / 0.35, 0, 1), { rad: 16, alpha: act1Out });
               kit.drawPill(pMid.x, pMid.y, "61 号公路扭曲皲裂", {
-                bg: COLORS.red, sub: "永久封闭 · 东侧改道绕行", dx: 48, dy: 52, size: 20, alpha: act1Out,
+                bg: COLORS.red, sub: "永久封闭 · 东侧改道绕行", dx: 46, dy: 126, size: 20, alpha: act1Out,
               });
             }
 
@@ -161,59 +161,107 @@
               { ll: [-76.3442, 40.8068], tOn: tAct2 + 2.8, tFailAt: tFail, title: "③ 钻孔注水灭火", failTxt: "失败 · 窜入更深煤层" },
             ];
 
-            const cx = 42, cy = 48, cw = 436, ch = 264;
+            const cx = 72, cy = 68, cw = 340, ch = 252;
             kit.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.redHi, accent: COLORS.redHi, alpha: a2 });
             ctx.save();
             ctx.globalAlpha = a2;
-            ctx.font = `900 22px ${SANS}`;
+            ctx.font = `900 20px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("三次政府工程拦截推演", cx + 20, cy + 36);
+            ctx.fillText("三次政府工程拦截推演", cx + 16, cy + 34);
 
             barriers.forEach((b, idx) => {
               const p = map.project(b.ll);
               const onK = easeOut(clamp((t - b.tOn) / 0.35, 0, 1));
               const failK = clamp((t - b.tFailAt) / 0.32, 0, 1);
               if (onK > 0.02) {
-                // Map barrier line
                 ctx.save();
                 ctx.globalAlpha = a2 * onK;
-                ctx.strokeStyle = failK > 0.1 ? COLORS.redHi : COLORS.cyan;
-                ctx.lineWidth = 4.0;
-                ctx.beginPath();
-                ctx.moveTo(p.x - 24, p.y - 16);
-                ctx.lineTo(p.x + 24, p.y + 16);
-                ctx.stroke();
+                if (idx === 0) {
+                  // ① Excavated isolation trench (dark dug slot + amber caution edge)
+                  ctx.translate(p.x, p.y);
+                  ctx.rotate(0.55);
+                  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+                  ctx.fillRect(-30, -7, 60, 14);
+                  ctx.strokeStyle = failK > 0.1 ? COLORS.redHi : COLORS.gold;
+                  ctx.lineWidth = 2.4;
+                  ctx.strokeRect(-30, -7, 60, 14);
+                } else if (idx === 1) {
+                  // ② Pouring grey cement/grout stream & spreading plug
+                  const streamH = 38 * onK;
+                  ctx.strokeStyle = "rgba(203, 213, 225, 0.88)";
+                  ctx.lineWidth = 6;
+                  ctx.setLineDash([7, 5]);
+                  ctx.lineDashOffset = -t * 70;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y - streamH);
+                  ctx.lineTo(p.x, p.y);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                  ctx.fillStyle = "rgba(148, 163, 184, 0.65)";
+                  ctx.strokeStyle = failK > 0.1 ? COLORS.redHi : "#E2E8F0";
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.ellipse(p.x, p.y, 24, 12, 0, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.stroke();
+                } else {
+                  // ③ Vertical drill borehole + spraying cyan-blue water jet
+                  ctx.strokeStyle = "#CBD5E1";
+                  ctx.lineWidth = 4;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y - 46);
+                  ctx.lineTo(p.x, p.y);
+                  ctx.stroke();
+                  // Blue water spray arcs radiating at borehole base
+                  ctx.strokeStyle = COLORS.blue;
+                  ctx.lineWidth = 3;
+                  ctx.setLineDash([6, 5]);
+                  ctx.lineDashOffset = -t * 95;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y - 42);
+                  ctx.lineTo(p.x, p.y + 4);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                  for (let d = 0; d < 6; d++) {
+                    const ph = (t * 2.5 + d * 0.21) % 1;
+                    const ang = -Math.PI * (0.15 + d * 0.14);
+                    ctx.fillStyle = `rgba(56, 189, 248, ${(1 - ph) * 0.9})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x + Math.cos(ang) * ph * 24, p.y + Math.sin(ang) * ph * 20, 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+                  }
+                }
                 ctx.restore();
                 if (failK > 0.02) kit.drawXBadge(p.x, p.y, failK, { rad: 15, alpha: a2 });
               }
 
-              // Card row
-              const ry = cy + 64 + idx * 64;
+              // Card row (compact 340px width so fire snake & barriers stay 100% uncovered on right!)
+              const ry = cy + 58 + idx * 62;
               ctx.save();
               ctx.globalAlpha = a2 * onK;
               ctx.fillStyle = failK > 0.1 ? "rgba(217, 56, 41, 0.22)" : "rgba(0, 229, 168, 0.14)";
-              kit.rr(cx + 18, ry, cw - 36, 52, 8);
+              kit.rr(cx + 14, ry, cw - 28, 50, 8);
               ctx.fill();
               ctx.strokeStyle = failK > 0.1 ? COLORS.redHi : COLORS.cyan;
               ctx.lineWidth = 1.4;
               ctx.stroke();
 
-              ctx.font = `900 22px ${SANS}`;
+              ctx.font = `900 18px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText(b.title, cx + 30, ry + 34);
+              ctx.fillText(b.title, cx + 22, ry + 32);
 
               ctx.textAlign = "right";
-              ctx.font = `900 19px ${SANS}`;
+              ctx.font = `900 16px ${SANS}`;
               ctx.fillStyle = failK > 0.1 ? COLORS.redHi : COLORS.cyan;
-              ctx.fillText(failK > 0.1 ? `× ${b.failTxt}` : "施工拦截中…", cx + cw - 28, ry + 33);
+              ctx.fillText(failK > 0.1 ? `× ${b.failTxt}` : "施工拦截中…", cx + cw - 22, ry + 31);
               ctx.restore();
             });
             ctx.restore();
 
             if (t >= tFail + 0.2) {
               const sk = clamp((t - (tFail + 0.2)) / 0.30, 0, 1);
-              kit.drawStamp("三次拦截\n全部失败", 720, 320, {
-                size: 36,
+              kit.drawStamp("三次拦截\n全部失败", 870, 315, {
+                size: 32,
                 rot: -0.08,
                 scale: lerp(1.6, 1.0, easeOutBack(sk)),
                 alpha: clamp(sk * 1.4, 0, 1) * a2,

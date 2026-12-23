@@ -35,21 +35,8 @@ QA_CFG = dg.load_qa_config()
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 STAGE_CROP = tuple(QA_CFG.get("video", {}).get("legacy_stage_crop", [24, 666, 1056, 1254]))
 
-TYPO_BLACKLIST = [
-    "花岗岩过度到玄武岩",
-    "岩缝峰存着高压自由水",
-    "回弹和拢",
-    "克拉超深钻孔",
-    "几十公里后的岩石",
-    "大陆地确",
-    "公里地确",
-    "打穿地确",
-    "大陆帝确",
-    "公里帝确",
-    "打穿帝确",
-    "无毛浮船",
-    "玄五言",
-]
+# 统一从 configs/banned_zh.txt 加载错字/违禁词表（零硬编码残留）
+TYPO_BLACKLIST = dg.load_lexicon(QA_CFG.get("lexicon", {}).get("banned_path", "configs/banned_zh.txt"))
 
 TRADITIONAL_SAMPLE_CHARS = "國線鎮錯駐陣專廳圖書館員條約塊對這與點實則還從樣萬兩際門開處發黃氣納計劃鑽殼層撥"
 
@@ -137,10 +124,13 @@ def gate2_audio_master(ep_dir: Path, fails: list[str]) -> dict:
         fails.append(f"[GATE2-DECODE] 音频解码报错: {r_dec.stderr[:240]}")
 
     sil_limit = float(QA_CFG.get("silence_max_s", 0.8))
-    ok_s, s_json, _ = dg.run_ffmpeg_skill_json("silence.py", [str(master_mp3), "--list", "--min-silence", str(sil_limit)])
-    sil_segs = (s_json.get("silences") or s_json.get("segments") or []) if ok_s else []
-    if sil_segs:
-        fails.append(f"[GATE2-SILENCE] 检测到 {len(sil_segs)} 处 >{sil_limit}s 静音断层: {sil_segs[:3]}")
+    ok_s, s_json, s_err = dg.run_ffmpeg_skill_json("silence.py", [str(master_mp3), "--list", "--min-silence", str(sil_limit)])
+    if not ok_s:
+        fails.append(f"[GATE2-SILENCE] 静音检测 silence.py 执行失败（禁止静默放行）: {s_err[:200]}")
+    else:
+        sil_segs = s_json.get("silences") or s_json.get("segments") or []
+        if sil_segs:
+            fails.append(f"[GATE2-SILENCE] 检测到 {len(sil_segs)} 处 >{sil_limit}s 静音断层: {sil_segs[:3]}")
 
     last_vo_ms = tl.get("last_vo_end_ms")
     if last_vo_ms is None and tl.get("scenes"):

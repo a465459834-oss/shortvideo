@@ -79,13 +79,13 @@ window.DME10 = (function () {
         background: #05070B;
       }
       #ep-eyebrow {
-        position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
+        position: absolute; top: 562px; left: 72px; right: 72px; height: 26px;
         display: flex; align-items: center; justify-content: space-between;
         font: 700 16px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(245, 197, 66, 0.68);
       }
       #chapter-bar {
-        position: absolute; top: 598px; left: 24px; right: 24px; height: 48px;
+        position: absolute; top: 598px; left: 72px; right: 72px; height: 48px;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 4px;
         border-top: 1px solid rgba(255, 255, 255, 0.10);
@@ -108,19 +108,34 @@ window.DME10 = (function () {
       .ch-sep {
         width: 1px; height: 16px; background: rgba(255, 255, 255, 0.16); flex: 0 0 1px;
       }
+      #stage-bin {
+        position: absolute; left: 0; top: 0; width: 2160px; height: 1216px;
+        z-index: 0; pointer-events: none; overflow: hidden; opacity: 0.001;
+      }
+      #chrome-cover {
+        position: absolute; inset: 0; z-index: 2; background: #05070B;
+      }
       #stage-16x9 {
         position: absolute; left: 0; top: 656px; width: 1080px; height: 608px;
         overflow: hidden; background: #0B1018;
         border-top: 1px solid rgba(245, 197, 66, 0.30);
         border-bottom: 1px solid rgba(245, 197, 66, 0.30);
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
       }
       #scene-layer {
         position: absolute; inset: 0; width: 1080px; height: 608px;
-        will-change: filter;
+        transform: translate3d(0, 0, 0) scale(1);
+        transform-origin: center center;
+        will-change: transform, filter;
+        backface-visibility: hidden;
       }
-      #map, #map2 { position: absolute; inset: 0; width: 1080px; height: 608px; }
-      #map { z-index: 1; }
-      #map2 { z-index: 2; opacity: 0; pointer-events: none; }
+      #bg-canvas {
+        position: absolute; inset: 0; width: 1080px; height: 608px;
+        z-index: 1; pointer-events: none;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+      }
       .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
       #vignette {
         position: absolute; inset: 0; z-index: 5; pointer-events: none;
@@ -128,9 +143,14 @@ window.DME10 = (function () {
           radial-gradient(98% 92% at 48% 50%, rgba(10,16,26,0.0) 52%, rgba(4,7,12,0.50) 100%),
           linear-gradient(180deg, rgba(5,8,14,0.38) 0%, rgba(5,8,14,0.0) 16%, rgba(5,8,14,0.0) 78%, rgba(5,8,14,0.68) 100%);
       }
-      #hud { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+      #hud {
+        position: absolute; inset: 0; z-index: 12; pointer-events: none;
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+        backface-visibility: hidden;
+      }
       #watermark {
-        position: absolute; top: 12px; left: 22px; z-index: 18; pointer-events: none;
+        position: absolute; top: 14px; left: 72px; z-index: 18; pointer-events: none;
         font: 700 15px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(255, 255, 255, 0.45);
         text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92);
@@ -160,23 +180,25 @@ window.DME10 = (function () {
 
     document.body.innerHTML = `
       <div id="frame-9x16">
-        <div id="ep-eyebrow">
-          <span>经纬卷宗 · 第 10 期</span>
-          <span>${epSub || "美国宾州森特勒利亚 · 40.80°N 76.34°W"}</span>
-        </div>
-        <div id="chapter-bar">${barHtml}</div>
-        <div id="stage-16x9">
-          <div id="scene-layer">
-            <div id="map"></div>
-            <div id="map2"></div>
-            <div id="vignette"></div>
-            <canvas id="hud" width="${STAGE_W}" height="${STAGE_H}"></canvas>
-            <div id="watermark">经纬卷宗 · 时空多米诺</div>
+        <div id="stage-bin"></div>
+        <div id="chrome-cover">
+          <div id="ep-eyebrow">
+            <span>经纬卷宗 · 第 10 期</span>
+            <span>${epSub || "美国宾州森特勒利亚 · 40.80°N 76.34°W"}</span>
           </div>
-          <div id="brand-layer">
-            <div class="brand-line"></div>
-            <div class="brand-title">时空多米诺</div>
-            <div class="brand-line"></div>
+          <div id="chapter-bar">${barHtml}</div>
+          <div id="stage-16x9">
+            <div id="scene-layer">
+              <canvas id="bg-canvas" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+              <div id="vignette"></div>
+              <canvas id="hud" width="${STAGE_W}" height="${STAGE_H}"></canvas>
+              <div id="watermark">经纬卷宗 · 时空多米诺</div>
+            </div>
+            <div id="brand-layer">
+              <div class="brand-line"></div>
+              <div class="brand-title">时空多米诺</div>
+              <div class="brand-line"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -184,6 +206,9 @@ window.DME10 = (function () {
   }
 
   function makeKit(ctx, map) {
+    // Cache integer-locked screen positions for each pill box so text NEVER sub-pixel shimmers while map pans!
+    const pillBoxCache = Object.create(null);
+
     function rr(x, y, w, h, r) {
       r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
       ctx.beginPath();
@@ -437,13 +462,23 @@ window.DME10 = (function () {
         ctx.font = `700 14px ${SANS}`;
         sw = ctx.measureText(sub).width;
       }
-      const pw = Math.max(tw, sw) + 24;
-      const ph = sub ? size + 26 : size + 14;
+      const pw = Math.ceil(Math.max(tw, sw) + 24);
+      const ph = Math.ceil(sub ? size + 26 : size + 14);
 
-      let px = ax + dx - (dx < 0 ? pw : 0);
-      let py = ay + dy - ph / 2;
-      px = clamp(px, SAFE.x0, SAFE.x1 - pw);
-      py = clamp(py, SAFE.y0, SAFE.y1 - ph);
+      // Lock pill box to exact integer screen pixels on first appearance so hinted text NEVER jitters/shimmers;
+      // only the thin leader line tip (ax, ay) glides smoothly with the moving map pin!
+      const cacheKey = `${text}|${sub}|${dx}|${dy}`;
+      let px, py;
+      if (pillBoxCache[cacheKey]) {
+        px = pillBoxCache[cacheKey].px;
+        py = pillBoxCache[cacheKey].py;
+      } else {
+        px = ax + dx - (dx < 0 ? pw : 0);
+        py = ay + dy - ph / 2;
+        px = Math.round(clamp(px, SAFE.x0, SAFE.x1 - pw));
+        py = Math.round(clamp(py, SAFE.y0, SAFE.y1 - ph));
+        pillBoxCache[cacheKey] = { px, py };
+      }
 
       const cx = clamp(ax, px + 8, px + pw - 8);
       const cy = py + (ay > py + ph / 2 ? ph : 0);
@@ -468,11 +503,11 @@ window.DME10 = (function () {
       ctx.textBaseline = "middle";
       ctx.fillStyle = fg;
       ctx.font = `800 ${size}px ${SANS}`;
-      ctx.fillText(text, px + 12, sub ? py + 16 : py + ph / 2 + 0.5);
+      ctx.fillText(text, px + 12, Math.round(sub ? py + 16 : py + ph / 2));
       if (sub) {
         ctx.fillStyle = "rgba(255,255,255,0.92)";
         ctx.font = `700 14px ${SANS}`;
-        ctx.fillText(sub, px + 12, py + ph - 11);
+        ctx.fillText(sub, px + 12, Math.round(py + ph - 11));
       }
       ctx.restore();
     }
@@ -620,10 +655,24 @@ window.DME10 = (function () {
     const PAGE_LEN = Number(qs.get("len")) || cfg.defaultLen || 20.0;
     injectChromeDOM(cfg.chapterIdx || 0, cfg.epSub);
 
+    const bgCv = document.getElementById("bg-canvas");
+    const bgCtx = bgCv.getContext("2d");
     const cv = document.getElementById("hud");
     const ctx = cv.getContext("2d");
     const sceneLayer = document.getElementById("scene-layer");
     const brandLayer = document.getElementById("brand-layer");
+    const stageBin = document.getElementById("stage-bin");
+
+    // 2x supersampled offscreen snapshot + continuous floating-point affine transform
+    // Completely eliminates MapLibre per-frame jumpTo() tile-snapping micro-jitter!
+    const SNAP_W = 2160;
+    const SNAP_H = 1216;
+    const BLEED = 1.24;
+    const BASE_EFF = (STAGE_W / SNAP_W) * BLEED;
+    const ZOOM_COMP = Math.log2(1 / BASE_EFF);
+
+    const waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
+    const waitRaf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
     function makeSatStyle(maxz, brightMax, saturation, contrast) {
       return {
@@ -644,6 +693,7 @@ window.DME10 = (function () {
             type: "raster",
             source: "sat",
             paint: {
+              "raster-fade-duration": 0,
               "raster-brightness-min": 0.06,
               "raster-brightness-max": brightMax == null ? 0.80 : brightMax,
               "raster-saturation": saturation == null ? -0.32 : saturation,
@@ -654,101 +704,211 @@ window.DME10 = (function () {
       };
     }
 
-    const map = new maplibregl.Map({
-      container: "map",
-      interactive: false,
-      attributionControl: false,
-      fadeDuration: 0,
-      style: makeSatStyle(cfg.maxzoom, cfg.brightMax, cfg.saturation, cfg.contrast),
-      center: cfg.initCam.center,
-      zoom: cfg.initCam.zoom,
-      pitch: cfg.initCam.pitch || 26,
-      bearing: cfg.initCam.bearing || 0,
-    });
+    function sampleMeanLuma(canvas) {
+      const sCtx = canvas.getContext("2d", { willReadFrequently: true });
+      const data = sCtx.getImageData(0, 0, SNAP_W, SNAP_H).data;
+      let sum = 0, cnt = 0;
+      for (let y = 120; y < SNAP_H - 120; y += 64) {
+        for (let x = 120; x < SNAP_W - 120; x += 64) {
+          const idx = (y * SNAP_W + x) * 4;
+          sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          cnt++;
+        }
+      }
+      return cnt ? sum / cnt : 0;
+    }
 
-    const map2El = document.getElementById("map2");
-    let map2 = null;
-    let kit2 = null;
-    if (cfg.dualMap) {
-      const dm = cfg.dualMap;
-      map2 = new maplibregl.Map({
-        container: "map2",
+    function analyzeCamRange(getCamFn, fallbackCam) {
+      let minZ = fallbackCam.zoom;
+      let sumLon = 0, sumLat = 0, sumPitch = 0, sumBear = 0, n = 0;
+      for (let i = 0; i <= 24; i++) {
+        const c = getCamFn((PAGE_LEN * i) / 24);
+        if (!c || !c.center) continue;
+        minZ = Math.min(minZ, c.zoom);
+        sumLon += c.center[0];
+        sumLat += c.center[1];
+        sumPitch += (c.pitch == null ? (fallbackCam.pitch || 26) : c.pitch);
+        sumBear += (c.bearing == null ? (fallbackCam.bearing || 0) : c.bearing);
+        n++;
+      }
+      return {
+        minZoom: minZ,
+        center: n ? [sumLon / n, sumLat / n] : fallbackCam.center,
+        pitch: n ? sumPitch / n : (fallbackCam.pitch || 26),
+        bearing: n ? sumBear / n : (fallbackCam.bearing || 0),
+      };
+    }
+
+    async function buildSnapStage(spec, getCamFn) {
+      const stats = analyzeCamRange(getCamFn, spec.initCam);
+      const div = document.createElement("div");
+      div.style.cssText = `position:absolute;left:0;top:0;width:${SNAP_W}px;height:${SNAP_H}px;`;
+      stageBin.appendChild(div);
+
+      const maxz = spec.maxzoom == null ? 14 : spec.maxzoom;
+      const snapZoom = Math.min(maxz - 0.05, stats.minZoom + ZOOM_COMP);
+      const refMap = new maplibregl.Map({
+        container: div,
         interactive: false,
         attributionControl: false,
         fadeDuration: 0,
-        style: makeSatStyle(
-          dm.maxzoom == null ? cfg.maxzoom : dm.maxzoom,
-          dm.brightMax == null ? cfg.brightMax : dm.brightMax,
-          dm.saturation == null ? cfg.saturation : dm.saturation,
-          dm.contrast == null ? cfg.contrast : dm.contrast
-        ),
-        center: dm.initCam.center,
-        zoom: dm.initCam.zoom,
-        pitch: dm.initCam.pitch || 26,
-        bearing: dm.initCam.bearing || 0,
+        antialias: true,
+        preserveDrawingBuffer: true,
+        style: makeSatStyle(maxz, spec.brightMax, spec.saturation, spec.contrast),
+        center: stats.center,
+        zoom: snapZoom,
+        pitch: stats.pitch,
+        bearing: stats.bearing,
       });
-      kit2 = makeKit(ctx, map2);
-    } else if (map2El) {
-      map2El.style.display = "none";
+
+      await new Promise((resolve) => {
+        if (refMap.loaded()) return resolve();
+        refMap.once("load", resolve);
+        setTimeout(resolve, 15000);
+      });
+      const t0 = performance.now();
+      while (performance.now() - t0 < 18000) {
+        if (!refMap.areTilesLoaded || refMap.areTilesLoaded()) break;
+        await waitMs(80);
+      }
+      await waitMs(350);
+
+      const snap = document.createElement("canvas");
+      snap.width = SNAP_W;
+      snap.height = SNAP_H;
+      const sCtx = snap.getContext("2d");
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (refMap._render) refMap._render();
+        await waitRaf();
+        sCtx.clearRect(0, 0, SNAP_W, SNAP_H);
+        sCtx.drawImage(refMap.getCanvas(), 0, 0, SNAP_W, SNAP_H);
+        if (sampleMeanLuma(snap) >= 12.0) break;
+        await waitMs(650);
+      }
+
+      const st = {
+        refMap,
+        snap,
+        snapZoom,
+        curEff: BASE_EFF,
+        curTx: STAGE_W / 2 - (SNAP_W / 2) * BASE_EFF,
+        curTy: STAGE_H / 2 - (SNAP_H / 2) * BASE_EFF,
+        applyCam(cam) {
+          // Exact floating-point scale from snapZoom to target cam.zoom (zero tile-snapping!)
+          const eff = Math.max(STAGE_W / SNAP_W, Math.pow(2, cam.zoom - st.snapZoom));
+          const rawC = refMap.project(cam.center);
+          st.curEff = eff;
+          st.curTx = clamp(STAGE_W / 2 - rawC.x * eff, STAGE_W - SNAP_W * eff, 0);
+          st.curTy = clamp(STAGE_H / 2 - rawC.y * eff, STAGE_H - SNAP_H * eff, 0);
+        },
+      };
+      st.proxy = {
+        project(ll) {
+          const raw = refMap.project(ll);
+          return { x: raw.x * st.curEff + st.curTx, y: raw.y * st.curEff + st.curTy };
+        },
+      };
+      st.kit = makeKit(ctx, st.proxy);
+      return st;
     }
 
-    const kit = makeKit(ctx, map);
-    let ready1 = false;
-    let ready2 = !map2;
+    let st1 = null;
+    let st2 = null;
     let ready = false;
     window.__ERR__ = "";
     window.__SIM_LEN__ = PAGE_LEN;
+    window.__READY__ = false;
 
     function seek(sec) {
       const t = clamp(Number(sec) || 0, 0, PAGE_LEN);
       try {
-        if (ready) {
-          const cam = cfg.getCamera(t, PAGE_LEN, qs);
-          map.jumpTo(cam);
-          if (map._render) map._render();
-          if (map2 && cfg.dualMap) {
+        if (ready && st1) {
+          const cam1 = cfg.getCamera(t, PAGE_LEN, qs);
+          st1.applyCam(cam1);
+
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+          bgCtx.fillStyle = "#0B1018";
+          bgCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+          bgCtx.imageSmoothingEnabled = true;
+          bgCtx.imageSmoothingQuality = "high";
+
+          let op2 = 0;
+          if (st2 && cfg.dualMap) {
             const d2 = cfg.dualMap.getCameraAndOpacity(t, PAGE_LEN, qs);
-            map2El.style.opacity = String(clamp(d2.opacity, 0, 1));
-            map2.jumpTo(d2.cam);
-            if (map2._render) map2._render();
+            op2 = clamp(d2.opacity, 0, 1);
+            st2.applyCam(d2.cam);
           }
+
+          if (op2 < 0.998) {
+            bgCtx.setTransform(st1.curEff, 0, 0, st1.curEff, st1.curTx, st1.curTy);
+            bgCtx.globalAlpha = 1;
+            bgCtx.drawImage(st1.snap, 0, 0);
+          }
+          if (st2 && op2 > 0.002) {
+            bgCtx.setTransform(st2.curEff, 0, 0, st2.curEff, st2.curTx, st2.curTy);
+            bgCtx.globalAlpha = op2;
+            bgCtx.drawImage(st2.snap, 0, 0);
+          }
+          bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+          bgCtx.globalAlpha = 1;
+
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+          cfg.draw(t, {
+            ctx,
+            map: st1.proxy,
+            map2: st2 ? st2.proxy : null,
+            kit: st1.kit,
+            kit2: st2 ? st2.kit : null,
+            qs,
+            PAGE_LEN,
+            sceneLayer,
+            brandLayer,
+          });
         }
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = 1;
-        ctx.clearRect(0, 0, STAGE_W, STAGE_H);
-        cfg.draw(t, { ctx, map, map2, kit, kit2, qs, PAGE_LEN, sceneLayer, brandLayer });
       } catch (e) {
         window.__ERR__ = String(e && e.stack ? e.stack : e);
       }
     }
 
-    function maybeReady() {
-      if (ready1 && ready2 && !ready) {
+    window.seekTo = seek;
+    window.__SEEK__ = seek;
+    window.__WAIT_TILES__ = () => Promise.resolve(true);
+
+    (async () => {
+      try {
+        st1 = await buildSnapStage(
+          {
+            initCam: cfg.initCam,
+            maxzoom: cfg.maxzoom,
+            brightMax: cfg.brightMax,
+            saturation: cfg.saturation,
+            contrast: cfg.contrast,
+          },
+          (t) => cfg.getCamera(t, PAGE_LEN, qs)
+        );
+        if (cfg.dualMap) {
+          const dm = cfg.dualMap;
+          st2 = await buildSnapStage(
+            {
+              initCam: dm.initCam,
+              maxzoom: dm.maxzoom == null ? cfg.maxzoom : dm.maxzoom,
+              brightMax: dm.brightMax == null ? cfg.brightMax : dm.brightMax,
+              saturation: dm.saturation == null ? cfg.saturation : dm.saturation,
+              contrast: dm.contrast == null ? cfg.contrast : dm.contrast,
+            },
+            (t) => dm.getCameraAndOpacity(t, PAGE_LEN, qs).cam
+          );
+        }
         ready = true;
         window.__READY__ = true;
         seek(0);
+      } catch (e) {
+        window.__ERR__ = String(e && e.stack ? e.stack : e);
       }
-    }
-
-    map.on("load", () => { ready1 = true; maybeReady(); });
-    if (map2) map2.on("load", () => { ready2 = true; maybeReady(); });
-
-    window.seekTo = seek;
-    window.__SEEK__ = seek;
-    window.__WAIT_TILES__ = (ms = 8000) =>
-      new Promise((res) => {
-        const allLoaded = () =>
-          (!map.areTilesLoaded || map.areTilesLoaded()) &&
-          (!map2 || !map2.areTilesLoaded || map2.areTilesLoaded());
-        if (allLoaded()) return res(true);
-        const t0 = performance.now();
-        const iv = setInterval(() => {
-          if (allLoaded() || performance.now() - t0 > ms) {
-            clearInterval(iv);
-            res(true);
-          }
-        }, 60);
-      });
+    })();
   }
 
   return {

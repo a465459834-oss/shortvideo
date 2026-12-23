@@ -19,24 +19,110 @@ window.MAP_V5 = (function () {
   // Bottom subtitle clearance: subtitles at y:[544..600] -> y1=520 (>=24px margin)!
   const WM_BOX = { x0: 66, y0: 8, x1: 316, y1: 50 };
   const SAFE = { x0: 72, x1: 880, y0: 54, y1: 520 };
-  const IS_LANDSCAPE_16X9 = new URLSearchParams(window.location.search).get("aspect") === "16x9";
+  const _URL_QS = new URLSearchParams(window.location.search);
+  const IS_LANDSCAPE_16X9 = _URL_QS.get("aspect") === "16x9";
   const TAIL_LOCK_SEC = 0.50;
 
+  // 3 套官方视觉主题（通过 ?theme=navy|archival|editorial 切换，仅调整色板/滤镜，不新增瓦片源）
+  const THEMES = {
+    navy: {
+      bg: "#05070B",
+      surfaceDeep: "#0B1220",
+      surfaceGlass: "rgba(11, 18, 32, 0.78)",
+      ink: "#F8FAFC",
+      muted: "#CBD5E1",
+      soft: "#94A3B8",
+      rule: "rgba(248, 250, 252, 0.16)",
+      gold: "#FFB800",
+      goldDim: "rgba(255, 184, 0, 0.22)",
+      red: "#FF3B30",
+      redDim: "rgba(255, 59, 48, 0.22)",
+      cyan: "#00E5A8",
+      cyanDim: "rgba(0, 229, 168, 0.20)",
+      oceanBlue: "#38BDF8",
+      canvasFilter: "none",
+      watermarkColor: "rgba(248, 250, 252, 0.44)",
+      eyebrowColor: "rgba(255, 184, 0, 0.86)",
+      chapterBarBg: "rgba(5, 7, 11, 0.62)",
+      chapterInactive: "rgba(248, 250, 252, 0.36)",
+      chapterPast: "rgba(248, 250, 252, 0.58)",
+      stageBorder: "rgba(255, 184, 0, 0.30)",
+      vignetteBg:
+        "radial-gradient(96% 90% at 48% 50%, rgba(11,18,32,0.0) 56%, rgba(5,7,11,0.44) 100%), " +
+        "linear-gradient(180deg, rgba(5,7,11,0.30) 0%, rgba(5,7,11,0.0) 16%, rgba(5,7,11,0.0) 80%, rgba(5,7,11,0.54) 100%)",
+    },
+    archival: {
+      bg: "#14100B",
+      surfaceDeep: "#1E1810",
+      surfaceGlass: "rgba(28, 22, 14, 0.84)",
+      ink: "#F5ECD7",
+      muted: "#D6C7A9",
+      soft: "#A89878",
+      rule: "rgba(245, 236, 215, 0.18)",
+      gold: "#D49B38",
+      goldDim: "rgba(212, 155, 56, 0.24)",
+      red: "#C84B31",
+      redDim: "rgba(200, 75, 49, 0.24)",
+      cyan: "#5B9A8B",
+      cyanDim: "rgba(91, 154, 139, 0.22)",
+      oceanBlue: "#6E98A8",
+      canvasFilter: "sepia(0.42) contrast(1.06) brightness(0.92)",
+      watermarkColor: "rgba(245, 236, 215, 0.46)",
+      eyebrowColor: "rgba(212, 155, 56, 0.90)",
+      chapterBarBg: "rgba(20, 16, 11, 0.72)",
+      chapterInactive: "rgba(245, 236, 215, 0.38)",
+      chapterPast: "rgba(245, 236, 215, 0.62)",
+      stageBorder: "rgba(212, 155, 56, 0.34)",
+      vignetteBg:
+        "radial-gradient(96% 90% at 48% 50%, rgba(30,24,16,0.0) 54%, rgba(20,16,11,0.48) 100%), " +
+        "linear-gradient(180deg, rgba(20,16,11,0.34) 0%, rgba(20,16,11,0.0) 16%, rgba(20,16,11,0.0) 80%, rgba(20,16,11,0.56) 100%)",
+    },
+    editorial: {
+      bg: "#F4F6F9",
+      surfaceDeep: "#FFFFFF",
+      surfaceGlass: "rgba(255, 255, 255, 0.88)",
+      ink: "#0F172A",
+      muted: "#334155",
+      soft: "#64748B",
+      rule: "rgba(15, 23, 42, 0.14)",
+      gold: "#B45309",
+      goldDim: "rgba(180, 83, 9, 0.16)",
+      red: "#DC2626",
+      redDim: "rgba(220, 38, 38, 0.16)",
+      cyan: "#0F766E",
+      cyanDim: "rgba(15, 118, 110, 0.16)",
+      oceanBlue: "#0284C7",
+      canvasFilter: "grayscale(0.26) brightness(1.16) contrast(0.95)",
+      watermarkColor: "rgba(15, 23, 42, 0.45)",
+      eyebrowColor: "rgba(180, 83, 9, 0.92)",
+      chapterBarBg: "rgba(255, 255, 255, 0.84)",
+      chapterInactive: "rgba(15, 23, 42, 0.40)",
+      chapterPast: "rgba(15, 23, 42, 0.64)",
+      stageBorder: "rgba(15, 23, 42, 0.18)",
+      vignetteBg:
+        "radial-gradient(96% 90% at 48% 50%, rgba(244,246,249,0.0) 64%, rgba(15,23,42,0.12) 100%), " +
+        "linear-gradient(180deg, rgba(244,246,249,0.28) 0%, rgba(244,246,249,0.0) 14%, rgba(244,246,249,0.0) 84%, rgba(244,246,249,0.34) 100%)",
+    },
+  };
+  const _RAW_THEME = (_URL_QS.get("theme") || "navy").toLowerCase();
+  const THEME_NAME = Object.prototype.hasOwnProperty.call(THEMES, _RAW_THEME) ? _RAW_THEME : "navy";
+  const ACTIVE_THEME = THEMES[THEME_NAME];
+
   const COLORS = {
-    bg: "#05070B",
-    surfaceDeep: "#0B1220",
-    surfaceGlass: "rgba(11, 18, 32, 0.78)",
-    ink: "#F8FAFC",
-    muted: "#CBD5E1",
-    soft: "#94A3B8",
-    rule: "rgba(248, 250, 252, 0.16)",
-    gold: "#FFB800",
-    goldDim: "rgba(255, 184, 0, 0.22)",
-    red: "#FF3B30",
-    redDim: "rgba(255, 59, 48, 0.22)",
-    cyan: "#00E5A8",
-    cyanDim: "rgba(0, 229, 168, 0.20)",
-    oceanBlue: "#38BDF8",
+    bg: ACTIVE_THEME.bg,
+    surfaceDeep: ACTIVE_THEME.surfaceDeep,
+    surfaceGlass: ACTIVE_THEME.surfaceGlass,
+    ink: ACTIVE_THEME.ink,
+    muted: ACTIVE_THEME.muted,
+    soft: ACTIVE_THEME.soft,
+    rule: ACTIVE_THEME.rule,
+    gold: ACTIVE_THEME.gold,
+    goldDim: ACTIVE_THEME.goldDim,
+    red: ACTIVE_THEME.red,
+    redDim: ACTIVE_THEME.redDim,
+    cyan: ACTIVE_THEME.cyan,
+    cyanDim: ACTIVE_THEME.cyanDim,
+    oceanBlue: ACTIVE_THEME.oceanBlue,
   };
 
   // STRICT CHINESE FONT LOCK
@@ -95,21 +181,21 @@ window.MAP_V5 = (function () {
         width: ${IS_LANDSCAPE_16X9 ? "1920px" : "1080px"};
         height: ${IS_LANDSCAPE_16X9 ? "1080px" : "1920px"};
         overflow: hidden;
-        background: #05070B; font-family: ${SANS};
+        background: ${ACTIVE_THEME.bg}; font-family: ${SANS};
       }
       #frame-9x16 {
         position: relative;
         width: ${IS_LANDSCAPE_16X9 ? "1920px" : "1080px"};
         height: ${IS_LANDSCAPE_16X9 ? "1080px" : "1920px"};
         overflow: hidden;
-        background: #05070B;
+        background: ${ACTIVE_THEME.bg};
       }
       #stage-bin {
         position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
         z-index: 0; pointer-events: none; overflow: hidden;
       }
       #chrome-cover {
-        position: absolute; inset: 0; z-index: 2; background: #05070B;
+        position: absolute; inset: 0; z-index: 2; background: ${ACTIVE_THEME.bg};
       }
       #ep-eyebrow {
         position: absolute;
@@ -118,7 +204,7 @@ window.MAP_V5 = (function () {
         z-index: 20;
         display: flex; align-items: center; justify-content: space-between;
         font: 700 16px/1 ${SANS}; letter-spacing: 1.5px;
-        color: rgba(255, 184, 0, 0.86);
+        color: ${ACTIVE_THEME.eyebrowColor};
       }
       #chapter-bar {
         position: absolute;
@@ -127,22 +213,22 @@ window.MAP_V5 = (function () {
         z-index: 20;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 4px;
-        border-top: 1px solid rgba(248, 250, 252, 0.14);
-        ${IS_LANDSCAPE_16X9 ? "background: rgba(5, 7, 11, 0.62); border-radius: 6px;" : ""}
+        border-top: 1px solid ${ACTIVE_THEME.rule};
+        ${IS_LANDSCAPE_16X9 ? `background: ${ACTIVE_THEME.chapterBarBg}; border-radius: 6px;` : ""}
       }
       .ch-item {
         position: relative; flex: 1; text-align: center;
         font: 700 19px/46px ${SANS}; letter-spacing: 0.4px;
-        color: rgba(248, 250, 252, 0.36);
+        color: ${ACTIVE_THEME.chapterInactive};
       }
-      .ch-item.past { color: rgba(248, 250, 252, 0.58); }
-      .ch-item.active { color: #F8FAFC; }
+      .ch-item.past { color: ${ACTIVE_THEME.chapterPast}; }
+      .ch-item.active { color: ${ACTIVE_THEME.ink}; }
       .ch-item.active::after {
         content: ""; position: absolute; left: 10%; right: 10%; bottom: 2px; height: 3px;
-        background: #FFB800;
+        background: ${ACTIVE_THEME.gold};
       }
       .ch-sep {
-        width: 1px; height: 16px; background: rgba(248, 250, 252, 0.14); flex: 0 0 1px;
+        width: 1px; height: 16px; background: ${ACTIVE_THEME.rule}; flex: 0 0 1px;
       }
       #stage-16x9 {
         position: absolute;
@@ -151,26 +237,24 @@ window.MAP_V5 = (function () {
         width: 1080px; height: 608px;
         transform-origin: ${IS_LANDSCAPE_16X9 ? "top left" : "top center"};
         transform: ${IS_LANDSCAPE_16X9 ? "scale(1.777778)" : "scale(0.896296)"};
-        overflow: hidden; background: #05070B;
-        border-top: 1px solid rgba(255, 184, 0, 0.30);
-        border-bottom: 1px solid rgba(255, 184, 0, 0.30);
+        overflow: hidden; background: ${ACTIVE_THEME.bg};
+        border-top: 1px solid ${ACTIVE_THEME.stageBorder};
+        border-bottom: 1px solid ${ACTIVE_THEME.stageBorder};
       }
       #bg-canvas, #hud {
         position: absolute; inset: 0; width: 1080px; height: 608px; pointer-events: none;
       }
-      #bg-canvas { z-index: 3; }
+      #bg-canvas { z-index: 3; filter: ${ACTIVE_THEME.canvasFilter}; }
       #hud { z-index: 12; }
       .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
       #vignette {
         position: absolute; inset: 0; z-index: 5; pointer-events: none;
-        background:
-          radial-gradient(96% 90% at 48% 50%, rgba(11,18,32,0.0) 56%, rgba(5,7,11,0.44) 100%),
-          linear-gradient(180deg, rgba(5,7,11,0.30) 0%, rgba(5,7,11,0.0) 16%, rgba(5,7,11,0.0) 80%, rgba(5,7,11,0.54) 100%);
+        background: ${ACTIVE_THEME.vignetteBg};
       }
       #watermark {
         position: absolute; top: 12px; left: 72px; z-index: 18; pointer-events: none;
         font: 700 15px/1 ${SANS}; letter-spacing: 2px;
-        color: rgba(248, 250, 252, 0.44);
+        color: ${ACTIVE_THEME.watermarkColor};
       }
     `;
     document.head.appendChild(style);
@@ -1058,6 +1142,7 @@ window.MAP_V5 = (function () {
 
   return {
     STAGE_W, STAGE_H, MAX_HUD_W, SAFE, TAIL_LOCK_SEC,
+    THEME_NAME, THEMES,
     COLORS, SANS, MONO, EASE, clamp, lerp, slerpGeo, initTacticalScene,
   };
 })();

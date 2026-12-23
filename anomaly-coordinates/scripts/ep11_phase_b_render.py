@@ -297,7 +297,7 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
     cmd = [
         FFMPEG, "-y", "-v", "error",
         "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(FPS), "-i", "-",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+        "-fps_mode", "cfr", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "17",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         str(raw_mp4),
     ]
@@ -397,7 +397,7 @@ def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_
     v_filt = (
         v_norm
         + f"{c_in}concat=n={n}:v=1:a=0[vcat];"
-        + f"[vcat]subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
+        + f"[vcat]fps={FPS},setpts=N/({FPS}*TB),subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
     )
 
     subprocess.run(

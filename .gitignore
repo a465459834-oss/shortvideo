@@ -72,3 +72,7 @@ publisher/*.mp3
 publisher/*.wav
 publisher/*.csv
 publisher/*.xlsx
+
+# Isolated vertical_shorts pilot outputs & local BGM assets
+vertical_shorts/output/
+vertical_shorts/assets/bgm/

@@ -87,13 +87,13 @@ window.DME11 = (function () {
         position: absolute; inset: 0; z-index: 2; background: #05070B;
       }
       #ep-eyebrow {
-        position: absolute; top: 562px; left: 40px; right: 40px; height: 26px;
+        position: absolute; top: 562px; left: 72px; right: 72px; height: 26px;
         display: flex; align-items: center; justify-content: space-between;
         font: 700 16px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(245, 197, 66, 0.68);
       }
       #chapter-bar {
-        position: absolute; top: 598px; left: 24px; right: 24px; height: 48px;
+        position: absolute; top: 598px; left: 72px; right: 72px; height: 48px;
         display: flex; align-items: center; justify-content: space-between;
         padding: 0 4px;
         border-top: 1px solid rgba(255, 255, 255, 0.10);
@@ -124,7 +124,8 @@ window.DME11 = (function () {
       }
       #scene-layer {
         position: absolute; inset: 0; width: 1080px; height: 608px;
-        will-change: filter;
+        transform: translate3d(0, 0, 0);
+        will-change: transform, filter;
       }
       #map, #map2 { position: absolute; inset: 0; width: 1080px; height: 608px; }
       #map { z-index: 1; }
@@ -142,7 +143,7 @@ window.DME11 = (function () {
       }
       #hud { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
       #watermark {
-        position: absolute; top: 12px; left: 22px; z-index: 18; pointer-events: none;
+        position: absolute; top: 14px; left: 72px; z-index: 18; pointer-events: none;
         font: 700 15px/1 ${SANS}; letter-spacing: 2px;
         color: rgba(255, 255, 255, 0.45);
         text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92);
@@ -569,7 +570,8 @@ window.DME11 = (function () {
           type: "raster",
           source: "sat",
           paint: {
-            "raster-brightness-min": 0.06,
+            "raster-fade-duration": 0,
+              "raster-brightness-min": 0.06,
             "raster-brightness-max": brightMax == null ? 0.80 : brightMax,
             "raster-saturation": saturation == null ? -0.30 : saturation,
             "raster-contrast": contrast == null ? 0.22 : contrast,

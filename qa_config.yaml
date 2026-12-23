@@ -47,3 +47,20 @@ baseline_ep06:
   completion_5s: 0.2062
   completion_all: 0.0520
   avg_watch_s: 25.0
+themes:
+  default: "navy"
+  allowed: ["navy", "archival", "editorial"]
+profiles:
+  default: "landscape_180s"
+  landscape_180s:
+    width: 1920
+    height: 1080
+    duration_min_s: 45
+    duration_max_s: 240
+    require_tts_checks: true
+  vertical_music_48s:
+    width: 1080
+    height: 1920
+    duration_min_s: 40
+    duration_max_s: 65
+    require_tts_checks: false

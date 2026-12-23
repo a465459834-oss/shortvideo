@@ -1,19 +1,41 @@
 {
   "episode_id": "ep11_baarle_nassau",
-  "video": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\output\\ep11_baarle_nassau_release.mp4",
-  "duration_sec": 201.0,
-  "extracted_qa_frames": 107,
-  "qa_frames_dir": "D:\\vscode\\genimi\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep11_baarle_nassau\\qa_frames",
-  "hard_checks": {
-    "decode_ok": true,
-    "dark_void_ok": true,
-    "dark_void_violations": [],
-    "static_5s_ok": true,
-    "static_5s_violations": [],
-    "loudness_ok": true,
-    "integrated_lufs": -13.9,
-    "lra_lu": 2.4,
-    "true_peak_dbfs": -1.0
+  "gate_version": "2.2",
+  "mode": "STRICT",
+  "overall_status": "BLOCKED",
+  "red_failures": [
+    {
+      "rule_id": "R-END-07",
+      "stage": 3,
+      "message": "片尾收尾时长 0.80s 偏离允许区间 [0.35, 0.8]s"
+    }
+  ],
+  "yellow_warnings": [
+    {
+      "rule_id": "Y-CV-06",
+      "stage": 3,
+      "message": "OpenCV 高亮连通域叠显告警 (98 帧)"
+    }
+  ],
+  "overridden_rules": [],
+  "override_reason": "",
+  "diagnostic_tags": [],
+  "metrics_snapshot": {
+    "duration_s": 201.0,
+    "loudness_lufs": -13.97,
+    "silence_max_s": 0.0,
+    "static_violations": 0,
+    "header_edge_violations": 0
   },
-  "overall_status": "PASS"
+  "raw_measurements": {
+    "ebur128_parsed": true,
+    "probe_backend": "ffmpeg-skill",
+    "tts_provider": "edge",
+    "resolution": "1920x1080",
+    "min_font_px": 19,
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
+    "jitter_windows": []
+  }
 }

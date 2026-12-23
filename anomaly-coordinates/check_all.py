@@ -7,14 +7,14 @@
   - 每次合片渲染完成后必须执行: python anomaly-coordinates/scripts/gatekeeper.py --ep <ep_id> --stage final --video <mp4_path>
   - 只要返回非 0 退出码，必须自动根据报错项修复重跑，直到全部 PASS 才准汇报。
 
-任一硬门禁不通过即 exit(1) 报错打回，严禁带病交付：
-  1. 分镜节奏门禁：单集分镜数 >= 12 镜，且任意单镜时长 <= 9.0 秒；
-  2. HTML 反 PPT 门禁：
-     - 卡片说明短句（label / verdict / sub）严格 <= 10 汉字；
-     - 禁止横排三列并排卡片布局（>=3 张同屏卡片或 3 列网格）；
-     - 禁止 Consolas 渲染中文，强制使用 Microsoft YaHei；
-  3. 音轨品质门禁：
-     - 必须含 BGM 混音（bgm_embedded=True）且 ebur128 响度在 -14.0 ± 1.0 LUFS；
+# 任一硬门禁不通过即 exit(1) 报错打回，严禁带病交付：
+#   1. 分镜节奏门禁：单集分镜数 >= 12 镜，且任意单镜时长 <= 9.0 秒；
+#   2. HTML 反 PPT 门禁：
+#      - 卡片说明短句（label / verdict / sub）严格 <= 10 汉字；
+#      - 禁止横排三列并排卡片布局（>=3 张同屏卡片或 3 列网格）；
+#      - 禁止 Consolas 渲染中文，强制使用 Microsoft YaHei；
+#   3. 音轨品质门禁：
+#      - 必须含 BGM 混音（bgm_embedded=True）且 ebur128 响度符合 qa_config.yaml（-14.0 ± 1.5 LUFS）；
      - 全片 silencedetect 检测 0 处 >0.8s 静音空洞；
      - 成片总时长严格对齐「最后一句口播结束 + 0.35s」（±0.25s），零片尾黑屏死帧；
   4. 动态防站桩门禁：
@@ -117,12 +117,15 @@ def check_audio_and_video(ep_dir: Path, video_path: Path, timeline: dict, fails:
     if not timeline.get("bgm_embedded"):
         fails.append("[AUDIO] timeline 未标记 bgm_embedded=True（缺少 BGM 混音层）")
 
-    # 3) 静音空洞 > silence_max_s（统一读取 qa_config.yaml）
+    # 3) 静音空洞 > silence_max_s（统一读取 qa_config.yaml；工具失败必须硬报错，严禁静默放过）
     sil_limit = float(QA_CFG.get("silence_max_s", 0.8))
-    ok_s, s_json, _ = dg.run_ffmpeg_skill_json("silence.py", [str(video_path), "--list", "--min-silence", str(sil_limit)])
-    sil_segs = (s_json.get("silences") or s_json.get("segments") or []) if ok_s else []
-    if sil_segs:
-        fails.append(f"[AUDIO] 成片存在 {len(sil_segs)} 处 >{sil_limit}s 静音空洞: {sil_segs[:3]}")
+    ok_s, s_json, s_err = dg.run_ffmpeg_skill_json("silence.py", [str(video_path), "--list", "--min-silence", str(sil_limit)])
+    if not ok_s:
+        fails.append(f"[AUDIO] 静音检测 silence.py 执行失败（禁止静默放行）: {s_err[:200]}")
+    else:
+        sil_segs = s_json.get("silences") or s_json.get("segments") or []
+        if sil_segs:
+            fails.append(f"[AUDIO] 成片存在 {len(sil_segs)} 处 >{sil_limit}s 静音空洞: {sil_segs[:3]}")
 
     # 4) EBU R128 响度（统一走 ffmpeg-skill + qa_config.yaml，严禁兜底 -14.0）
     ok_l, l_json, l_err = dg.run_ffmpeg_skill_json("loudness.py", [str(video_path), "--measure-only"])

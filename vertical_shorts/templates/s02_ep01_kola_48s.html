@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>科拉超深钻孔 SG-3 · 48s 竖屏纯音乐图鉴</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #05080F;
+    font-family: 'Microsoft YaHei', sans-serif;
+  }
+  #stage {
+    display: block;
+    width: 1080px;
+    height: 1920px;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+<script>
+(function () {
+  "use strict";
+  const W = 1080;
+  const H = 1920;
+  const TOTAL_SEC = 48.0;
+  const SANS = "'Microsoft YaHei', sans-serif";
+  const MONO = "'Consolas', 'Courier New', monospace";
+
+  const cv = document.getElementById("stage");
+  const ctx = cv.getContext("2d");
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = (t) => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); };
+  const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+
+  // 严格遵守 anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/fact_sheet.md 核查红线
+  // 严禁出现: 1995 / 铁盖 / 12262m处180℃ / 钻到地幔 / 打通地球
+  const BEATS = [
+    { t0: 0.0,  t1: 6.0,  year: "1970-05-24", depth0: 0,     depth1: 1200,  temp0: 15,  temp1: 35,  tag: "开钻 · SG-3",      headline: "北极圈钻机启动，直指地壳深处",   sub: "科拉半岛 · 69.38°N 30.64°E", accent: "#FFB800" },
+    { t0: 6.0,  t1: 12.0, year: "1974",       depth0: 1200,  depth1: 5800,  temp0: 35,  temp1: 88,  tag: "3–6 km 岩缝",      headline: "岩缝渗出高压水，六公里现微体化石", sub: "换装 Uralmash-15000 钻机",     accent: "#38BDF8" },
+    { t0: 12.0, t1: 18.0, year: "1975",       depth0: 5800,  depth1: 7600,  temp0: 88,  temp1: 112, tag: "7,000 m 反转",     headline: "预测玄武岩落空，实测仍为花岗岩",   sub: "地震不连续面 ≠ 岩性界面",       accent: "#00E5A8" },
+    { t0: 18.0, t1: 24.0, year: "1979",       depth0: 7600,  depth1: 9583,  temp0: 112, temp1: 142, tag: "9,583 m 破纪录",   headline: "1979年超越美井，刷新世界最深",     sub: "1982年继续推进至 11,662 m",     accent: "#FFB800" },
+    { t0: 24.0, t1: 30.0, year: "1984",       depth0: 9583,  depth1: 12066, temp0: 142, temp1: 168, tag: "12,066 m 断钻",    headline: "万米深井突遭断钻，重开偏斜新孔",   sub: "1984 断钻 · 泥浆带异常氢气",    accent: "#FF3B30" },
+    { t0: 30.0, t1: 36.0, year: "1989",       depth0: 12066, depth1: 12262, temp0: 168, temp1: 175, tag: "12,262 m 极值",    headline: "第三孔定格一万两千二百六十二米",   sub: "人类垂深纪录 · 至今未被刷新",   accent: "#FFB800" },
+    { t0: 36.0, t1: 42.0, year: "1992",       depth0: 12262, depth1: 11882, temp0: 175, temp1: 180, tag: "第四孔 180℃",      headline: "第四孔11882米达180℃，岩层塑性卡钻", sub: "超预期高温迫使工程停工",        accent: "#FF3B30" },
+    { t0: 42.0, t1: 48.0, year: "1994-08",    depth0: 11882, depth1: 12262, temp0: 180, temp1: 180, tag: "1994-08 封存",     headline: "经费枯竭封存，仅穿透地壳三分之一", sub: "2008年测长纪录才被水平井超越",  accent: "#94A3B8" },
+  ];
+
+  const MILESTONES = [
+    { m: 3000,  label: "3 km · 岩缝高压水",       color: "#38BDF8" },
+    { m: 6000,  label: "6 km · 微体化石",         color: "#38BDF8" },
+    { m: 7000,  label: "7 km · 无玄武岩(仍花岗岩)", color: "#00E5A8" },
+    { m: 9583,  label: "1979 · 9,583 m 纪录",     color: "#FFB800" },
+    { m: 11662, label: "1982 · 11,662 m",         color: "#FFB800" },
+    { m: 11882, label: "1992 第四孔 · 180℃",      color: "#FF3B30" },
+    { m: 12066, label: "1984 · 12,066 m 断钻",    color: "#FF3B30" },
+    { m: 12262, label: "1989 第三孔 · 12,262 m",  color: "#FFB800" },
+  ];
+
+  function getBeat(t) {
+    for (let i = 0; i < BEATS.length; i++) {
+      if (t >= BEATS[i].t0 && t < BEATS[i].t1) return { idx: i, b: BEATS[i] };
+    }
+    return { idx: BEATS.length - 1, b: BEATS[BEATS.length - 1] };
+  }
+
+  function drawStrataBackground(t, depthM, tempC) {
+    // 1. Deep geological gradient that shifts warmer as temperature climbs
+    const heat = clamp((tempC - 80) / 110, 0, 1);
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0.0, "#050912");
+    bgGrad.addColorStop(0.28, "#0A1426");
+    bgGrad.addColorStop(0.62, `rgb(${Math.round(14 + 48 * heat)}, ${Math.round(20 - 6 * heat)}, ${Math.round(34 - 14 * heat)})`);
+    bgGrad.addColorStop(1.0, `rgb(${Math.round(22 + 95 * heat)}, ${Math.round(14 + 12 * heat)}, ${Math.round(20 - 6 * heat)})`);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Animated geological rock strata bands scrolling upward as drill descends
+    const scrollPx = (depthM / 12262) * 900 + t * 18;
+    ctx.save();
+    for (let i = -2; i < 24; i++) {
+      const yBase = ((i * 96 - (scrollPx % 96)) + 340);
+      if (yBase < 260 || yBase > 1520) continue;
+      ctx.beginPath();
+      ctx.moveTo(0, yBase);
+      for (let x = 0; x <= W; x += 90) {
+        const wave = Math.sin(x * 0.008 + i * 1.1 + t * 0.45) * 14 + Math.cos(x * 0.015 - i) * 6;
+        ctx.lineTo(x, yBase + wave);
+      }
+      ctx.strokeStyle = i % 3 === 0
+        ? `rgba(${Math.round(255 * heat + 56 * (1 - heat))}, ${Math.round(100 * heat + 189 * (1 - heat))}, ${Math.round(60 * heat + 248 * (1 - heat))}, 0.16)`
+        : "rgba(148, 163, 184, 0.09)";
+      ctx.lineWidth = i % 3 === 0 ? 2 : 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Subtle sonar scanline
+    const sy = 340 + ((t * 140) % 1120);
+    const sg = ctx.createLinearGradient(0, sy - 28, 0, sy + 28);
+    sg.addColorStop(0, "rgba(0,229,168,0)");
+    sg.addColorStop(0.5, "rgba(0,229,168,0.12)");
+    sg.addColorStop(1, "rgba(0,229,168,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, sy - 28, W, 56);
+  }
+
+  function drawBoreholeShaft(t, depthM, tempC, beatIdx) {
+    const shaftX = 330;
+    const topY = 430;
+    const botY = 1410;
+    const shaftH = botY - topY;
+    const maxScaleM = 13500;
+    const mToY = (m) => topY + (clamp(m, 0, maxScaleM) / maxScaleM) * shaftH;
+
+    // Ground horizon line at topY
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 184, 0, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(72, topY);
+    ctx.lineTo(940, topY);
+    ctx.stroke();
+
+    ctx.font = `700 22px ${SANS}`;
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("地表 0 m · 科拉半岛", 76, topY - 14);
+
+    // Depth scale ticks on left
+    ctx.font = `700 20px ${MONO}`;
+    ctx.fillStyle = "rgba(203, 213, 225, 0.55)";
+    for (let km = 0; km <= 13; km += 2) {
+      const yy = mToY(km * 1000);
+      ctx.fillRect(76, yy, 22, 2);
+      ctx.fillText(`${km} km`, 108, yy + 7);
+    }
+
+    // Outer casing glow
+    const tipY = mToY(depthM);
+    const heat = clamp((tempC - 110) / 80, 0, 1);
+
+    // High-temp plasticity squeeze zone around 11,882m when beat >= 6
+    if (beatIdx >= 6) {
+      const hotY = mToY(11882);
+      const rad = 120 + Math.sin(t * 7) * 14;
+      const hg = ctx.createRadialGradient(shaftX, hotY, 12, shaftX, hotY, rad);
+      hg.addColorStop(0, "rgba(255, 59, 48, 0.52)");
+      hg.addColorStop(0.55, "rgba(255, 120, 40, 0.20)");
+      hg.addColorStop(1, "rgba(255, 59, 48, 0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(shaftX, hotY, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Shaft wall
+    ctx.fillStyle = "rgba(5, 8, 15, 0.85)";
+    ctx.fillRect(shaftX - 18, topY, 36, shaftH);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(shaftX - 18, topY, 36, shaftH);
+
+    // Active drill string (with slight S-bend vibration during 180°C plasticity beat)
+    ctx.beginPath();
+    ctx.moveTo(shaftX, topY);
+    const steps = 32;
+    for (let s = 1; s <= steps; s++) {
+      const u = s / steps;
+      const py = lerp(topY, tipY, u);
+      const wobble = beatIdx === 6
+        ? Math.sin(u * 14 + t * 18) * (7 * u)
+        : (beatIdx === 4 ? Math.sin(u * 18 + t * 24) * (5 * u) : 0);
+      ctx.lineTo(shaftX + wobble, py);
+    }
+    ctx.strokeStyle = heat > 0.6 ? "#FF3B30" : "#FFB800";
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    // Glowing drill bit tip
+    const pulse = 1 + 0.25 * Math.sin(t * 10);
+    const tg = ctx.createRadialGradient(shaftX, tipY, 2, shaftX, tipY, 34 * pulse);
+    tg.addColorStop(0, "#FFFFFF");
+    tg.addColorStop(0.35, heat > 0.5 ? "#FF3B30" : "#FFB800");
+    tg.addColorStop(1, "rgba(255, 59, 48, 0)");
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.arc(shaftX, tipY, 34 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Milestones on right side of shaft (strictly x <= 930 to avoid Douyin right icons!)
+    for (const ms of MILESTONES) {
+      const my = mToY(ms.m);
+      const reached = depthM >= ms.m - 80 || (beatIdx >= 6 && ms.m <= 12262);
+      ctx.globalAlpha = reached ? 1.0 : 0.22;
+      ctx.strokeStyle = ms.color;
+      ctx.lineWidth = reached ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(shaftX + 20, my);
+      ctx.lineTo(shaftX + 76, my);
+      ctx.stroke();
+
+      ctx.fillStyle = ms.color;
+      ctx.beginPath();
+      ctx.arc(shaftX + 20, my, reached ? 5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = `700 24px ${SANS}`;
+      ctx.fillStyle = reached ? "#F8FAFC" : "#94A3B8";
+      ctx.fillText(ms.label, shaftX + 86, my + 8);
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Crust scale bar (12.26km / 35km = ~1/3) in final beat
+    if (beatIdx === 7) {
+      const bx = 76, by = 1440, bw = 820, bh = 22;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = "#FFB800";
+      ctx.fillRect(bx, by, bw * (12.262 / 35.0), bh);
+      ctx.font = `700 22px ${SANS}`;
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("12.26 km / 35 km 大陆地壳（仅约 1/3）", bx, by - 10);
+    }
+    ctx.restore();
+  }
+
+  function drawHeaderHUD(b, depthM, tempC) {
+    ctx.save();
+    // Top eyebrow (below top safe margin y>=110)
+    ctx.font = `700 24px ${SANS}`;
+    ctx.fillStyle = "rgba(255, 184, 0, 0.90)";
+    ctx.fillText("经纬卷宗 · 竖屏地质图鉴", 72, 136);
+    ctx.font = `700 22px ${MONO}`;
+    ctx.fillStyle = "rgba(203, 213, 225, 0.72)";
+    ctx.fillText("SG-3 // 69.38°N 30.64°E", 610, 136);
+
+    // Top rule
+    ctx.fillStyle = "rgba(248, 250, 252, 0.16)";
+    ctx.fillRect(72, 156, 860, 2);
+
+    // Year badge & Giant Depth Counter & Temp
+    ctx.fillStyle = "rgba(11, 18, 32, 0.84)";
+    ctx.fillRect(72, 178, 860, 186);
+    ctx.fillStyle = b.accent;
+    ctx.fillRect(72, 178, 6, 186);
+
+    // Year
+    ctx.font = `700 26px ${MONO}`;
+    ctx.fillStyle = b.accent;
+    ctx.fillText(b.year, 102, 222);
+
+    // Stage pill
+    ctx.font = `700 24px ${SANS}`;
+    ctx.fillStyle = "#CBD5E1";
+    ctx.fillText(b.tag, 310, 222);
+
+    // Giant Depth Readout
+    const depthStr = `${Math.round(depthM).toLocaleString("en-US")} m`;
+    ctx.font = `700 76px ${MONO}`;
+    ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(depthStr, 100, 326);
+
+    // Temperature Readout on right of card
+    ctx.font = `700 22px ${SANS}`;
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("井底实测温", 690, 222);
+    ctx.font = `700 58px ${MONO}`;
+    ctx.fillStyle = tempC >= 165 ? "#FF3B30" : "#38BDF8";
+    ctx.fillText(`${Math.round(tempC)}℃`, 690, 318);
+    ctx.restore();
+  }
+
+  function drawBottomCaption(b, localU) {
+    const fade = clamp(Math.min(localU / 0.12, (1 - localU) / 0.10), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = easeOut(fade);
+
+    // Safe bottom punchline card (y: 1490..1690, above Douyin bottom bar y<1740, x<=930)
+    ctx.fillStyle = "rgba(11, 18, 32, 0.88)";
+    ctx.fillRect(72, 1495, 860, 176);
+    ctx.fillStyle = b.accent;
+    ctx.fillRect(72, 1495, 860, 4);
+
+    ctx.font = `900 42px ${SANS}`;
+    ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(b.headline, 104, 1574);
+
+    ctx.font = `700 26px ${SANS}`;
+    ctx.fillStyle = "#CBD5E1";
+    ctx.fillText(b.sub, 104, 1632);
+    ctx.restore();
+  }
+
+  function renderAt(sec) {
+    const t = clamp(Number(sec) || 0, 0, TOTAL_SEC);
+    const { idx, b } = getBeat(t);
+    const localU = clamp((t - b.t0) / Math.max(0.01, b.t1 - b.t0), 0, 1);
+    const eu = easeInOut(localU);
+    const depthM = lerp(b.depth0, b.depth1, eu);
+    const tempC = lerp(b.temp0, b.temp1, eu);
+
+    drawStrataBackground(t, depthM, tempC);
+    drawBoreholeShaft(t, depthM, tempC, idx);
+    drawHeaderHUD(b, depthM, tempC);
+    drawBottomCaption(b, localU);
+
+    // Progress bar at top
+    ctx.fillStyle = "rgba(248, 250, 252, 0.14)";
+    ctx.fillRect(72, 1700, 860, 5);
+    ctx.fillStyle = b.accent;
+    ctx.fillRect(72, 1700, 860 * (t / TOTAL_SEC), 5);
+  }
+
+  window.__SIM_LEN__ = TOTAL_SEC;
+  window.__READY__ = true;
+  window.seekTo = renderAt;
+  window.__SEEK__ = renderAt;
+  renderAt(0);
+})();
+</script>
+</body>
+</html>

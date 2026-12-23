@@ -18,14 +18,19 @@
 """
 import argparse
 import asyncio
+import base64
 import difflib
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
+import uuid
 from pathlib import Path
 
 import edge_tts
@@ -33,8 +38,177 @@ import imageio_ffmpeg
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = ROOT.parent
 CONFIG_PATH = ROOT / "config.yaml"
+QA_CONFIG_PATH = REPO_ROOT / "qa_config.yaml"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+try:
+    import domino_gate as _dg
+except Exception:
+    _dg = None
+
+
+def load_dotenv_into_env(env_path: Path | None = None) -> None:
+    """加载仓库根目录 .env（不覆盖已存在的进程环境变量）。"""
+    p = env_path or (REPO_ROOT / ".env")
+    if not p.exists():
+        return
+    for raw in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+def resolve_tts_provider(cli_tts: str | None) -> str:
+    """优先级：CLI --tts > .env TTS_PROVIDER > qa_config.yaml tts.default_provider > 'edge'。"""
+    load_dotenv_into_env()
+    allowed = ("edge", "deepseek", "volc")
+    default_prov = "edge"
+    if QA_CONFIG_PATH.exists():
+        try:
+            qcfg = yaml.safe_load(QA_CONFIG_PATH.read_text(encoding="utf-8")) or {}
+            tts_cfg = qcfg.get("tts") or {}
+            default_prov = str(tts_cfg.get("default_provider") or "edge").strip().lower()
+            if tts_cfg.get("allowed_providers"):
+                allowed = tuple(str(x).strip().lower() for x in tts_cfg["allowed_providers"])
+        except Exception:
+            pass
+    chosen = (cli_tts or os.environ.get("TTS_PROVIDER") or default_prov or "edge").strip().lower()
+    if chosen not in allowed:
+        raise ValueError(f"Unsupported TTS provider '{chosen}'. Allowed: {allowed}")
+    return chosen
+
+
+def _is_missing_secret(val: str | None) -> bool:
+    s = (val or "").strip()
+    if not s:
+        return True
+    low = s.lower()
+    return low.startswith("your_") or low.endswith("_here") or "placeholder" in low
+
+
+def validate_tts_provider(provider: str, fallback_edge: bool = False) -> str:
+    """在合成前强校验第三方 TTS 密钥；缺 Key 明确报错，仅显式 --fallback-edge 才允许回退到 edge。"""
+    if provider == "edge":
+        return "edge"
+    missing = []
+    if provider == "deepseek":
+        if _is_missing_secret(os.environ.get("DEEPSEEK_API_KEY")):
+            missing.append("DEEPSEEK_API_KEY")
+    elif provider == "volc":
+        for k in ("VOLC_APP_ID", "VOLC_ACCESS_TOKEN", "VOLC_VOICE_ID"):
+            if _is_missing_secret(os.environ.get(k)):
+                missing.append(k)
+    if missing:
+        msg = f"[TTS ERROR] Provider '{provider}' requires env var(s): {', '.join(missing)}. Set them in .env or shell."
+        if fallback_edge:
+            log(f"{msg} (--fallback-edge enabled -> falling back to 'edge')")
+            return "edge"
+        raise RuntimeError(msg)
+    return provider
+
+
+def synth_deepseek_tts(tts_text: str, out_mp3: Path) -> list[dict]:
+    """DeepSeek TTS REST 适配器（POST https://api.deepseek.com/v1/tools/tts）。无字级时间戳时返回 []。"""
+    api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    voice_id = os.environ.get("DEEPSEEK_VOICE_ID", "").strip() or "default"
+    endpoint = os.environ.get("DEEPSEEK_TTS_URL", "https://api.deepseek.com/v1/tools/tts").strip()
+    payload = json.dumps({
+        "model": "deepseek-tts",
+        "voice": voice_id,
+        "input": tts_text,
+        "response_format": "mp3",
+    }, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            audio_bytes = resp.read()
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"DeepSeek TTS HTTP {exc.code}: {body}") from exc
+    if not audio_bytes or len(audio_bytes) < 256:
+        raise RuntimeError("DeepSeek TTS returned empty/invalid audio payload")
+    out_mp3.write_bytes(audio_bytes)
+    return []
+
+
+def synth_volc_tts(tts_text: str, out_mp3: Path) -> list[dict]:
+    """火山引擎（豆包 TTS）适配器。无字级时间戳时返回 []。"""
+    app_id = os.environ.get("VOLC_APP_ID", "").strip()
+    token = os.environ.get("VOLC_ACCESS_TOKEN", "").strip()
+    voice_id = os.environ.get("VOLC_VOICE_ID", "").strip()
+    cluster = os.environ.get("VOLC_CLUSTER", "volcano_tts").strip()
+    endpoint = os.environ.get("VOLC_TTS_URL", "https://openspeech.bytedance.com/api/v1/tts").strip()
+    payload = json.dumps({
+        "app": {"appid": app_id, "token": token, "cluster": cluster},
+        "user": {"uid": "domino_phase_a"},
+        "audio": {"voice_type": voice_id, "encoding": "mp3", "speed_ratio": 1.0},
+        "request": {
+            "reqid": str(uuid.uuid4()),
+            "text": tts_text,
+            "text_type": "plain",
+            "operation": "query",
+        },
+    }, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer;{token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"Volcengine TTS HTTP {exc.code}: {body}") from exc
+    if int(data.get("code", -1)) != 3000 or not data.get("data"):
+        raise RuntimeError(f"Volcengine TTS failed: code={data.get('code')} msg={data.get('message')}")
+    out_mp3.write_bytes(base64.b64decode(data["data"]))
+    return []
+
+
+async def synth_sentence_with_provider(
+    provider: str,
+    fallback_edge: bool,
+    tts_text: str,
+    voice: str,
+    rate: str,
+    pitch: str,
+    out_mp3: Path,
+) -> list[dict]:
+    if provider == "edge":
+        return await synth_whole_sentence(tts_text, voice, rate, pitch, out_mp3)
+    try:
+        if provider == "deepseek":
+            return synth_deepseek_tts(tts_text, out_mp3)
+        if provider == "volc":
+            return synth_volc_tts(tts_text, out_mp3)
+        raise ValueError(f"Unknown TTS provider: {provider}")
+    except Exception as exc:
+        if fallback_edge:
+            log(f"  [TTS FALLBACK] {provider} failed ({exc}); falling back to edge")
+            return await synth_whole_sentence(tts_text, voice, rate, pitch, out_mp3)
+        raise
 
 # 内置发音纠偏字典（仅作用于 TTS 输入文本，硬字幕保留规范简体汉字）
 BUILTIN_PRONUNCIATION_MAP = {
@@ -390,7 +564,16 @@ def run_readonly_whisper_audit(segments_meta: list[dict]) -> list[dict]:
     return report
 
 
-async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", use_whisper: bool = True, allow_any_duration: bool = False):
+async def run_phase_a(
+    ep_id: str,
+    storyboard_name: str = "storyboard_v4.json",
+    use_whisper: bool = True,
+    allow_any_duration: bool = False,
+    tts_provider: str | None = None,
+    fallback_edge: bool = False,
+):
+    requested_provider = resolve_tts_provider(tts_provider)
+    active_provider = validate_tts_provider(requested_provider, fallback_edge=fallback_edge)
     acfg = load_global_audio_config()
     ep_dir = ROOT / "data" / "episodes" / ep_id
     sb_path = ep_dir / storyboard_name
@@ -427,7 +610,7 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
     seg_counter = 0
     last_vo_end_global_ms = 0
 
-    log(f"[STEP 1/4] Whole-sentence Edge-TTS ({acfg['voice']}, pitch={acfg['pitch']}) | scenes={len(scenes)}")
+    log(f"[STEP 1/4] Whole-sentence TTS provider={active_provider} ({acfg['voice']}, pitch={acfg['pitch']}) | scenes={len(scenes)}")
 
     for s_idx, sc in enumerate(scenes):
         sid = sc["id"]
@@ -473,7 +656,9 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
 
             raw_mp3 = seg_dir / f"{seg_id}.mp3"
             clean_wav = work_dir / f"{seg_id}_clean.wav"
-            boundaries = await synth_whole_sentence(tts_effective, acfg["voice"], rate, acfg["pitch"], raw_mp3)
+            boundaries = await synth_sentence_with_provider(
+                active_provider, fallback_edge, tts_effective, acfg["voice"], rate, acfg["pitch"], raw_mp3
+            )
             lead_trim_ms, dur_ms = trim_and_fade_segment(raw_mp3, clean_wav)
             dur_ms_int = int(round(dur_ms))
 
@@ -747,6 +932,7 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
     qa_report_path.write_text(json.dumps({
         "episode_id": ep_id,
         "schema": "phase_a_v3_whole_sentence_hard_gate",
+        "tts_provider": active_provider,
         "pronunciation_overrides": pmap,
         "bgm_embedded": True,
         "bgm_source": str(bgm_path.relative_to(ROOT)),
@@ -764,6 +950,7 @@ async def run_phase_a(ep_id: str, storyboard_name: str = "storyboard_v4.json", u
     timeline_json.write_text(json.dumps({
         "schema_version": "global_phase_a_v3_whole_sentence",
         "episode_id": ep_id,
+        "tts_provider": active_provider,
         "phase_a_status": "LOCKED_HARD_ASSERT_PASS",
         "fps": fps,
         "total_frames_30fps": ms_to_frame(total_ms, fps),
@@ -799,12 +986,20 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="《经纬卷宗 · 时空多米诺》Phase A V3 整句连贯音轨与硬断言流水线")
     ap.add_argument("--ep", required=True, help="Episode folder name under data/episodes/")
     ap.add_argument("--storyboard", default="storyboard_v4.json")
+    ap.add_argument("--tts", choices=["edge", "deepseek", "volc"], default=None, help="TTS engine (overrides .env TTS_PROVIDER)")
+    ap.add_argument("--fallback-edge", action="store_true", help="Explicitly allow fallback to edge on third-party TTS failure")
     ap.add_argument("--no-whisper", action="store_true", help="Skip read-only faster-whisper audit")
     ap.add_argument("--allow-any-duration", action="store_true", help="Bypass 90-120s duration assert for debug")
     args = ap.parse_args()
-    asyncio.run(run_phase_a(
-        args.ep,
-        args.storyboard,
-        use_whisper=(not args.no_whisper),
-        allow_any_duration=args.allow_any_duration,
-    ))
+    try:
+        asyncio.run(run_phase_a(
+            args.ep,
+            args.storyboard,
+            use_whisper=(not args.no_whisper),
+            allow_any_duration=args.allow_any_duration,
+            tts_provider=args.tts,
+            fallback_edge=args.fallback_edge,
+        ))
+    except Exception as exc:
+        print(str(exc), file=sys.stderr, flush=True)
+        sys.exit(1)

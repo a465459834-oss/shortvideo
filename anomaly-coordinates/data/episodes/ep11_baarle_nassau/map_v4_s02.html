@@ -146,7 +146,7 @@
               bg: COLORS.red, sub: "北布拉班特省 × 安特卫普省交界带", dx: 24, dy: -36, size: 20,
               alpha: easeOut(clamp((t - 1.2) / 0.5, 0, 1)) * st12Out,
             });
-            kCur.drawStatPopup(t < tS1Mid ? "西欧 · 荷比边境" : "省界交错带", "三级推近锁定巴勒纳绍坐标", 46, 110, {
+            kCur.drawStatPopup(t < tS1Mid ? "西欧 · 荷比边境" : "省界交错带", "三级推近锁定巴勒纳绍坐标", 72, 110, {
               size: 50, subSize: 22, color: COLORS.gold, alpha: easeOut(clamp(t / 0.4, 0, 1)) * st12Out,
             });
             ctx.restore();
@@ -161,7 +161,7 @@
           // Layer 1 (0.3s+ clean Dutch sovereign satellite anchor): subtle blue sovereignty tag
           const nlBaseTagOut = 1 - clamp((t - (tBe26 - 0.5)) / 0.35, 0, 1);
           if (nlBaseTagOut > 0.01) {
-            k2.drawStatPopup("荷兰主权底图", "国界被彻底打碎成一地拼图", 46, 110, {
+            k2.drawStatPopup("荷兰主权底图", "国界被彻底打碎成一地拼图", 72, 110, {
               size: 48, subSize: 22, color: COLORS.nlBlue, alpha: a3 * nlBaseTagOut,
             });
           }
@@ -218,7 +218,7 @@
           // Layer 4: Left-Safe-Zone Live Chessboard Counter -> Clean Matryoshka Verdict Card!
           if (t >= tBe26 - 0.3) {
             const ca = easeOut(clamp((t - (tBe26 - 0.3)) / 0.4, 0, 1)) * a3;
-            const cx = 42, cy = 46, cw = 424, ch = droppedNl > 0 ? 228 : 154;
+            const cx = 72, cy = 68, cw = 424, ch = droppedNl > 0 ? 228 : 154;
             k2.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: ca });
             ctx.save();
             ctx.globalAlpha = ca;

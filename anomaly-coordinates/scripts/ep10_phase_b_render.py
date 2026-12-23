@@ -79,9 +79,12 @@ SCENE_HTML_MAP = {
 
 REQUIRED_SUB_TERMS = [
     "森特勒利亚", "寂静岭", "300英尺", "3,700英亩", "2,100个",
-    "61号公路", "4,200万美元", "17927", "荷比边境小镇巴勒纳绍",
+    "61号公路", "4,200万美元", "17927",
 ]
-FORBIDDEN_SUB_TERMS = ["河比边境", "深延着", "一七九二七", "Everything is possible"]
+FORBIDDEN_SUB_TERMS = [
+    "河比边境", "深延着", "一七九二七", "Everything is possible",
+    "为封死", "垦食", "水交不透", "扭曲军裂", "人烧速率", "森特拉利亚",
+]
 
 
 def log(msg: str):
@@ -255,7 +258,7 @@ async def render_scene_raw(page, port: int, sc: dict, q: dict) -> Path:
     cmd = [
         FFMPEG, "-y", "-v", "error",
         "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(FPS), "-i", "-",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+        "-fps_mode", "cfr", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "17",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         str(raw_mp4),
     ]
@@ -352,7 +355,7 @@ def assemble_final_with_locked_audio(raw_paths: list[Path], timeline: dict, srt_
     v_filt = (
         v_norm
         + f"{c_in}concat=n={n}:v=1:a=0[vcat];"
-        + f"[vcat]subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
+        + f"[vcat]fps={FPS},setpts=N/({FPS}*TB),subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]"
     )
 
     subprocess.run(

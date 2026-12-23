@@ -32,32 +32,32 @@
         getCamera(t, L, qs) {
           const tBelt = Number(qs.get("t_belt")) || 8.0;
           const tChim = Number(qs.get("t_chimney")) || 19.6;
-          // Act 1 (0..tBelt-0.5): Slow zoom over Centralia backing the transparent 30-story underground cutaway
-          if (t < tBelt - 0.5) {
-            const k = easeInOut(clamp(t / Math.max(1.5, tBelt - 0.5), 0, 1));
+          // Act 1 (0..tBelt-1.6): Slow zoom over Centralia backing the transparent 30-story underground cutaway
+          if (t < tBelt - 1.6) {
+            const k = easeInOut(clamp(t / Math.max(1.5, tBelt - 1.6), 0, 1));
             return {
               center: [lerp(CENTRALIA[0], -76.338, k), lerp(CENTRALIA[1], 40.803, k)],
-              zoom: lerp(13.4, 13.8, k),
-              pitch: lerp(44, 48, k),
-              bearing: lerp(10, 18, k),
+              zoom: lerp(13.4, 13.7, k),
+              pitch: lerp(44, 46, k),
+              bearing: lerp(10, 14, k),
             };
           }
-          // Act 2 (tBelt-0.5..tChim-0.5): Pull up to reveal full 8-mile / 3,700-acre burning anthracite corridor!
+          // Act 2 (tBelt-1.6..tChim-0.5): Pull out to wide-angle FIRST (completes by tBelt+0.15) BEFORE fire polygon fades in (zero yellow flash!)
           if (t < tChim - 0.5) {
-            const k = easeInOut(clamp((t - (tBelt - 0.5)) / 3.2, 0, 1));
+            const k = easeInOut(clamp((t - (tBelt - 1.6)) / 1.75, 0, 1));
             return {
-              center: [lerp(-76.338, -76.345, k), lerp(40.803, 40.796, k)],
-              zoom: lerp(13.8, 11.45, k),
-              pitch: lerp(48, 36, k),
-              bearing: lerp(18, 0, k),
+              center: [lerp(-76.338, -76.342, k), lerp(40.803, 40.788, k)],
+              zoom: lerp(13.7, 11.35, k),
+              pitch: lerp(46, 34, k),
+              bearing: lerp(14, 0, k),
             };
           }
           // Act 3 (tChim-0.5..end): Push back into burning ridge showing oxygen fissures & smoke vents
           const k = easeInOut(clamp((t - (tChim - 0.5)) / Math.max(2.0, L - (tChim - 0.5)), 0, 1));
           return {
-            center: [lerp(-76.345, -76.340, k), lerp(40.796, 40.803, k)],
-            zoom: lerp(11.45, 12.6, k),
-            pitch: lerp(36, 44, k),
+            center: [lerp(-76.342, -76.340, k), lerp(40.788, 40.803, k)],
+            zoom: lerp(11.35, 12.6, k),
+            pitch: lerp(34, 44, k),
             bearing: lerp(0, -10, k),
           };
         },
@@ -74,7 +74,7 @@
           const act1Out = 1 - clamp((t - (tBelt - 0.85)) / 0.40, 0, 1);
           const act1A = easeOut(clamp(t / 0.45, 0, 1)) * act1Out;
           if (act1A > 0.01) {
-            const x0 = 54, y0 = 66, w = 856, h = 442;
+            const x0 = 110, y0 = 66, w = 860, h = 442;
             const surfY = y0 + 78;
             const deepY = y0 + 392;
             const depthProg = easeOut(clamp((t - 0.25) / Math.max(1.8, t30f + 1.2), 0, 1));
@@ -167,51 +167,62 @@
               }
             }
 
-            // Massive 1.4x Chinese Depth Readout (Top-Right inside blueprint)
+            // Massive 1.4x Chinese Depth Readout (Top-Right inside blueprint) — dynamic synced meters!
             const curFt = Math.round(300 * depthProg);
+            const curMeters = curFt >= 298 ? 90 : Math.round(curFt * 0.3048);
             const curFloors = Math.round(30 * depthProg);
-            kit.drawStatPopup(`${curFt} 英尺深`, `约 90 米 · 相当于整整 ${curFloors} 层楼深`, x0 + w - 34, y0 + 150, {
+            kit.drawStatPopup(`${curFt} 英尺深`, `约 ${curMeters} 米 · 相当于整整 ${curFloors} 层楼深`, x0 + w - 34, y0 + 150, {
               align: "right", size: 58, subSize: 23, color: COLORS.ember, alpha: act1A,
             });
             ctx.restore();
           }
 
-          // ========== ACT 2: Full 8-Mile / 3,700-Acre Burning Corridor = 2,100 Football Fields (clears before Act 3!) ==========
-          const act2In = easeOut(clamp((t - (tBelt - 0.35)) / 0.45, 0, 1));
+          // ========== ACT 2: Full 8-Mile / 3,700-Acre Burning Corridor = 2,100 Football Fields (zero flash: fades in ONLY after wide-angle pullout!) ==========
+          const act2In = easeOut(clamp((t - (tBelt + 0.15)) / 0.85, 0, 1));
           const act2Out = 1 - clamp((t - (tChim - 0.80)) / 0.40, 0, 1);
           const act2A = act2In * act2Out;
           if (act2A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2A;
+            // Smooth opacity + horizontal reveal along coal seam (never covers full screen up close)
+            const revealW = lerp(160, STAGE_W, easeOut(clamp((t - (tBelt + 0.15)) / 1.4, 0, 1)));
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, revealW, STAGE_H);
+            ctx.clip();
             kit.drawRegionGlow(FIRE_CORRIDOR, {
-              fill: "rgba(255, 72, 24, 0.30)", stroke: COLORS.ember, lineWidth: 3.2, alpha: act2A,
+              fill: "rgba(255, 72, 24, 0.28)", stroke: COLORS.ember, lineWidth: 3.2, alpha: act2A,
             });
-            const seamP = easeOut(clamp((t - (tBelt - 0.2)) / 2.8, 0, 1));
+            ctx.restore();
+
+            const seamP = easeOut(clamp((t - (tBelt + 0.15)) / 2.6, 0, 1));
             const head = kit.drawPolylineGeo(SEAM_LINE, seamP, {
               color: COLORS.gold, width: 4.5, dashed: [10, 6], t, alpha: act2A,
             });
             if (head) kit.drawEmberGlow(head.x, head.y, 70, act2A, t);
 
             // Top-left bold 1.4x stats
-            kit.drawStatPopup("8 英里 · 3,700 英亩", "约 13 公里长 · 15 平方公里地下火带", 46, 114, {
+            kit.drawStatPopup("8 英里 · 3,700 英亩", "约 13 公里长 · 15 平方公里地下火带", 72, 114, {
               size: 50, subSize: 22, color: COLORS.gold, alpha: act2A,
             });
 
-            // 2,100 Football Fields impact comparison card bottom-left (right on tFields!)
+            // 2,100 Football Fields impact comparison card moved to BOTTOM-RIGHT dark forest area (exposing full orange coal belt!)
             if (t >= tFields - 0.2) {
               const fa = easeOut(clamp((t - (tFields - 0.2)) / 0.40, 0, 1)) * act2A;
-              const fx = 46, fy = 368, fw = 520, fh = 128;
+              const fw = 456, fh = 114;
+              const fx = STAGE_W - 76 - fw;
+              const fy = 390;
               kit.drawFrostedCard(fx, fy, fw, fh, {
                 bg: "rgba(38, 10, 8, 0.88)", border: COLORS.ember, accent: COLORS.ember, alpha: fa,
               });
               ctx.save();
               ctx.globalAlpha = fa;
-              ctx.font = `900 44px ${SANS}`;
+              ctx.font = `900 38px ${SANS}`;
               ctx.fillStyle = COLORS.amberHi;
-              ctx.fillText("= 2,100 个标准足球场", fx + 22, fy + 62);
-              ctx.font = `800 21px ${SANS}`;
+              ctx.fillText("= 2,100 个标准足球场", fx + 20, fy + 54);
+              ctx.font = `800 19px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
-              ctx.fillText("整片地下无烟煤层全在阴燃扩张！", fx + 22, fy + 104);
+              ctx.fillText("整片地下无烟煤层全在阴燃扩张！", fx + 20, fy + 92);
               ctx.restore();
             }
             ctx.restore();
@@ -257,15 +268,15 @@
             // Top-left Natural Chimney badge fades out cleanly BEFORE the verdict banner arrives (zero overlap!)
             const chimFadeOut = 1 - clamp((t - (tVerd - 1.85)) / 0.35, 0, 1);
             if (chimFadeOut > 0.01) {
-              kit.drawStatPopup("天然烟囱供氧回路", "裂缝与旧通风井源源不断抽入氧气", 46, 108, {
+              kit.drawStatPopup("天然烟囱供氧回路", "裂缝与旧通风井源源不断抽入氧气", 72, 108, {
                 size: 46, subSize: 22, color: COLORS.blue, alpha: a3 * chimFadeOut,
               });
             }
 
-            // Verdict banner cleanly positioned ABOVE the fire corridor & downward blue O2 arrows (Y: 54..152, >65px clear!)
+            // Verdict banner + intuitive "水浇不透 / 土埋不住" animated visual effects over the burning seam!
             if (t >= tVerd - 1.45) {
               const vk = easeOut(clamp((t - (tVerd - 1.45)) / 0.35, 0, 1));
-              const vx = 76, vy = 54, vw = 800, vh = 98;
+              const vx = 140, vy = 66, vw = 800, vh = 98;
               kit.drawFrostedCard(vx, vy, vw, vh, {
                 bg: "rgba(32, 8, 8, 0.90)", border: COLORS.redHi, accent: COLORS.redHi, alpha: a3 * vk,
               });
@@ -278,6 +289,40 @@
               ctx.font = `800 20px ${SANS}`;
               ctx.fillStyle = "#FFFFFF";
               ctx.fillText("百年采煤留下的地下迷宫已彻底失控", vx + vw / 2, vy + 82);
+              ctx.restore();
+
+              // Visual 1: Pouring water drops over left vent that vaporize into steam before extinguishing seam
+              const pW = map.project(vents[0]);
+              ctx.save();
+              ctx.globalAlpha = a3 * vk;
+              for (let d = 0; d < 8; d++) {
+                const ph = (t * 2.4 + d * 0.19) % 1;
+                const wx = pW.x - 18 + (d % 4) * 12;
+                const wy = pW.y - 72 + ph * 64;
+                ctx.fillStyle = `rgba(56, 189, 248, ${(1 - ph) * 0.95})`;
+                ctx.beginPath();
+                ctx.ellipse(wx, wy, 2.8, 6.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              // Visual 2: Earth/soil mound piled over right vent with red fire cracks still glowing through!
+              const pE = map.project(vents[2]);
+              ctx.fillStyle = "rgba(120, 82, 48, 0.88)";
+              ctx.strokeStyle = "#A16207";
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(pE.x - 34, pE.y + 8);
+              ctx.quadraticCurveTo(pE.x, pE.y - 30, pE.x + 34, pE.y + 8);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              // Glowing fire crack breaking through the dirt mound
+              ctx.strokeStyle = COLORS.ember;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(pE.x - 6, pE.y + 6);
+              ctx.lineTo(pE.x + 2, pE.y - 10);
+              ctx.lineTo(pE.x + 8, pE.y - 20);
+              ctx.stroke();
               ctx.restore();
             }
           }

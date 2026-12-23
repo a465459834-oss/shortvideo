@@ -83,7 +83,7 @@
             kit0.drawPulse(pw.x, pw.y, COLORS.cyan, t, { maxR: 26, count: 2, alpha: act1Out });
 
             // Top-Left Enlarged H7 Stat Card
-            const cx = 42, cy = 48, cw = 480, ch = 152;
+            const cx = 72, cy = 68, cw = 480, ch = 152;
             kit0.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: act1Out });
             ctx.font = `800 18px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
@@ -184,7 +184,7 @@
             kit1.drawPill(pM.x, pM.y, "NL · 荷兰侧", { bg: COLORS.nlDeep, dx: -36, dy: -46, size: 20, alpha: act2A });
             kit1.drawPill(pM.x, pM.y, "B · 比利时侧", { bg: "#B45309", dx: 36, dy: 42, size: 20, alpha: act2A });
 
-            kit1.drawStatPopup("无围墙 · 无铁丝网", "白色十字砖与金属铁钉直接标出国界", 46, 110, {
+            kit1.drawStatPopup("无围墙 · 无铁丝网", "白色十字砖与金属铁钉直接标出国界", 72, 110, {
               size: 48, subSize: 22, color: "#FFFFFF", alpha: act2A,
             });
             ctx.restore();

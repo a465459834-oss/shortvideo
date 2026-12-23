@@ -14,14 +14,25 @@
       const { STAGE_W, STAGE_H, clamp, lerp, easeOut, easeInOut, easeOutBack, COLORS, SANS } = window.DME10;
       const CENTRALIA = [-76.3405, 40.8043];
 
-      // Synthetic 1962 town street & building blocks mapped on Centralia's real road grid
+      // 1962 town street & building blocks centered in LEFT half (avoiding empty top-left void)
       const BLOCKS_1962 = [];
-      for (let gx = -5; gx <= 4; gx++) {
+      for (let gx = -4; gx <= 4; gx++) {
         for (let gy = -3; gy <= 3; gy++) {
           if (Math.abs(gx) + Math.abs(gy) > 6) continue;
           BLOCKS_1962.push([
-            CENTRALIA[0] + gx * 0.00145 + (gy % 2) * 0.0002,
-            CENTRALIA[1] + gy * 0.00095,
+            CENTRALIA[0] - 0.0052 + gx * 0.00145 + (gy % 2) * 0.0002,
+            CENTRALIA[1] - 0.0004 + gy * 0.00098,
+          ]);
+        }
+      }
+      // 2024 abandoned street grid lots & overgrown grass patches centered in RIGHT half
+      const ABANDONED_2024 = [];
+      for (let gx = -3; gx <= 3; gx++) {
+        for (let gy = -3; gy <= 3; gy++) {
+          if (Math.abs(gx) + Math.abs(gy) > 5) continue;
+          ABANDONED_2024.push([
+            CENTRALIA[0] + 0.0052 + gx * 0.00150,
+            CENTRALIA[1] - 0.0003 + gy * 0.00098,
           ]);
         }
       }
@@ -60,7 +71,7 @@
             ctx.save();
             ctx.globalAlpha = splitFadeOut;
 
-            // Left Half (1962 Vibrant Coal Town Tint + Amber Street Grid & Building Blocks)
+            // Left Half (1962 Vibrant Coal Town Tint + Amber Street Grid & Larger Centered Building Blocks)
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, splitX, STAGE_H);
@@ -68,24 +79,73 @@
             ctx.fillStyle = "rgba(245, 175, 45, 0.14)";
             ctx.fillRect(0, 0, splitX, STAGE_H);
 
-            BLOCKS_1962.forEach((ll, i) => {
+            // Subtle warm 1962 town street grid lines in left half
+            ctx.strokeStyle = "rgba(245, 197, 66, 0.20)";
+            ctx.lineWidth = 1.2;
+            for (let gx = -3; gx <= 3; gx++) {
+              const pA = map.project([CENTRALIA[0] - 0.0052 + gx * 0.00145, CENTRALIA[1] - 0.0036]);
+              const pB = map.project([CENTRALIA[0] - 0.0052 + gx * 0.00145, CENTRALIA[1] + 0.0028]);
+              ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+            }
+            for (let gy = -3; gy <= 3; gy++) {
+              const pA = map.project([CENTRALIA[0] - 0.0112, CENTRALIA[1] - 0.0004 + gy * 0.00098]);
+              const pB = map.project([CENTRALIA[0] + 0.0008, CENTRALIA[1] - 0.0004 + gy * 0.00098]);
+              ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+            }
+
+            BLOCKS_1962.forEach((ll) => {
               const p = map.project(ll);
-              if (p.x > splitX + 20) return;
-              ctx.fillStyle = "rgba(245, 197, 66, 0.72)";
-              ctx.fillRect(p.x - 8, p.y - 5, 16, 10);
-              ctx.strokeStyle = "rgba(255, 240, 180, 0.85)";
-              ctx.lineWidth = 1;
-              ctx.strokeRect(p.x - 8, p.y - 5, 16, 10);
+              if (p.x > splitX + 24) return;
+              ctx.fillStyle = "rgba(245, 197, 66, 0.78)";
+              ctx.fillRect(p.x - 10, p.y - 6, 20, 12);
+              ctx.strokeStyle = "rgba(255, 244, 196, 0.90)";
+              ctx.lineWidth = 1.2;
+              ctx.strokeRect(p.x - 10, p.y - 6, 20, 12);
             });
             ctx.restore();
 
-            // Right Half (2024 Desolate Ash Ghost Town + Subterranean Ember Glow + Drifting Smoke)
+            // Right Half (2024 Desolate Ash Ghost Town + Abandoned Street Grid/Overgrown Weeds + Ember Glow + Smoke)
             ctx.save();
             ctx.beginPath();
             ctx.rect(splitX, 0, STAGE_W - splitX, STAGE_H);
             ctx.clip();
             ctx.fillStyle = "rgba(18, 22, 30, 0.34)";
             ctx.fillRect(splitX, 0, STAGE_W - splitX, STAGE_H);
+
+            // Abandoned street grid & overgrown desolate grass patches fading in strongly by 00:04
+            const ruinA = lerp(0.45, 1.0, easeOut(clamp((t - 2.2) / 1.8, 0, 1))) * splitFadeOut;
+            ctx.save();
+            ctx.globalAlpha = ruinA;
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([5, 5]);
+            for (let gx = -3; gx <= 3; gx++) {
+              const pA = map.project([CENTRALIA[0] + 0.0052 + gx * 0.00150, CENTRALIA[1] - 0.0034]);
+              const pB = map.project([CENTRALIA[0] + 0.0052 + gx * 0.00150, CENTRALIA[1] + 0.0028]);
+              ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+            }
+            for (let gy = -3; gy <= 3; gy++) {
+              const pA = map.project([CENTRALIA[0] + 0.0004, CENTRALIA[1] - 0.0003 + gy * 0.00098]);
+              const pB = map.project([CENTRALIA[0] + 0.0102, CENTRALIA[1] - 0.0003 + gy * 0.00098]);
+              ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ABANDONED_2024.forEach((ll, i) => {
+              const p = map.project(ll);
+              if (p.x < splitX - 20) return;
+              // Overgrown desolate weed patch + faint demolished lot outline
+              ctx.fillStyle = i % 2 === 0 ? "rgba(74, 108, 72, 0.30)" : "rgba(92, 110, 78, 0.24)";
+              ctx.beginPath();
+              ctx.ellipse(p.x, p.y, 15, 9, (i % 3) * 0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.34)";
+              ctx.lineWidth = 1;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(p.x - 9, p.y - 5, 18, 10);
+              ctx.setLineDash([]);
+            });
+            ctx.restore();
+
             const pC = map.project(CENTRALIA);
             kit.drawEmberGlow(pC.x + 80, pC.y + 20, 170, 0.82 * splitFadeOut, t);
             kit.drawSmokePlume(pC.x + 40, pC.y + 30, 180, 0.95 * splitFadeOut, t, 1);
@@ -105,36 +165,36 @@
             ctx.stroke();
             ctx.restore();
 
-            // Left Top Label (1962)
+            // Left Top Label (1962) — symmetrically aligned at y=68 with clean inner padding
             const aIn = easeOut(clamp(t / 0.45, 0, 1)) * splitFadeOut;
-            kit.drawFrostedCard(38, 46, 250, 102, { border: COLORS.gold, accent: COLORS.gold, alpha: aIn });
+            kit.drawFrostedCard(72, 68, 258, 98, { border: COLORS.gold, accent: COLORS.gold, alpha: aIn });
             ctx.save();
             ctx.globalAlpha = aIn;
-            ctx.font = `900 34px ${SANS}`;
+            ctx.font = `900 32px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText("1962 年", 56, 92);
+            ctx.fillText("1962 年", 90, 110);
             ctx.font = `800 20px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("1,500 人 · 繁华煤镇", 56, 128);
+            ctx.fillText("1,500 人 · 繁华煤镇", 90, 146);
             ctx.restore();
 
-            // Right Top Label (2024)
+            // Right Top Label (2024) — symmetrically aligned at y=68
             const rx = 640;
-            kit.drawFrostedCard(rx, 46, 290, 102, { border: COLORS.redHi, accent: COLORS.redHi, alpha: aIn });
+            kit.drawFrostedCard(rx, 68, 280, 98, { border: COLORS.redHi, accent: COLORS.redHi, alpha: aIn });
             ctx.save();
             ctx.globalAlpha = aIn;
-            ctx.font = `900 34px ${SANS}`;
+            ctx.font = `900 32px ${SANS}`;
             ctx.fillStyle = COLORS.redHi;
-            ctx.fillText("2024 年", rx + 18, 92);
+            ctx.fillText("2024 年", rx + 18, 110);
             ctx.font = `800 20px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("仅剩 1 人 · 邮编注销", rx + 18, 128);
+            ctx.fillText("仅剩 1 人 · 邮编注销", rx + 18, 146);
             ctx.restore();
 
             // 60+ Years burning counter badge (bottom-left above subtitle)
             if (t >= t60y - 0.2 && t < tZip - 0.1) {
               const a60 = easeOut(clamp((t - (t60y - 0.2)) / 0.4, 0, 1)) * splitFadeOut;
-              kit.drawStatPopup("连烧 60+ 年", "地下无烟煤火至今未灭", 46, 444, {
+              kit.drawStatPopup("连烧 60+ 年", "地下无烟煤火至今未灭", 72, 444, {
                 size: 56, subSize: 22, color: COLORS.ember, alpha: a60,
               });
             }
