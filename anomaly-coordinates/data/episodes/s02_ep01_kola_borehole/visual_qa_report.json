@@ -8,19 +8,9 @@
   "overall_status": "BLOCKED",
   "red_failures": [
     {
-      "rule_id": "R-AUD-03",
-      "stage": 2,
-      "message": "静音检测 silence.py 执行失败（严禁静默放行）: synthetic_silence_fail"
-    },
-    {
-      "rule_id": "R-END-07",
-      "stage": 3,
-      "message": "片尾收尾时长 2.68s 偏离允许区间 [0.35, 0.8]s"
-    },
-    {
       "rule_id": "R-LAY-05",
       "stage": 3,
-      "message": "检测到 6 帧顶部/左右安全区越界（header_edge_violations 已纳入总判定）"
+      "message": "检测到 5 帧顶部/左右安全区越界（header_edge_violations 已纳入总判定）"
     }
   ],
   "yellow_warnings": [],
@@ -28,11 +18,11 @@
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 122.0,
+    "duration_s": 119.97,
     "loudness_lufs": null,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 6
+    "header_edge_violations": 5
   },
   "raw_measurements": {
     "ebur128_parsed": false,

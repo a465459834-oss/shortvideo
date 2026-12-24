@@ -568,17 +568,38 @@ window.MAP_V5 = (function () {
       ctx.restore();
     }
 
-    function drawPill(x, y, text, accent = COLORS.gold, alpha = 1) {
-      if (alpha <= 0.01) return;
+    const pillBoxCache = new Map();
+    function drawPill(x, y, text, accentOrOpts = COLORS.gold, alpha = 1) {
+      const isObj = accentOrOpts && typeof accentOrOpts === "object";
+      const accent = isObj ? (accentOrOpts.bg || accentOrOpts.accent || COLORS.gold) : (accentOrOpts || COLORS.gold);
+      const a = isObj && accentOrOpts.alpha != null ? accentOrOpts.alpha : alpha;
+      const dx = isObj && accentOrOpts.dx != null ? accentOrOpts.dx : 0;
+      const dy = isObj && accentOrOpts.dy != null ? accentOrOpts.dy : 0;
+      const fontSize = isObj && accentOrOpts.size != null ? accentOrOpts.size : 22;
+      if (a <= 0.01) return;
       ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = `700 22px ${SANS}`;
+      ctx.globalAlpha = a;
+      ctx.font = `700 ${fontSize}px ${SANS}`;
       const tw = ctx.measureText(text).width;
-      const pw = tw + 28;
-      const ph = 38;
-      const pos = resolveCollision(x - pw * 0.5, y - ph * 0.5, pw, ph);
-      const px = pos.x;
-      const py = pos.y;
+      const pw = Math.ceil(tw + 28);
+      const ph = Math.max(36, fontSize + 16);
+      const cacheKey = `${text}|${pw}|${ph}`;
+      let locked = pillBoxCache.get(cacheKey);
+      if (!locked) {
+        const pos = resolveCollision(Math.round(x + dx - pw * 0.5), Math.round(y + dy - ph * 0.5), pw, ph);
+        locked = { x: Math.round(pos.x), y: Math.round(pos.y) };
+        pillBoxCache.set(cacheKey, locked);
+      }
+      const px = locked.x;
+      const py = locked.y;
+      if (dx !== 0 || dy !== 0) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(px + (x < px ? 0 : (x > px + pw ? pw : pw * 0.5)), py + ph * 0.5);
+        ctx.stroke();
+      }
       ctx.fillStyle = "rgba(7, 12, 24, 0.84)";
       ctx.fillRect(px, py, pw, ph);
       ctx.fillStyle = accent;
@@ -589,8 +610,9 @@ window.MAP_V5 = (function () {
       ctx.fillStyle = "#FFFFFF";
       ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
       ctx.shadowBlur = 4;
+      ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, px + 14, py + ph * 0.5 + 1);
+      ctx.fillText(text, px + 14, py + Math.round(ph * 0.5) + 1);
       ctx.shadowBlur = 0;
       ctx.restore();
     }
@@ -929,6 +951,195 @@ window.MAP_V5 = (function () {
       ctx.restore();
     }
 
+    // =========================================================================
+    // V2.0 NARRATIVE MOTION COMPONENTS (Domino-Gate 2026-12-24 Upgrade)
+    // Pure-code documentary graphics: Red-Pen Strike/Split Reveal + Wargame Tokens
+    // Supports 4 unified action primitives: "slide" | "stamp" | "clash" | "split"
+    // =========================================================================
+    function drawRedStrikeReveal(x, y, w, opts = {}) {
+      const progress = clamp(Number(opts.progress) || 0, 0, 1); // 0..0.45 official claim, 0.45..1.0 red strike + truth reveal
+      const action = opts.action || "split"; // "split" | "stamp" | "slide" | "clash"
+      const claim = opts.claim || "官方口径";
+      const truth = opts.truth || "真实账本";
+      const kicker = opts.kicker || "ARCHIVE // 反转核验";
+      const alpha = opts.alpha == null ? 1 : clamp(opts.alpha, 0, 1);
+      if (alpha <= 0.01) return 0;
+
+      const cw = Math.min(SAFE.x1 - SAFE.x0, Math.max(300, Math.round(w || 420)));
+      const ch = 132;
+      const pos = resolveCollision(Math.round(x), Math.round(y), cw, ch);
+      const rx = Math.round(pos.x);
+      const ry = Math.round(pos.y);
+
+      const strikeP = EASE.power2Out(clamp((progress - 0.32) / 0.28, 0, 1));
+      const revealP = EASE.power2Out(clamp((progress - 0.55) / 0.35, 0, 1));
+      const slideDx = action === "slide" ? Math.round((1 - EASE.power2Out(clamp(progress / 0.25, 0, 1))) * -48) : 0;
+      const splitGap = action === "split" ? Math.round(revealP * 14) : 0;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const bx = rx + slideDx;
+
+      // Top half (Official Claim) — shifts slightly up when split
+      const topY = ry - Math.round(splitGap * 0.4);
+      ctx.fillStyle = COLORS.panelBg || "rgba(8, 15, 28, 0.88)";
+      ctx.strokeStyle = strikeP > 0.05 ? COLORS.red : COLORS.gold;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(bx, topY, cw, 64, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `700 15px ${MONO}`;
+      ctx.fillStyle = COLORS.gold;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(kicker, bx + 16, topY + 10);
+
+      ctx.font = `800 22px ${SANS}`;
+      ctx.fillStyle = strikeP > 0.4 ? "rgba(180, 190, 205, 0.58)" : COLORS.ink;
+      ctx.fillText(claim, bx + 16, topY + 32);
+
+      // Animated crimson red-pen strike-through slashing across claim
+      if (strikeP > 0.01) {
+        ctx.save();
+        ctx.strokeStyle = COLORS.red;
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = "round";
+        ctx.shadowColor = COLORS.red;
+        ctx.shadowBlur = 10;
+        const sx0 = bx + 14;
+        const sx1 = lerp(sx0, bx + cw - 18, strikeP);
+        ctx.beginPath();
+        ctx.moveTo(sx0, topY + 46);
+        ctx.lineTo(sx1, topY + 41);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bottom half (Truth Ledger) — splits open or stamps in below
+      if (revealP > 0.01) {
+        const botY = ry + 66 + Math.round(splitGap * 0.6);
+        const sc = action === "stamp" ? lerp(1.18, 1.0, EASE.backOut(revealP)) : 1.0;
+        ctx.save();
+        ctx.globalAlpha = alpha * revealP;
+        ctx.translate(bx + cw / 2, botY + 32);
+        ctx.scale(sc, sc);
+        ctx.translate(-(bx + cw / 2), -(botY + 32));
+        ctx.fillStyle = "rgba(127, 29, 29, 0.90)";
+        ctx.strokeStyle = COLORS.red;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.roundRect(bx, botY, cw, 62, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.red;
+        ctx.fillRect(bx, botY + 6, 5, 50);
+        ctx.font = `900 22px ${SANS}`;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(truth, bx + 18, botY + 19);
+        ctx.restore();
+      }
+      ctx.restore();
+      return ch + splitGap;
+    }
+
+    function drawWargameToken(llA, llB, opts = {}) {
+      const kind = opts.kind || "ship"; // "ship" | "dam" | "pipeline" | "blockade" | "chevron"
+      const action = opts.action || "slide"; // "slide" | "clash" | "split" | "stamp"
+      const prog = clamp(Number(opts.progress) || 0, 0, 1);
+      const color = opts.color || COLORS.gold;
+      const label = opts.label || "";
+      const alpha = opts.alpha == null ? 1 : clamp(opts.alpha, 0, 1);
+      if (alpha <= 0.01) return null;
+
+      const pA = map.project(llA);
+      const pB = llB ? map.project(llB) : pA;
+      const u = action === "slide" ? EASE.power2InOut(prog) : (action === "clash" ? EASE.power2Out(Math.min(1, prog * 1.4)) : 1);
+      const px = lerp(pA.x, pB.x, u);
+      const py = lerp(pA.y, pB.y, u);
+      const ang = llB ? Math.atan2(pB.y - pA.y, pB.x - pA.x) : 0;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Tactical dashed trail behind sliding wargame unit
+      if (llB && u > 0.02) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw crisp monochrome military/wargame vector silhouette
+      ctx.save();
+      ctx.translate(px, py);
+      if (action === "stamp") {
+        const sc = lerp(1.6, 1.0, EASE.backOut(prog));
+        ctx.scale(sc, sc);
+      }
+      if (kind === "blockade") {
+        ctx.strokeStyle = COLORS.red;
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + prog * 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(-10, -10); ctx.lineTo(10, 10);
+        ctx.moveTo(10, -10); ctx.lineTo(-10, 10);
+        ctx.stroke();
+      } else if (kind === "dam") {
+        ctx.rotate(ang);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-6, -20); ctx.lineTo(6, -16); ctx.lineTo(6, 16); ctx.lineTo(-6, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === "pipeline") {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        // Default "ship" / "chevron" tactical arrow token
+        ctx.rotate(ang);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(16, 0); ctx.lineTo(-12, -10); ctx.lineTo(-7, 0); ctx.lineTo(-12, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Clash shockwave spark at impact point
+      if (action === "clash" && prog > 0.65) {
+        const sp = clamp((prog - 0.65) / 0.35, 0, 1);
+        ctx.strokeStyle = COLORS.red;
+        ctx.lineWidth = 2.4;
+        ctx.globalAlpha = alpha * (1 - sp);
+        ctx.beginPath();
+        ctx.arc(px, py, 12 + sp * 32, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (label) {
+        drawPill(px, py, label, { bg: color, dx: 22, dy: -26, size: 17, alpha });
+      }
+      ctx.restore();
+      return { x: px, y: py };
+    }
+
     return {
       beginFrame,
       drawSatelliteTint,
@@ -947,6 +1158,8 @@ window.MAP_V5 = (function () {
       drawPill,
       drawStamp,
       drawArc,
+      drawRedStrikeReveal,
+      drawWargameToken,
     };
   }
 

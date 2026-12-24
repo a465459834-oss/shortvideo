@@ -93,33 +93,33 @@
         defaultLen: 40.21,
         maxzoom: 16,
         stages: [
-          // Stage 0: Western Europe Macro
-          { center: [4.65, 51.25], zoom: 4.85, pitch: 20, bearing: 0, maxzoom: 12 },
+          // Stage 0: Western Europe Macro (scale-matched to Stage 1 for silky zero-jump zoom!)
+          { center: [4.85, 51.38], zoom: 5.45, pitch: 22, bearing: 0, maxzoom: 12 },
           // Stage 1: North Brabant / Antwerp Border Zone
-          { center: BAARLE, zoom: 8.35, pitch: 28, bearing: 2, maxzoom: 14 },
+          { center: BAARLE, zoom: 7.55, pitch: 26, bearing: 1, maxzoom: 14 },
           // Stage 2: Baarle-Nassau Town Satellite Close-Up (shifted WEST so all 22+8 enclaves sit cleanly on RIGHT half away from left counter card!)
           { center: [4.914, 51.441], zoom: 12.25, pitch: 35, bearing: 2, maxzoom: 16, brightMax: 0.78, saturation: -0.34 },
         ],
         getStageStates(t, L, qs) {
           const tPuz = Number(qs.get("t_puz")) || 8.0;
-          const tS1Start = 2.45;
-          const tS1End = 2.95;
+          const tS1Start = 2.15;
+          const tS1End = 3.35;
           const tX0 = Math.max(5.5, tPuz - 1.2);
-          const tX1 = tX0 + 0.50;
+          const tX1 = tX0 + 0.65;
 
           const out = [];
-          // Stage 0 (0 .. tS1End): Smooth sub-pixel zoom into Benelux
+          // Stage 0 (0 .. tS1End): Smooth sub-pixel zoom into Benelux (1.00 -> 1.85x matches Stage 1 start scale!)
           if (t < tS1End + 0.05) {
             const k0 = easeInOut(clamp(t / tS1End, 0, 1));
             const a0 = 1 - easeInOut(clamp((t - tS1Start) / (tS1End - tS1Start), 0, 1));
-            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.48, k0), focusLL: BAARLE, panX: 0, panY: 0 });
+            out.push({ idx: 0, alpha: a0, scale: lerp(1.00, 1.85, k0), focusLL: BAARLE, panX: 0, panY: 0 });
           }
-          // Stage 1 (tS1Start .. tX1): Smooth sub-pixel zoom into North Brabant / Antwerp border
+          // Stage 1 (tS1Start .. tX1): Silky scale-matched crossfade from 0.88x -> 1.56x into border zone!
           if (t >= tS1Start - 0.05 && t < tX1 + 0.05) {
             const k1 = easeInOut(clamp((t - tS1Start) / Math.max(1.5, tX1 - tS1Start), 0, 1));
             const aIn = easeInOut(clamp((t - tS1Start) / (tS1End - tS1Start), 0, 1));
             const aOut = 1 - easeInOut(clamp((t - tX0) / (tX1 - tX0), 0, 1));
-            out.push({ idx: 1, alpha: Math.min(aIn, aOut), scale: lerp(1.00, 1.54, k1), focusLL: BAARLE, panX: 0, panY: 0 });
+            out.push({ idx: 1, alpha: Math.min(aIn, aOut), scale: lerp(0.88, 1.56, k1), focusLL: BAARLE, panX: 0, panY: 0 });
           }
           // Stage 2 (tX0 .. L): Ultra-smooth sub-pixel float affine zoom across 22+3+8 enclave stacking (ZERO 1px jitter!)
           if (t >= tX0 - 0.05) {
@@ -137,84 +137,95 @@
           const tNl8 = Number(qs.get("t_nl8")) || 28.80;
           const tMat = Number(qs.get("t_mat")) || 35.80;
 
-          const tS1Mid = 2.70;
+          const tS1Start = 2.15;
+          const tS1End = 3.35;
           const tX0 = Math.max(5.5, tPuz - 1.2);
-          const tX1 = tX0 + 0.50;
+          const tX1 = tX0 + 0.65;
 
-          // ========== REDESIGNED STAGE 1 & 2: Highlighted NL/BE Country Territories + Fixed Tactical Coordinate Card (ZERO text jitter!) ==========
-          const st12Out = 1 - clamp((t - (tX0 - 0.15)) / 0.35, 0, 1);
+          // ========== SMOOTH CROSSFADED STAGE 1 & 2 (NO 1-frame snap! Vector overlays crossfade smoothly with maps!) ==========
+          const st12Out = 1 - clamp((t - (tX0 - 0.15)) / 0.45, 0, 1);
           if (st12Out > 0.01) {
-            const isStage1 = t >= tS1Mid;
-            const stCur = isStage1 ? stages[1] : stages[0];
-            const kCur = stCur.kit;
+            const blend1 = easeInOut(clamp((t - tS1Start) / (tS1End - tS1Start), 0, 1));
+            const aSt0 = (1 - blend1) * st12Out;
+            const aSt1 = blend1 * st12Out;
+            const isStage1 = blend1 >= 0.5;
+            const kHud = stages[isStage1 ? 1 : 0].kit;
+
+            // Helper to draw geo-anchored territories & border cleanly on each stage at its own crossfade alpha
+            function drawGeoLayer(st, alphaVal, fillAlpha) {
+              if (alphaVal <= 0.01) return;
+              const kk = st.kit;
+              ctx.save();
+              ctx.globalAlpha = alphaVal;
+              kk.drawRegionGlow(NL_POLY, {
+                fill: `rgba(56, 189, 248, ${fillAlpha})`,
+                stroke: COLORS.nlBlue,
+                lineWidth: 2.2,
+                alpha: alphaVal,
+              });
+              kk.drawRegionGlow(BE_POLY, {
+                fill: `rgba(245, 197, 66, ${fillAlpha})`,
+                stroke: COLORS.gold,
+                lineWidth: 2.2,
+                alpha: alphaVal,
+              });
+              kk.drawPolylineGeo(NL_BE_BORDER, easeOut(clamp((t - 0.3) / 1.8, 0, 1)), {
+                color: COLORS.amberHi, width: 3.8, dashed: [10, 6], t, alpha: alphaVal,
+              });
+              ctx.restore();
+            }
+            drawGeoLayer(stages[0], aSt0, 0.24);
+            drawGeoLayer(stages[1], aSt1, 0.14);
+
+            // Smoothly interpolated Baarle target anchor between Stage 0 and Stage 1 (ZERO target jump!)
+            const pB0 = stages[0].project(BAARLE);
+            const pB1 = stages[1].project(BAARLE);
+            const pBx = lerp(pB0.x, pB1.x, blend1);
+            const pBy = lerp(pB0.y, pB1.y, blend1);
+
             ctx.save();
             ctx.globalAlpha = st12Out;
-
-            // 1. Highlighted Netherlands (cool blue) & Belgium (warm gold) sovereign territory washes
-            kCur.drawRegionGlow(NL_POLY, {
-              fill: isStage1 ? "rgba(56, 189, 248, 0.14)" : "rgba(56, 189, 248, 0.24)",
-              stroke: COLORS.nlBlue,
-              lineWidth: 2.2,
-              alpha: st12Out,
-            });
-            kCur.drawRegionGlow(BE_POLY, {
-              fill: isStage1 ? "rgba(245, 197, 66, 0.14)" : "rgba(245, 197, 66, 0.24)",
-              stroke: COLORS.gold,
-              lineWidth: 2.2,
-              alpha: st12Out,
-            });
-
-            // 2. Glowing animated NL-BE border line
-            kCur.drawPolylineGeo(NL_BE_BORDER, easeOut(clamp((t - 0.3) / 1.8, 0, 1)), {
-              color: COLORS.amberHi, width: 3.8, dashed: [10, 6], t, alpha: st12Out,
-            });
-
-            // 3. Tactical targeting crosshair & pulse ring locking on Baarle-Nassau
-            const pB = stCur.project(BAARLE);
-            kCur.drawPulse(pB.x, pB.y, COLORS.redHi, t, { maxR: 56, alpha: st12Out });
+            kHud.drawPulse(pBx, pBy, COLORS.redHi, t, { maxR: 56, alpha: st12Out });
             ctx.save();
             ctx.strokeStyle = "rgba(255, 66, 56, 0.55)";
             ctx.lineWidth = 1.4;
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.moveTo(pB.x - 42, pB.y); ctx.lineTo(pB.x + 42, pB.y);
-            ctx.moveTo(pB.x, pB.y - 42); ctx.lineTo(pB.x, pB.y + 42);
+            ctx.moveTo(pBx - 42, pBy); ctx.lineTo(pBx + 42, pBy);
+            ctx.moveTo(pBx, pBy - 42); ctx.lineTo(pBx, pBy + 42);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
 
-            // 4. Rock-solid FIXED integer-coordinate NL & BE Territory Badges (0.000px text jitter!)
+            // Rock-solid FIXED integer-coordinate NL & BE Territory Badges (generous padding, 0.000px jitter!)
             const bA = easeOut(clamp((t - 0.45) / 0.45, 0, 1)) * st12Out;
-            // Netherlands Badge (top-center-right fixed box)
-            kCur.drawFrostedCard(566, 92, 232, 48, { bg: "rgba(9, 20, 36, 0.88)", border: COLORS.nlBlue, accent: COLORS.nlBlue, alpha: bA });
-            kCur.drawFlag("NL", 580, 108, 28, 18, bA);
+            kHud.drawFrostedCard(566, 92, 264, 48, { bg: "rgba(9, 20, 36, 0.88)", border: COLORS.nlBlue, accent: COLORS.nlBlue, alpha: bA });
+            kHud.drawFlag("NL", 580, 108, 28, 18, bA);
             ctx.save();
             ctx.globalAlpha = bA;
             ctx.font = `900 18px ${SANS}`;
             ctx.fillStyle = COLORS.nlBlue;
-            ctx.fillText(isStage1 ? "荷兰 · 北布拉班特省" : "荷兰 NETHERLANDS", 616, 123);
+            ctx.fillText(isStage1 ? "荷兰 · 北布拉班特省" : "荷兰 NETHERLANDS", 618, 123);
             ctx.restore();
 
-            // Belgium Badge (bottom-left-center fixed box)
-            kCur.drawFrostedCard(396, 444, 232, 48, { bg: "rgba(26, 18, 8, 0.88)", border: COLORS.gold, accent: COLORS.gold, alpha: bA });
-            kCur.drawFlag("BE", 410, 460, 28, 18, bA);
+            kHud.drawFrostedCard(396, 444, 248, 48, { bg: "rgba(26, 18, 8, 0.88)", border: COLORS.gold, accent: COLORS.gold, alpha: bA });
+            kHud.drawFlag("BE", 410, 460, 28, 18, bA);
             ctx.save();
             ctx.globalAlpha = bA;
             ctx.font = `900 18px ${SANS}`;
             ctx.fillStyle = COLORS.gold;
-            ctx.fillText(isStage1 ? "比利时 · 安特卫普省" : "比利时 BELGIUM", 446, 475);
+            ctx.fillText(isStage1 ? "比利时 · 安特卫普省" : "比利时 BELGIUM", 448, 475);
             ctx.restore();
 
-            // Integer-locked Baarle target pill
-            kCur.drawPill(pB.x, pB.y, "巴勒纳绍 // 51.44°N 4.93°E", {
+            kHud.drawPill(pBx, pBy, "巴勒纳绍 // 51.44°N 4.93°E", {
               bg: COLORS.red, sub: "荷比交界带 · 飞地迷宫核心", dx: 30, dy: -38, size: 19,
               alpha: easeOut(clamp((t - 0.9) / 0.45, 0, 1)) * st12Out,
             });
 
-            // 5. Redesigned Top-Left Tactical Coordinate Lock HUD Card (fixed x=72, y=68, w=352 <= 380px!)
+            // Top-Left Tactical Coordinate Lock HUD Card (fixed x=72, y=68, w=352 <= 380px!)
             const cardA = easeOut(clamp(t / 0.4, 0, 1)) * st12Out;
             const cx = 72, cy = 68, cw = 352, ch = 148;
-            kCur.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: cardA });
+            kHud.drawFrostedCard(cx, cy, cw, ch, { border: COLORS.gold, accent: COLORS.gold, alpha: cardA });
             ctx.save();
             ctx.globalAlpha = cardA;
             ctx.font = `800 15px ${SANS}`;
@@ -223,12 +234,11 @@
             ctx.font = `900 32px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
             ctx.fillText(isStage1 ? "省界交错带" : "西欧 · 荷比边境", cx + 16, cy + 72);
-            // 3-step zoom progression indicator bar
             const stepW = (cw - 44) / 3;
             for (let si = 0; si < 3; si++) {
               const active = si === 0 || (si === 1 && isStage1);
               ctx.fillStyle = active ? COLORS.gold : "rgba(255,255,255,0.16)";
-              kCur.rr(cx + 16 + si * (stepW + 6), cy + 92, stepW, 6, 3);
+              kHud.rr(cx + 16 + si * (stepW + 6), cy + 92, stepW, 6, 3);
               ctx.fill();
             }
             ctx.font = `700 15px ${SANS}`;

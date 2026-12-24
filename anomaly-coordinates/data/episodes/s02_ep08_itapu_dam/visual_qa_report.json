@@ -2,14 +2,11 @@
   "episode_id": "s02_ep08_itapu_dam",
   "gate_version": "2.2",
   "mode": "FAST",
-  "overall_status": "BLOCKED",
-  "red_failures": [
-    {
-      "rule_id": "RED_FRAME_TIMING",
-      "stage": 3,
-      "message": "VFR detected (vfr_ratio=1.0); PTS backwards at 119 frame(s); PTS gap > 2.5x period at 65 frame(s)"
-    }
-  ],
+  "profile": "landscape_180s",
+  "theme": "navy",
+  "media_checked": true,
+  "overall_status": "PASS",
+  "red_failures": [],
   "yellow_warnings": [
     {
       "rule_id": "Y-HOOK-04",
@@ -33,70 +30,9 @@
     "tts_provider": "edge",
     "resolution": "1920x1080",
     "min_font_px": 19,
-    "is_cfr": false,
-    "vfr_ratio": 1.0,
-    "pts_gap_spikes": [
-      {
-        "frame": 1,
-        "at_s": 0.0,
-        "delta_s": 0.0667,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 5,
-        "at_s": 0.05,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 7,
-        "at_s": 0.083,
-        "delta_s": 0.0833,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 11,
-        "at_s": 0.15,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 13,
-        "at_s": 0.183,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 15,
-        "at_s": 0.217,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 17,
-        "at_s": 0.25,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 19,
-        "at_s": 0.283,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 21,
-        "at_s": 0.317,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      },
-      {
-        "frame": 23,
-        "at_s": 0.35,
-        "delta_s": 0.05,
-        "expected_s": 0.0167
-      }
-    ],
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
     "jitter_windows": []
   }
 }

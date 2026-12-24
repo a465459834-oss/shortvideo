@@ -78,10 +78,46 @@
           if (act1Out > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1Out;
-            if (t >= tMed - 0.6) {
-              const swP = easeOut(clamp((t - (tSwap - 1.5)) / 4.2, 0, 1));
-              kit.drawArc(BREDA, BAARLE, swP, { color: COLORS.nlBlue, width: 3.6, dashed: [8, 5], lift: 32, t, alpha: act1Out });
-              kit.drawArc(BRABANT, BAARLE, swP, { color: COLORS.gold, width: 3.6, dashed: [8, 5], lift: 32, t, alpha: act1Out });
+
+            // Replace unexplained off-screen straight lines with on-screen feudal land-swap badges ("⇄ 地契交换")!
+            if (t >= tMed - 0.4) {
+              const swA = easeOut(clamp((t - (tMed - 0.4)) / 0.55, 0, 1)) * act1Out;
+              // 3 animated golden/blue swap badges right between adjacent swapped farm parcels
+              const swapSpots = [
+                { lon: BAARLE[0] - 0.0055, lat: BAARLE[1] + 0.0068, phase: 0.0 },
+                { lon: BAARLE[0] + 0.0165, lat: BAARLE[1] + 0.0000, phase: 1.8 },
+                { lon: BAARLE[0] - 0.0165, lat: BAARLE[1] - 0.0068, phase: 3.4 },
+              ];
+              swapSpots.forEach((sp) => {
+                const p = map.project([sp.lon, sp.lat]);
+                const pulse = 0.78 + 0.22 * Math.sin(t * 4.0 + sp.phase);
+                ctx.save();
+                ctx.globalAlpha = swA * pulse;
+                ctx.fillStyle = "rgba(10, 16, 28, 0.90)";
+                ctx.strokeStyle = COLORS.gold;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.font = `900 18px ${SANS}`;
+                ctx.fillStyle = COLORS.gold;
+                ctx.textAlign = "center";
+                ctx.fillText("⇄", p.x, p.y + 6);
+                ctx.restore();
+              });
+
+              // Fixed integer-locked legend pill above the chessboard explaining the yellow/blue patchwork
+              const lx = 556, ly = 86, lw = 382, lh = 44;
+              kit.drawFrostedCard(lx, ly, lw, lh, { bg: "rgba(10, 16, 28, 0.88)", border: COLORS.amberHi, accent: COLORS.amberHi, alpha: swA });
+              ctx.save();
+              ctx.globalAlpha = swA;
+              ctx.fillStyle = COLORS.gold; ctx.fillRect(lx + 16, ly + 15, 14, 14);
+              ctx.font = `800 16px ${SANS}`; ctx.fillStyle = "#FFFFFF";
+              ctx.fillText("公爵领地（比利时）", lx + 36, ly + 28);
+              ctx.fillStyle = COLORS.nlBlue; ctx.fillRect(lx + 198, ly + 15, 14, 14);
+              ctx.fillText("领主封地（荷兰）", lx + 218, ly + 28);
+              ctx.restore();
             }
 
             const cx = 72, cy = 68, cw = 356, ch = 192;

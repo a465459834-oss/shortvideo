@@ -68,19 +68,19 @@
             if (t >= tHalls - 0.4) {
               const ha = easeOut(clamp((t - (tHalls - 0.4)) / 0.4, 0, 1)) * act1Out;
               kit0.drawPulse(pNL.x, pNL.y, COLORS.nlBlue, t, { maxR: 36, alpha: ha });
-              kit0.drawPill(pNL.x, pNL.y, "🏛️ 荷兰市政厅 · 巴勒纳绍", { bg: COLORS.nlDeep, dx: 26, dy: -46, size: 18, alpha: ha });
+              kit0.drawPill(pNL.x, pNL.y, "🏛️ 荷兰市政厅 · 巴勒纳绍", { bg: COLORS.nlDeep, dx: -16, dy: -66, size: 18, alpha: ha });
               kit0.drawPulse(pBE.x, pBE.y, COLORS.gold, t, { maxR: 36, alpha: ha });
-              kit0.drawPill(pBE.x, pBE.y, "🏛️ 比利时市政厅 · 巴勒海尔托赫", { bg: "#B45309", dx: 26, dy: 44, size: 18, alpha: ha });
+              kit0.drawPill(pBE.x, pBE.y, "🏛️ 比利时市政厅 · 巴勒海尔托赫", { bg: "#B45309", dx: -44, dy: 68, size: 18, alpha: ha });
             }
-            // Concrete map badges locked at FIXED integer screen coordinates (ZERO text shimmer!) with smooth leader lines
+            // Concrete map badges locked at FIXED non-overlapping integer screen coordinates (ZERO overlap & ZERO text shimmer!)
             const pMid = st0.project(BAARLE);
             if (t >= tHalls + 1.4) {
               const pa = easeOut(clamp((t - (tHalls + 1.4)) / 0.35, 0, 1)) * act1Out;
-              const bx = 668, by = 278;
+              const bx = 496, by = 276;
               ctx.save();
               ctx.globalAlpha = pa;
               ctx.strokeStyle = COLORS.nlBlue; ctx.lineWidth = 1.6;
-              ctx.beginPath(); ctx.moveTo(pMid.x, pMid.y); ctx.lineTo(bx, by + 18); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(pMid.x, pMid.y); ctx.lineTo(bx + 124, by + 18); ctx.stroke();
               ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
               kit0.rr(bx, by, 124, 36, 18);
               ctx.fill();
@@ -91,7 +91,7 @@
             }
             if (t >= tHalls + 2.8) {
               const poA = easeOut(clamp((t - (tHalls + 2.8)) / 0.35, 0, 1)) * act1Out;
-              const bx = 816, by = 216;
+              const bx = 842, by = 186;
               ctx.save();
               ctx.globalAlpha = poA;
               ctx.strokeStyle = COLORS.amberHi; ctx.lineWidth = 1.6;
@@ -106,11 +106,11 @@
             }
             if (t >= tTax - 0.4) {
               const ta = easeOut(clamp((t - (tTax - 0.4)) / 0.35, 0, 1)) * act1Out;
-              const bx = 796, by = 368;
+              const bx = 816, by = 294;
               ctx.save();
               ctx.globalAlpha = ta;
               ctx.strokeStyle = COLORS.redHi; ctx.lineWidth = 1.6;
-              ctx.beginPath(); ctx.moveTo(pMid.x + 20, pMid.y + 30); ctx.lineTo(bx, by + 18); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(pMid.x + 20, pMid.y + 18); ctx.lineTo(bx, by + 18); ctx.stroke();
               ctx.fillStyle = "rgba(38, 10, 10, 0.92)";
               kit0.rr(bx, by, 156, 36, 18);
               ctx.fill();

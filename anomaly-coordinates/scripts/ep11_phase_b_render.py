@@ -441,6 +441,7 @@ def build_qa_9frames():
 async def main():
     ap = argparse.ArgumentParser(description="EP.11 Phase B timeline-driven 60fps renderer")
     ap.add_argument("--approved", action="store_true", help="Confirm Phase A master audio & timeline approved")
+    ap.add_argument("--theme", choices=["navy", "archival", "editorial"], default=os.environ.get("JW_THEME", "navy"), help="Visual theme token passed via ?theme=")
     args = ap.parse_args()
     if not args.approved:
         print("[BLOCKED] Pass --approved only after user signs off on Phase A audio & timeline.", file=sys.stderr)
@@ -454,7 +455,7 @@ async def main():
 
     scenes = timeline["scenes"]
     render_scenes = [sc for sc in scenes if (not ONLY_IDS) or (sc["id"] in ONLY_IDS)]
-    q_map = {sc["id"]: build_query_from_timeline(sc, timeline) for sc in render_scenes}
+    q_map = {sc["id"]: {**build_query_from_timeline(sc, timeline), "theme": args.theme} for sc in render_scenes}
 
     httpd, port = start_static_server(ROOT)
     try:

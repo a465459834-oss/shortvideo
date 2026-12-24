@@ -1,79 +1,44 @@
 {
   "episode_id": "ep12_aral_sea",
   "gate_version": "2.2",
-  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\ep12_aral_sea_release_202_9x16.mp4",
-  "resolution": "1080x1920",
-  "duration_sec": 209.97,
-  "extracted_qa_frames": 42,
-  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep12_aral_sea\\qa_frames",
-  "hard_checks": {
-    "decode_ok": true,
-    "ebur128_parsed": true,
-    "dark_void_ok": true,
-    "dark_void_violations": [],
-    "static_5s_ok": true,
-    "static_5s_violations": [],
-    "header_edge_ok": false,
-    "header_edge_violations": [
-      {
-        "sec": 0,
-        "left_edge_max_luma": 254,
-        "right_edge_max_luma": 192
-      },
-      {
-        "sec": 5,
-        "left_edge_max_luma": 254,
-        "right_edge_max_luma": 187
-      },
-      {
-        "sec": 10,
-        "left_edge_max_luma": 254,
-        "right_edge_max_luma": 187
-      },
-      {
-        "sec": 15,
-        "left_edge_max_luma": 254,
-        "right_edge_max_luma": 187
-      },
-      {
-        "sec": 170,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 175,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 180,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 185,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 190,
-        "left_edge_max_luma": 176,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 195,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      },
-      {
-        "sec": 200,
-        "left_edge_max_luma": 174,
-        "right_edge_max_luma": 255
-      }
-    ],
-    "loudness_ok": true,
-    "integrated_lufs": -13.99,
-    "true_peak_dbfs": -0.73
+  "mode": "FAST",
+  "profile": "landscape_180s",
+  "theme": "navy",
+  "media_checked": true,
+  "overall_status": "BLOCKED",
+  "red_failures": [
+    {
+      "rule_id": "R-LAY-05",
+      "stage": 3,
+      "message": "检测到 208 帧顶部/左右安全区越界（header_edge_violations 已纳入总判定）"
+    }
+  ],
+  "yellow_warnings": [
+    {
+      "rule_id": "Y-OUTRO-TRAILER",
+      "stage": 1,
+      "message": "互动提问后仍拖有 >5s 片尾下期预告（建议直接收黑，预告改放评论区置顶）"
+    }
+  ],
+  "overridden_rules": [],
+  "override_reason": "",
+  "diagnostic_tags": [],
+  "metrics_snapshot": {
+    "duration_s": 209.74,
+    "loudness_lufs": null,
+    "silence_max_s": 0.0,
+    "static_violations": 0,
+    "header_edge_violations": 208
   },
-  "overall_status": "BLOCKED"
+  "raw_measurements": {
+    "ebur128_parsed": false,
+    "probe_backend": "ffmpeg-skill",
+    "tts_provider": "edge",
+    "resolution": "1920x1080",
+    "min_font_px": 19,
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
+    "jitter_windows": []
+  }
 }

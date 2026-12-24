@@ -1,23 +1,43 @@
 {
   "episode_id": "ep11_baarle_nassau",
   "gate_version": "2.2",
-  "video": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\output\\ep11_baarle_release_203_9x16.mp4",
-  "resolution": "1080x1920",
-  "duration_sec": 187.54,
-  "extracted_qa_frames": 38,
-  "qa_frames_dir": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\ep11_baarle_nassau\\qa_frames",
-  "hard_checks": {
-    "decode_ok": true,
-    "ebur128_parsed": true,
-    "dark_void_ok": true,
-    "dark_void_violations": [],
-    "static_5s_ok": true,
-    "static_5s_violations": [],
-    "header_edge_ok": true,
-    "header_edge_violations": [],
-    "loudness_ok": true,
-    "integrated_lufs": -14.05,
-    "true_peak_dbfs": -0.99
+  "mode": "FAST",
+  "profile": "landscape_180s",
+  "theme": "navy",
+  "media_checked": true,
+  "overall_status": "PASS",
+  "red_failures": [],
+  "yellow_warnings": [
+    {
+      "rule_id": "Y-OUTRO-TRAILER",
+      "stage": 1,
+      "message": "互动提问后仍拖有 >5s 片尾下期预告（建议直接收黑，预告改放评论区置顶）"
+    },
+    {
+      "rule_id": "Y-VIS-16",
+      "stage": 3,
+      "message": "口播提及「渔船」但画面脚本未检测到对应具象图标/动效（避免纯文字干等）"
+    }
+  ],
+  "overridden_rules": [],
+  "override_reason": "",
+  "diagnostic_tags": [],
+  "metrics_snapshot": {
+    "duration_s": 187.54,
+    "loudness_lufs": null,
+    "silence_max_s": 0.0,
+    "static_violations": 0,
+    "header_edge_violations": 0
   },
-  "overall_status": "PASS"
+  "raw_measurements": {
+    "ebur128_parsed": false,
+    "probe_backend": "ffmpeg-skill",
+    "tts_provider": "edge",
+    "resolution": "1920x1080",
+    "min_font_px": 19,
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
+    "jitter_windows": []
+  }
 }

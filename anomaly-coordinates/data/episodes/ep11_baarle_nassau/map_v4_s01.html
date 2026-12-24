@@ -39,11 +39,11 @@
 
           // ========== Transparent Two-Story Cross-Border House CAD Blueprint over Baarle Satellite ==========
           const bpIn = easeOut(clamp(t / 0.45, 0, 1));
-          const bx = 136, by = 128, bw = 808, bh = 352;
+          const bx = 136, by = 144, bw = 808, bh = 336;
           const midX = bx + bw / 2;
-          const roofY = by + 64;
-          const fl2Y = by + 182;
-          const fl1Y = by + 314;
+          const roofY = by + 60;
+          const fl2Y = by + 174;
+          const fl1Y = by + 300;
 
           ctx.save();
           ctx.globalAlpha = bpIn;
@@ -183,19 +183,19 @@
 
           ctx.restore();
 
-          // Red Impact Verdict Banner slamming cleanly on opening sonar beat (above subtitles, zero overlap!)
+          // Red Impact Verdict Banner slamming cleanly BELOW watermark (y=64 >= 64px, zero watermark overlap!)
           if (t >= tSfx - 0.35) {
             const sk = clamp((t - (tSfx - 0.35)) / 0.32, 0, 1);
-            const sx = 126, sy = 36, sw = 828, sh = 62;
+            const sx = 126, sy = 64, sw = 828, sh = 58;
             kit.drawFrostedCard(sx, sy, sw, sh, {
               bg: "rgba(185, 28, 28, 0.90)", border: COLORS.amberHi, alpha: clamp(sk * 1.4, 0, 1),
             });
             ctx.save();
             ctx.globalAlpha = clamp(sk * 1.4, 0, 1);
             ctx.textAlign = "center";
-            ctx.font = `900 32px ${SANS}`;
+            ctx.font = `900 30px ${SANS}`;
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillText("国界劈开客厅 · 大门朝向定国籍", sx + sw / 2, sy + 42);
+            ctx.fillText("国界劈开客厅 · 大门朝向定国籍", sx + sw / 2, sy + 40);
             ctx.restore();
           }
 

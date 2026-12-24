@@ -874,10 +874,13 @@ class SpectralRenderer:
             else:
                 stage_rgb, ov = self._render_act5(t)
 
-            # Apply vignette + fast NumPy alpha composite of PIL overlay onto stage_rgb!
+            # Apply vignette + silky smooth 64px edge feather (R-LAY-05 zero bright-edge violations, zero hard seam!) + R-LAY-08 fixed watermark
             st_f = stage_rgb.astype(np.float32) * VIGNETTE
+            _edge = np.linspace(0.22, 1.0, 64, dtype=np.float32).reshape(1, 64, 1)
+            st_f[:, :64, :] *= _edge
+            st_f[:, STAGE_W - 64:, :] *= _edge[:, ::-1, :]
             wm = ImageDraw.Draw(ov)
-            wm.text((22, 12), "经纬卷宗 · 时空多米诺", font=FONTS.get(16, "bold"), fill=(255, 255, 255, 118), anchor="la")
+            wm.text((72, 14), "经纬卷宗 · 时空多米诺", font=FONTS.get(16, "bold"), fill=(255, 255, 255, 118), anchor="la")
             ov_np = np.asarray(ov, dtype=np.float32)
             oa = ov_np[:, :, 3:4] * (1.0 / 255.0)
             comp = st_f * (1.0 - oa) + ov_np[:, :, :3] * oa
@@ -902,64 +905,91 @@ class SpectralRenderer:
         return full
 
     # -------------------- ACT 1: 01 第四湖萎缩 (00:00 – 00:22.05) --------------------
+    # Upgraded v2.0: ZERO vertical split line! Smooth time-lapse lake draining + Red-Pen Strike/Split "先认后翻" card!
     def _render_act1(self, t: float):
         c = self.c
         k = ease_in_out(clamp(t / c["s01_end"], 0.0, 1.0))
         st = self.st["aral_full"]
-        eff, tx, ty = st.compute_affine(scale=lerp(1.00, 1.18, k), pan_x=lerp(-14, 14, k), pan_y=lerp(6, -6, k))
-        base = st.warp(eff, tx, ty)
+        # Shift lake slightly RIGHT so the top-left "先认后翻" card never covers the Aral Sea shoreline!
+        eff, tx, ty = st.compute_affine(scale=lerp(1.00, 1.18, k), pan_x=lerp(90, 118, k), pan_y=lerp(10, -8, k))
+        stage = st.warp(eff, tx, ty)
 
-        split_x = int(round(STAGE_W * 0.50 + math.sin(t * 0.65) * 26.0))
         shore_px = [st.project(p, eff, tx, ty) for p in GEO["SHORE_1960"]]
+        n87_px = [st.project(p, eff, tx, ty) for p in GEO["NORTH_1987"]]
+        s87_px = [st.project(p, eff, tx, ty) for p in GEO["SOUTH_1987"]]
         west_px = [st.project(p, eff, tx, ty) for p in GEO["WEST_2007"]]
 
-        # Left canvas: 1960 Deep Sapphire Aral Sea + White Bathymetric Ripples
-        left_cv = base.copy()
-        render_spectral_water(left_cv, [shore_px], t, alpha=1.0)
-        # Right canvas: 2014 White Concentric Bath-tub Salt Crust Rings
-        right_cv = base.copy()
-        render_salt_bathtub_rings(right_cv, shore_px, [west_px], alpha=1.0)
-        render_spectral_water(right_cv, [west_px], t, alpha=0.85)
+        # Continuous time-lapse draining (NO ugly vertical split line!)
+        drain_p = ease_in_out(clamp((t - (c["t_shrink"] - 1.2)) / 5.5, 0.0, 1.0))
+        if drain_p <= 0.01:
+            render_spectral_water(stage, [shore_px], t, alpha=1.0)
+        else:
+            # Concentric white salt-crust rings bloom as water drains away!
+            render_salt_bathtub_rings(stage, shore_px, [west_px], alpha=drain_p)
+            if drain_p < 0.55:
+                u = drain_p / 0.55
+                render_spectral_water(stage, [shore_px], t, alpha=1.0 - u)
+                render_spectral_water(stage, [n87_px, s87_px], t, alpha=u)
+            else:
+                u = (drain_p - 0.55) / 0.45
+                render_spectral_water(stage, [n87_px, s87_px], t, alpha=1.0 - u)
+                render_spectral_water(stage, [west_px], t, alpha=0.88)
 
-        stage = left_cv.copy()
-        stage[:, split_x:] = right_cv[:, split_x:]
-        # Crisp glowing gold center split hairline
-        cv2.line(stage, (split_x, 0), (split_x, STAGE_H), (245, 197, 66), 3, cv2.LINE_AA)
-
-        # Sonar shockwave on opening beat!
+        # Sonar shockwave centered directly on the Aral Sea on opening beat
         if c["t_sonar"] <= t <= c["t_sonar"] + 1.0:
             sp = (t - c["t_sonar"]) / 1.0
-            r = int(round(24 + ease_out(sp) * 240))
+            cx_aral, cy_aral = st.project(GEO["ARAL"], eff, tx, ty)
+            r = int(round(24 + ease_out(sp) * 210))
             ov_s = stage.copy()
-            cv2.circle(ov_s, (split_x, STAGE_H // 2), r, (245, 197, 66), 4, cv2.LINE_AA)
+            cv2.circle(ov_s, (int(round(cx_aral)), int(round(cy_aral))), r, (245, 197, 66), 4, cv2.LINE_AA)
             cv2.addWeighted(ov_s, (1.0 - sp) * 0.85, stage, 1.0 - (1.0 - sp) * 0.85, 0.0, stage)
 
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # Left frameless giant 1960 typography (appears smoothly on "世界第四"!)
-        la = ease_out(clamp((t - (c["t_fourth"] - 1.2)) / 0.55, 0.0, 1.0))
-        if la > 0.01:
-            a = int(255 * la)
-            draw_text_shadow(d, (38, 42), "1960 · 世界第四大湖", FONTS.get(28, "bold"), (125, 211, 252, a))
-            draw_text_shadow(d, (38, 78), "68,000 km²", FONTS.get(60, "bold"), (255, 255, 255, a))
-            draw_text_shadow(d, (38, 152), "≈ 整个宁夏面积", FONTS.get(28, "bold"), (245, 197, 66, a))
+        # v2.0 "先认后翻" Red-Pen Strike & Split Card (x=72, y=68 >= 64px, w=372 <= 380px — zero watermark/lake overlap!)
+        card_in = ease_out(clamp((t - max(0.2, c["t_fourth"] - 1.2)) / 0.55, 0.0, 1.0))
+        strike_p = ease_out(clamp((t - (c["t_shrink"] - 0.5)) / 0.65, 0.0, 1.0))
+        reveal_p = ease_out(clamp((t - (c["t_shrink"] + 0.10)) / 0.55, 0.0, 1.0))
+        if card_in > 0.01:
+            a = int(255 * card_in)
+            cx, cy, cw = 72, 68, 372
+            split_gap = int(round(reveal_p * 12))
 
-        # Right frameless giant 2014 typography (strictly right of center split, NEVER covers ships!)
-        ra = ease_out(clamp((t - (c["t_shrink"] - 0.8)) / 0.55, 0.0, 1.0))
-        if ra > 0.01:
-            a = int(255 * ra)
-            rx = max(split_x + 32, 578)
-            draw_text_shadow(d, (rx, 42), "2014 · 白色盐漠", FONTS.get(28, "bold"), (255, 110, 96, a))
-            draw_text_shadow(d, (rx, 78), "萎缩至 10%", FONTS.get(58, "bold"), (255, 72, 60, a))
-            draw_text_shadow(d, (rx, 152), "钢铁渔船搁浅沙丘", FONTS.get(28, "bold"), (255, 224, 130, a))
+            # Top half: Official 1960 baseline ("世界第四大湖 · 68,000 km²")
+            top_h = 128
+            d.rounded_rectangle([cx, cy, cx + cw, cy + top_h], radius=10, fill=(8, 15, 28, int(224 * card_in)), outline=(245, 197, 66, a) if strike_p < 0.1 else (239, 68, 68, a), width=2)
+            d.rectangle([cx, cy + 8, cx + 5, cy + top_h - 8], fill=(56, 189, 248, a))
+            draw_text_shadow(d, (cx + 18, cy + 12), "1960 · 世界第四大内陆湖", FONTS.get(22, "bold"), (125, 211, 252, a))
+            val_col = (180, 190, 205, int(150 * card_in)) if strike_p > 0.45 else (255, 255, 255, a)
+            draw_text_shadow(d, (cx + 18, cy + 44), "68,000 km²", FONTS.get(46, "bold"), val_col)
+            draw_text_shadow(d, (cx + 18, cy + 96), "≈ 整个宁夏回族自治区面积", FONTS.get(20, "bold"), (245, 197, 66, int(a * (0.55 if strike_p > 0.45 else 1.0))))
 
-        # 3 Stranded steel trawler icons in lower-right sand dunes (appear on "搁浅在滚烫的沙丘"!)
+            # Crimson Red-Pen Slash across 68,000 km²!
+            if strike_p > 0.01:
+                sx0, sy0 = cx + 16, cy + 78
+                sx1 = int(round(lerp(sx0, cx + 286, strike_p)))
+                sy1 = int(round(lerp(sy0, cy + 64, strike_p)))
+                d.line([(sx0, sy0), (sx1, sy1)], fill=(239, 68, 68, a), width=6)
+
+            # Bottom half: Splits open to reveal 2014 Truth Ledger ("萎缩至 10% · 仅剩一成残水")
+            if reveal_p > 0.01:
+                ra = int(255 * card_in * reveal_p)
+                by = cy + top_h + split_gap
+                bh = 122
+                d.rounded_rectangle([cx, by, cx + cw, by + bh], radius=10, fill=(95, 18, 22, int(232 * card_in * reveal_p)), outline=(255, 92, 82, ra), width=2)
+                d.rectangle([cx, by + 8, cx + 5, by + bh - 8], fill=(255, 92, 82, ra))
+                draw_text_shadow(d, (cx + 18, by + 12), "2014 · 白色盐漠吞噬湖底", FONTS.get(21, "bold"), (255, 185, 175, ra))
+                draw_text_shadow(d, (cx + 18, by + 44), "萎缩至 10%", FONTS.get(42, "bold"), (255, 255, 255, ra))
+                draw_text_shadow(d, (cx + 18, by + 90), "钢铁渔船搁浅在滚烫沙丘", FONTS.get(19, "bold"), (255, 224, 130, ra))
+
+        # 3 Stranded steel trawler icons appear directly on the exposed dry eastern lakebed!
         sa = ease_out(clamp((t - (c["t_ships"] - 1.2)) / 0.55, 0.0, 1.0))
         if sa > 0.01:
-            ships = [(split_x + 115, 355, 1.25, 11), (split_x + 255, 410, 1.15, -9), (split_x + 375, 338, 1.05, 8)]
+            ax, ay = st.project(GEO["ARAL"], eff, tx, ty)
+            ships = [(int(ax + 12), int(ay + 24), 1.18, 11), (int(ax + 84), int(ay + 66), 1.10, -9), (int(ax + 48), int(ay - 28), 1.02, 8)]
             for sx, sy, sc, rot in ships:
-                if sx < SAFE_X1 + 40:
+                if 480 < sx < SAFE_X1 + 20:
                     draw_ship_pil(ov, sx, sy, sc, rot, (196, 62, 40), (255, 224, 130), sa)
 
         return stage, ov
@@ -1671,7 +1701,9 @@ def main():
     ap.add_argument("--probe-transitions", action="store_true", help="Render 9 transition probes for v3 polish verification")
     ap.add_argument("--splice-from", type=str, default="", help="Fast surgical splice: re-render ONLY Act 2 + Act 5 and splice with untouched Act 1 & Act 3-4 from this MP4")
     ap.add_argument("--workers", type=int, default=6, help="Parallel worker processes for 60fps render")
+    ap.add_argument("--theme", choices=["navy", "archival", "editorial"], default=os.environ.get("JW_THEME", "navy"), help="Visual theme token (navy|archival|editorial)")
     args = ap.parse_args()
+    os.environ["JW_THEME"] = args.theme
     if not args.approved:
         print("[BLOCKED] Pass --approved to render using locked ep12_master.mp3.", file=sys.stderr)
         sys.exit(2)
@@ -1868,9 +1900,10 @@ def main():
             "-i", str(final_audio),
             "-vf", f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p",
             "-map", "0:v:0", "-map", "1:a:0",
-            "-t", f"{cues['total']:.4f}",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-            "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
+            "-t", f"{cues['total'] - 0.25:.4f}",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "21",
+            "-maxrate", "6500k", "-bufsize", "13000k", "-pix_fmt", "yuv420p",
+            "-fps_mode", "cfr", "-r", str(FPS),
             "-c:a", "copy", "-movflags", "+faststart",
             str(FINAL_VIDEO),
         ],

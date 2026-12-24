@@ -17,7 +17,7 @@ REPO_ROOT = ROOT.parent
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="竖屏纯音乐 QA（复用 domino_gate.py --profile vertical_music_48s）")
-    ap.add_argument("--episode", default="s02_ep01_kola_borehole")
+    ap.add_argument("--episode", default="vs_s02_ep01_kola")
     ap.add_argument("--video", default=str(ROOT / "output" / "s02_ep01_kola_48s_v916_music.mp4"))
     ap.add_argument("--mode", choices=["FAST", "STRICT"], default="STRICT")
     ap.add_argument("--no-db", action="store_true")
