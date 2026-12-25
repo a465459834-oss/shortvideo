@@ -40,7 +40,7 @@
   if (IS_MAP) {
     var md = document.createElement("div");
     md.id = "map";
-    md.style.cssText = "position:absolute;left:" + (-W*0.25) + "px;top:" + (-H*0.25) + "px;width:" + (W*1.5) + "px;height:" + (H*1.5) + "px;background:#0B1220;";
+    md.style.cssText = "position:absolute;left:" + (-W*0.25) + "px;top:" + (-H*0.6) + "px;width:" + (W*1.5) + "px;height:" + (H*2.2) + "px;background:#0B1220;";
     document.body.insertBefore(md, canvas);
     canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
     map = new maplibregl.Map({
@@ -67,7 +67,7 @@
       map.jumpTo({ center: KOLA, zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 });
     else if (cfg.type === "choice")
       map.jumpTo({ center: [lerp(KOLA[0], 29.2, u), lerp(KOLA[1], 69.9, u)],
-                   zoom: lerp(10.8, 6.9, u), pitch: 28, bearing: lerp(-6, -8, u) });
+                   zoom: lerp(10.8, 6.9, u), pitch: lerp(28, 10, u), bearing: lerp(-6, -8, u) });
   }
   function geoLabel(x, y, zh, en, size, isWater, alpha) {
     ctx.save(); ctx.globalAlpha = alpha == null ? 0.96 : alpha;
@@ -187,18 +187,18 @@
     ctx.fillStyle = sg; ctx.fillRect(0, sy - 22 * MS, W, 44 * MS);
     ctx.restore();
     if (!map) return;
-    var pt = map.project(KOLA), ax = pt.x - W*0.25, ay = pt.y - H*0.25;
+    var pt = map.project(KOLA), ax = pt.x - W*0.25, ay = pt.y - H*0.6;
     var a = seg(p, 0.25, 0.55);
     if (cfg.type === "map") {
       var ga = seg(p, 0.05, 0.3) * (1 - seg(p, 0.6, 0.9));
-      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]); pSea.x-=W*0.25; pSea.y-=H*0.25; pPen.x-=W*0.25; pPen.y-=H*0.25;
-      geoLabel(clamp(pSea.x, SAFE.x0 + 340, SAFE.x1 - 160), clamp(pSea.y, H * 0.34, H * 0.52),
+      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]); pSea.x-=W*0.25; pSea.y-=H*0.6; pPen.x-=W*0.25; pPen.y-=H*0.6;
+      geoLabel(clamp(pSea.x, W * 0.45, SAFE.x1 - 160), clamp(pSea.y, H * 0.34, H * 0.52),
                "巴 伦 支 海", "BARENTS SEA", 32 * MS, true, ga * 0.94);
       geoLabel(clamp(pPen.x, SAFE.x0 + 340, SAFE.x1 - 180), clamp(pPen.y, H * 0.5, H * 0.72),
                "科 拉 半 岛", "KOLA PENINSULA · 北极圈以北", 32 * MS, false, ga);
     }
     if (a > 0) {
-      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.72), t, a);
+      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.6), t, cfg.type==="choice" ? a*(1-seg(p,0.55,0.8)) : a);
       if (cfg.type !== "choice")
         pill(ax, ay + 38 * MS, "SG-3 科拉超深钻孔 · 69.38°N, 30.64°E", C.gold, a);
       if (withRig) rig(ax, ay + 150 * MS, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
