@@ -1,0 +1,592 @@
+/* 组件层 scene_kit：程序化场景组件库（map_v5 风格 navy 主题，离线无瓦片）；镜头数据由 episode.json 生成 shots.js 注入
+ * 渲染契约（同仓库 Phase B）：window.__READY__ / __SEEK__(sec) / __WAIT_TILES__ / __ERR__
+ * URL 参数：?shot=1-1&aspect=9x16|16x9&len=场景秒数&theme=navy
+ * 安全区：竖屏关键信息避右侧按钮列与底部 22% 字幕区；横屏避底部 15%。
+ * 全部 Canvas 程序化绘制，无外部素材。持续相机缓动防 PPT 站桩感。
+ */
+(function () {
+  "use strict";
+  var qs = new URLSearchParams(location.search);
+  var shotId = qs.get("shot") || "1-1";
+  var aspect = qs.get("aspect") || "9x16";
+  var LEN = parseFloat(qs.get("len") || "5") || 5;
+  var cfg = (window.SHOTS || {})[shotId] || { type: "profile", title: shotId };
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+  var W = aspect === "16x9" ? 1920 : 1080;
+  var H = aspect === "16x9" ? 1080 : 1920;
+  canvas.width = W; canvas.height = H;
+  var LAND = aspect === "16x9";
+  // 安全区（像素）
+  var SAFE = LAND
+    ? { x0: 110, x1: W - 110, y0: 70, y1: H * 0.84 }
+    : { x0: 72, x1: 880, y0: 90, y1: H * 0.76 };
+  var C = {
+    bg: "#05070B", deep: "#0B1220", ink: "#F8FAFC", muted: "#CBD5E1",
+    soft: "#94A3B8", gold: "#FFB800", red: "#FF3B30", cyan: "#00E5A8",
+    blue: "#38BDF8", rule: "rgba(248,250,252,0.16)"
+  };
+  var ACCENT = { red: C.red, gold: C.gold, cyan: C.cyan, blue: C.blue };
+  var accent = ACCENT[cfg.accent] || C.gold;
+  var FONT = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function seg(p, a, b) { return clamp((p - a) / (b - a), 0, 1); }
+  function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); }
+  function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function text(str, x, y, size, color, align, weight) {
+    ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+    ctx.font = (weight || 700) + " " + size + "px " + FONT;
+    ctx.fillText(str, x, y);
+  }
+  function line(x1, y1, x2, y2, color, w, dash) {
+    ctx.strokeStyle = color; ctx.lineWidth = w || 2;
+    ctx.setLineDash(dash || []); ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function rect(x, y, w, h, fill, stroke) {
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); }
+  }
+
+  function bg(p, t, redMode) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    if (redMode) { g.addColorStop(0, "#160607"); g.addColorStop(1, "#05070B"); }
+    else { g.addColorStop(0, "#0B1220"); g.addColorStop(0.55, "#05070B"); g.addColorStop(1, "#03050A"); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 经纬网格（持续缓慢漂移 = 相机运动感）
+    ctx.strokeStyle = "rgba(56,189,248,0.055)"; ctx.lineWidth = 1;
+    var step = 90, off = (t * 6) % step;
+    for (var x = -step + off; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    // 扫描线
+    var sy = ((t * 0.07) % 1.2 - 0.1) * H;
+    var sg = ctx.createLinearGradient(0, sy - 60, 0, sy + 60);
+    sg.addColorStop(0, "rgba(56,189,248,0)"); sg.addColorStop(0.5, "rgba(56,189,248,0.05)");
+    sg.addColorStop(1, "rgba(56,189,248,0)");
+    ctx.fillStyle = sg; ctx.fillRect(0, sy - 60, W, 120);
+    // 水印/眉题
+    text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.44)", "left", 600);
+    text("69.38, 30.64", SAFE.x1, SAFE.y0 - 34, 24, "rgba(255,184,0,0.7)", "right", 600);
+  }
+
+  function header(p) {
+    var a = seg(p, 0, 0.12);
+    ctx.save(); ctx.globalAlpha = a;
+    var size = LAND ? 54 : 58;
+    text(cfg.title, SAFE.x0, SAFE.y0 + 40, size, C.ink, "left", 800);
+    rect(SAFE.x0, SAFE.y0 + 82, 120 * ease(a), 5, accent);
+    if (cfg.sub) text(cfg.sub, SAFE.x0, SAFE.y0 + 122, 32, C.muted, "left", 600);
+    ctx.restore();
+  }
+
+  // 地质剖面：岩层带 + 中央钻孔 + 钻杆下潜深度 depth01
+  function profile(p, t, opt) {
+    opt = opt || {};
+    var x0 = SAFE.x0, x1 = SAFE.x1, y0 = SAFE.y0 + 190, y1 = SAFE.y1 - 40;
+    var layers = opt.layers || [
+      ["#132238", "沉积层"], ["#1B2C47", "花岗岩"], ["#24365A", "花岗岩"],
+      ["#31264A", "高压变质带"], ["#3A1F33", "塑性流动带"]
+    ];
+    var lh = (y1 - y0) / layers.length;
+    for (var i = 0; i < layers.length; i++) {
+      rect(x0, y0 + i * lh, x1 - x0, lh - 3, layers[i][0]);
+      // 岩层波纹（流动感，振幅随深度增大）
+      ctx.strokeStyle = "rgba(248,250,252,0.10)"; ctx.lineWidth = 2; ctx.beginPath();
+      for (var x = x0; x <= x1; x += 14) {
+        var yy = y0 + i * lh + lh * 0.55 + Math.sin(x * 0.012 + t * (0.6 + i * 0.35) + i * 2) * (3 + i * 3.2);
+        if (x === x0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+      if (opt.labels !== false) text(layers[i][1], x0 + 18, y0 + i * lh + 30, 26, "rgba(203,213,225,0.75)", "left", 600);
+    }
+    var cx = (x0 + x1) / 2;
+    var depth = opt.depth !== undefined ? opt.depth : ease(seg(p, 0.05, 0.9));
+    var tipY = lerp(y0 + 10, y1 - 26, depth);
+    // 井壁（流动合拢：下部井壁向内挤压）
+    var squeeze = opt.squeeze || 0;
+    ctx.fillStyle = "#05070B";
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, y0); ctx.lineTo(cx + 26, y0);
+    ctx.lineTo(cx + 26 - squeeze * 20, y1); ctx.lineTo(cx - 26 + squeeze * 20, y1);
+    ctx.closePath(); ctx.fill();
+    // 钻杆
+    line(cx, y0 - 70, cx, tipY, C.gold, 7);
+    ctx.fillStyle = C.gold; ctx.beginPath();
+    ctx.moveTo(cx - 18, tipY); ctx.lineTo(cx + 18, tipY); ctx.lineTo(cx, tipY + 34);
+    ctx.closePath(); ctx.fill();
+    // 深度刻度
+    var marks = opt.marks || [7000, 9583, 12262];
+    marks.forEach(function (m) {
+      var my = y0 + (m / 15000) * (y1 - y0);
+      if (my > y1 - 8) return;
+      line(x1 - 130, my, x1, my, "rgba(255,184,0,0.55)", 2, [7, 6]);
+      text(fmt(m) + "m", x1, my - 24, 26, "rgba(255,184,0,0.9)", "right", 700);
+    });
+    return { cx: cx, tipY: tipY, x0: x0, x1: x1, y0: y0, y1: y1 };
+  }
+
+  function bigText(p, str, y, size, color) {
+    var a = ease(seg(p, 0.04, 0.2));
+    ctx.save(); ctx.globalAlpha = a;
+    var lines = str.split("\n");
+    lines.forEach(function (ln, i) {
+      text(ln, (SAFE.x0 + SAFE.x1) / 2, y + i * size * 1.25, size, color || C.ink, "center", 900);
+    });
+    ctx.restore();
+  }
+
+  function counter(p, y) {
+    var v = (cfg.countTo || 0) * ease(seg(p, 0.08, 0.85));
+    var cx = (SAFE.x0 + SAFE.x1) / 2;
+    text(fmt(v), cx - 30, y, LAND ? 150 : 168, C.gold, "center", 900);
+    if (cfg.unit) text(cfg.unit, cx + (LAND ? 300 : 310), y + 42, 52, C.muted, "left", 700);
+  }
+
+  function rig(cx, groundY, s, lit) {
+    ctx.strokeStyle = lit ? C.ink : C.soft; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 90 * s, groundY); ctx.lineTo(cx, groundY - 300 * s); ctx.lineTo(cx + 90 * s, groundY);
+    ctx.moveTo(cx - 58 * s, groundY - 110 * s); ctx.lineTo(cx + 58 * s, groundY - 110 * s);
+    ctx.moveTo(cx - 32 * s, groundY - 205 * s); ctx.lineTo(cx + 32 * s, groundY - 205 * s);
+    ctx.moveTo(cx - 90 * s, groundY); ctx.lineTo(cx + 58 * s, groundY - 110 * s);
+    ctx.moveTo(cx + 90 * s, groundY); ctx.lineTo(cx - 58 * s, groundY - 110 * s);
+    ctx.stroke();
+    line(cx - 150 * s, groundY, cx + 150 * s, groundY, C.rule, 4);
+    if (lit) { ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(cx, groundY - 312 * s, 9, 0, 7); ctx.fill(); }
+  }
+
+  function mapView(p, t, withRig) {
+    var x0 = SAFE.x0, x1 = SAFE.x1, y0 = SAFE.y0 + 200, y1 = SAFE.y1 - 60;
+    // 示意海岸线（程序化多边形，非真实地图瓦片）
+    ctx.fillStyle = "#10203A"; ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    var pts = [[0.05,0.55],[0.16,0.38],[0.30,0.42],[0.38,0.26],[0.52,0.30],[0.60,0.16],
+               [0.74,0.20],[0.82,0.34],[0.95,0.30],[0.97,0.62],[0.84,0.78],[0.62,0.72],
+               [0.45,0.86],[0.24,0.80],[0.08,0.72]];
+    pts.forEach(function (pt, i) {
+      var x = lerp(x0, x1, pt[0]), y = lerp(y0, y1, pt[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    text("巴伦支海", lerp(x0, x1, 0.5), lerp(y0, y1, 0.08), 30, "rgba(56,189,248,0.8)", "center", 600);
+    text("科拉半岛（示意）", lerp(x0, x1, 0.62), lerp(y0, y1, 0.55), 30, C.muted, "center", 600);
+    // 北极圈弧线
+    ctx.strokeStyle = "rgba(0,229,168,0.5)"; ctx.setLineDash([10, 8]); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc((x0 + x1) / 2, y1 + (y1 - y0) * 0.9, (y1 - y0) * 1.25, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke(); ctx.setLineDash([]);
+    text("北极圈", x0 + 70, lerp(y0, y1, 0.2), 28, "rgba(0,229,168,0.9)", "left", 600);
+    // 坐标锚点脉冲
+    var ax = lerp(x0, x1, 0.60), ay = lerp(y0, y1, 0.38);
+    var zoom = ease(seg(p, 0, 0.7));
+    for (var i = 0; i < 3; i++) {
+      var rr = ((t * 0.5 + i / 3) % 1) * 130;
+      ctx.strokeStyle = "rgba(255,59,48," + (0.75 * (1 - rr / 130)) + ")"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(ax, ay, 14 + rr, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+    // 十字准星随推近收拢
+    var cr = lerp(260, 90, zoom);
+    line(ax - cr, ay, ax - 30, ay, C.gold, 3); line(ax + 30, ay, ax + cr, ay, C.gold, 3);
+    line(ax, ay - cr, ax, ay - 30, C.gold, 3); line(ax, ay + 30, ax, ay + cr, C.gold, 3);
+    if (withRig) rig(ax, ay + 190, 0.62 * ease(seg(p, 0.35, 0.8)) + 0.001, true);
+  }
+
+  function curve(p, opt) {
+    opt = opt || {};
+    var x0 = SAFE.x0 + 90, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 300, y1 = SAFE.y1 - 170;
+    line(x0, y0, x0, y1, C.rule, 3); line(x0, y1, x1, y1, C.rule, 3);
+    text(opt.yLabel || "温度", x0 - 16, y0 - 36, 28, C.soft, "right", 600);
+    text(opt.xLabel || "深度 →", x1, y1 + 44, 28, C.soft, "right", 600);
+    function plot(fn, color, dash, upto) {
+      ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      var n = 80;
+      for (var i = 0; i <= n * upto; i++) {
+        var u = i / n, x = lerp(x0, x1, u), y = lerp(y1, y0, clamp(fn(u), 0, 1));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      return { x: lerp(x0, x1, upto), y: lerp(y1, y0, clamp(fn(upto), 0, 1)) };
+    }
+    var prog = ease(seg(p, 0.08, 0.88));
+    if (opt.predict) plot(function (u) { return 0.12 + u * 0.42; }, C.soft, [12, 10], 1);
+    var end = plot(opt.fn || function (u) { return 0.1 + Math.pow(u, 1.7) * 0.82; },
+                   opt.color || C.red, null, prog);
+    ctx.fillStyle = opt.color || C.red; ctx.beginPath(); ctx.arc(end.x, end.y, 12, 0, 7); ctx.fill();
+    if (opt.endLabel && prog > 0.75)
+      text(opt.endLabel, clamp(end.x - 30, x0, x1 - 190), end.y - 52, 44, opt.color || C.red, "center", 900);
+    if (opt.predict) text("预测", x1 - 60, lerp(y1, y0, 0.62), 30, C.soft, "center", 600);
+    return end;
+  }
+
+  function bars(p, items) {
+    var x0 = SAFE.x0 + 60, x1 = SAFE.x1 - 60, base = SAFE.y1 - 160, top = SAFE.y0 + 330;
+    var bw = (x1 - x0) / items.length;
+    items.forEach(function (it, i) {
+      var h = (base - top) * it.v * ease(seg(p, 0.1 + i * 0.12, 0.75 + i * 0.12));
+      var x = x0 + i * bw + bw * 0.18;
+      rect(x, base - h, bw * 0.64, h, it.color);
+      text(it.label, x + bw * 0.32, base + 46, 32, C.muted, "center", 700);
+      text(it.value, x + bw * 0.32, base - h - 42, 44, it.color, "center", 900);
+    });
+    line(x0 - 30, base, x1 + 30, base, C.rule, 3);
+  }
+
+  var DRAW = {
+    crack: function (p, t) {
+      bg(p, t, true);
+      var cx = W / 2, zoom = 1 + ease(seg(p, 0, 0.75)) * 0.55;
+      ctx.save(); ctx.translate(cx, H * 0.42); ctx.scale(zoom, zoom); ctx.translate(-cx, -H * 0.42);
+      // 暗红裂缝
+      ctx.strokeStyle = C.red; ctx.lineWidth = 10; ctx.shadowColor = C.red; ctx.shadowBlur = 46;
+      ctx.beginPath();
+      var y = H * 0.16;
+      ctx.moveTo(cx, y);
+      for (var i = 1; i <= 9; i++) {
+        y += H * 0.055;
+        ctx.lineTo(cx + Math.sin(i * 2.4) * 66 * (i / 9), y);
+      }
+      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(cx, H * 0.42, 120, 210, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,59,48,0.85)"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.restore();
+      bigText(p, cfg.big, H * 0.20, LAND ? 120 : 132, C.ink);
+    },
+    negation: function (p, t) {
+      bg(p, t, false);
+      // 裂缝变地质线框，红光熄灭
+      var cx = W / 2, fade = 1 - seg(p, 0, 0.45);
+      ctx.strokeStyle = "rgba(255,59,48," + (0.85 * fade) + ")"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(cx, H * 0.18);
+      for (var i = 1; i <= 8; i++) ctx.lineTo(cx + Math.sin(i * 2.4) * 50, H * 0.18 + i * H * 0.05);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(56,189,248,0.55)"; ctx.lineWidth = 3;
+      for (var j = 0; j < 5; j++) {
+        var yy = H * (0.30 + j * 0.09);
+        line(SAFE.x0, yy, SAFE.x1, yy + Math.sin(j * 2 + t) * 8, "rgba(56,189,248,0.35)", 2.5);
+      }
+      bigText(p, cfg.big, H * 0.24, LAND ? 150 : 170, C.cyan);
+    },
+    dive: function (p, t) { bg(p, t); header(p); profile(p, t, { depth: ease(seg(p, 0.05, 0.92)) * 0.88 }); counter(p, SAFE.y0 + 300); },
+    flow: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: 0.88, squeeze: ease(seg(p, 0.25, 0.9)) });
+      bigText(p, cfg.big, SAFE.y1 - 96, LAND ? 64 : 72, C.gold);
+    },
+    map: function (p, t) { bg(p, t); header(p); mapView(p, t, false); },
+    map_rig: function (p, t) { bg(p, t); header(p); mapView(p, t, true); },
+    rig: function (p, t) {
+      bg(p, t); header(p);
+      var gy = SAFE.y1 - 240;
+      rig((SAFE.x0 + SAFE.x1) / 2, gy, LAND ? 1.15 : 1.35, true);
+      // 钻头特写圈 + 对勾
+      var cx = (SAFE.x0 + SAFE.x1) / 2;
+      ctx.strokeStyle = C.cyan; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx + 250, gy - 120, 86, 0, 7); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 208, gy - 118); ctx.lineTo(cx + 240, gy - 84); ctx.lineTo(cx + 298, gy - 160);
+      ctx.stroke();
+      text("钻头完好", cx + 250, gy + 26, 34, C.cyan, "center", 800);
+      profile(p, t, { depth: 0.35, labels: false });
+    },
+    strata_curve: function (p, t) {
+      bg(p, t); header(p);
+      curve(p, { predict: true, endLabel: "实测", fn: function (u) { return 0.1 + Math.pow(u, 1.8) * 0.85; } });
+    },
+    scale: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: (7000 / 15000) * ease(seg(p, 0.1, 0.85)), marks: [7000, 15000] });
+      counter(p, SAFE.y0 + 300);
+    },
+    rig_upgrade: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: ease(seg(p, 0.35, 0.95)), marks: [7000, 15000] });
+      counter(p, SAFE.y0 + 300);
+      var s = lerp(0.7, 1.05, ease(seg(p, 0, 0.4)));
+      rig(SAFE.x0 + 170, SAFE.y0 + 560, s, true);
+    },
+    crust: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: 0.55, marks: [7000, 12262],
+        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#31264A","大陆地壳下部"],["#0E2A33","地壳底界（未钻穿）"]] });
+    },
+    strata_predict: function (p, t) {
+      bg(p, t); header(p);
+      var r = profile(p, t, { depth: ease(seg(p, 0.05, 0.9)) * 0.62, marks: [7000],
+        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#3A2A18","玄武岩？（预测）"],["#31264A","深部"]] });
+      var my = r.y0 + (7000 / 15000) * (r.y1 - r.y0);
+      line(r.x0, my, r.x1, my, C.gold, 4, [14, 10]);
+      text("7,000m 分界（预测）", r.x1, my - 34, 32, C.gold, "right", 800);
+    },
+    strata_cross: function (p, t) {
+      bg(p, t); header(p);
+      var r = profile(p, t, { depth: 0.72, marks: [7000],
+        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#24365A","还是花岗岩"],["#31264A","花岗岩"]] });
+      var a = ease(seg(p, 0.45, 0.7));
+      if (a > 0) {
+        ctx.save(); ctx.globalAlpha = a;
+        var cx = (r.x0 + r.x1) / 2, cy = lerp(r.y0, r.y1, 0.66), s = 120;
+        ctx.strokeStyle = C.red; ctx.lineWidth = 16; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx - s, cy - s); ctx.lineTo(cx + s, cy + s);
+        ctx.moveTo(cx + s, cy - s); ctx.lineTo(cx - s, cy + s);
+        ctx.stroke(); ctx.restore();
+      }
+      bigText(p, cfg.big, SAFE.y1 - 90, LAND ? 66 : 76, C.red);
+    },
+    lattice: function (p, t) {
+      bg(p, t); header(p);
+      var x0 = SAFE.x0 + 40, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 280, y1 = SAFE.y1 - 120;
+      var comp = ease(seg(p, 0.1, 0.85));
+      for (var i = 0; i <= 8; i++) for (var j = 0; j <= 6; j++) {
+        var x = lerp(x0, x1, i / 8), y = lerp(y0, y1, j / 6);
+        var dx = Math.sin(j * 1.7 + t * 1.4) * 26 * comp, dy = Math.cos(i * 1.5 + t) * 18 * comp;
+        ctx.fillStyle = i % 2 ? C.blue : C.gold;
+        ctx.beginPath(); ctx.arc(x + dx, y + dy, 13, 0, 7); ctx.fill();
+        if (i < 8) line(x + dx, y + dy, lerp(x0, x1, (i + 1) / 8) + Math.sin(j * 1.7 + t * 1.4) * 26 * comp,
+                        y + Math.cos((i + 1) * 1.5 + t) * 18 * comp, "rgba(248,250,252,0.25)", 2.5);
+      }
+      text("高压 → 晶格形变", (x0 + x1) / 2, y1 + 70, 38, C.muted, "center", 800);
+    },
+    fossil: function (p, t) {
+      bg(p, t); header(p);
+      var r = profile(p, t, { depth: 0.42, marks: [6000, 12262] });
+      var fy = r.y0 + (6000 / 15000) * (r.y1 - r.y0);
+      var fx = r.cx + 230, a = ease(seg(p, 0.3, 0.65));
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = C.cyan; ctx.lineWidth = 6; ctx.beginPath();
+      for (var i = 0; i <= 90; i++) {
+        var th = i / 90 * Math.PI * 5.2, rr = 8 + i * 1.15;
+        var x = fx + Math.cos(th) * rr, y = fy + Math.sin(th) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      text("微体化石", fx, fy + 150, 34, C.cyan, "center", 800);
+      ctx.restore();
+    },
+    mud: function (p, t) {
+      bg(p, t); header(p);
+      var cx = (SAFE.x0 + SAFE.x1) / 2, gy = SAFE.y1 - 330;
+      rig(cx, gy, 1.0, true);
+      // 井口泥浆池 + 气泡
+      ctx.fillStyle = "#3A2A18";
+      ctx.beginPath(); ctx.ellipse(cx, gy + 60, 300, 66, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.stroke();
+      for (var i = 0; i < 26; i++) {
+        var bx = cx + (rnd(i * 3 + 1) - 0.5) * 520;
+        var ph = (t * (0.25 + rnd(i) * 0.3) + rnd(i * 7)) % 1;
+        var by = gy + 60 - ph * 190;
+        ctx.strokeStyle = "rgba(255,184,0," + (0.9 * (1 - ph)) + ")"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(bx, by, 7 + rnd(i * 5) * 15 * ph, 0, 7); ctx.stroke();
+      }
+      text("H₂", cx + 330, gy - 130, 58, C.cyan, "center", 900);
+      text("沸腾的泥浆", cx, gy + 190, 40, C.gold, "center", 800);
+    },
+    temp_curve: function (p, t) {
+      bg(p, t); header(p);
+      curve(p, { endLabel: "失控 ↑", fn: function (u) { return 0.08 + Math.pow(u, 2.1) * 0.88; } });
+    },
+    cost: function (p, t) {
+      bg(p, t); header(p);
+      var items = [];
+      for (var i = 0; i < 6; i++)
+        items.push({ label: (i + 1) + "km", value: "¥".repeat(1), v: 0.22 + i * 0.15, color: i > 3 ? C.red : C.gold });
+      bars(p, items);
+      bigText(p, cfg.big, SAFE.y0 + 260, LAND ? 62 : 70, C.gold);
+    },
+    stairs1: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: (9583 / 15000) * ease(seg(p, 0.05, 0.85)), marks: [9583, 12262] });
+      counter(p, SAFE.y0 + 300);
+      text("★ 世界第一", (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 90, 52, C.gold, "center", 900);
+    },
+    stairs2: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: (12262 / 15000) * ease(seg(p, 0.05, 0.8)), marks: [9583, 12262] });
+      counter(p, SAFE.y0 + 300);
+      if (p > 0.8) text("垂深纪录 · 至今无人能破", (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 90, 46, C.cyan, "center", 900);
+    },
+    dual_curve: function (p, t) {
+      bg(p, t); header(p);
+      curve(p, { predict: true, endLabel: "180℃", xLabel: "深度 → 11,882m",
+                 fn: function (u) { return 0.1 + Math.pow(u, 1.9) * 0.86; } });
+      bigText(p, cfg.big, SAFE.y0 + 250, LAND ? 96 : 110, C.red);
+    },
+    compare_bars: function (p, t) {
+      bg(p, t); header(p);
+      bars(p, [
+        { label: "科拉 11,882m", value: "180℃", v: 0.62, color: C.blue },
+        { label: "德国 KTB 9,101m", value: ">260℃", v: 0.95, color: C.red }
+      ]);
+      text("更浅，却更热", (SAFE.x0 + SAFE.x1) / 2, SAFE.y0 + 270, 48, C.ink, "center", 900);
+    },
+    gradient: function (p, t) {
+      bg(p, t); header(p);
+      var x0 = SAFE.x0 + 90, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 320, y1 = SAFE.y1 - 170;
+      line(x0, y0, x0, y1, C.rule, 3); line(x0, y1, x1, y1, C.rule, 3);
+      text("温度", x0 - 16, y0 - 36, 28, C.soft, "right", 600);
+      text("深度 →", x1, y1 + 44, 28, C.soft, "right", 600);
+      var prog = ease(seg(p, 0.08, 0.85));
+      line(x0, y1, lerp(x0, x1, prog), lerp(y1, y0 + (y1 - y0) * 0.45, prog), C.blue, 6);
+      line(x0, y1, lerp(x0, x1, prog * 0.72), lerp(y1, y0, prog), C.red, 6);
+      text("科拉：缓", x1 - 120, y0 + (y1 - y0) * 0.42, 36, C.blue, "center", 800);
+      text("KTB：陡", lerp(x0, x1, 0.62), y0 + 60, 36, C.red, "center", 800);
+    },
+    flow_close: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: 0.86, squeeze: ease(seg(p, 0.15, 0.85)) });
+      text("刚钻开的井壁，瞬间合拢", (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 90, 44, C.gold, "center", 900);
+    },
+    break: function (p, t) {
+      bg(p, t); header(p);
+      var r = profile(p, t, { depth: 0.8, marks: [5000, 12262] });
+      // 两次断点闪红（每次 ≤0.2s 等效进度窗，防光敏）
+      [[0.32, "1984"], [0.68, "1990"]].forEach(function (ev, i) {
+        var local = seg(p, ev[0], ev[0] + 0.3);
+        if (local <= 0) return;
+        var by = lerp(r.y0, r.y1, 0.38 + i * 0.3);
+        var flash = p > ev[0] && p < ev[0] + 0.035;
+        ctx.strokeStyle = flash ? "#FFFFFF" : C.red; ctx.lineWidth = 9; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(r.cx - 46, by - 30); ctx.lineTo(r.cx - 8, by + 6); ctx.lineTo(r.cx + 14, by - 14);
+        ctx.lineTo(r.cx + 50, by + 34); ctx.stroke();
+        text(ev[1] + " 断钻", r.cx + 210, by, 40, C.red, "left", 900);
+      });
+    },
+    peak: function (p, t) {
+      bg(p, t);
+      profile(p, t, { depth: 0.88, squeeze: 0.55, labels: false });
+      // 落锤大字 + 末段静止留白（动画在 p>0.82 后冻结）
+      var fp = Math.min(p, 0.82);
+      bigText(fp, cfg.big, LAND ? H * 0.30 : H * 0.26, LAND ? 88 : 84, C.ink);
+      var w = 340 * ease(seg(fp, 0.3, 0.6));
+      rect((W - w) / 2, (LAND ? H * 0.30 : H * 0.26) + 190, w, 6, C.gold);
+    },
+    seal: function (p, t) {
+      bg(p, t); header(p);
+      var cx = (SAFE.x0 + SAFE.x1) / 2, gy = SAFE.y1 - 420;
+      var lit = p < 0.45;
+      rig(cx, gy, 1.15, lit);
+      // 封存盖板合拢（普通盖板，不做焊死特写）
+      var close = ease(seg(p, 0.5, 0.9));
+      rect(cx - 190 * close, gy + 46, 380 * close, 26, "#24365A", C.soft);
+      // 双节点时间轴
+      var ty = SAFE.y1 - 150, x0 = SAFE.x0 + 60, x1 = SAFE.x1 - 60;
+      line(x0, ty, x1, ty, C.rule, 4);
+      [["1992 高温停工", 0.18], ["1994.08 停钻封存", 0.82]].forEach(function (ev) {
+        var x = lerp(x0, x1, ev[1]);
+        ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(x, ty, 13, 0, 7); ctx.fill();
+        text(ev[0], x, ty + 56, 34, C.muted, "center", 800);
+      });
+    },
+    horizontal: function (p, t) {
+      bg(p, t); header(p);
+      var x0 = SAFE.x0 + 40, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 330, y1 = SAFE.y1 - 140;
+      // 科拉垂线
+      var kx = x0 + 130;
+      line(kx, y0, kx, y1, C.cyan, 8);
+      text("科拉垂深", kx, y0 - 44, 34, C.cyan, "center", 800);
+      text("12,262m", kx, y1 + 52, 38, C.cyan, "center", 900);
+      // 卡塔尔水平轨迹
+      var prog = ease(seg(p, 0.1, 0.9));
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 8; ctx.beginPath();
+      var hx = x0 + 330, hy = y0 + (y1 - y0) * (1387 / 12262);
+      ctx.moveTo(hx, y0); ctx.lineTo(hx, hy);
+      ctx.quadraticCurveTo(hx + 60, hy + 40, lerp(hx, x1, prog), hy + 40);
+      ctx.stroke();
+      text("卡塔尔水平井 总长 12,289m", (hx + x1) / 2, hy - 56, 38, C.gold, "center", 900);
+      text("垂深只有 1,387m", (hx + x1) / 2, hy + 116, 36, C.muted, "center", 800);
+      line(x0, y0, x1, y0, C.rule, 3);
+      text("地表", x1, y0 - 36, 28, C.soft, "right", 600);
+    },
+    vertical_record: function (p, t) {
+      bg(p, t); header(p);
+      profile(p, t, { depth: 12262 / 15000, marks: [12262] });
+      bigText(p, cfg.big, SAFE.y0 + 300, LAND ? 76 : 80, C.cyan);
+    },
+    earth_arc: function (p, t) {
+      bg(p, t); header(p);
+      var cx = (SAFE.x0 + SAFE.x1) / 2, cy = SAFE.y1 + (LAND ? 520 : 760);
+      var R = LAND ? 900 : 1080;
+      var zoom = lerp(1.25, 1.0, ease(seg(p, 0, 0.85)));
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
+      // 地球弧面 + 地壳层
+      ctx.fillStyle = "#10203A"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,184,0,0.85)"; ctx.lineWidth = 26;
+      ctx.beginPath(); ctx.arc(cx, cy, R - 30, Math.PI * 1.32, Math.PI * 1.68); ctx.stroke();
+      // 钻孔（地壳三分之一高亮）
+      var topY = cy - R;
+      line(cx, topY - 60, cx, topY + 26, C.gold, 7);
+      ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(cx, topY + 26, 11, 0, 7); ctx.fill();
+      ctx.restore();
+      text("地壳层（放大示意）", cx, SAFE.y1 - 210, 36, C.gold, "center", 800);
+      text("12km ≈ 地壳 1/3 · < 地球半径 2‰", cx, SAFE.y1 - 140, 40, C.ink, "center", 900);
+    },
+    split_space: function (p, t) {
+      bg(p, t); header(p);
+      var midY = (SAFE.y0 + SAFE.y1) / 2 + 60;
+      // 上：星空 + 探测器轨迹
+      for (var i = 0; i < 90; i++) {
+        var sx = SAFE.x0 + rnd(i * 3) * (SAFE.x1 - SAFE.x0);
+        var sy = SAFE.y0 + 200 + rnd(i * 7) * (midY - SAFE.y0 - 260);
+        ctx.fillStyle = "rgba(248,250,252," + (0.35 + rnd(i) * 0.6) + ")";
+        ctx.beginPath(); ctx.arc(sx, sy, 2 + rnd(i * 11) * 2.5, 0, 7); ctx.fill();
+      }
+      var prog = ease(seg(p, 0.05, 0.9));
+      var px = lerp(SAFE.x0 + 90, SAFE.x1 - 130, prog);
+      var py = lerp(midY - 90, SAFE.y0 + 300, prog);
+      ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(SAFE.x0 + 90, midY - 90);
+      ctx.quadraticCurveTo((SAFE.x0 + SAFE.x1) / 2, SAFE.y0 + 260, px, py); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.fill();
+      line(px - 52, py, px + 52, py, C.blue, 5);
+      text("星际空间", SAFE.x1 - 110, SAFE.y0 + 250, 36, C.blue, "center", 800);
+      line(SAFE.x0, midY, SAFE.x1, midY, C.rule, 3);
+      // 下：钻杆
+      var cx = (SAFE.x0 + SAFE.x1) / 2;
+      rig(cx, midY + 210, 0.62, true);
+      line(cx, midY + 210, cx, SAFE.y1 - 70, C.gold, 7);
+      text("脚下几十公里岩石", cx, SAFE.y1 - 26, 38, C.gold, "center", 900);
+    },
+    choice: function (p, t) {
+      bg(p, t); header(p);
+      var cx = (SAFE.x0 + SAFE.x1) / 2;
+      rig(cx, SAFE.y0 + 620, 0.95, true);
+      line(cx, SAFE.y0 + 620, cx, SAFE.y1 - 330, C.gold, 7);
+      var a = ease(seg(p, 0.18, 0.45));
+      var cw = (SAFE.x1 - SAFE.x0 - 60) / 2, ch = LAND ? 200 : 240, cy = SAFE.y1 - ch - 30;
+      ctx.save(); ctx.globalAlpha = a;
+      rect(SAFE.x0, cy, cw, ch, "rgba(255,59,48,0.14)", C.red);
+      text("A", SAFE.x0 + cw / 2, cy + 56, 44, C.red, "center", 900);
+      text("继续砸钱往下钻", SAFE.x0 + cw / 2, cy + ch / 2 + 26, LAND ? 44 : 42, C.ink, "center", 900);
+      rect(SAFE.x0 + cw + 60, cy, cw, ch, "rgba(0,229,168,0.12)", C.cyan);
+      text("B", SAFE.x0 + cw + 60 + cw / 2, cy + 56, 44, C.cyan, "center", 900);
+      text("及时封存止损", SAFE.x0 + cw + 60 + cw / 2, cy + ch / 2 + 26, LAND ? 44 : 42, C.ink, "center", 900);
+      ctx.restore();
+      // 结尾收黑：末 12% 渐黑（提问即收，无片尾预告）
+      var black = seg(p, 0.88, 1.0);
+      if (black > 0) { ctx.fillStyle = "rgba(0,0,0," + black + ")"; ctx.fillRect(0, 0, W, H); }
+    }
+  };
+
+  function draw(sec) {
+    try {
+      var p = clamp(sec / LEN, 0, 1);
+      (DRAW[cfg.type] || DRAW.flow)(p, sec);
+      window.__ERR__ = "";
+    } catch (e) {
+      window.__ERR__ = String(e && e.stack || e);
+    }
+  }
+  window.__SEEK__ = function (sec) { draw(sec); };
+  window.__WAIT_TILES__ = function () { return Promise.resolve(true); }; // 无外部瓦片
+  draw(0);
+  window.__READY__ = true;
+})();

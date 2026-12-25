@@ -117,15 +117,23 @@ def validate_tts_provider(provider: str, fallback_edge: bool = False) -> str:
 
 
 def synth_deepseek_tts(tts_text: str, out_mp3: Path) -> list[dict]:
-    """DeepSeek TTS REST 适配器（POST https://api.deepseek.com/v1/tools/tts）。无字级时间戳时返回 []。"""
+    """DeepSeek TTS REST 适配器（POST https://api.deepseek.com/v1/tools/tts）。
+
+    官方口径（2026-12 查证）：body 字段 text（必填）/ voice_id
+    （stella 女声默认、tide 男声）/ format（wav|pcm，无 mp3）/
+    filter_markdown；不支持语速控制；无字级时间戳，返回 []，
+    字幕时间轴走 build_char_timeline 的整句时长线性切分兜底。
+    本管线下游按 mp3 段文件处理，故请求 wav 后用 ffmpeg 转码落盘。
+    """
     api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
-    voice_id = os.environ.get("DEEPSEEK_VOICE_ID", "").strip() or "default"
+    # 男声旁白与 zh-CN-YunjianNeural 定位一致，默认 tide；老板可经 .env 改 stella
+    voice_id = os.environ.get("DEEPSEEK_VOICE_ID", "").strip() or "tide"
     endpoint = os.environ.get("DEEPSEEK_TTS_URL", "https://api.deepseek.com/v1/tools/tts").strip()
     payload = json.dumps({
-        "model": "deepseek-tts",
-        "voice": voice_id,
-        "input": tts_text,
-        "response_format": "mp3",
+        "text": tts_text,
+        "voice_id": voice_id,
+        "format": "wav",
+        "filter_markdown": True,
     }, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
         endpoint,
@@ -144,7 +152,18 @@ def synth_deepseek_tts(tts_text: str, out_mp3: Path) -> list[dict]:
         raise RuntimeError(f"DeepSeek TTS HTTP {exc.code}: {body}") from exc
     if not audio_bytes or len(audio_bytes) < 256:
         raise RuntimeError("DeepSeek TTS returned empty/invalid audio payload")
-    out_mp3.write_bytes(audio_bytes)
+    # 官方只回 wav/pcm：先落临时 wav，再 ffmpeg 转 mp3 供下游 trim/拼接
+    tmp_wav = out_mp3.with_suffix(".ds.wav")
+    tmp_wav.write_bytes(audio_bytes)
+    try:
+        subprocess.run(
+            [FFMPEG, "-y", "-v", "error", "-i", str(tmp_wav),
+             "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k",
+             str(out_mp3)],
+            check=True,
+        )
+    finally:
+        tmp_wav.unlink(missing_ok=True)
     return []
 
 

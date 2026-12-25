@@ -1,0 +1,37 @@
+/* S02E01 32 镜配置（阿镜分镜 v2 落位，时长由 timeline.json 驱动）
+   type 对应 scene_kit.js 的程序化绘制组件；big 为大数字/大字，sub 为辅助标注。
+   全部程序化绘制，无外部素材（版权台账缺口规避）。 */
+window.SHOTS = {
+  "1-1": { type:"crack",          title:"地狱之门？",            big:"地狱之门？",        accent:"red" },
+  "1-2": { type:"negation",       title:"不。",                  big:"不。",              accent:"cyan" },
+  "1-3": { type:"dive",           title:"人类往地下垂直钻了",     big:"12,262", unit:"米", countTo:12262 },
+  "1-4": { type:"flow",           title:"逼停他们的不是传说",     big:"岩石自己，开始流动", accent:"gold" },
+  "2-1": { type:"map",            title:"人类离地心最近的一次远征", sub:"科拉半岛 · 69.38, 30.64" },
+  "2-2": { type:"rig",            title:"不是钻头不够硬",         sub:"钻头完好 ✓" },
+  "2-3": { type:"strata_curve",   title:"岩石不按教科书长",       sub:"温度也不按预测涨" },
+  "3-1": { type:"map_rig",        title:"1970年5月24日 正式开钻", sub:"北极圈边缘 · 科拉半岛 · 井名 SG-3" },
+  "3-2": { type:"scale",          title:"最初目标只有",           big:"7,000", unit:"米", countTo:7000 },
+  "3-3": { type:"rig_upgrade",    title:"换装乌拉尔机械15000型",  big:"15,000", unit:"米", countTo:15000, sub:"目标直接抬到地下" },
+  "3-4": { type:"crust",          title:"誓要亲手钻穿大陆地壳",   sub:"大陆地壳剖面（示意）" },
+  "3-5": { type:"strata_predict", title:"教科书预测",             sub:"7,000米之下 花岗岩 → 玄武岩" },
+  "3-6": { type:"strata_cross",   title:"提上来的全是花岗岩",     big:"没有玄武岩！", accent:"red" },
+  "3-7": { type:"lattice",        title:"高压让花岗岩变了性",     sub:"晶格压缩形变（示意）" },
+  "3-8": { type:"fossil",         title:"六公里深处",             sub:"远古浮游生物微体化石" },
+  "3-9": { type:"mud",            title:"泥浆被形容为沸腾",       sub:"异常氢气 H₂" },
+  "4-1": { type:"temp_curve",     title:"越往下，温度越不讲道理", sub:"岩石也越不像岩石" },
+  "4-2": { type:"cost",           title:"每往下多钻一米",         big:"账单就厚一分", accent:"gold" },
+  "5-1": { type:"stairs1",        title:"1979年 世界第一",        big:"9,583", unit:"米", countTo:9583 },
+  "5-2": { type:"stairs2",        title:"第三孔最终定格",         big:"12,262", unit:"米", countTo:12262, sub:"垂深纪录至今无人能破" },
+  "5-3": { type:"dual_curve",     title:"1992年 第四孔",          big:"180℃", sub:"11,882 米实测 · 远高于预期", accent:"red" },
+  "5-4": { type:"compare_bars",   title:"作为对照：德国超深孔",   sub:"9,101 米 · 温度超过 260℃" },
+  "5-5": { type:"gradient",       title:"更深的孔未必更热",       sub:"全看地温梯度" },
+  "5-6": { type:"flow_close",     title:"岩石像塑料一样流动",     sub:"井壁瞬间回弹合拢" },
+  "5-7": { type:"break",          title:"两次断钻",               sub:"1984 咬断五公里钻杆 · 1990 再次断钻", accent:"red" },
+  "5-8": { type:"peak",           title:"人类钻得最深的地方",     big:"输给的不是硬度\n是岩石自己会流动", accent:"gold" },
+  "5-9": { type:"seal",           title:"停工与封存",             sub:"1992 第四孔高温停工 · 1994年8月 第五孔停钻封存" },
+  "6-1": { type:"horizontal",     title:"2008年 卡塔尔水平井",    sub:"总长 12,289 米 · 垂深只有 1,387 米" },
+  "6-2": { type:"vertical_record",title:"论垂直深钻",             big:"科拉至今无人超越", accent:"cyan" },
+  "6-3": { type:"earth_arc",      title:"12公里只划破地壳约三分之一", sub:"不到地球半径的千分之二（示意）" },
+  "6-4": { type:"split_space",    title:"探测器已飞进星际空间",   sub:"我们却凿不穿脚下几十公里岩石" },
+  "7-1": { type:"choice",         title:"如果是你掌舵",           sub:"温度失控 · 钻杆频断" }
+};

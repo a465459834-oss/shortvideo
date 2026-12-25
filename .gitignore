@@ -76,3 +76,13 @@ publisher/*.xlsx
 # Isolated vertical_shorts pilot outputs & local BGM assets
 vertical_shorts/output/
 vertical_shorts/assets/bgm/
+
+# Preview / check / temp images (regenerable, keep out of Git)
+*_preview.jpg
+*_preview.png
+*_check_*.jpg
+*_check_*.png
+_tmp*
+
+# S02E01 render_v2 定版音轨入仓（一条命令出片，勿删）
+!anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/render_v2/audio/*.mp3

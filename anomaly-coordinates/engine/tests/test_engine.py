@@ -1,0 +1,104 @@
+"""引擎 stub 测试：云端无 Playwright/Chromium，验配置/守卫/舞台生成逻辑。
+运行：cd anomaly-coordinates && python -m pytest engine/tests -q
+  或：python -m engine.tests.test_engine
+"""
+import copy
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from engine import guards, pipeline          # noqa: E402
+from engine.config import ConfigError, load_episode, load_registry, validate  # noqa: E402
+
+
+def test_s02e01_config_valid():
+    cfg = load_episode("s02_ep01")
+    assert len(cfg["shots"]) == 32
+    assert cfg["_timeline"]["total_duration_ms"] == 178050
+
+
+def test_registry_covers_all_shots():
+    cfg, reg = load_episode("s02_ep01"), load_registry()
+    assert all(s["component"] in reg["components"] for s in cfg["shots"])
+
+
+def test_bad_component_rejected():
+    cfg = copy.deepcopy(load_episode("s02_ep01"))
+    cfg["shots"][0]["component"] = "no_such_component"
+    try:
+        validate(cfg)
+        raise AssertionError("应抛 ConfigError")
+    except ConfigError:
+        pass
+
+
+def test_timeline_gap_rejected():
+    cfg = copy.deepcopy(load_episode("s02_ep01"))
+    cfg["shots"][3]["start_ms"] += 100
+    try:
+        validate(cfg)
+        raise AssertionError("应抛 ConfigError")
+    except ConfigError:
+        pass
+
+
+def test_static_scan_catches_jumpto_and_bad_subtitle():
+    with tempfile.TemporaryDirectory() as d:
+        js = Path(d) / "x.js"
+        js.write_text("function seek(t){ map.jumpTo({center:[0,0]}); } var SAFE={};",
+                      encoding="utf-8")
+        srt = Path(d) / "x.srt"
+        srt.write_text("1\n00:00:00,000 --> 00:00:01,000\n钻穿帝确\n\n"
+                       "2\n00:00:01,000 --> 00:00:02,000\n，\n", encoding="utf-8")
+        checks = guards.static_scan([js], srt)
+        by_name = {c["name"]: c["status"] for c in checks}
+        assert by_name["D7 无逐帧 jumpTo 抖帧"] == "FAIL"
+        assert by_name["C3/B7 字幕无禁用词/繁体"] == "FAIL"
+        assert by_name["C1 字幕单行≤16字且无孤立标点"] == "FAIL"
+
+
+def test_real_assets_pass_static_scan():
+    cfg = load_episode("s02_ep01")
+    checks = guards.static_scan(
+        [Path(__file__).parents[1] / "components" / "scene_kit.js"],
+        Path(cfg["_dir"]) / cfg["subtitles"])
+    assert all(c["status"] == "PASS" for c in checks), checks
+
+
+def test_loudness_parse_failure_is_fail_not_fallback():
+    # G2：测不出来必须 FAIL，严禁兜底 -14.0
+    try:
+        guards.measure_loudness("ffmpeg", Path("/nonexistent.mp4"))
+        raise AssertionError("应抛 GuardFail")
+    except guards.GuardFail:
+        pass
+
+
+def test_qa_report_requires_measured_values():
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "qa.json"
+        rep = guards.write_qa_report(p, [{"name": "x", "status": "PASS", "measured": None}])
+        assert rep["overall"] == "FAIL"
+        rep = guards.write_qa_report(p, [{"name": "x", "status": "PASS",
+                                          "measured": {"frames": 0}}])
+        assert rep["overall"] == "PASS"
+
+
+def test_prepare_stage_generates_shots_from_episode_json():
+    cfg = load_episode("s02_ep01")
+    with tempfile.TemporaryDirectory() as d:
+        stage = pipeline.prepare_stage(cfg, Path(d))
+        shots_js = (stage / "shots.js").read_text(encoding="utf-8")
+        assert '"1-1"' in shots_js and '"crack"' in shots_js
+        assert (stage / "scene.html").exists() and (stage / "scene_kit.js").exists()
+
+
+if __name__ == "__main__":
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    for fn in fns:
+        fn()
+        print(f"PASS {fn.__name__}")
+    print(f"{len(fns)}/{len(fns)} passed")

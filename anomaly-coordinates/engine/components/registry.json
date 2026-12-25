@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "safe_area": {
+    "9x16": {
+      "x0": 72,
+      "x1": 880,
+      "y0": 90,
+      "y1_ratio": 0.76,
+      "note": "避右侧按钮列+底部22%字幕区"
+    },
+    "16x9": {
+      "x0": 110,
+      "x1_margin": 110,
+      "y0": 70,
+      "y1_ratio": 0.84,
+      "note": "避底部15%字幕区；HUD y>=64水印下方"
+    }
+  },
+  "param_schema": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "big": {
+      "type": "string"
+    },
+    "sub": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "countTo": {
+      "type": "number"
+    },
+    "accent": {
+      "type": "string",
+      "enum": [
+        "red",
+        "gold",
+        "cyan",
+        "blue"
+      ]
+    }
+  },
+  "components": {
+    "crack": {
+      "family": "hook_crack",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "negation": {
+      "family": "hook_crack",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "dive": {
+      "family": "profile_dive",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "flow": {
+      "family": "profile_dive",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "flow_close": {
+      "family": "profile_dive",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "crust": {
+      "family": "profile_dive",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "earth_arc": {
+      "family": "profile_dive",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "map": {
+      "family": "map_locate",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "map_rig": {
+      "family": "map_locate",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "rig": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "rig_upgrade": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "break": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "seal": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "mud": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "fossil": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "lattice": {
+      "family": "rig_scene",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "scale": {
+      "family": "counter",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "stairs1": {
+      "family": "counter",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "stairs2": {
+      "family": "counter",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "strata_curve": {
+      "family": "curve",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "temp_curve": {
+      "family": "curve",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "dual_curve": {
+      "family": "curve",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "gradient": {
+      "family": "curve",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "strata_predict": {
+      "family": "strata",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "strata_cross": {
+      "family": "strata",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "compare_bars": {
+      "family": "compare",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "horizontal": {
+      "family": "compare",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "vertical_record": {
+      "family": "compare",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "split_space": {
+      "family": "compare",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "cost": {
+      "family": "bigtext",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "peak": {
+      "family": "bigtext",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    },
+    "choice": {
+      "family": "choice_cards",
+      "renderer": "scene_kit.js",
+      "params": [
+        "title",
+        "big",
+        "sub",
+        "unit",
+        "countTo",
+        "accent"
+      ]
+    }
+  }
+}

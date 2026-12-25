@@ -39,6 +39,17 @@ EPS_ROOT = AC_ROOT / "data" / "episodes"
 
 FIXED_DIAGNOSTIC_TAGS = ("听不懂", "走神", "像 AI")
 
+# 质检内部异常登记：任何检查环节抛错都记录在此，run_domino_gate 汇总为
+# R-GATE-ERROR 红灯并写入报告 internal_errors，严禁静默吞错后假通过。
+_GATE_INTERNAL_ERRORS: List[Dict[str, Any]] = []
+
+
+def log_gate_error(context: str, ex: BaseException) -> None:
+    """记录质检内部异常：stderr 打 [ERROR] 并登记，汇总时标 ERROR 红灯。"""
+    entry = {"context": context, "error": f"{type(ex).__name__}: {ex}"}
+    _GATE_INTERNAL_ERRORS.append(entry)
+    print(f"[ERROR] Domino-Gate internal error in {context}: {entry['error']}", file=sys.stderr)
+
 
 def load_qa_config(config_path: Path = CONFIG_PATH) -> Dict[str, Any]:
     if not config_path.is_file():
@@ -67,8 +78,9 @@ def build_media_env() -> Dict[str, str]:
     try:
         import imageio_ffmpeg
         extra_dirs.append(str(Path(imageio_ffmpeg.get_ffmpeg_exe()).parent))
-    except Exception:
-        pass
+    except Exception as ex:
+        # imageio-ffmpeg 是可选的 ffmpeg 来源，缺失不算质检错误，但要留痕
+        print(f"[WARN] imageio-ffmpeg unavailable, skipping its ffmpeg dir: {ex}", file=sys.stderr)
 
     if extra_dirs:
         env["PATH"] = os.pathsep.join(extra_dirs) + os.pathsep + env.get("PATH", "")
@@ -158,8 +170,10 @@ def parse_ebur128_strict(loudness_json: Optional[Dict[str, Any]], raw_stderr: st
                             tp_val = container.get("input_tp") or container.get("true_peak") or container.get("true_peak_dbfs")
                             tp = float(tp_val) if tp_val is not None else None
                             return True, round(lufs, 2), (round(tp, 2) if tp is not None else None)
-                    except (TypeError, ValueError):
-                        pass
+                    except (TypeError, ValueError) as ex:
+                        # 候选字段值非法：跳过该候选继续找；全部失败时由调用方
+                        # 以「响度解析失败」红灯处理（严禁兜底），此处只留痕
+                        print(f"[WARN] loudness candidate {key}={val!r} unparsable, skipped: {ex}", file=sys.stderr)
 
     if raw_stderr:
         matches = re.findall(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", raw_stderr)
@@ -439,7 +453,10 @@ def stage1_script_checks(
                     for p in sc.get("parts", [])
                 ]
                 text = "\n".join(x for x in parts_txt if x)
-            except Exception:
+            except Exception as ex:
+                # storyboard 解析失败却拿原文继续查，会让 Stage 1 结果不可信：
+                # 登记 ERROR 红灯（汇总为 BLOCKED），原文仅作兜底参考
+                log_gate_error(f"stage1 storyboard_v4.json parse ({sb_p})", ex)
                 text = sb_p.read_text(encoding="utf-8")
         else:
             for cand in ("script_180s.md", "script_95s.md"):
@@ -780,6 +797,8 @@ def probe_pts_with_ffprobe(video_path: Path, max_packets: int = 360) -> List[flo
     env = build_media_env()
     ffprobe = shutil.which("ffprobe", path=env.get("PATH"))
     if not ffprobe:
+        # 找不到 ffprobe 时 PTS 检查实际没跑，登记 ERROR 而非静默返回空表假通过
+        log_gate_error("probe_pts_with_ffprobe", RuntimeError("ffprobe not found on PATH"))
         return []
     # Use frame=best_effort_timestamp_time (presentation order) so H.264 B-frames do not false-trigger PTS backwards
     cmd = [
@@ -791,15 +810,22 @@ def probe_pts_with_ffprobe(video_path: Path, max_packets: int = 360) -> List[flo
     ]
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
     if proc.returncode != 0:
+        log_gate_error(
+            "probe_pts_with_ffprobe",
+            RuntimeError(f"ffprobe exit={proc.returncode}: {(proc.stderr or '').strip()[:200]}"),
+        )
         return []
     pts: List[float] = []
+    skipped = 0
     for ln in proc.stdout.splitlines():
         s = ln.strip().rstrip(",")
         if s and s != "N/A":
             try:
                 pts.append(float(s))
             except ValueError:
-                pass
+                skipped += 1
+    if skipped:
+        print(f"[WARN] probe_pts_with_ffprobe skipped {skipped} unparsable PTS line(s)", file=sys.stderr)
     # Trim trailing 2 frames from -read_intervals slice to eliminate H.264 B-frame reordering boundary artifact
     return pts[:-2] if len(pts) > 10 else pts
 
@@ -816,6 +842,7 @@ def run_domino_gate(
     profile: str = "",
     theme: str = "",
 ) -> Dict[str, Any]:
+    _GATE_INTERNAL_ERRORS.clear()
     cfg = load_qa_config(cfg_path)
     mode = mode.upper()
     profiles_cfg = cfg.get("profiles") or {}
@@ -1057,6 +1084,14 @@ def run_domino_gate(
                         "message": f"OpenCV 高亮连通域叠显告警 ({cv_res['connected_comp_alerts']} 帧)",
                     })
 
+    # 质检内部异常一律标 ERROR 红灯（BLOCKED），不允许检查没跑却显示通过
+    for entry in _GATE_INTERNAL_ERRORS:
+        red_failures.append({
+            "rule_id": "R-GATE-ERROR",
+            "stage": 0,
+            "message": f"ERROR: Domino-Gate 内部异常 [{entry['context']}] {entry['error']}",
+        })
+
     # Enforce 3 fixed diagnostic tags only
     diagnostic_tags = [d for d in diagnostic_tags if d.get("tag") in FIXED_DIAGNOSTIC_TAGS]
     media_checked = bool(video_path and video_path.is_file() and duration_s > 0)
@@ -1077,6 +1112,7 @@ def run_domino_gate(
         "theme": active_theme,
         "media_checked": media_checked,
         "overall_status": overall_status,
+        "internal_errors": list(_GATE_INTERNAL_ERRORS),
         "red_failures": red_failures,
         "yellow_warnings": yellow_warnings,
         "overridden_rules": final_overridden,

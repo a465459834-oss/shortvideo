@@ -1,0 +1,508 @@
+{
+  "episode_id": "s02_ep01",
+  "slug": "s02_ep01_kola_borehole",
+  "title": "科拉超深钻孔",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    69.38,
+    30.64
+  ],
+  "theme": "navy",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e01_narration_v2.2.mp3",
+  "subtitles": "audio/subtitles.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "aspects": {
+    "9x16": {
+      "w": 1080,
+      "h": 1920,
+      "output": "S02_EP01_科拉超深钻孔_9x16_safe.mp4",
+      "sub_size": 38,
+      "sub_bottom": 1248
+    },
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP01_科拉超深钻孔_16x9.mp4",
+      "sub_size": 40,
+      "sub_bottom": 930
+    }
+  },
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "crack",
+      "start_ms": 0,
+      "end_ms": 1324,
+      "duration_ms": 1324,
+      "cue_from": 1,
+      "cue_to": 1,
+      "params": {
+        "title": "地狱之门？",
+        "big": "地狱之门？",
+        "accent": "red"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "negation",
+      "start_ms": 1324,
+      "end_ms": 1859,
+      "duration_ms": 535,
+      "cue_from": 2,
+      "cue_to": 2,
+      "params": {
+        "title": "不。",
+        "big": "不。",
+        "accent": "cyan"
+      }
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "component": "dive",
+      "start_ms": 1859,
+      "end_ms": 5553,
+      "duration_ms": 3694,
+      "cue_from": 3,
+      "cue_to": 4,
+      "params": {
+        "title": "人类往地下垂直钻了",
+        "big": "12,262",
+        "unit": "米",
+        "countTo": 12262
+      }
+    },
+    {
+      "id": "1-4",
+      "segment": 1,
+      "component": "flow",
+      "start_ms": 5553,
+      "end_ms": 11319,
+      "duration_ms": 5766,
+      "cue_from": 5,
+      "cue_to": 8,
+      "params": {
+        "title": "逼停他们的不是传说",
+        "big": "岩石自己，开始流动",
+        "accent": "gold"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "map",
+      "start_ms": 11319,
+      "end_ms": 14344,
+      "duration_ms": 3025,
+      "cue_from": 9,
+      "cue_to": 9,
+      "params": {
+        "title": "人类离地心最近的一次远征",
+        "sub": "科拉半岛 · 69.38, 30.64"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "rig",
+      "start_ms": 14344,
+      "end_ms": 17975,
+      "duration_ms": 3631,
+      "cue_from": 10,
+      "cue_to": 11,
+      "params": {
+        "title": "不是钻头不够硬",
+        "sub": "钻头完好 ✓"
+      }
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "strata_curve",
+      "start_ms": 17975,
+      "end_ms": 23769,
+      "duration_ms": 5794,
+      "cue_from": 12,
+      "cue_to": 14,
+      "params": {
+        "title": "岩石不按教科书长",
+        "sub": "温度也不按预测涨"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "map_rig",
+      "start_ms": 23769,
+      "end_ms": 31484,
+      "duration_ms": 7715,
+      "cue_from": 15,
+      "cue_to": 18,
+      "params": {
+        "title": "1970年5月24日 正式开钻",
+        "sub": "北极圈边缘 · 科拉半岛 · 井名 SG-3"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "scale",
+      "start_ms": 31484,
+      "end_ms": 34550,
+      "duration_ms": 3066,
+      "cue_from": 19,
+      "cue_to": 19,
+      "params": {
+        "title": "最初目标只有",
+        "big": "7,000",
+        "unit": "米",
+        "countTo": 7000
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "rig_upgrade",
+      "start_ms": 34550,
+      "end_ms": 42692,
+      "duration_ms": 8142,
+      "cue_from": 20,
+      "cue_to": 22,
+      "params": {
+        "title": "换装乌拉尔机械15000型",
+        "big": "15,000",
+        "unit": "米",
+        "countTo": 15000,
+        "sub": "目标直接抬到地下"
+      }
+    },
+    {
+      "id": "3-4",
+      "segment": 3,
+      "component": "crust",
+      "start_ms": 42692,
+      "end_ms": 45393,
+      "duration_ms": 2701,
+      "cue_from": 23,
+      "cue_to": 23,
+      "params": {
+        "title": "誓要亲手钻穿大陆地壳",
+        "sub": "大陆地壳剖面（示意）"
+      }
+    },
+    {
+      "id": "3-5",
+      "segment": 3,
+      "component": "strata_predict",
+      "start_ms": 45393,
+      "end_ms": 50642,
+      "duration_ms": 5249,
+      "cue_from": 24,
+      "cue_to": 26,
+      "params": {
+        "title": "教科书预测",
+        "sub": "7,000米之下 花岗岩 → 玄武岩"
+      }
+    },
+    {
+      "id": "3-6",
+      "segment": 3,
+      "component": "strata_cross",
+      "start_ms": 50642,
+      "end_ms": 56326,
+      "duration_ms": 5684,
+      "cue_from": 27,
+      "cue_to": 29,
+      "params": {
+        "title": "提上来的全是花岗岩",
+        "big": "没有玄武岩！",
+        "accent": "red"
+      }
+    },
+    {
+      "id": "3-7",
+      "segment": 3,
+      "component": "lattice",
+      "start_ms": 56326,
+      "end_ms": 59606,
+      "duration_ms": 3280,
+      "cue_from": 30,
+      "cue_to": 30,
+      "params": {
+        "title": "高压让花岗岩变了性",
+        "sub": "晶格压缩形变（示意）"
+      }
+    },
+    {
+      "id": "3-8",
+      "segment": 3,
+      "component": "fossil",
+      "start_ms": 59606,
+      "end_ms": 64790,
+      "duration_ms": 5184,
+      "cue_from": 31,
+      "cue_to": 32,
+      "params": {
+        "title": "六公里深处",
+        "sub": "远古浮游生物微体化石"
+      }
+    },
+    {
+      "id": "3-9",
+      "segment": 3,
+      "component": "mud",
+      "start_ms": 64790,
+      "end_ms": 69822,
+      "duration_ms": 5032,
+      "cue_from": 33,
+      "cue_to": 34,
+      "params": {
+        "title": "泥浆被形容为沸腾",
+        "sub": "异常氢气 H₂"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "temp_curve",
+      "start_ms": 69822,
+      "end_ms": 77084,
+      "duration_ms": 7262,
+      "cue_from": 35,
+      "cue_to": 38,
+      "params": {
+        "title": "越往下，温度越不讲道理",
+        "sub": "岩石也越不像岩石"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "cost",
+      "start_ms": 77084,
+      "end_ms": 80592,
+      "duration_ms": 3508,
+      "cue_from": 39,
+      "cue_to": 40,
+      "params": {
+        "title": "每往下多钻一米",
+        "big": "账单就厚一分",
+        "accent": "gold"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "stairs1",
+      "start_ms": 80592,
+      "end_ms": 86936,
+      "duration_ms": 6344,
+      "cue_from": 41,
+      "cue_to": 42,
+      "params": {
+        "title": "1979年 世界第一",
+        "big": "9,583",
+        "unit": "米",
+        "countTo": 9583
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "stairs2",
+      "start_ms": 86936,
+      "end_ms": 93812,
+      "duration_ms": 6876,
+      "cue_from": 43,
+      "cue_to": 44,
+      "params": {
+        "title": "第三孔最终定格",
+        "big": "12,262",
+        "unit": "米",
+        "countTo": 12262,
+        "sub": "垂深纪录至今无人能破"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "dual_curve",
+      "start_ms": 93812,
+      "end_ms": 102750,
+      "duration_ms": 8938,
+      "cue_from": 45,
+      "cue_to": 48,
+      "params": {
+        "title": "1992年 第四孔",
+        "big": "180℃",
+        "sub": "11,882 米实测 · 远高于预期",
+        "accent": "red"
+      }
+    },
+    {
+      "id": "5-4",
+      "segment": 5,
+      "component": "compare_bars",
+      "start_ms": 102750,
+      "end_ms": 110254,
+      "duration_ms": 7504,
+      "cue_from": 49,
+      "cue_to": 51,
+      "params": {
+        "title": "作为对照：德国超深孔",
+        "sub": "9,101 米 · 温度超过 260℃"
+      }
+    },
+    {
+      "id": "5-5",
+      "segment": 5,
+      "component": "gradient",
+      "start_ms": 110254,
+      "end_ms": 114284,
+      "duration_ms": 4030,
+      "cue_from": 52,
+      "cue_to": 53,
+      "params": {
+        "title": "更深的孔未必更热",
+        "sub": "全看地温梯度"
+      }
+    },
+    {
+      "id": "5-6",
+      "segment": 5,
+      "component": "flow_close",
+      "start_ms": 114284,
+      "end_ms": 120702,
+      "duration_ms": 6418,
+      "cue_from": 54,
+      "cue_to": 56,
+      "params": {
+        "title": "岩石像塑料一样流动",
+        "sub": "井壁瞬间回弹合拢"
+      }
+    },
+    {
+      "id": "5-7",
+      "segment": 5,
+      "component": "break",
+      "start_ms": 120702,
+      "end_ms": 126072,
+      "duration_ms": 5370,
+      "cue_from": 57,
+      "cue_to": 58,
+      "params": {
+        "title": "两次断钻",
+        "sub": "1984 咬断五公里钻杆 · 1990 再次断钻",
+        "accent": "red"
+      }
+    },
+    {
+      "id": "5-8",
+      "segment": 5,
+      "component": "peak",
+      "start_ms": 126072,
+      "end_ms": 132042,
+      "duration_ms": 5970,
+      "cue_from": 59,
+      "cue_to": 61,
+      "params": {
+        "title": "人类钻得最深的地方",
+        "big": "输给的不是硬度\n是岩石自己会流动",
+        "accent": "gold"
+      }
+    },
+    {
+      "id": "5-9",
+      "segment": 5,
+      "component": "seal",
+      "start_ms": 132042,
+      "end_ms": 141598,
+      "duration_ms": 9556,
+      "cue_from": 62,
+      "cue_to": 64,
+      "params": {
+        "title": "停工与封存",
+        "sub": "1992 第四孔高温停工 · 1994年8月 第五孔停钻封存"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "horizontal",
+      "start_ms": 141598,
+      "end_ms": 151898,
+      "duration_ms": 10300,
+      "cue_from": 65,
+      "cue_to": 68,
+      "params": {
+        "title": "2008年 卡塔尔水平井",
+        "sub": "总长 12,289 米 · 垂深只有 1,387 米"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "vertical_record",
+      "start_ms": 151898,
+      "end_ms": 155483,
+      "duration_ms": 3585,
+      "cue_from": 69,
+      "cue_to": 70,
+      "params": {
+        "title": "论垂直深钻",
+        "big": "科拉至今无人超越",
+        "accent": "cyan"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "earth_arc",
+      "start_ms": 155483,
+      "end_ms": 162402,
+      "duration_ms": 6919,
+      "cue_from": 71,
+      "cue_to": 73,
+      "params": {
+        "title": "12公里只划破地壳约三分之一",
+        "sub": "不到地球半径的千分之二（示意）"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "split_space",
+      "start_ms": 162402,
+      "end_ms": 168205,
+      "duration_ms": 5803,
+      "cue_from": 74,
+      "cue_to": 75,
+      "params": {
+        "title": "探测器已飞进星际空间",
+        "sub": "我们却凿不穿脚下几十公里岩石"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "choice",
+      "start_ms": 168205,
+      "end_ms": 178050,
+      "duration_ms": 9845,
+      "cue_from": 76,
+      "cue_to": 80,
+      "params": {
+        "title": "如果是你掌舵",
+        "sub": "温度失控 · 钻杆频断"
+      }
+    }
+  ]
+}
