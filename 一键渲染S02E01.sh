@@ -6,6 +6,11 @@ EP="anomaly-coordinates/data/episodes/s02_ep01_kola_borehole/render_v2"
 PY="${PYTHON:-python3}"
 
 echo "=== S02E01 科拉超深钻孔 一键渲染 ==="
+echo "[0/5] 还原定版音轨（仓库里以 base64 分片存放）"
+if [ ! -f "$EP/audio/s02e01_narration_v2.2.mp3" ]; then
+  "$PY" -c "import base64,glob,hashlib,pathlib; d=pathlib.Path('$EP/audio'); data=base64.b64decode(''.join(open(f).read() for f in sorted(glob.glob(str(d/'*.b64.part*'))))); (d/'s02e01_narration_v2.2.mp3').write_bytes(data); print(hashlib.sha256(data).hexdigest())"
+fi
+
 echo "[1/5] 检查 Python"
 "$PY" --version || { echo "没找到 Python3，请先安装 Python 3.10+"; exit 1; }
 
