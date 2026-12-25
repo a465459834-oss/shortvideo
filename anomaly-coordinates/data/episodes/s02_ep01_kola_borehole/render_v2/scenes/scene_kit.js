@@ -52,6 +52,24 @@
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); }
   }
 
+  // 半透明深色背板（防大字被钻杆/剖面叠层压字，阿眸探针打回项）
+  function panel(cx, cy, w, h, alpha) {
+    var x = clamp(cx - w / 2, SAFE.x0, SAFE.x1 - w), y = cy - h / 2, r = 28;
+    ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.fillStyle = "rgba(3,5,10,0.72)"; ctx.strokeStyle = "rgba(248,250,252,0.14)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
+    return { x: x, y: y, w: w, h: h };
+  }
+  function textW(str, size, weight) {
+    ctx.font = (weight || 700) + " " + size + "px " + FONT;
+    return ctx.measureText(str).width;
+  }
+
   function bg(p, t, redMode) {
     var g = ctx.createLinearGradient(0, 0, 0, H);
     if (redMode) { g.addColorStop(0, "#160607"); g.addColorStop(1, "#05070B"); }
@@ -113,11 +131,12 @@
     ctx.moveTo(cx - 26, y0); ctx.lineTo(cx + 26, y0);
     ctx.lineTo(cx + 26 - squeeze * 20, y1); ctx.lineTo(cx - 26 + squeeze * 20, y1);
     ctx.closePath(); ctx.fill();
-    // 钻杆
+    // 钻杆（rodAlpha<1 时淡出避让大字，如落锤镜）
+    ctx.save(); ctx.globalAlpha = opt.rodAlpha === undefined ? 1 : opt.rodAlpha;
     line(cx, y0 - 70, cx, tipY, C.gold, 7);
     ctx.fillStyle = C.gold; ctx.beginPath();
     ctx.moveTo(cx - 18, tipY); ctx.lineTo(cx + 18, tipY); ctx.lineTo(cx, tipY + 34);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath(); ctx.fill(); ctx.restore();
     // 深度刻度
     var marks = opt.marks || [7000, 9583, 12262];
     marks.forEach(function (m) {
@@ -129,10 +148,17 @@
     return { cx: cx, tipY: tipY, x0: x0, x1: x1, y0: y0, y1: y1 };
   }
 
-  function bigText(p, str, y, size, color) {
+  function bigText(p, str, y, size, color, withPanel) {
     var a = ease(seg(p, 0.04, 0.2));
-    ctx.save(); ctx.globalAlpha = a;
     var lines = str.split("\n");
+    if (withPanel) {
+      var mw = 0;
+      lines.forEach(function (ln) { mw = Math.max(mw, textW(ln, size, 900)); });
+      var pw = Math.min(mw + 110, SAFE.x1 - SAFE.x0);
+      var ph = lines.length * size * 1.25 + 70;
+      panel((SAFE.x0 + SAFE.x1) / 2, y + (lines.length - 1) * size * 1.25 / 2, pw, ph, a);
+    }
+    ctx.save(); ctx.globalAlpha = a;
     lines.forEach(function (ln, i) {
       text(ln, (SAFE.x0 + SAFE.x1) / 2, y + i * size * 1.25, size, color || C.ink, "center", 900);
     });
@@ -142,7 +168,13 @@
   function counter(p, y) {
     var v = (cfg.countTo || 0) * ease(seg(p, 0.08, 0.85));
     var cx = (SAFE.x0 + SAFE.x1) / 2;
-    text(fmt(v), cx - 30, y, LAND ? 150 : 168, C.gold, "center", 900);
+    var size = LAND ? 150 : 168;
+    // 背板按终值宽度定尺寸（计数中不跳动），遮住中轴钻杆防穿字
+    var numW = textW(fmt(cfg.countTo || 0), size, 900);
+    var unitW = cfg.unit ? textW(cfg.unit, 52, 700) + 30 : 0;
+    var pw = Math.min(numW + unitW + 120, SAFE.x1 - SAFE.x0);
+    panel(cx, y + 10, pw, size + 76);
+    text(fmt(v), cx - 30, y, size, C.gold, "center", 900);
     if (cfg.unit) text(cfg.unit, cx + (LAND ? 300 : 310), y + 42, 52, C.muted, "left", 700);
   }
 
@@ -460,10 +492,11 @@
     },
     peak: function (p, t) {
       bg(p, t);
-      profile(p, t, { depth: 0.88, squeeze: 0.55, labels: false });
+      // 落锤镜钻杆随大字入场淡出至 0.12，避让文字区
+      profile(p, t, { depth: 0.88, squeeze: 0.55, labels: false, rodAlpha: 1 - 0.88 * ease(seg(p, 0.04, 0.25)) });
       // 落锤大字 + 末段静止留白（动画在 p>0.82 后冻结）
       var fp = Math.min(p, 0.82);
-      bigText(fp, cfg.big, LAND ? H * 0.30 : H * 0.26, LAND ? 88 : 84, C.ink);
+      bigText(fp, cfg.big, LAND ? H * 0.30 : H * 0.26, LAND ? 88 : 84, C.ink, true);
       var w = 340 * ease(seg(fp, 0.3, 0.6));
       rect((W - w) / 2, (LAND ? H * 0.30 : H * 0.26) + 190, w, 6, C.gold);
     },
