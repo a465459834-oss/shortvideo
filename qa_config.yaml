@@ -58,6 +58,17 @@ profiles:
     duration_min_s: 45
     duration_max_s: 240
     require_tts_checks: true
+  vertical_180s:
+    width: 1080
+    height: 1920
+    duration_min_s: 175
+    duration_max_s: 185
+    require_tts_checks: true
+    safe_margin_x_px: 72
+    safe_margin_y_px: 54
+    safe_right_button_x_px: 140
+    safe_right_button_y_range: [0.42, 0.80]
+    safe_bottom_ratio: 0.22
   vertical_music_48s:
     width: 1080
     height: 1920

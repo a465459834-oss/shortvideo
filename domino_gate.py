@@ -270,8 +270,9 @@ def analyze_video_frames_opencv(
     video_path: Path,
     cfg: Dict[str, Any],
     mode: str,
+    prof_spec: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Lightweight OpenCV frame analysis for dark/static runs, header safe-zone, jitter, and CV warnings."""
+    """Lightweight OpenCV frame analysis for dark/static runs, header/vertical safe-zone, jitter, and CV warnings."""
     import cv2
     import numpy as np
 
@@ -285,11 +286,15 @@ def analyze_video_frames_opencv(
     h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
     dur_s = total_frames / max(1.0, fps)
 
+    prof_spec = prof_spec or {}
     fs_cfg = cfg.get("frame_stability", {})
     jitter_thresh = float(fs_cfg.get("jitter_reversal_threshold", 0.35))
     max_dup_run = compute_max_dup_run(fps, cfg)
-    safe_x = int(cfg.get("video", {}).get("safe_margin_x_px", 96))
-    safe_y = int(cfg.get("video", {}).get("safe_margin_y_px", 54))
+    safe_x = int(prof_spec.get("safe_margin_x_px", cfg.get("video", {}).get("safe_margin_x_px", 96)))
+    safe_y = int(prof_spec.get("safe_margin_y_px", cfg.get("video", {}).get("safe_margin_y_px", 54)))
+    right_btn_x = int(prof_spec.get("safe_right_button_x_px", 0))
+    right_btn_yr = prof_spec.get("safe_right_button_y_range") or [0.42, 0.80]
+    bottom_safe_ratio = float(prof_spec.get("safe_bottom_ratio", 0.0))
     cv_cfg = cfg.get("opencv_warn", {})
 
     # FAST mode samples short windows; STRICT scans full video at 2fps + dense jitter window
@@ -316,7 +321,7 @@ def analyze_video_frames_opencv(
             if luma < 10.0 and 2.0 < t_s < max(3.0, dur_s - 3.0):
                 dark_violations.append({"at_s": round(t_s, 2), "mean_luma": round(luma, 2)})
 
-            # Safe-zone header edge check (pure 1920x1080 checks left/right safe_margin_x_px in top strip)
+            # Safe-zone header edge check (+ vertical_180s right Douyin button column & bottom 22% zone)
             if w > safe_x * 2 and h > safe_y * 2:
                 top_strip = gray[0:safe_y, :]
                 left_max = int(top_strip[:, 0:safe_x].max())
@@ -324,11 +329,31 @@ def analyze_video_frames_opencv(
                 # High-contrast bright text pixels (>180) inside outer margin
                 left_bright = float((top_strip[:, 0:safe_x] > 180).mean())
                 right_bright = float((top_strip[:, w - safe_x:w] > 180).mean())
-                if (left_max > 210 and left_bright > 0.015) or (right_max > 210 and right_bright > 0.015):
+                edge_hit = (left_max > 210 and left_bright > 0.015) or (right_max > 210 and right_bright > 0.015)
+                right_btn_bright = 0.0
+                bottom_bright = 0.0
+                if right_btn_x > 0 and w > right_btn_x:
+                    y0_b = int(h * float(right_btn_yr[0]))
+                    y1_b = int(h * float(right_btn_yr[1]))
+                    rb_zone = gray[y0_b:y1_b, w - right_btn_x:w]
+                    if rb_zone.size > 0:
+                        right_btn_bright = float((rb_zone > 180).mean())
+                        if int(rb_zone.max()) > 210 and right_btn_bright > 0.025:
+                            edge_hit = True
+                if bottom_safe_ratio > 0.0:
+                    y_bot = int(h * (1.0 - bottom_safe_ratio))
+                    bot_zone = gray[y_bot:h, :]
+                    if bot_zone.size > 0:
+                        bottom_bright = float((bot_zone > 180).mean())
+                        if int(bot_zone.max()) > 210 and bottom_bright > 0.035:
+                            edge_hit = True
+                if edge_hit:
                     header_edge_violations.append({
                         "at_s": round(t_s, 2),
                         "left_bright_ratio": round(left_bright, 4),
                         "right_bright_ratio": round(right_bright, 4),
+                        "right_btn_bright_ratio": round(right_btn_bright, 4),
+                        "bottom_bright_ratio": round(bottom_bright, 4),
                     })
 
             if prev_gray is not None and t_s < max(3.0, dur_s - 3.0):
@@ -1008,7 +1033,7 @@ def run_domino_gate(
                     })
 
         # 4) OpenCV frame scan (dark/static/header_edge/jitter/CV warnings)
-        cv_res = analyze_video_frames_opencv(video_path, cfg, mode)
+        cv_res = analyze_video_frames_opencv(video_path, cfg, mode, prof_spec=prof_spec)
         if not cv_res.get("decode_ok"):
             red_failures.append({
                 "rule_id": "R-VID-04",
@@ -1156,7 +1181,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="《时空多米诺》Domino-Gate 2.2 自动化评审入口")
     ap.add_argument("--episode", required=True, help="剧集 ID，例如 s03_ep01 或 s02_ep08_itapu_dam")
     ap.add_argument("--mode", choices=["FAST", "STRICT"], default="FAST", help="评审档位：FAST 或 STRICT")
-    ap.add_argument("--profile", choices=["landscape_180s", "vertical_music_48s"], default="", help="评审配置档（默认 landscape_180s）")
+    ap.add_argument("--profile", choices=["landscape_180s", "vertical_180s", "vertical_music_48s"], default="", help="评审配置档（默认 landscape_180s）")
     ap.add_argument("--theme", choices=["navy", "archival", "editorial"], default="", help="视觉主题（默认 navy）")
     ap.add_argument("--video", default="", help="成片 MP4 路径（可选）")
     ap.add_argument("--script", default="", help="脚本文件路径（可选）")
