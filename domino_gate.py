@@ -985,7 +985,12 @@ def run_domino_gate(
         elif isinstance(s_json, dict):
             silences = s_json.get("silences") or s_json.get("segments") or []
             for seg in silences:
-                sdur = float(seg.get("duration") or (float(seg.get("end", 0)) - float(seg.get("start", 0))))
+                if isinstance(seg, dict):
+                    sdur = float(seg.get("duration") or (float(seg.get("end", 0)) - float(seg.get("start", 0))))
+                elif isinstance(seg, (list, tuple)) and len(seg) >= 2:
+                    sdur = float(seg[1]) - float(seg[0])
+                else:
+                    continue
                 silence_max_s = max(silence_max_s, round(sdur, 3))
             if silence_max_s > sil_limit:
                 red_failures.append({
