@@ -71,8 +71,11 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         json.dumps(shots, ensure_ascii=False, indent=2) + ";\n", encoding="utf-8")
     (stage / "scene.html").write_text(
         '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
-        f'<title>{cfg["title"]}</title><style>html,body{{margin:0;padding:0;'
-        'background:#05070B;overflow:hidden}canvas{display:block}</style></head>'
+        f'<title>{cfg["title"]}</title>'
+        '<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'
+        '<style>html,body{margin:0;padding:0;'
+        'background:#05070B;overflow:hidden}canvas{display:block}'
+        '.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}</style></head>'
         '<body><canvas id="stage"></canvas>'
         '<script src="shots.js"></script>'
         '<script src="scene_kit.js"></script></body></html>', encoding="utf-8")

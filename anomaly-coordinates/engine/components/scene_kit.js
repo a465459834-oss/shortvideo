@@ -28,6 +28,80 @@
   };
   var ACCENT = { red: C.red, gold: C.gold, cyan: C.cyan, blue: C.blue };
   var accent = ACCENT[cfg.accent] || C.gold;
+  // === 地图模式（第一季招牌）：MapLibre GL + Esri World_Imagery 卫星瓦片，pitch倾角沙盘 ===
+  var MAP_TYPES = { map: 1, map_rig: 1, choice: 1 };
+  var IS_MAP = !!MAP_TYPES[cfg.type] && typeof maplibregl !== "undefined";
+  var KOLA = [30.64, 69.38];
+  var map = null, mapReady = false;
+  if (IS_MAP) {
+    var md = document.createElement("div");
+    md.id = "map";
+    md.style.cssText = "position:absolute;inset:0;width:" + W + "px;height:" + H + "px;";
+    document.body.insertBefore(md, canvas);
+    canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
+    map = new maplibregl.Map({
+      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      style: { version: 8,
+        sources: { sat: { type: "raster", tileSize: 256, maxzoom: 17,
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
+        layers: [{ id: "sat", type: "raster", source: "sat",
+          paint: { "raster-brightness-min": 0.06, "raster-saturation": 0.15, "raster-contrast": 0.14 } }] },
+      center: KOLA, zoom: 4.5, pitch: 38, bearing: -8
+    });
+    map.on("load", function () { mapReady = true; });
+  }
+  function mapCam(p) {
+    if (!map) return;
+    var u = ease(clamp(p, 0, 1));
+    if (cfg.type === "map")        // 飞入：巴伦支海全景 -> 科拉半岛定位
+      map.jumpTo({ center: [lerp(24, KOLA[0], u), lerp(71.5, KOLA[1], u)],
+                   zoom: lerp(4.2, 8.6, u), pitch: lerp(24, 42, u), bearing: lerp(-14, -4, u) });
+    else if (cfg.type === "map_rig") // 推近井场
+      map.jumpTo({ center: KOLA, zoom: lerp(8.6, 12.4, u), pitch: lerp(42, 48, u), bearing: lerp(-4, 6, u) });
+    else if (cfg.type === "choice")  // 结尾拉远
+      map.jumpTo({ center: [lerp(KOLA[0], 26, u), lerp(KOLA[1], 70.6, u)],
+                   zoom: lerp(10.5, 5.2, u), pitch: lerp(46, 28, u), bearing: lerp(6, -10, u) });
+  }
+  function mapOverlay(p, t, withRig) {
+    // 暗角 + 坐标锚点脉冲 + 准星 + 地名标注（话到图出）
+    var vg = ctx.createRadialGradient(W/2, H*0.46, H*0.32, W/2, H*0.5, H*0.85);
+    vg.addColorStop(0, "rgba(2,7,16,0)"); vg.addColorStop(1, "rgba(2,7,16,0.55)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    var lg = ctx.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "rgba(4,12,26,0.62)"); lg.addColorStop(0.28, "rgba(4,12,26,0)");
+    lg.addColorStop(0.74, "rgba(4,12,26,0)"); lg.addColorStop(1, "rgba(4,12,26,0.72)");
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    if (!map) return;
+    var pt = map.project(KOLA), ax = pt.x, ay = pt.y;
+    var a = seg(p, 0.25, 0.55);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      for (var i = 0; i < 3; i++) {
+        var rr = ((t * 0.5 + i / 3) % 1) * 120;
+        ctx.strokeStyle = "rgba(255,59,48," + (0.8 * (1 - rr / 120)) + ")"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ax, ay, 14 + rr, 0, 7); ctx.stroke();
+      }
+      var cr = lerp(240, 84, ease(seg(p, 0.25, 0.8)));
+      line(ax - cr, ay, ax - 28, ay, C.gold, 3); line(ax + 28, ay, ax + cr, ay, C.gold, 3);
+      line(ax, ay - cr, ax, ay - 28, C.gold, 3); line(ax, ay + 28, ax, ay + cr, C.gold, 3);
+      ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+      text("SG-3 科拉超深钻孔", ax + 34, ay - 34, 34, C.ink, "left", 800);
+      text("69.38°N, 30.64°E", ax + 34, ay + 8, 28, C.gold, "left", 700);
+      ctx.shadowBlur = 0;
+      if (withRig) rig(ax, ay + 150, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
+      ctx.restore();
+    }
+    if (cfg.type === "map") {
+      ctx.save(); ctx.globalAlpha = seg(p, 0.05, 0.3) * (1 - seg(p, 0.55, 0.85));
+      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+      text("巴伦支海", W * 0.30, H * 0.30, 36, "rgba(125,211,252,0.95)", "center", 700);
+      text("科拉半岛", W * 0.66, H * 0.62, 36, C.ink, "center", 800);
+      text("北极圈以北", W * 0.66, H * 0.62 + 48, 28, C.cyan, "center", 700);
+      ctx.shadowBlur = 0; ctx.restore();
+    }
+  }
   var FONT = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -71,6 +145,10 @@
   }
 
   function bg(p, t, redMode) {
+    if (IS_MAP) { ctx.clearRect(0, 0, W, H);
+      text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.75)", "left", 600);
+      text("69.38, 30.64", SAFE.x1, SAFE.y0 - 34, 24, "rgba(255,184,0,0.9)", "right", 600);
+      return; }
     var g = ctx.createLinearGradient(0, 0, 0, H);
     if (redMode) { g.addColorStop(0, "#160607"); g.addColorStop(1, "#05070B"); }
     else { g.addColorStop(0, "#0B1220"); g.addColorStop(0.55, "#05070B"); g.addColorStop(1, "#03050A"); }
@@ -310,8 +388,8 @@
       profile(p, t, { depth: 0.88, squeeze: ease(seg(p, 0.25, 0.9)) });
       bigText(p, cfg.big, SAFE.y1 - 96, LAND ? 64 : 72, C.gold);
     },
-    map: function (p, t) { bg(p, t); header(p); mapView(p, t, false); },
-    map_rig: function (p, t) { bg(p, t); header(p); mapView(p, t, true); },
+    map: function (p, t) { bg(p, t); if (IS_MAP) mapOverlay(p, t, false); else mapView(p, t, false); header(p); },
+    map_rig: function (p, t) { bg(p, t); if (IS_MAP) mapOverlay(p, t, true); else mapView(p, t, true); header(p); },
     rig: function (p, t) {
       bg(p, t); header(p);
       var gy = SAFE.y1 - 240;
@@ -589,7 +667,7 @@
       text("脚下几十公里岩石", cx, SAFE.y1 - 26, 38, C.gold, "center", 900);
     },
     choice: function (p, t) {
-      bg(p, t); header(p);
+      bg(p, t); if (IS_MAP) mapOverlay(p, t, false); header(p);
       var cx = (SAFE.x0 + SAFE.x1) / 2;
       rig(cx, SAFE.y0 + 620, 0.95, true);
       line(cx, SAFE.y0 + 620, cx, SAFE.y1 - 330, C.gold, 7);
@@ -618,8 +696,24 @@
       window.__ERR__ = String(e && e.stack || e);
     }
   }
-  window.__SEEK__ = function (sec) { draw(sec); };
-  window.__WAIT_TILES__ = function () { return Promise.resolve(true); }; // 无外部瓦片
+  window.__WAIT_TILES__ = function (ms) {
+    if (!map || map.areTilesLoaded()) return Promise.resolve(true);
+    return new Promise(function (resolve) {
+      var done = false;
+      var fin = function () { if (done) return; done = true; map.off("idle", fin); resolve(true); };
+      map.on("idle", fin); setTimeout(fin, ms || 2500);
+    });
+  };
+  window.__SEEK__ = function (sec) {
+    if (IS_MAP) { mapCam(clamp(sec / LEN, 0, 1)); return window.__WAIT_TILES__(2500).then(function () { draw(sec); }); }
+    draw(sec);
+  };
   draw(0);
-  window.__READY__ = true;
+  if (IS_MAP) {
+    var iv = setInterval(function () {
+      if (mapReady) { clearInterval(iv);
+        window.__WAIT_TILES__(6000).then(function () { draw(0); window.__READY__ = true; }); }
+    }, 100);
+    setTimeout(function () { window.__READY__ = true; }, 20000); // 瓦片超时兜底不挂死
+  } else window.__READY__ = true;
 })();

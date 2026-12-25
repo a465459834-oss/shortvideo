@@ -73,3 +73,7 @@ python domino_gate.py --episode s02_ep01_kola_borehole --mode STRICT --profile l
    竖屏靠 qa_check + 阿眸抽帧审，待阿码补 profile。
 4. **云端未实渲验证**：云端无 Playwright/Chromium，仅做语法与逻辑 stub 测试。
    首次本地运行探针图异常，把报错/截图发回调度。
+
+## 素材版权台账（老图登记 2026-12-25）
+- 地图底图：Esri World_Imagery 卫星瓦片（server.arcgisonline.com），与第一季 EP06/EP07 同源同用法；MapLibre GL JS 4.7.1（unpkg CDN，BSD-3）。
+- 用途：S02E01 镜 2-1/3-1/7-1 地图飞入/推近/拉远；底图无行政标注，地名标注为自绘 Canvas。
