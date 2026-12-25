@@ -86,9 +86,11 @@
       line(ax, ay - cr, ax, ay - 28, C.gold, 3); line(ax, ay + 28, ax, ay + cr, C.gold, 3);
       ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, 7); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
-      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
-      text("SG-3 科拉超深钻孔", ax + 34, ay - 34, 34, C.ink, "left", 800);
-      text("69.38°N, 30.64°E", ax + 34, ay + 8, 28, C.gold, "left", 700);
+      if (cfg.type !== "choice") {
+        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
+        text("SG-3 科拉超深钻孔", ax + 34, ay - 34, 34, C.ink, "left", 800);
+        text("69.38°N, 30.64°E", ax + 34, ay + 8, 28, C.gold, "left", 700);
+      }
       ctx.shadowBlur = 0;
       if (withRig) rig(ax, ay + 150, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
       ctx.restore();
@@ -712,8 +714,13 @@
   if (IS_MAP) {
     var iv = setInterval(function () {
       if (mapReady) { clearInterval(iv);
-        window.__WAIT_TILES__(6000).then(function () { draw(0); window.__READY__ = true; }); }
+        // 预热全程瓦片（起/中/终三档缩放），防首帧拼缝
+        var steps = [0, 0.35, 0.7, 1], chain = Promise.resolve();
+        steps.forEach(function (pp) { chain = chain.then(function () {
+          mapCam(pp); return window.__WAIT_TILES__(6000); }); });
+        chain.then(function () { mapCam(0); return window.__WAIT_TILES__(6000); })
+             .then(function () { draw(0); window.__READY__ = true; }); }
     }, 100);
-    setTimeout(function () { window.__READY__ = true; }, 20000); // 瓦片超时兜底不挂死
+    setTimeout(function () { window.__READY__ = true; }, 45000); // 瓦片超时兜底不挂死
   } else window.__READY__ = true;
 })();
