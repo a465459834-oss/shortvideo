@@ -28,10 +28,14 @@
   };
   var ACCENT = { red: C.red, gold: C.gold, cyan: C.cyan, blue: C.blue };
   var accent = ACCENT[cfg.accent] || C.gold;
-  // === 地图模式（第一季招牌）：MapLibre GL + Esri World_Imagery 卫星瓦片，pitch倾角沙盘 ===
+  // === 地图模式（对齐最近集数 map_v5_kit.js navy 主题参数，2026-12-25 老板指出差异后修正）===
+  // map_v5 原参数：Esri World_Imagery / maxzoom15 / brightness 0.12-0.88 / saturation -0.22 / contrast 0.25
+  // pitch 28 / bearing -6~-8 / 战术网格+声呐扫描线 / navy 暗角 / 章节条+眉题+水印
+  // 标注体系：drawGeoLabel(描边大字+英文副标) / drawTargetPing(红金双环) / drawPill(深色玻璃药丸) / drawEnclosedCard(HUD卡<=35%宽)
   var MAP_TYPES = { map: 1, map_rig: 1, choice: 1 };
   var IS_MAP = !!MAP_TYPES[cfg.type] && typeof maplibregl !== "undefined";
   var KOLA = [30.64, 69.38];
+  var MS = W / 1080;
   var map = null, mapReady = false;
   if (IS_MAP) {
     var md = document.createElement("div");
@@ -41,68 +45,173 @@
     canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
     map = new maplibregl.Map({
       container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
+      preserveDrawingBuffer: true, antialias: true,
       style: { version: 8,
-        sources: { sat: { type: "raster", tileSize: 256, maxzoom: 17,
+        sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
         layers: [{ id: "sat", type: "raster", source: "sat",
-          paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.06, "raster-saturation": 0.15, "raster-contrast": 0.14 } }] },
-      center: KOLA, zoom: 4.5, pitch: 38, bearing: -8
+          paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.12, "raster-brightness-max": 0.88,
+                   "raster-saturation": -0.22, "raster-contrast": 0.25 } }] },
+      center: KOLA, zoom: 6.2, pitch: 28, bearing: -8
     });
     map.on("load", function () { mapReady = true; });
   }
   function mapCam(p) {
     if (!map) return;
     var u = ease(clamp(p, 0, 1));
-    if (cfg.type === "map")        // 飞入：巴伦支海全景 -> 科拉半岛定位
+    if (cfg.type === "map")
       map.jumpTo({ center: [lerp(24, KOLA[0], u), lerp(71.5, KOLA[1], u)],
-                   zoom: lerp(4.2, 8.6, u), pitch: lerp(24, 42, u), bearing: lerp(-14, -4, u) });
-    else if (cfg.type === "map_rig") // 推近井场
-      map.jumpTo({ center: KOLA, zoom: lerp(8.6, 12.4, u), pitch: lerp(42, 48, u), bearing: lerp(-4, 6, u) });
-    else if (cfg.type === "choice")  // 结尾拉远
+                   zoom: lerp(5.4, 8.8, u), pitch: 28, bearing: lerp(-10, -8, u) });
+    else if (cfg.type === "map_rig")
+      map.jumpTo({ center: KOLA, zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 });
+    else if (cfg.type === "choice")
       map.jumpTo({ center: [lerp(KOLA[0], 26, u), lerp(KOLA[1], 70.6, u)],
-                   zoom: lerp(10.5, 5.2, u), pitch: lerp(46, 28, u), bearing: lerp(6, -10, u) });
+                   zoom: lerp(10.8, 6.2, u), pitch: 28, bearing: lerp(-6, -10, u) });
+  }
+  function geoLabel(x, y, zh, en, size, isWater, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 0.96 : alpha;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.font = "900 " + size + "px " + FONT;
+    ctx.strokeStyle = "rgba(4,10,22,0.88)"; ctx.lineWidth = 6 * MS;
+    ctx.strokeText(zh, x, y);
+    ctx.fillStyle = isWater ? "#7dd3fc" : "#f8fafc"; ctx.fillText(zh, x, y);
+    if (en) {
+      var subY = y + size * 0.62 + 6 * MS;
+      ctx.font = "700 " + Math.max(12 * MS, Math.round(size * 0.42)) + "px Consolas,monospace";
+      ctx.lineWidth = 4 * MS; ctx.strokeText(en, x, subY);
+      ctx.fillStyle = isWater ? "#38bdf8" : C.gold; ctx.fillText(en, x, subY);
+    }
+    ctx.restore();
+  }
+  function targetPing(x, y, t, alpha) {
+    if (alpha <= 0.01) return;
+    var maxR = 68 * MS;
+    ctx.save();
+    for (var i = 0; i < 3; i++) {
+      var ph = (t * 0.72 + i / 3) % 1;
+      var r = lerp(8 * MS, maxR, 1 - (1 - ph) * (1 - ph));
+      ctx.globalAlpha = alpha * (1 - ph) * 0.86;
+      ctx.strokeStyle = C.red; ctx.lineWidth = (2.8 - ph * 1.3) * MS;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+      ctx.globalAlpha = alpha * (1 - ph) * 0.76;
+      ctx.strokeStyle = C.gold; ctx.lineWidth = (2.0 - ph * 0.9) * MS;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(x, y, 6.2 * MS, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 2.6 * MS, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function pill(x, y, str, accent, alpha) {
+    if (alpha <= 0.01) return;
+    var fs = 22 * MS;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = "700 " + fs + "px " + FONT;
+    var pw = Math.ceil(ctx.measureText(str).width + 28 * MS), ph = Math.max(36 * MS, fs + 16 * MS);
+    var px = clamp(x - pw / 2, SAFE.x0, SAFE.x1 - pw), py = y - ph / 2;
+    ctx.fillStyle = "rgba(7,12,24,0.84)"; ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = accent; ctx.fillRect(px, py, 4 * MS, ph);
+    ctx.strokeStyle = "rgba(248,250,252,0.18)"; ctx.lineWidth = 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 4;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(str, px + 14 * MS, py + ph / 2 + 1);
+    ctx.restore();
+  }
+  function enclosedCard(x, y, title, rows, accent, alpha) {
+    if (alpha <= 0.01) return;
+    var padX = 20 * MS, rowH = 34 * MS;
+    ctx.save();
+    ctx.font = "700 " + 22 * MS + "px " + FONT;
+    var maxTW = ctx.measureText(title).width;
+    rows.forEach(function (r) { maxTW = Math.max(maxTW, ctx.measureText(r.text).width); });
+    var cw = Math.min(W * 0.35, Math.ceil(maxTW) + padX * 2 + 12 * MS);
+    var h = 14 * MS + 28 * MS + rows.length * rowH + 16 * MS;
+    var rx = clamp(x, SAFE.x0, SAFE.x1 - cw), ry = y;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(8,15,28,0.84)"; ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(rx, ry, cw, h, 8 * MS); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = accent; ctx.fillRect(rx, ry + 6 * MS, 4 * MS, h - 12 * MS);
+    ctx.font = "700 " + 19 * MS + "px " + FONT; ctx.fillStyle = accent;
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(title, rx + padX, ry + 14 * MS);
+    rows.forEach(function (r, i) {
+      ctx.font = "700 " + 23 * MS + "px " + FONT; ctx.fillStyle = r.color || C.ink;
+      ctx.fillText(r.text, rx + padX, ry + 44 * MS + i * rowH);
+    });
+    ctx.restore();
+  }
+  function mapChrome() {
+    var chapters = ["01 地狱之门", "02 定位科拉", "03 正式开钻", "04 岩石流动", "05 封存抉择"];
+    var idx = cfg.type === "map" ? 1 : cfg.type === "map_rig" ? 2 : 4;
+    ctx.save();
+    ctx.textBaseline = "middle";
+    ctx.font = "700 " + 16 * MS + "px " + FONT;
+    ctx.fillStyle = "rgba(255,184,0,0.86)"; ctx.textAlign = "left";
+    ctx.fillText("经纬卷宗 · 第二季 第 01 期", SAFE.x0, 30 * MS);
+    ctx.textAlign = "right";
+    ctx.fillText("69.38°N 30.64°E · SG-3 · 12,262m", SAFE.x1, 30 * MS);
+    var barY = 52 * MS, bw = (SAFE.x1 - SAFE.x0) / chapters.length;
+    ctx.fillStyle = "rgba(5,7,11,0.62)"; ctx.fillRect(SAFE.x0, barY, SAFE.x1 - SAFE.x0, 40 * MS);
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(SAFE.x0, barY); ctx.lineTo(SAFE.x1, barY); ctx.stroke();
+    chapters.forEach(function (c, i) {
+      ctx.font = (i === idx ? "800 " : "600 ") + 17 * MS + "px " + FONT;
+      ctx.fillStyle = i === idx ? C.gold : i < idx ? "rgba(248,250,252,0.58)" : "rgba(248,250,252,0.36)";
+      ctx.textAlign = "center";
+      ctx.fillText(c, SAFE.x0 + bw * (i + 0.5), barY + 20 * MS);
+      if (i === idx) { ctx.fillStyle = C.gold; ctx.fillRect(SAFE.x0 + bw * i + bw * 0.2, barY + 36 * MS, bw * 0.6, 3 * MS); }
+    });
+    ctx.font = "700 " + 15 * MS + "px " + FONT;
+    ctx.fillStyle = "rgba(248,250,252,0.44)"; ctx.textAlign = "left";
+    ctx.fillText("经纬卷宗 · 时空多米诺", SAFE.x0, H - 26 * MS);
+    ctx.restore();
   }
   function mapOverlay(p, t, withRig) {
-    // 暗角 + 坐标锚点脉冲 + 准星 + 地名标注（话到图出）
-    var vg = ctx.createRadialGradient(W/2, H*0.46, H*0.32, W/2, H*0.5, H*0.85);
-    vg.addColorStop(0, "rgba(2,7,16,0)"); vg.addColorStop(1, "rgba(2,7,16,0.55)");
+    ctx.fillStyle = "rgba(6,13,26,0.28)"; ctx.fillRect(0, 0, W, H);
+    var vg = ctx.createRadialGradient(W * 0.48, H * 0.5, H * 0.56, W * 0.48, H * 0.5, W * 0.72);
+    vg.addColorStop(0, "rgba(11,18,32,0)"); vg.addColorStop(1, "rgba(5,7,11,0.44)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     var lg = ctx.createLinearGradient(0, 0, 0, H);
-    lg.addColorStop(0, "rgba(4,12,26,0.62)"); lg.addColorStop(0.28, "rgba(4,12,26,0)");
-    lg.addColorStop(0.74, "rgba(4,12,26,0)"); lg.addColorStop(1, "rgba(4,12,26,0.72)");
+    lg.addColorStop(0, "rgba(5,7,11,0.30)"); lg.addColorStop(0.16, "rgba(5,7,11,0)");
+    lg.addColorStop(0.80, "rgba(5,7,11,0)"); lg.addColorStop(1, "rgba(5,7,11,0.54)");
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.13)"; ctx.lineWidth = 1;
+    for (var gx = 90 * MS; gx < W; gx += 120 * MS) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (var gy = 80 * MS; gy < H; gy += 110 * MS) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    var sy = ((t * 58 * MS) % (H + 60 * MS)) - 30 * MS;
+    var sg = ctx.createLinearGradient(0, sy - 22 * MS, 0, sy + 22 * MS);
+    sg.addColorStop(0, "rgba(0,229,168,0)"); sg.addColorStop(0.5, "rgba(0,229,168,0.10)"); sg.addColorStop(1, "rgba(0,229,168,0)");
+    ctx.fillStyle = sg; ctx.fillRect(0, sy - 22 * MS, W, 44 * MS);
+    ctx.restore();
     if (!map) return;
     var pt = map.project(KOLA), ax = pt.x, ay = pt.y;
     var a = seg(p, 0.25, 0.55);
-    if (a > 0) {
-      ctx.save(); ctx.globalAlpha = a;
-      for (var i = 0; i < 3; i++) {
-        var rr = ((t * 0.5 + i / 3) % 1) * 120;
-        ctx.strokeStyle = "rgba(255,59,48," + (0.8 * (1 - rr / 120)) + ")"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(ax, ay, 14 + rr, 0, 7); ctx.stroke();
-      }
-      var cr = lerp(240, 84, ease(seg(p, 0.25, 0.8)));
-      line(ax - cr, ay, ax - 28, ay, C.gold, 3); line(ax + 28, ay, ax + cr, ay, C.gold, 3);
-      line(ax, ay - cr, ax, ay - 28, C.gold, 3); line(ax, ay + 28, ax, ay + cr, C.gold, 3);
-      ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
-      if (cfg.type !== "choice") {
-        ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
-        text("SG-3 科拉超深钻孔", ax + 34, ay - 34, 34, C.ink, "left", 800);
-        text("69.38°N, 30.64°E", ax + 34, ay + 8, 28, C.gold, "left", 700);
-      }
-      ctx.shadowBlur = 0;
-      if (withRig) rig(ax, ay + 150, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
-      ctx.restore();
-    }
     if (cfg.type === "map") {
-      ctx.save(); ctx.globalAlpha = seg(p, 0.05, 0.3) * (1 - seg(p, 0.55, 0.85));
-      ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14;
-      text("巴伦支海", W * 0.30, H * 0.30, 36, "rgba(125,211,252,0.95)", "center", 700);
-      text("科拉半岛", W * 0.66, H * 0.62, 36, C.ink, "center", 800);
-      text("北极圈以北", W * 0.66, H * 0.62 + 48, 28, C.cyan, "center", 700);
-      ctx.shadowBlur = 0; ctx.restore();
+      var ga = seg(p, 0.05, 0.3) * (1 - seg(p, 0.6, 0.9));
+      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]);
+      geoLabel(clamp(pSea.x, SAFE.x0 + 120, SAFE.x1 - 120), clamp(pSea.y, H * 0.2, H * 0.5),
+               "巴 伦 支 海", "BARENTS SEA", 32 * MS, true, ga * 0.94);
+      geoLabel(clamp(pPen.x, SAFE.x0 + 140, SAFE.x1 - 140), clamp(pPen.y, H * 0.45, H * 0.78),
+               "科 拉 半 岛", "KOLA PENINSULA · 北极圈以北", 32 * MS, false, ga);
     }
+    if (a > 0) {
+      targetPing(ax, ay, t, a);
+      if (cfg.type !== "choice")
+        pill(ax, ay + 38 * MS, "SG-3 科拉超深钻孔 · 69.38°N, 30.64°E", C.gold, a);
+      if (withRig) rig(ax, ay + 150 * MS, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
+    }
+    var ca = seg(p, 0.35, 0.6);
+    if (cfg.type === "map")
+      enclosedCard(SAFE.x1, 120 * MS, "超级坐标 // 科拉超深钻孔", [
+        { text: "人类钻得最深的一口井", color: C.gold },
+        { text: "垂深 12,262 米 · 至今无人能破", color: C.cyan }], C.gold, ca);
+    else if (cfg.type === "map_rig")
+      enclosedCard(SAFE.x1, 120 * MS, "井场 // SG-3", [
+        { text: "1970 年 5 月 24 日正式开钻", color: C.gold },
+        { text: "北极圈以北 · 科拉半岛", color: C.cyan }], C.gold, ca);
+    mapChrome();
   }
   var FONT = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
 
@@ -147,10 +256,7 @@
   }
 
   function bg(p, t, redMode) {
-    if (IS_MAP) { ctx.clearRect(0, 0, W, H);
-      text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.75)", "left", 600);
-      text("69.38, 30.64", SAFE.x1, SAFE.y0 - 34, 24, "rgba(255,184,0,0.9)", "right", 600);
-      return; }
+    if (IS_MAP) { ctx.clearRect(0, 0, W, H); return; }
     var g = ctx.createLinearGradient(0, 0, 0, H);
     if (redMode) { g.addColorStop(0, "#160607"); g.addColorStop(1, "#05070B"); }
     else { g.addColorStop(0, "#0B1220"); g.addColorStop(0.55, "#05070B"); g.addColorStop(1, "#03050A"); }
