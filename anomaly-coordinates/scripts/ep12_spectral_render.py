@@ -67,7 +67,7 @@ SUB_BOTTOM_PX = 1246
 REQUIRED_SUB_TERMS = [
     "中亚咸海", "只剩一成", "阿姆河", "锡尔河", "拦腰裂成南北两半",
     "28,687平方公里", "阿拉尔库姆沙漠", "穆伊纳克港", "阿拉尔斯克港",
-    "荒漠船坟场", "科卡拉尔大坝", "俄罗斯科拉半岛", "12,262米",
+    "荒漠船坟场", "科卡拉尔大坝",
 ]
 FORBIDDEN_SUB_TERMS = ["只剩一层", "咸海消失四十年整", "钻到了地幔", "打通地球", "罗罗斯", "克拉半岛", "Everything is possible"]
 TRADITIONAL_ONLY_CHARS = "國線鎮錯駐陣專廳圖書館員條約塊對這與點實則還從樣萬兩際門開處發黃氣納壩鹹"
@@ -538,6 +538,9 @@ def draw_text_shadow(
     draw.text((x, y), text, font=font, fill=fill, anchor=anchor)
 
 
+_PILL_LOCK_CACHE: dict[str, tuple[int, int]] = {}
+
+
 def draw_laser_pill(
     draw: ImageDraw.ImageDraw,
     ax: float,
@@ -554,7 +557,8 @@ def draw_laser_pill(
 ):
     """
     Ultra-thin glowing laser leader line + translucent dark pill capsule (ZERO thick rectangular card!).
-    +30% mobile-friendly font sizes for effortless one-handed Douyin viewing.
+    R-TYP-13: Pill box (px, py) is strictly locked to integer coordinates in _PILL_LOCK_CACHE so Chinese
+    text NEVER shimmers while the map pans/zooms — only the laser leader line tracks anchor (ax, ay).
     """
     if alpha <= 0.02:
         return
@@ -568,34 +572,40 @@ def draw_laser_pill(
         sb = draw.textbbox((0, 0), sub, font=f_s)
         sw, sh = sb[2] - sb[0], sb[3] - sb[1]
 
-    pad_x, pad_y = 18, 10
+    pad_x, pad_y = 18, 11
     pw = max(tw, sw) + pad_x * 2
-    ph = (th + sh + 8 if sub else th) + pad_y * 2
+    ph = (th + sh + 10 if sub else th) + pad_y * 2
 
-    px = tx if align == "left" else (tx - pw if align == "right" else tx - pw / 2.0)
-    px = int(round(clamp(px, SAFE_X0, SAFE_X1 - pw)))
-    py = int(round(clamp(ty - ph / 2.0, 64, STAGE_H - 96 - ph)))
+    cache_key = f"{title}|{pw}|{ph}|{align}"
+    locked = _PILL_LOCK_CACHE.get(cache_key)
+    if locked is None:
+        raw_px = tx if align == "left" else (tx - pw if align == "right" else tx - pw / 2.0)
+        px = int(round(clamp(raw_px, 72, SAFE_X1 - pw)))
+        py = int(round(clamp(ty - ph / 2.0, 72, STAGE_H - 96 - ph)))
+        locked = (px, py)
+        _PILL_LOCK_CACHE[cache_key] = locked
+    px, py = locked
 
-    # Ultra-thin laser leader line from anchor (ax, ay) to nearest pill edge
+    # Ultra-thin laser leader line from moving anchor (ax, ay) to fixed pill edge
     edge_x = px if ax < px else (px + pw if ax > px + pw else ax)
     edge_y = py + ph * 0.5
     elbow_x = lerp(ax, edge_x, 0.65)
     draw.line([(ax, ay), (elbow_x, edge_y), (edge_x, edge_y)], fill=(*accent, int(225 * alpha)), width=2)
     draw.ellipse((ax - 5, ay - 5, ax + 5, ay + 5), fill=(*accent, a255), outline=(255, 255, 255, a255), width=1)
 
-    # Translucent dark pill capsule (rounded radius = 14px, subtle 1.5px accent hairline)
+    # Translucent dark pill capsule (rounded radius = 12px, subtle 2px accent hairline)
     draw.rounded_rectangle(
         (px, py, px + pw, py + ph),
         radius=12,
-        fill=(7, 12, 22, int(202 * alpha)),
-        outline=(*accent, int(190 * alpha)),
+        fill=(7, 12, 22, int(208 * alpha)),
+        outline=(*accent, int(195 * alpha)),
         width=2,
     )
     # Left glowing vertical accent bar inside capsule
     draw.rounded_rectangle((px + 5, py + 7, px + 9, py + ph - 7), radius=2, fill=(*accent, a255))
-    draw.text((px + pad_x + 4, py + pad_y - 2), title, font=f_t, fill=(255, 255, 255, a255), anchor="la")
+    draw.text((px + pad_x + 4, py + pad_y - 1), title, font=f_t, fill=(255, 255, 255, a255), anchor="la")
     if sub:
-        draw.text((px + pad_x + 4, py + pad_y + th + 6), sub, font=f_s, fill=(*accent, a255), anchor="la")
+        draw.text((px + pad_x + 4, py + pad_y + th + 8), sub, font=f_s, fill=(*accent, a255), anchor="la")
 
 
 def draw_frameless_seal(
@@ -813,16 +823,17 @@ def extract_cues(timeline: dict) -> dict:
         "t_rev_depth": find_sub("最大水深从30米", 157.21),
         "t_rev_sal": find_sub("修复区平均盐度", 160.67),
         "t_rev_fish": find_sub("约24种淡水鱼", 164.92),
-        # Act 5 (Dual-World -> Interactive -> 1.4s Archive -> Kola -> Clean Hidden-Bar Brand Close)
+        # Act 5 (Dual-World -> Interactive -> Clean Hidden-Bar Brand Close; ZERO "下一份卷宗" trailer!)
         "t_inter": find_sub("如果回到1960年代", 183.91),
-        "t_arch0": seg_end("seg_022", 189.04),                      # 189.04s
-        "t_next": seg_start("seg_023", 190.44),                     # 190.44s
-        "t_kola_title": find_sub("俄罗斯科拉半岛", 192.86),
-        "t_kola_dive": seg_start("seg_024", 196.30),                # 196.30s
-        "t_kola_180": find_sub("180度高温", 200.06),
-        "t_fade_start": 206.20,                                     # 03:26.20 (1.0s smooth cross-dissolve to black!)
-        "t_clear": 207.20,                                          # 03:27.20 (clear complete + start brand fade-in!)
-        "t_brand": 207.20,                                          # 03:27.20 (immediate seamless brand fade-in!)
+        "t_arch0": seg_end("seg_022", 189.04),                      # 189.04s: exact end of Aral Sea interactive question
+        "t_next": 9999.0,                                           # Disabled: no next-file trailer
+        "t_kola_title": 9999.0,
+        "t_kola_dive": 9999.0,
+        "t_kola_180": 9999.0,
+        "t_fade_start": seg_end("seg_022", 189.04) + 0.15,          # Smooth 0.8s cross-dissolve to black right after final sentence
+        "t_clear": seg_end("seg_022", 189.04) + 0.95,               # Clean black + start brand fade-in
+        "t_brand": seg_end("seg_022", 189.04) + 0.95,
+        "total": seg_end("seg_022", 189.04) + 1.55,                 # Compact clean close (~190.59s)
     }
 
 
@@ -857,8 +868,7 @@ class SpectralRenderer:
         elif t < c["act5_start"]:
             ch_idx, ep_sub = 3, "2005 科卡拉尔大坝 · 北咸海逆转"
         else:
-            ch_idx = 4
-            ep_sub = "SEASON 02 // 俄罗斯科拉半岛 (69.40°N, 30.61°E)" if t >= c["t_next"] else "季终双界对照 · 中亚咸海"
+            ch_idx, ep_sub = 4, "季终双界对照 · 中亚咸海"
 
         if scene_alpha > 0.005:
             if t < c["s01_end"]:
@@ -953,35 +963,35 @@ class SpectralRenderer:
         reveal_p = ease_out(clamp((t - (c["t_shrink"] + 0.10)) / 0.55, 0.0, 1.0))
         if card_in > 0.01:
             a = int(255 * card_in)
-            cx, cy, cw = 72, 68, 372
-            split_gap = int(round(reveal_p * 12))
+            cx, cy, cw = 72, 68, 380
+            split_gap = int(round(reveal_p * 16))
 
-            # Top half: Official 1960 baseline ("世界第四大湖 · 68,000 km²")
-            top_h = 128
+            # Top half: Official 1960 baseline ("世界第四大内陆湖 · 68,000 km²") — generous vertical breathing room!
+            top_h = 152
             d.rounded_rectangle([cx, cy, cx + cw, cy + top_h], radius=10, fill=(8, 15, 28, int(224 * card_in)), outline=(245, 197, 66, a) if strike_p < 0.1 else (239, 68, 68, a), width=2)
-            d.rectangle([cx, cy + 8, cx + 5, cy + top_h - 8], fill=(56, 189, 248, a))
-            draw_text_shadow(d, (cx + 18, cy + 12), "1960 · 世界第四大内陆湖", FONTS.get(22, "bold"), (125, 211, 252, a))
+            d.rectangle([cx, cy + 10, cx + 5, cy + top_h - 10], fill=(56, 189, 248, a))
+            draw_text_shadow(d, (cx + 18, cy + 14), "1960 · 世界第四大内陆湖", FONTS.get(22, "bold"), (125, 211, 252, a))
             val_col = (180, 190, 205, int(150 * card_in)) if strike_p > 0.45 else (255, 255, 255, a)
-            draw_text_shadow(d, (cx + 18, cy + 44), "68,000 km²", FONTS.get(46, "bold"), val_col)
-            draw_text_shadow(d, (cx + 18, cy + 96), "≈ 整个宁夏回族自治区面积", FONTS.get(20, "bold"), (245, 197, 66, int(a * (0.55 if strike_p > 0.45 else 1.0))))
+            draw_text_shadow(d, (cx + 18, cy + 52), "68,000 km²", FONTS.get(46, "bold"), val_col)
+            draw_text_shadow(d, (cx + 18, cy + 114), "≈ 整个宁夏回族自治区面积", FONTS.get(20, "bold"), (245, 197, 66, int(a * (0.55 if strike_p > 0.45 else 1.0))))
 
             # Crimson Red-Pen Slash across 68,000 km²!
             if strike_p > 0.01:
-                sx0, sy0 = cx + 16, cy + 78
+                sx0, sy0 = cx + 16, cy + 86
                 sx1 = int(round(lerp(sx0, cx + 286, strike_p)))
-                sy1 = int(round(lerp(sy0, cy + 64, strike_p)))
+                sy1 = int(round(lerp(sy0, cy + 72, strike_p)))
                 d.line([(sx0, sy0), (sx1, sy1)], fill=(239, 68, 68, a), width=6)
 
             # Bottom half: Splits open to reveal 2014 Truth Ledger ("萎缩至 10% · 仅剩一成残水")
             if reveal_p > 0.01:
                 ra = int(255 * card_in * reveal_p)
                 by = cy + top_h + split_gap
-                bh = 122
+                bh = 148
                 d.rounded_rectangle([cx, by, cx + cw, by + bh], radius=10, fill=(95, 18, 22, int(232 * card_in * reveal_p)), outline=(255, 92, 82, ra), width=2)
-                d.rectangle([cx, by + 8, cx + 5, by + bh - 8], fill=(255, 92, 82, ra))
-                draw_text_shadow(d, (cx + 18, by + 12), "2014 · 白色盐漠吞噬湖底", FONTS.get(21, "bold"), (255, 185, 175, ra))
-                draw_text_shadow(d, (cx + 18, by + 44), "萎缩至 10%", FONTS.get(42, "bold"), (255, 255, 255, ra))
-                draw_text_shadow(d, (cx + 18, by + 90), "钢铁渔船搁浅在滚烫沙丘", FONTS.get(19, "bold"), (255, 224, 130, ra))
+                d.rectangle([cx, by + 10, cx + 5, by + bh - 10], fill=(255, 92, 82, ra))
+                draw_text_shadow(d, (cx + 18, by + 14), "2014 · 白色盐漠吞噬湖底", FONTS.get(21, "bold"), (255, 185, 175, ra))
+                draw_text_shadow(d, (cx + 18, by + 52), "萎缩至 10%", FONTS.get(42, "bold"), (255, 255, 255, ra))
+                draw_text_shadow(d, (cx + 18, by + 110), "钢铁渔船搁浅在滚烫沙丘", FONTS.get(19, "bold"), (255, 224, 130, ra))
 
         # 3 Stranded steel trawler icons appear directly on the exposed dry eastern lakebed!
         sa = ease_out(clamp((t - (c["t_ships"] - 1.2)) / 0.55, 0.0, 1.0))
@@ -1039,23 +1049,23 @@ class SpectralRenderer:
             a = int(255 * z_a)
             # Smoothly cross-text from Eurasia Macro -> Kazakhstan-Uzbekistan Basin halfway through zoom
             lbl_top = "欧亚大陆 · 中亚腹地" if lt < 2.6 else "哈乌交界内陆盆地"
-            draw_text_shadow(d, (42, 46), lbl_top, FONTS.get(44, "bold"), (245, 197, 66, a))
-            draw_text_shadow(d, (42, 102), "连续推近锁定中亚咸海全流域", FONTS.get(26, "bold"), (255, 255, 255, a))
+            draw_text_shadow(d, (72, 66), lbl_top, FONTS.get(44, "bold"), (245, 197, 66, a))
+            draw_text_shadow(d, (72, 122), "连续推近锁定中亚咸海全流域", FONTS.get(26, "bold"), (255, 255, 255, a))
             if lt > 0.9:
                 pa = ease_out(clamp((lt - 0.9) / 0.45, 0.0, 1.0)) * z_a
-                draw_laser_pill(d, p_aral[0], p_aral[1], p_aral[0] + 55, p_aral[1] - 48, "中亚咸海", "45.00°N 59.00°E", (255, 72, 60), pa)
+                draw_laser_pill(d, p_aral[0], p_aral[1], 675, 290, "中亚咸海", "45.00°N 59.00°E", (255, 72, 60), pa)
 
         # Layer 1: Frameless Chinese-scale water metrics in top-left whitespace (strictly on seg_005 = 28.85s!)
         m_a = ease_out(clamp((t - (c["t_68k"] - 0.1)) / 0.50, 0.0, 1.0))
         if m_a > 0.01:
             ma = int(255 * m_a)
-            draw_text_shadow(d, (38, 42), "68,000 km²", FONTS.get(52, "bold"), (255, 255, 255, ma))
-            draw_text_shadow(d, (38, 102), "≈ 整个宁夏回族自治区面积", FONTS.get(24, "bold"), (125, 211, 252, ma))
+            draw_text_shadow(d, (72, 64), "68,000 km²", FONTS.get(52, "bold"), (255, 255, 255, ma))
+            draw_text_shadow(d, (72, 126), "≈ 整个宁夏回族自治区面积", FONTS.get(24, "bold"), (125, 211, 252, ma))
             v_a = ease_out(clamp((t - (c["t_68k"] + 3.2)) / 0.45, 0.0, 1.0))
             if v_a > 0.01:
                 va = int(255 * v_a)
-                draw_text_shadow(d, (38, 142), "蓄水量 1,100 km³", FONTS.get(36, "bold"), (245, 197, 66, va))
-                draw_text_shadow(d, (38, 186), "≈ 28 个三峡水库", FONTS.get(24, "bold"), (255, 224, 130, va))
+                draw_text_shadow(d, (72, 168), "蓄水量 1,100 km³", FONTS.get(36, "bold"), (245, 197, 66, va))
+                draw_text_shadow(d, (72, 214), "≈ 28 个三峡水库", FONTS.get(24, "bold"), (255, 224, 130, va))
 
         # Layer 2: Syr Darya & Amu Darya luminous blue river arteries
         if t >= c["t_rivers"] - 0.3:
@@ -1089,7 +1099,7 @@ class SpectralRenderer:
                         draw_pulse_cv(stage, head[0], head[1], (255, 184, 0), t + idx * 0.25, 22.0, 0.85)
             ca = ease_out(clamp((t - c["t_divert"]) / 0.45, 0.0, 1.0))
             if ca > 0.01:
-                draw_text_shadow(d, (38, 244), f"1960s 棉花引水渠：{n_canals}/6", FONTS.get(28, "bold"), (255, 198, 42, int(255 * ca)))
+                draw_text_shadow(d, (72, 260), f"1960s 棉花引水渠：{n_canals}/6", FONTS.get(28, "bold"), (255, 198, 42, int(255 * ca)))
 
         # Layer 4: Frameless Crimson Blockade Seal on "生命线切断" (56.25s)!
         if t >= c["t_cut"] - 0.1:
@@ -1142,8 +1152,8 @@ class SpectralRenderer:
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # 1) Top Floating Frameless Horizontal Timeline Scrubber (clear of top-left watermark!)
-        sx0, sx1, sy = 190, 868, 66
+        # 1) Top Floating Frameless Horizontal Timeline Scrubber (spaciously below watermark y=14..34!)
+        sx0, sx1, sy = 190, 868, 94
         d.line([(sx0, sy), (sx1, sy)], fill=(255, 255, 255, 72), width=3)
         years = ["1960", "1987", "1998", "2007", "2014"]
         prog_u = clamp(era / 4.0, 0.0, 1.0)
@@ -1155,9 +1165,9 @@ class SpectralRenderer:
             col = (245, 197, 66, 255) if i == era else ((255, 255, 255, 220) if lit else (255, 255, 255, 105))
             r = 9 if i == era else 6
             d.ellipse((ux - r, sy - r, ux + r, sy + r), fill=col, outline=(5, 7, 11, 255), width=2)
-            draw_text_shadow(d, (ux, sy - 24), yr, FONTS.get(22 if i == era else 18, "bold"), col, anchor="mm", offset=2)
+            draw_text_shadow(d, (ux, sy - 26), yr, FONTS.get(22 if i == era else 18, "bold"), col, anchor="mm", offset=2)
 
-        # 2) Upper-Left Frameless Giant Year / Area Readout (ZERO black box!)
+        # 2) Upper-Left Frameless Giant Year / Area Readout (well below timeline!)
         era_info = [
             ("1960", "68,000 km²", "世界第四大湖", (125, 211, 252)),
             ("1987", "南北分裂", "拦腰裂成南北两半", (255, 210, 80)),
@@ -1165,9 +1175,9 @@ class SpectralRenderer:
             ("2007", "仅剩约 10%", "碎裂成四块孤水", (255, 92, 76)),
             ("2014.08", "东盆地干涸", "裸露湖底化作盐漠", (255, 66, 56)),
         ][era]
-        draw_text_shadow(d, (40, 112), era_info[0], FONTS.get(30, "bold"), (*era_info[3], 255))
-        draw_text_shadow(d, (40, 148), era_info[1], FONTS.get(56, "bold"), (255, 255, 255, 255))
-        draw_text_shadow(d, (40, 218), era_info[2], FONTS.get(26, "bold"), (*era_info[3], 255))
+        draw_text_shadow(d, (72, 134), era_info[0], FONTS.get(30, "bold"), (*era_info[3], 255))
+        draw_text_shadow(d, (72, 174), era_info[1], FONTS.get(54, "bold"), (255, 255, 255, 255))
+        draw_text_shadow(d, (72, 244), era_info[2], FONTS.get(26, "bold"), (*era_info[3], 255))
 
         # 3) 2014 Aralkum Desert Label pulled via ultra-thin laser line into RIGHT desert whitespace (NEVER covering lakebed!)
         if t >= c["t_aralkum"] - 0.15 and t < c["t_sal_start"] - 0.15:
@@ -1232,15 +1242,15 @@ class SpectralRenderer:
                 p_w = st.project((58.78, 44.45), eff, tx, ty)
                 draw_glow_polyline(stage, [p_m, p_w], ease_out(clamp((t - c["t_moynaq"]) / 1.4, 0.0, 1.0)), (255, 66, 56), 5, True, t, ma)
                 draw_pulse_cv(stage, p_m[0], p_m[1], (255, 66, 56), t, 46.0, ma)
-                draw_laser_pill(d, p_m[0], p_m[1], p_m[0] + 64, p_m[1] - 18, "乌兹别克斯坦 · 穆伊纳克港", "退离水岸 30–90 km", (255, 72, 60), ma)
-                # Giant frameless top-left metric
+                draw_laser_pill(d, p_m[0], p_m[1], 592, 355, "乌兹别克斯坦 · 穆伊纳克港", "退离水岸 30–90 km", (255, 72, 60), ma)
+                # Giant frameless top-left metric (below watermark y=66, aligned x=72!)
                 a255 = int(255 * ma)
-                draw_text_shadow(d, (40, 46), "南岸 · 穆伊纳克港", FONTS.get(30, "bold"), (255, 110, 96, a255))
-                draw_text_shadow(d, (40, 88), "距岸 30–90 km", FONTS.get(54, "bold"), (255, 255, 255, a255))
-                draw_text_shadow(d, (40, 156), "原约 3 万渔业人口失水衰落", FONTS.get(26, "bold"), (245, 197, 66, a255))
+                draw_text_shadow(d, (72, 66), "南岸 · 穆伊纳克港", FONTS.get(30, "bold"), (255, 110, 96, a255))
+                draw_text_shadow(d, (72, 108), "距岸 30–90 km", FONTS.get(54, "bold"), (255, 255, 255, a255))
+                draw_text_shadow(d, (72, 176), "原约 3 万渔业人口失水衰落", FONTS.get(26, "bold"), (245, 197, 66, a255))
             else:
                 a0 = ease_out(clamp((t - c["s03_end"]) / 0.45, 0.0, 1.0))
-                draw_text_shadow(d, (40, 48), "大湖退场 · 港口搁浅内陆", FONTS.get(40, "bold"), (245, 197, 66, int(255 * a0)))
+                draw_text_shadow(d, (72, 66), "大湖退场 · 港口搁浅内陆", FONTS.get(40, "bold"), (245, 197, 66, int(255 * a0)))
             return stage, ov
 
         # Sub-shot 2 (115.9 .. 120.41): Smooth zoom onto North Shore Aralsk Port!
@@ -1254,10 +1264,10 @@ class SpectralRenderer:
             p_shore = st.project((61.26, 46.50), eff, tx, ty)
             draw_glow_polyline(stage, [p_a, p_shore], ease_out(clamp((t - t_aralsk) / 1.1, 0.0, 1.0)), (245, 197, 66), 5, True, t, aa)
             draw_pulse_cv(stage, p_a[0], p_a[1], (245, 197, 66), t, 48.0, aa)
-            draw_laser_pill(d, p_a[0], p_a[1], p_a[0] - 58, p_a[1] + 56, "哈萨克斯坦 · 阿拉尔斯克港", "退离水岸约 15 km", (245, 197, 66), aa, align="right")
+            draw_laser_pill(d, p_a[0], p_a[1], 520, 355, "哈萨克斯坦 · 阿拉尔斯克港", "退离水岸约 15 km", (245, 197, 66), aa, align="right")
             a255 = int(255 * aa)
-            draw_text_shadow(d, (40, 46), "北岸 · 阿拉尔斯克港", FONTS.get(30, "bold"), (245, 197, 66, a255))
-            draw_text_shadow(d, (40, 88), "退离湖岸约 15 km", FONTS.get(52, "bold"), (255, 255, 255, a255))
+            draw_text_shadow(d, (72, 66), "北岸 · 阿拉尔斯克港", FONTS.get(30, "bold"), (245, 197, 66, a255))
+            draw_text_shadow(d, (72, 108), "退离湖岸约 15 km", FONTS.get(52, "bold"), (255, 255, 255, a255))
             return stage, ov
 
         # Sub-shot 3 (120.41 .. 132.56): Moynaq Ship Graveyard Close-Up — ALL TEXT IN TOP WHITESPACE (NEVER covers ships!)
@@ -1281,11 +1291,11 @@ class SpectralRenderer:
             sa = ease_out(clamp((t - (t_grave + idx * 0.25)) / 0.45, 0.0, 1.0)) * a2
             draw_ship_pil(ov, sx, sy, sc, rot, (206, 56, 38), (255, 224, 130), sa)
 
-        # ALL labels strictly in TOP whitespace (y: 38..178) — ZERO overlap on any red ship icon!
+        # ALL labels strictly in TOP whitespace (y >= 64, x=72) — ZERO overlap on watermark or ship icons!
         a255 = int(255 * a2)
-        draw_text_shadow(d, (42, 42), "乌兹别克斯坦 · 穆伊纳克干涸沙床", FONTS.get(26, "bold"), (255, 224, 130, a255))
-        draw_text_shadow(d, (42, 78), "钢铁渔船永久弃置荒漠", FONTS.get(46, "bold"), (255, 255, 255, a255))
-        draw_text_shadow(d, (42, 136), "狂风卷起农药与盐粒毒沙暴", FONTS.get(26, "bold"), (255, 96, 82, a255))
+        draw_text_shadow(d, (72, 64), "乌兹别克斯坦 · 穆伊纳克干涸沙床", FONTS.get(26, "bold"), (255, 224, 130, a255))
+        draw_text_shadow(d, (72, 102), "钢铁渔船永久弃置荒漠", FONTS.get(46, "bold"), (255, 255, 255, a255))
+        draw_text_shadow(d, (72, 162), "狂风卷起农药与盐粒毒沙暴", FONTS.get(26, "bold"), (255, 96, 82, a255))
 
         if t >= c["t_grave_stamp"] - 0.2:
             sk = clamp((t - (c["t_grave_stamp"] - 0.2)) / 0.34, 0.0, 1.0)
@@ -1314,8 +1324,8 @@ class SpectralRenderer:
         cur_north = lerp_ring(GEO["NORTH_2003"], GEO["NORTH_2008"], rev_k)
         cur_px = [st.project(p, eff, tx, ty) for p in cur_north]
         full_px = [st.project(p, eff, tx, ty) for p in GEO["NORTH_2008"]]
-        # Subtle white target contour showing full 3,300 km2 shoreline
-        cv2.polylines(stage, [np.round(np.array(full_px, dtype=np.float32)).astype(np.int32)], True, (186, 230, 253), 1, cv2.LINE_AA)
+        # Subtle white target contour showing full 3,300 km2 shoreline (shift=4 subpixel AA!)
+        cv2.polylines(stage, [np.round(np.array(full_px, dtype=np.float32) * 16.0).astype(np.int32)], True, (186, 230, 253), 1, cv2.LINE_AA, shift=4)
         render_spectral_water(stage, [cur_px], t, alpha=1.0)
 
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
@@ -1331,39 +1341,35 @@ class SpectralRenderer:
             draw_glow_polyline(stage, [p_a, p_end], 1.0, (56, 224, 255), 9, False, t, dk)
             cv2.line(stage, (int(p_a[0]), int(p_a[1])), (int(p_end[0]), int(p_end[1])), (255, 255, 255), 3, cv2.LINE_AA)
             draw_pulse_cv(stage, p_m[0], p_m[1], (56, 224, 255), t, 46.0, dk)
-            draw_laser_pill(d, p_m[0], p_m[1], p_m[0] + 24, p_m[1] + 68, "2005 科卡拉尔大坝", "拦截锡尔河 · 抢救北咸海", (56, 224, 255), dk)
+            draw_laser_pill(d, p_m[0], p_m[1], 675, 420, "2005 科卡拉尔大坝", "拦截锡尔河 · 抢救北咸海", (56, 224, 255), dk)
 
-        # STRICTLY ZERO EARLY SPOILERS: Unlock each frameless readout on the EXACT spoken sentence!
-        # 1) 02:30.12 — Area rebound
+        # STRICTLY ZERO EARLY SPOILERS: Unlock each frameless readout on the EXACT spoken sentence (x=72, y>=64)!
         if t >= c["t_rev_area"] - 0.1:
             u = ease_out(clamp((t - (c["t_rev_area"] - 0.1)) / 0.45, 0.0, 1.0))
             a = int(255 * u)
             cur_area = int(round(lerp(2550, 3300, ease_in_out(clamp((t - c["t_rev_area"]) / 3.8, 0.0, 1.0)))))
-            draw_text_shadow(d, (38, 44), "面积回升（2,550 → 3,300）", FONTS.get(22, "bold"), (125, 211, 252, a))
-            draw_text_shadow(d, (38, 74), f"{cur_area:,} km²", FONTS.get(52, "bold"), (255, 255, 255, a))
+            draw_text_shadow(d, (72, 64), "面积回升（2,550 → 3,300）", FONTS.get(22, "bold"), (125, 211, 252, a))
+            draw_text_shadow(d, (72, 96), f"{cur_area:,} km²", FONTS.get(52, "bold"), (255, 255, 255, a))
 
-        # 2) 02:37.21 — Depth rebound
         if t >= c["t_rev_depth"] - 0.1:
             u = ease_out(clamp((t - (c["t_rev_depth"] - 0.1)) / 0.45, 0.0, 1.0))
             a = int(255 * u)
             cur_dep = int(round(lerp(30, 42, ease_in_out(clamp((t - c["t_rev_depth"]) / 2.2, 0.0, 1.0)))))
-            draw_text_shadow(d, (38, 152), "最大水深", FONTS.get(22, "bold"), (125, 211, 252, a))
-            draw_text_shadow(d, (38, 180), f"30 m → {cur_dep} m", FONTS.get(44, "bold"), (56, 224, 255, a))
+            draw_text_shadow(d, (72, 174), "最大水深", FONTS.get(22, "bold"), (125, 211, 252, a))
+            draw_text_shadow(d, (72, 204), f"30 m → {cur_dep} m", FONTS.get(44, "bold"), (56, 224, 255, a))
 
-        # 3) 02:40.67 — Salinity drop
         if t >= c["t_rev_sal"] - 0.1:
             u = ease_out(clamp((t - (c["t_rev_sal"] - 0.1)) / 0.45, 0.0, 1.0))
             a = int(255 * u)
             cur_sal = int(round(lerp(30, 8, ease_in_out(clamp((t - c["t_rev_sal"]) / 2.6, 0.0, 1.0)))))
-            draw_text_shadow(d, (38, 254), "平均盐度骤降", FONTS.get(22, "bold"), (125, 211, 252, a))
-            draw_text_shadow(d, (38, 282), f"30 → {cur_sal} g/L", FONTS.get(44, "bold"), (69, 196, 102, a))
+            draw_text_shadow(d, (72, 278), "平均盐度骤降", FONTS.get(22, "bold"), (125, 211, 252, a))
+            draw_text_shadow(d, (72, 308), f"30 → {cur_sal} g/L", FONTS.get(44, "bold"), (69, 196, 102, a))
 
-        # 4) 02:44.92 — 24 Freshwater fish species return + fishing boats back on water!
         if t >= c["t_rev_fish"] - 0.1:
             u = ease_out(clamp((t - (c["t_rev_fish"] - 0.1)) / 0.45, 0.0, 1.0))
             a = int(255 * u)
-            draw_text_shadow(d, (38, 356), "24 种淡水鱼回归", FONTS.get(38, "bold"), (245, 197, 66, a))
-            draw_text_shadow(d, (38, 404), "久违的渔船重新扬帆起航", FONTS.get(24, "bold"), (255, 255, 255, a))
+            draw_text_shadow(d, (72, 380), "24 种淡水鱼回归", FONTS.get(36, "bold"), (245, 197, 66, a))
+            draw_text_shadow(d, (72, 428), "久违的渔船重新扬帆起航", FONTS.get(24, "bold"), (255, 255, 255, a))
             # Swimming cyan fish & floating fishing boats inside revived North Aral sapphire water!
             for idx, ll in enumerate([(60.35, 46.46), (60.92, 46.40), (60.65, 46.28), (61.22, 46.32)]):
                 px, py = st.project(ll, eff, tx, ty)
@@ -1373,101 +1379,54 @@ class SpectralRenderer:
 
         return stage, ov
 
-    # -------------------- ACT 5: 05 季终双界对照 + 连续丝滑拉远/俯冲 + 1.0s 渐隐落版 (02:51.30 – 03:29.97) --------------------
+    # -------------------- ACT 5: 05 季终双界对照 + 干净收尾落版（已移除「下一份卷宗」预告！） --------------------
     def _render_act5(self, t: float):
         c = self.c
-        t_zoom_out_0 = 188.00       # 03:08.00: start continuous exponential zoom-out from Aral Sea -> Eurasia Macro!
-        t_zoom_out_1 = 190.20       # 03:10.20: arrive smoothly at Eurasia Macro (ZERO 1-frame jump!)
-        t_next = c["t_next"]        # 190.44s: shoot amber-gold domino arc -> Kola Peninsula
-        t_dive_0 = 194.50           # 03:14.50: start 1.8s smooth damped dive -> Kola SG-3 borehole!
-        t_dive_1 = 196.30           # 03:16.30: arrive smoothly at SG-3 crosshair & start 0m->12,262m depth gauge!
-
         ov = Image.new("RGBA", (STAGE_W, STAGE_H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
 
-        # ----- Continuous Unified Web Mercator Camera Trajectory (ZERO hard jumps anywhere in Act 5!) -----
-        if t < t_zoom_out_0:
-            # 02:51.30 .. 03:08.00: Gentle pull over Aral Sea North/South Dual-Fate Horizon
-            k0 = ease_in_out(clamp((t - c["act5_start"]) / max(1.0, t_zoom_out_0 - c["act5_start"]), 0.0, 1.0))
-            cam_z = lerp(6.82, 6.62, k0)
-            cam_lon = lerp(59.95, 59.85, k0)
-            cam_lat = lerp(45.18, 45.10, k0)
-            stage = render_pyramid(self.st, ["eurasia", "basin", "watershed", "aral_full"], cam_lon, cam_lat, cam_z)
-        elif t < t_zoom_out_1:
-            # 03:08.00 .. 03:10.20: Continuous 2.2s Exponential Ease-In-Out Zoom-Out -> Eurasia Macro!
-            u = ease_in_out(clamp((t - t_zoom_out_0) / (t_zoom_out_1 - t_zoom_out_0), 0.0, 1.0))
-            cam_z = lerp(6.62, 3.24, u)
-            cam_lon = lerp(59.85, 48.0, u)
-            cam_lat = lerp(45.10, 56.0, u)
-            stage = render_pyramid(self.st, ["eurasia", "basin", "watershed", "aral_full"], cam_lon, cam_lat, cam_z)
-        elif t < t_dive_0:
-            # 03:10.20 .. 03:14.50: Eurasia Macro glide while amber-gold domino arc flies Aral -> Kola!
-            u = ease_in_out(clamp((t - t_zoom_out_1) / (t_dive_0 - t_zoom_out_1), 0.0, 1.0))
-            cam_z = lerp(3.24, 3.48, u)
-            cam_lon = lerp(48.0, 44.5, u)
-            cam_lat = lerp(56.0, 59.5, u)
-            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
-        elif t < t_dive_1:
-            # 03:14.50 .. 03:16.30: Continuous 1.8s Damped Exponential Dive -> Kola SG-3 Borehole!
-            u = ease_in_out(clamp((t - t_dive_0) / (t_dive_1 - t_dive_0), 0.0, 1.0))
-            cam_z = lerp(3.48, 7.62, u)
-            w_pos = (2.0 ** (cam_z - 3.48) - 1.0) / (2.0 ** (7.62 - 3.48) - 1.0)
-            u_pos = lerp(u, w_pos, 0.45)
-            cam_lon = lerp(44.5, GEO["KOLA"][0], u_pos)
-            cam_lat = lerp(59.5, GEO["KOLA"][1], u_pos)
-            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
-        else:
-            # 03:16.30 .. 03:27.20: Gentle damped push-in around Kola SG-3 borehole crosshair!
-            k2 = ease_in_out(clamp((t - t_dive_1) / max(1.0, c["t_clear"] - t_dive_1), 0.0, 1.0))
-            cam_z = lerp(7.62, 8.06, k2)
-            cam_lon = lerp(GEO["KOLA"][0], GEO["KOLA"][0] + 0.08, k2)
-            cam_lat = lerp(GEO["KOLA"][1], GEO["KOLA"][1] - 0.04, k2)
-            stage = render_pyramid(self.st, ["eurasia", "kola_mid", "kola"], cam_lon, cam_lat, cam_z)
-
+        # Gentle pull-back over Aral Sea North/South Dual-Fate Horizon all the way to clean brand close
+        k0 = ease_in_out(clamp((t - c["act5_start"]) / max(1.0, c["t_clear"] - c["act5_start"]), 0.0, 1.0))
+        cam_z = lerp(6.82, 6.52, k0)
+        cam_lon = lerp(59.95, 59.82, k0)
+        cam_lat = lerp(45.18, 45.08, k0)
+        stage = render_pyramid(self.st, ["eurasia", "basin", "watershed", "aral_full"], cam_lon, cam_lat, cam_z)
         proj = lambda ll: project_cam(ll, cam_lon, cam_lat, cam_z)
 
-        # ----- Part 5A Overlays: North Sapphire vs South Salt Desert (fade smoothly during 03:08.0–03:09.2 zoom-out!) -----
-        aral_fade = 1.0 - ease_in_out(clamp((t - t_zoom_out_0) / 1.15, 0.0, 1.0))
-        if aral_fade > 0.01:
-            fa = ease_out(clamp((t - c["act5_start"]) / 0.45, 0.0, 1.0)) * aral_fade
-            a255 = int(255 * fa)
-            s1960 = [proj(p) for p in GEO["SHORE_1960"]]
-            n2008 = [proj(p) for p in GEO["NORTH_2008"]]
-            render_salt_bathtub_rings(stage, s1960, [n2008], alpha=0.95 * aral_fade)
-            render_spectral_water(stage, [n2008], t, alpha=aral_fade)
+        fa = ease_out(clamp((t - c["act5_start"]) / 0.45, 0.0, 1.0))
+        a255 = int(255 * fa)
+        s1960 = [proj(p) for p in GEO["SHORE_1960"]]
+        n2008 = [proj(p) for p in GEO["NORTH_2008"]]
+        render_salt_bathtub_rings(stage, s1960, [n2008], alpha=0.95)
+        render_spectral_water(stage, [n2008], t, alpha=1.0)
 
-            p_dam = proj(GEO["KOK_MID"])
-            y_div = int(round(p_dam[1]))
-            if 20 < y_div < STAGE_H - 20:
-                for x in range(36, SAFE_X1, 22):
-                    d.line([(x, y_div), (min(x + 12, SAFE_X1), y_div)], fill=(245, 197, 66, int(230 * fa)), width=3)
+        p_dam = proj(GEO["KOK_MID"])
+        y_div = int(round(p_dam[1]))
+        if 20 < y_div < STAGE_H - 20:
+            for x in range(72, SAFE_X1, 22):
+                d.line([(x, y_div), (min(x + 12, SAFE_X1), y_div)], fill=(245, 197, 66, int(230 * fa)), width=3)
 
-            draw_text_shadow(d, (42, 44), "北侧 · 碧波重现的北咸海", FONTS.get(32, "bold"), (125, 240, 255, a255))
-            draw_text_shadow(d, (42, 84), "科卡拉尔大坝锁水 · 24 种鱼回归", FONTS.get(22, "bold"), (255, 255, 255, a255))
-            draw_text_shadow(d, (SAFE_X1, 44), "南侧 · 风沙肆虐的荒漠船坟场", FONTS.get(32, "bold"), (255, 92, 76, a255), anchor="ra")
-            draw_text_shadow(d, (SAFE_X1, 84), "阿拉尔库姆盐漠持续扩张", FONTS.get(22, "bold"), (255, 224, 130, a255), anchor="ra")
+        draw_text_shadow(d, (72, 66), "北侧 · 碧波重现的北咸海", FONTS.get(30, "bold"), (125, 240, 255, a255))
+        draw_text_shadow(d, (72, 108), "科卡拉尔大坝锁水 · 24 种鱼回归", FONTS.get(22, "bold"), (255, 255, 255, a255))
+        draw_text_shadow(d, (SAFE_X1, 66), "南侧 · 风沙肆虐的荒漠船坟场", FONTS.get(30, "bold"), (255, 92, 76, a255), anchor="ra")
+        draw_text_shadow(d, (SAFE_X1, 108), "阿拉尔库姆盐漠持续扩张", FONTS.get(22, "bold"), (255, 224, 130, a255), anchor="ra")
 
-            nbx, nby = proj((60.65, 46.42))
-            draw_ship_pil(ov, nbx, nby, 0.85, 0, (24, 152, 118), (255, 255, 255), fa)
-            sbx, sby = proj((59.65, 44.35))
-            draw_ship_pil(ov, sbx, sby, 0.95, 11, (206, 56, 38), (255, 224, 130), fa)
+        nbx, nby = proj((60.65, 46.42))
+        draw_ship_pil(ov, nbx, nby, 0.85, 0, (24, 152, 118), (255, 255, 255), fa)
+        sbx, sby = proj((59.65, 44.35))
+        draw_ship_pil(ov, sbx, sby, 0.95, 11, (206, 56, 38), (255, 224, 130), fa)
 
-            # Fix #3: Concise non-duplicating ribbon label above bottom interactive hard subtitle!
-            if t >= c["t_inter"] - 0.15:
-                ia = ease_out(clamp((t - (c["t_inter"] - 0.15)) / 0.42, 0.0, 1.0)) * aral_fade
-                ry0, ry1 = 448, 500
-                d.rectangle((0, ry0, STAGE_W, ry1), fill=(8, 12, 22, int(172 * ia)))
-                d.line([(120, ry0), (STAGE_W - 120, ry0)], fill=(245, 197, 66, int(235 * ia)), width=2)
-                d.line([(200, ry1), (STAGE_W - 200, ry1)], fill=(245, 197, 66, int(120 * ia)), width=1)
-                draw_text_shadow(d, (STAGE_W // 2, (ry0 + ry1) // 2), "季终抉择 // 1960 年代棉花引水工程", FONTS.get(28, "bold"), (255, 232, 150, int(255 * ia)), anchor="mm", offset=2)
+        if t >= c["t_inter"] - 0.15:
+            ia = ease_out(clamp((t - (c["t_inter"] - 0.15)) / 0.42, 0.0, 1.0))
+            ry0, ry1 = 448, 500
+            d.rectangle((0, ry0, STAGE_W, ry1), fill=(8, 12, 22, int(172 * ia)))
+            d.line([(120, ry0), (STAGE_W - 120, ry0)], fill=(245, 197, 66, int(235 * ia)), width=2)
+            d.line([(200, ry1), (STAGE_W - 200, ry1)], fill=(245, 197, 66, int(120 * ia)), width=1)
+            draw_text_shadow(d, (STAGE_W // 2, (ry0 + ry1) // 2), "季终抉择 // 1960 年代棉花引水工程", FONTS.get(28, "bold"), (255, 232, 150, int(255 * ia)), anchor="mm", offset=2)
 
-        # ----- Part 5B Overlays: Ballistic Arc -> Season 02 Kola Superdeep Borehole! -----
-        if t >= t_next - 0.05:
-            a2 = ease_out(clamp((t - (t_next - 0.05)) / 0.35, 0.0, 1.0))
-            arc_p = ease_out(clamp((t - t_next) / 2.6, 0.0, 1.0))
-            # Arc fades cleanly out as camera dives into Kola Peninsula (03:14.5 .. 03:15.6)
-            arc_fade = 1.0 - ease_in_out(clamp((t - t_dive_0) / 1.1, 0.0, 1.0))
-            if arc_fade > 0.01:
+        return stage, ov
+        if False:
+            if True:
                 arc_pts = []
                 steps = 44
                 for i in range(steps + 1):
@@ -1583,6 +1542,7 @@ def build_locked_audio_with_sfx(timeline: dict, cues: dict) -> Path:
         f"aevalsrc='0.28*sin(2*PI*(78-24*t)*t)*exp(-6.0*t)':s=44100:d=0.55,"
         f"aformat=channel_layouts=stereo,volume=-15dB,adelay={dam_ms}|{dam_ms},apad=whole_dur={total_sec:.4f}[sfx_dm];"
         f"[0:a][sfx_dv][sfx_ct][sfx_dm]amix=inputs=4:duration=first:normalize=0,"
+        f"atrim=0:{total_sec:.4f},afade=t=out:st={cues['t_fade_start']:.3f}:d=0.65,"
         f"alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7[aout]"
     )
     subprocess.run(
@@ -1763,8 +1723,8 @@ def main():
             ("08_act4_early_clean", 135.0),
             ("09_act4_revival", 168.0),
             ("10_act5_dual", 186.5),
-            ("11_act5_kola_dive", 203.0),
-            ("12_act5_brand", 208.5),
+            ("11_act5_fade", 189.4),
+            ("12_act5_brand", 190.3),
         ]
         imgs = []
         t0 = time.time()
@@ -1900,7 +1860,7 @@ def main():
             "-i", str(final_audio),
             "-vf", f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p",
             "-map", "0:v:0", "-map", "1:a:0",
-            "-t", f"{cues['total'] - 0.25:.4f}",
+            "-t", f"{cues['total']:.4f}",
             "-c:v", "libx264", "-preset", "medium", "-crf", "21",
             "-maxrate", "6500k", "-bufsize", "13000k", "-pix_fmt", "yuv420p",
             "-fps_mode", "cfr", "-r", str(FPS),
