@@ -40,7 +40,7 @@
   if (IS_MAP) {
     var md = document.createElement("div");
     md.id = "map";
-    md.style.cssText = "position:absolute;inset:0;width:" + W + "px;height:" + H + "px;";
+    md.style.cssText = "position:absolute;left:" + (-W*0.25) + "px;top:" + (-H*0.25) + "px;width:" + (W*1.5) + "px;height:" + (H*1.5) + "px;background:#0B1220;";
     document.body.insertBefore(md, canvas);
     canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
     map = new maplibregl.Map({
@@ -49,7 +49,8 @@
       style: { version: 8,
         sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
-        layers: [{ id: "sat", type: "raster", source: "sat",
+        layers: [{ id: "bg", type: "background", paint: { "background-color": "#0B1220" } },
+                   { id: "sat", type: "raster", source: "sat",
           paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.12, "raster-brightness-max": 0.88,
                    "raster-saturation": -0.22, "raster-contrast": 0.25 } }] },
       center: KOLA, zoom: 6.2, pitch: 28, bearing: -8
@@ -65,8 +66,8 @@
     else if (cfg.type === "map_rig")
       map.jumpTo({ center: KOLA, zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 });
     else if (cfg.type === "choice")
-      map.jumpTo({ center: [lerp(KOLA[0], 26, u), lerp(KOLA[1], 70.6, u)],
-                   zoom: lerp(10.8, 6.2, u), pitch: 28, bearing: lerp(-6, -10, u) });
+      map.jumpTo({ center: [lerp(KOLA[0], 29.2, u), lerp(KOLA[1], 69.9, u)],
+                   zoom: lerp(10.8, 6.9, u), pitch: 28, bearing: lerp(-6, -8, u) });
   }
   function geoLabel(x, y, zh, en, size, isWater, alpha) {
     ctx.save(); ctx.globalAlpha = alpha == null ? 0.96 : alpha;
@@ -186,18 +187,18 @@
     ctx.fillStyle = sg; ctx.fillRect(0, sy - 22 * MS, W, 44 * MS);
     ctx.restore();
     if (!map) return;
-    var pt = map.project(KOLA), ax = pt.x, ay = pt.y;
+    var pt = map.project(KOLA), ax = pt.x - W*0.25, ay = pt.y - H*0.25;
     var a = seg(p, 0.25, 0.55);
     if (cfg.type === "map") {
       var ga = seg(p, 0.05, 0.3) * (1 - seg(p, 0.6, 0.9));
-      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]);
-      geoLabel(clamp(pSea.x, SAFE.x0 + 120, SAFE.x1 - 120), clamp(pSea.y, H * 0.2, H * 0.5),
+      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]); pSea.x-=W*0.25; pSea.y-=H*0.25; pPen.x-=W*0.25; pPen.y-=H*0.25;
+      geoLabel(clamp(pSea.x, SAFE.x0 + 340, SAFE.x1 - 160), clamp(pSea.y, H * 0.34, H * 0.52),
                "巴 伦 支 海", "BARENTS SEA", 32 * MS, true, ga * 0.94);
-      geoLabel(clamp(pPen.x, SAFE.x0 + 140, SAFE.x1 - 140), clamp(pPen.y, H * 0.45, H * 0.78),
+      geoLabel(clamp(pPen.x, SAFE.x0 + 340, SAFE.x1 - 180), clamp(pPen.y, H * 0.5, H * 0.72),
                "科 拉 半 岛", "KOLA PENINSULA · 北极圈以北", 32 * MS, false, ga);
     }
     if (a > 0) {
-      targetPing(ax, ay, t, a);
+      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.72), t, a);
       if (cfg.type !== "choice")
         pill(ax, ay + 38 * MS, "SG-3 科拉超深钻孔 · 69.38°N, 30.64°E", C.gold, a);
       if (withRig) rig(ax, ay + 150 * MS, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
@@ -814,7 +815,7 @@
     });
   };
   window.__SEEK__ = function (sec) {
-    if (IS_MAP) { mapCam(clamp(sec / LEN, 0, 1)); return window.__WAIT_TILES__(2500).then(function () { draw(sec); }); }
+    if (IS_MAP) { mapCam(clamp(sec / LEN, 0, 1)); return window.__WAIT_TILES__(9000).then(function () { draw(sec); }); }
     draw(sec);
   };
   draw(0);
@@ -822,9 +823,9 @@
     var iv = setInterval(function () {
       if (mapReady) { clearInterval(iv);
         // 预热全程瓦片（起/中/终三档缩放），防首帧拼缝
-        var steps = [0, 0.35, 0.7, 1], chain = Promise.resolve();
+        var steps = [0, 0.2, 0.4, 0.6, 0.8, 1], chain = Promise.resolve();
         steps.forEach(function (pp) { chain = chain.then(function () {
-          mapCam(pp); return window.__WAIT_TILES__(6000); }); });
+          mapCam(pp); return window.__WAIT_TILES__(9000); }); });
         chain.then(function () { mapCam(0); return window.__WAIT_TILES__(6000); })
              .then(function () { draw(0); window.__READY__ = true; }); }
     }, 100);
