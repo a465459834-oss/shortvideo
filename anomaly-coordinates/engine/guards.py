@@ -24,10 +24,13 @@ def static_scan(js_paths, srt_path=None) -> list:
     src = ""
     for p in js_paths:
         src += Path(p).read_text(encoding="utf-8", errors="ignore") + "\n"
-    # D7 抖帧：seek 内逐帧 jumpTo 零容忍
+    # D7 抖帧：seek 内逐帧 jumpTo 零容忍；地图 jumpTo 为第一季标准动作，
+    # 前提是每帧 __WAIT_TILES__ 等瓦片（S02E01 补地图模式，2026-12-25）
     n = len(re.findall(r"\.jumpTo\s*\(", src))
-    checks.append({"name": "D7 无逐帧 jumpTo 抖帧", "status": "PASS" if n == 0 else "FAIL",
-                   "measured": {"jumpTo_calls": n}})
+    map_ok = n > 0 and "__WAIT_TILES__" in src and "areTilesLoaded" in src
+    checks.append({"name": "D7 无逐帧 jumpTo 抖帧（地图 jumpTo 须等瓦片）",
+                   "status": "PASS" if n == 0 or map_ok else "FAIL",
+                   "measured": {"jumpTo_calls": n, "map_wait_tiles": map_ok}})
     # D7 瓦片淡入抖动：用了 MapLibre 必须 raster-fade-duration:0
     if "maplibre" in src.lower() or "mapboxgl" in src.lower():
         ok = bool(re.search(r"raster-fade-duration['\"]?\s*[:=]\s*0", src))

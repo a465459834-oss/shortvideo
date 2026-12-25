@@ -45,7 +45,7 @@
         sources: { sat: { type: "raster", tileSize: 256, maxzoom: 17,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
         layers: [{ id: "sat", type: "raster", source: "sat",
-          paint: { "raster-brightness-min": 0.06, "raster-saturation": 0.15, "raster-contrast": 0.14 } }] },
+          paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.06, "raster-saturation": 0.15, "raster-contrast": 0.14 } }] },
       center: KOLA, zoom: 4.5, pitch: 38, bearing: -8
     });
     map.on("load", function () { mapReady = true; });
