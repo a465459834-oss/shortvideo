@@ -67,7 +67,7 @@
       map.jumpTo({ center: KOLA, zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 });
     else if (cfg.type === "choice")
       map.jumpTo({ center: [lerp(KOLA[0], 29.2, u), lerp(KOLA[1], 69.9, u)],
-                   zoom: lerp(10.8, 6.9, u), pitch: lerp(28, 10, u), bearing: lerp(-6, -8, u) });
+                   zoom: lerp(10.8, 7.6, u), pitch: lerp(16, 0, u), bearing: lerp(-6, -8, u) });
   }
   function geoLabel(x, y, zh, en, size, isWater, alpha) {
     ctx.save(); ctx.globalAlpha = alpha == null ? 0.96 : alpha;
@@ -198,7 +198,7 @@
                "科 拉 半 岛", "KOLA PENINSULA · 北极圈以北", 32 * MS, false, ga);
     }
     if (a > 0) {
-      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.6), t, cfg.type==="choice" ? a*(1-seg(p,0.55,0.8)) : a);
+      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.6), t, cfg.type==="choice" ? a*(1-seg(p,0.3,0.5)) : a);
       if (cfg.type !== "choice")
         pill(ax, ay + 38 * MS, "SG-3 科拉超深钻孔 · 69.38°N, 30.64°E", C.gold, a);
       if (withRig) rig(ax, ay + 150 * MS, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
