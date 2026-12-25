@@ -281,9 +281,10 @@
     var a = seg(p, 0, 0.12);
     ctx.save(); ctx.globalAlpha = a;
     var size = LAND ? 54 : 58;
-    text(cfg.title, SAFE.x0, SAFE.y0 + 40, size, C.ink, "left", 800);
-    rect(SAFE.x0, SAFE.y0 + 82, 120 * ease(a), 5, accent);
-    if (cfg.sub) text(cfg.sub, SAFE.x0, SAFE.y0 + 122, 32, C.muted, "left", 600);
+    var hy = IS_MAP ? 150 * MS : SAFE.y0 + 40; // 地图镜标题下移避 map_v5 章节条
+    text(cfg.title, SAFE.x0, hy, size, C.ink, "left", 800);
+    rect(SAFE.x0, hy + 42, 120 * ease(a), 5, accent);
+    if (cfg.sub) text(cfg.sub, SAFE.x0, hy + 82, 32, C.muted, "left", 600);
     ctx.restore();
   }
 
