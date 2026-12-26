@@ -141,3 +141,6 @@ npx skills init my-xyz-skill
 ```
 
 
+---
+<!-- JINGWEI V8 RESKIN LOCK -->
+> **强制暗黑换肤锁**：仅复用本 Skill 的几何拆解/运镜/数据表达结构，所有背景与材质强制覆写为 `#08090D` 黑曜石 + `#D4AF37` 琥珀金 + `#C81E1E` 朱砂红，并接入 `window.seekTo(ms)`。

@@ -183,7 +183,3 @@ Read these as you need them:
 - `references/3d.md`: the optional 3D mode: groups and poses, live layers, convex parts and their rules, materials, free groups, hinge chains, painter's order, static clutter around a turntable, shaders that follow the turn, the orbit audit, browser checks, performance and limits.
 - `references/print.md`: printable A4 or Letter sheets from a built figure: the three formats, the `sheet.mjs` spec (poses, parts as selectors, focus, hide, crops, rasters for WebGL) and how to check the PDF.
 - `references/publish.md`: sharing a finished figure in the community gallery with `scripts/publish.mjs`, only when the user asks; nothing is pushed for them.
-
----
-> **规矩引用**：画幅/明暗/面板/音频等全局规矩只认 `anomaly-coordinates/PROJECT_RULES.md`「现行全局规范」一节，本 skill 只留手艺，不再复述规矩；冲突以全局规范为准。
-> 本项目默认 light theme；图解作为玻璃面板内容浮于地图/浅底之上（参数见全局规范）。

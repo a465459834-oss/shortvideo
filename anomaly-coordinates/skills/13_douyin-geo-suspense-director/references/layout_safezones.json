@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "purpose": "抖音 竖屏（已停用） 地图推演短视频的安全区、锚点与改投换算。竖屏值来自原生标杆实测；横版值来自 16:9 样本实测；改投值为换算派生。",
+  "purpose": "抖音 9:16 地图推演短视频的安全区、锚点与改投换算。竖屏值来自原生标杆实测；横版值来自 16:9 样本实测；改投值为换算派生。",
   "measured_from": {
     "primary_vertical": {
       "id": "dy_target_7642960299259841107",
@@ -19,11 +19,11 @@
     }
   },
   "safe_area_inset_pct": {
-    "vertical_vertical_deprecated": { "top": 15, "bottom": 22, "left": 6, "right": 15,
+    "vertical_9x16": { "top": 15, "bottom": 22, "left": 6, "right": 15,
       "note": "0-15% 与 78-100% 实测无信息文字；仅巨型装饰字可越到 81%" },
     "horizontal_16x9": { "top": 6, "bottom": 12, "left": 5, "right": 5 }
   },
-  "vertical_vertical_deprecated_measured": {
+  "vertical_9x16_measured": {
     "source": "dy_target_7642960299259841107",
     "subtitle": {
       "baseline_y_pct": 71,
@@ -73,8 +73,8 @@
       { "element": "右侧关键词栈", "x_pct": 88, "y_pct": 10 }
     ]
   },
-  "vertical_vertical_deprecated_adapter_derived": {
-    "note": "横版改投为竖屏时使用，非实测；原生竖屏请直接用 vertical_vertical_deprecated_measured",
+  "vertical_9x16_adapter_derived": {
+    "note": "横版改投为竖屏时使用，非实测；原生竖屏请直接用 vertical_9x16_measured",
     "anchors": [
       { "element": "钩子主标题", "x_pct": 6, "y_pct": [18, 28], "max_lines": 3 },
       { "element": "日期戳", "x_pct": 6, "y_pct": 13 },
@@ -94,7 +94,7 @@
   "delivery_modes": {
     "native_vertical": {
       "recommended": true,
-      "rule": "按 vertical_vertical_deprecated_measured 直接排版；花字与字幕一次做对，不走裁切"
+      "rule": "按 vertical_9x16_measured 直接排版；花字与字幕一次做对，不走裁切"
     },
     "crop_fill": {
       "source": "1920x1080 -> 1080x1920",
@@ -113,7 +113,7 @@
       "verdict": "字号需放大到 >=48 px，或把上下黑边改造成设计区（标题/章节/关键词）"
     },
     "rebuild": {
-      "rule": "地图重渲染为 竖屏（已停用），纵向裁切 + 上下补地形；缩放阶梯单调推进，每镜最多跨一级",
+      "rule": "地图重渲染为 9:16，纵向裁切 + 上下补地形；缩放阶梯单调推进，每镜最多跨一级",
       "cost": "最高，但唯一能拿到原生竖屏观感的路径"
     }
   }

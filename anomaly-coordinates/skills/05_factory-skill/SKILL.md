@@ -209,4 +209,5 @@ truck yard, parking, trees, a sign. Machines are cream with one accent colour pe
 
 
 ---
-> **规矩引用**：画幅/明暗/面板/音频等全局规矩只认 `anomaly-coordinates/PROJECT_RULES.md`「现行全局规范」一节，本 skill 只留手艺，不再复述规矩；冲突以全局规范为准。
+<!-- JINGWEI V8 RESKIN LOCK -->
+> **强制暗黑换肤锁**：仅复用本 Skill 的几何拆解/运镜/数据表达结构，所有背景与材质强制覆写为 `#08090D` 黑曜石 + `#D4AF37` 琥珀金 + `#C81E1E` 朱砂红，并接入 `window.seekTo(ms)`。
