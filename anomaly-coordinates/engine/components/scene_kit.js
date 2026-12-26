@@ -2,7 +2,7 @@
  * 渲染契约：window.__READY__ / __SEEK__(sec) / __WAIT_TILES__ / __ERR__
  * 全程地图底图（2026-12-26 老板令）：非地图镜也叠卫星地图底图，剖面/曲线/面板半透明；
  * 快照仿射（ep10 map_v4_kit 做法）逐帧不等瓦片；sequence 组件支持 parts 合并镜。
- * URL 参数：?shot=1-1&aspect=9x16|16x9&len=场景秒数&theme=navy
+ * URL 参数：?shot=1-1&aspect=16x9&len=场景秒数&theme=bright|navy（默认 bright 明亮，六条之一）
  * 安全区：竖屏关键信息避右侧按钮列与底部 22% 字幕区；横屏避底部 15%。
  * 全部 Canvas 程序化绘制，无外部素材。持续相机缓动防 PPT 站桩感。
  */
@@ -10,7 +10,7 @@
   "use strict";
   var qs = new URLSearchParams(location.search);
   var shotId = qs.get("shot") || "1-1";
-  var aspect = qs.get("aspect") || "9x16";
+  var aspect = qs.get("aspect") || "16x9";
   var LEN = parseFloat(qs.get("len") || "5") || 5;
   var cfg = (window.SHOTS || {})[shotId] || { type: "profile", title: shotId };
   var canvas = document.getElementById("stage");
@@ -25,11 +25,16 @@
     ? { x0: 110, x1: W - 110, y0: 70, y1: H * 0.84 }
     : { x0: 72, x1: 880, y0: 90, y1: H * 0.76 };
   // 明亮调色（2026-12-26 老板六条之一：明亮；只调色不改结构）
-  var C = {
-    bg: "#10233C", deep: "#1B3350", ink: "#F8FAFC", muted: "#D7E3F2",
-    soft: "#A9BED6", gold: "#FFB800", red: "#FF3B30", cyan: "#00E5A8",
-    blue: "#38BDF8", rule: "rgba(248,250,252,0.22)"
+  var THEME = qs.get("theme") || "bright"; // 默认明亮，与 PROJECT_RULES 一致；navy 仅显式 --theme navy
+  var THEMES = {
+    bright: { bg: "#EEF3F8", deep: "#DCE7F2", ink: "#12263F", muted: "#33506E",
+      soft: "#5B7A99", gold: "#D97706", red: "#DC2626", cyan: "#0D9488",
+      blue: "#0284C7", rule: "rgba(18,38,63,0.22)" },
+    navy: { bg: "#10233C", deep: "#1B3350", ink: "#F8FAFC", muted: "#D7E3F2",
+      soft: "#A9BED6", gold: "#FFB800", red: "#FF3B30", cyan: "#00E5A8",
+      blue: "#38BDF8", rule: "rgba(248,250,252,0.22)" }
   };
+  var C = THEMES[THEME] || THEMES.bright;
   var ACCENT = { red: C.red, gold: C.gold, cyan: C.cyan, blue: C.blue };
   var accent = ACCENT[cfg.accent] || C.gold;
   // === 地图模式：快照仿射（照第一季 ep10 map_v4_kit，2026-12-26 统一引擎改造）===

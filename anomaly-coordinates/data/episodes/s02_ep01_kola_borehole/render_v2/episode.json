@@ -7,7 +7,7 @@
     69.38,
     30.64
   ],
-  "theme": "navy",
+  "theme": "bright",
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
@@ -18,13 +18,6 @@
     "true_peak_dbtp": -1.0
   },
   "aspects": {
-    "9x16": {
-      "w": 1080,
-      "h": 1920,
-      "output": "S02_EP01_科拉超深钻孔_9x16_safe.mp4",
-      "sub_size": 38,
-      "sub_bottom": 1248
-    },
     "16x9": {
       "w": 1920,
       "h": 1080,
@@ -504,5 +497,6 @@
         "sub": "温度失控 · 钻杆频断"
       }
     }
-  ]
+  ],
+  "bgm_mix": true
 }

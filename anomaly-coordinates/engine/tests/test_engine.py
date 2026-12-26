@@ -55,7 +55,7 @@ def test_static_scan_catches_jumpto_and_bad_subtitle():
                        "2\n00:00:01,000 --> 00:00:02,000\n，\n", encoding="utf-8")
         checks = guards.static_scan([js], srt)
         by_name = {c["name"]: c["status"] for c in checks}
-        assert by_name["D7 无逐帧 jumpTo 抖帧"] == "FAIL"
+        assert by_name["D7 无逐帧 jumpTo 抖帧（地图 jumpTo 须等瓦片）"] == "FAIL"
         assert by_name["C3/B7 字幕无禁用词/繁体"] == "FAIL"
         assert by_name["C1 字幕单行≤16字且无孤立标点"] == "FAIL"
 

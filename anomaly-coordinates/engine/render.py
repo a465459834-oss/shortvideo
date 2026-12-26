@@ -3,8 +3,8 @@
 
   python -m engine.render --episode s02_ep01 --check            # 配置+防坑静态扫描
   python -m engine.render --episode s02_ep01 --probe            # 每镜 3 帧探针图
-  python -m engine.render --episode s02_ep01 --full --approved  # 双轨全量+质检
-  python -m engine.render --episode s02_ep01 --full --approved --aspect 9x16
+  python -m engine.render --episode s02_ep01 --full --approved  # 横屏全量+质检（只出横屏）
+  python -m engine.render --episode s02_ep01 --full --approved --theme navy
   python -m engine.render --episode s02_ep01 --full --approved --only 1-1,5-8 --force
 """
 import argparse
@@ -22,7 +22,9 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true", help="只做配置校验+防坑静态扫描")
     mode.add_argument("--probe", action="store_true", help="每镜 3 帧探针图")
     mode.add_argument("--full", action="store_true", help="全量渲染+拼接+质检")
-    ap.add_argument("--aspect", choices=["9x16", "16x9", "both"], default="both")
+    ap.add_argument("--aspect", choices=["16x9"], default="16x9", help="只出横屏")
+    ap.add_argument("--theme", choices=["bright", "navy"], default="", help="视觉主题，默认 bright 明亮")
+    ap.add_argument("--workers", type=int, default=2, help="并发 page 数，默认 2 防掉瓦片")
     ap.add_argument("--only", default="", help="只渲指定镜，如 1-1,5-8")
     ap.add_argument("--force", action="store_true", help="忽略 raw 缓存强制重渲")
     ap.add_argument("--approved", action="store_true",
@@ -53,11 +55,13 @@ def main(argv=None):
         print("[BLOCKED] 全量渲染前请确认音轨与分镜定版，加 --approved；"
               "或先 --probe 看探针图。", file=sys.stderr)
         return 2
-    aspects = ["9x16", "16x9"] if args.aspect == "both" else [args.aspect]
+    aspects = [args.aspect]
+    if args.theme:
+        cfg["theme"] = args.theme
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     finals = pipeline.render(cfg, aspects, only,
                              frame_limit=3 if args.probe else 0,
-                             force=args.force)
+                             force=args.force, workers=args.workers)
     print(f"[DONE] 产物：{[str(f) for f in finals if f]}")
     if args.full and not only:
         report, path = pipeline.post_qa(cfg, list(zip(aspects, finals)))

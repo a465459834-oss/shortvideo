@@ -79,7 +79,7 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         f'<title>{cfg["title"]}</title>'
         '<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'
         '<style>html,body{margin:0;padding:0;'
-        'background:#0D1B2E;overflow:hidden}canvas{display:block}'
+        'background:#F4F6F9;overflow:hidden}canvas{display:block}'
         '.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}</style></head>'
         '<body><canvas id="stage"></canvas>'
         '<script src="shots.js"></script>'
@@ -100,14 +100,15 @@ def _static_server(directory: Path):
 async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, force,
                        pipe="jpeg"):
     sid, fps = shot["id"], cfg["fps"]
-    raw = build_dir / f"{sid.replace('-', '_')}_raw.mp4"
+    # probe 与 full 缓存分离：探针 3 帧不得污染全量 raw 缓存
+    raw = build_dir / f"{sid.replace('-', '_')}_{'probe_' if frame_limit > 0 else '' }raw.mp4"
     if frame_limit == 0 and not force and raw.exists():
         log(f"[CACHE] 复用 {raw.name}（--force 可重渲）")
         return raw
     L = shot["duration_ms"] / 1000.0
     q = {"shot": sid, "aspect": aspect, "len": f"{L:.3f}",
          "t0": f"{shot.get('start_ms', 0) / 1000.0:.3f}",  # 全程地图底图相机全局时间连续
-         "theme": cfg.get("theme", "navy"), "render": "1"}
+         "theme": cfg.get("theme", "bright"), "render": "1"}
     url = f"http://127.0.0.1:{port}/scene.html?{urlencode(q)}"
     total = frame_limit if frame_limit > 0 else int(round(L * fps))
     log(f"[RENDER] {aspect} 镜{sid} {shot['component']} · {L:.2f}s ({total} 帧) pipe={pipe}")
@@ -149,6 +150,15 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
 
     wt = threading.Thread(target=writer, daemon=True)
     wt.start()
+    stderr_tail = []
+    def _drain_stderr():  # 异步排空 stderr，防 PIPE 写满卡死 ffmpeg
+        try:
+            for line in proc.stderr:
+                stderr_tail.append(line)
+                del stderr_tail[:-40]
+        except Exception:
+            pass
+    threading.Thread(target=_drain_stderr, daemon=True).start()
     shot_kw = {"type": "jpeg", "quality": 92} if pipe == "jpeg" else {"type": "png"}
     errors, t0 = [], time.time()
     try:
@@ -176,7 +186,7 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
     wt.join(timeout=120)
     rc = proc.wait(timeout=180)
     if write_err or rc != 0:
-        tail = proc.stderr.read().decode("utf-8", "ignore")[-800:] if proc.stderr else ""
+        tail = b"".join(stderr_tail).decode("utf-8", "ignore")[-800:]
         raise RuntimeError(f"镜{sid} ffmpeg 管道失败 rc={rc} {write_err} {tail}")
     if errors:
         raise RuntimeError(f"镜{sid} JS 渲染错误：{errors[:3]}")
@@ -192,7 +202,16 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
     final = out_dir / spec["output"]
     n = len(raw_paths)
     final_audio = build_dir / "final_audio.m4a"
-    subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(base / cfg["audio"]),
+    narration = base / cfg["audio"]
+    if cfg.get("bgm_mix"):  # 时间戳对齐 SFX/BGM 混音并入管线（mix_bgm.py 不再散跑）
+        mixed = narration.with_name(narration.stem + "_mixed.mp3")
+        mix_script = base / "scripts" / "mix_bgm.py"
+        if not mixed.exists() and mix_script.exists():
+            log("[MIX] 生成 BGM/SFX 混音轨（时间戳对齐）")
+            subprocess.run([sys.executable, str(mix_script)], check=True)
+        if mixed.exists():
+            narration = mixed
+    subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(narration),
                     "-af", "alimiter=limit=0.84:level=disabled,"
                            "loudnorm=I=-14:TP=-1.0:LRA=7",
                     "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
@@ -257,7 +276,7 @@ def qa_9frames(final, build_dir):
     return out
 
 
-async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=4, pipe="jpeg"):
+async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jpeg"):
     from playwright.async_api import async_playwright
     spec = cfg["aspects"][aspect]
     out_dir = Path(cfg["_dir"]) / "output"
@@ -314,7 +333,7 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=4, pipe="jp
                                 str(probe_dir / f"{s['id'].replace('-', '_')}_%02d.png")],
                                check=True)
                 rows.append([Image.open(probe_dir / f"{s['id'].replace('-', '_')}_{k:02d}.png")
-                             .resize((270, 480) if aspect == "9x16" else (480, 270))
+                             .resize((480, 270))
                              for k in (1, 2, 3)])
             cw, chh = rows[0][0].size
             sheet = Image.new("RGB", (cw * 3, chh * len(rows)), (13, 27, 46))
@@ -335,35 +354,10 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=4, pipe="jp
         httpd.shutdown()
 
 
-def export_dual(cfg, final_16x9):
-    """一次渲染双版导出：横屏成片裁切/缩放派生竖版（letterbox），不重渲（ep10 做法）。
-
-    竖版为 1080x1920 安全区版：横屏舞台缩至宽 968 居中，上下补明亮 navy 底。
-    已有同名文件不覆盖，改出 *_dual.mp4。
-    """
-    spec = cfg["aspects"]["9x16"]
-    out_dir = Path(cfg["_dir"]) / "output"
-    target = out_dir / spec["output"]
-    if target.exists():
-        target = target.with_name(target.stem + "_dual.mp4")
-    vf = ("scale=968:-2:flags=lanczos,"
-          "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#0D1B2E,setsar=1")
-    log(f"[DUAL] 横屏派生竖版 → {target.name}")
-    subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(final_16x9),
-                    "-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "17",
-                    "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                    "-c:a", "copy", str(target)], check=True)
-    log(f"[DUAL] 完成 {target}（{probe_duration(target):.2f}s）")
-    return target
 
 
-def render(cfg, aspects, only=(), frame_limit=0, force=False, workers=4, pipe="jpeg"):
-    """双版只渲一次：both 时横屏主渲 + 竖版裁切导出；单画幅按指定渲染。"""
-    if set(aspects) == {"9x16", "16x9"} and not only and frame_limit == 0:
-        final_16 = asyncio.run(_run_aspect(cfg, "16x9", set(), 0, force, workers, pipe))
-        final_9 = export_dual(cfg, final_16)
-        by_aspect = {"16x9": final_16, "9x16": final_9}
-        return [by_aspect[a] for a in aspects]
+def render(cfg, aspects, only=(), frame_limit=0, force=False, workers=2, pipe="jpeg"):
+    """只出横屏（老板令）：aspects 仅 16x9，逐镜 raw 缓存复用。"""
     return [asyncio.run(_run_aspect(cfg, a, set(only), frame_limit, force, workers, pipe))
             for a in aspects]
 
@@ -382,7 +376,7 @@ def post_qa(cfg, finals):
         except guards.GuardFail as e:
             checks.append({"name": f"B8/G2 响度实测[{aspect}]", "status": "FAIL",
                            "measured": {"error": str(e)}})
-        profile = "landscape_180s" if aspect == "16x9" else "vertical_180s"
+        profile = "landscape_180s"
         c = guards.domino_gate_check(REPO_ROOT, cfg["slug"], final, profile)
         c["name"] += f"[{aspect}/{profile}]"
         checks.append(c)

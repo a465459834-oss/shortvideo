@@ -1,4 +1,5 @@
 """数据层：episode.json 加载与校验。校验不过直接报错，不带病渲染。"""
+import base64
 import json
 from pathlib import Path
 
@@ -43,6 +44,17 @@ def load_episode(episode_id: str) -> dict:
     return cfg
 
 
+def _restore_audio_from_parts(audio_path: Path) -> None:
+    """音轨 mp3 缺失时由同目录 *.b64.partNN 分片自动还原（拉仓库即跑，单测不挂）。"""
+    if not str(audio_path) or audio_path.exists():
+        return
+    parts = sorted(audio_path.parent.glob(audio_path.name + ".b64.part*"))
+    if not parts:
+        return
+    audio_path.write_bytes(base64.b64decode(
+        "".join(p.read_text(encoding="utf-8").strip() for p in parts)))
+
+
 def validate(cfg: dict) -> list:
     """返回警告列表；硬错误抛 ConfigError。"""
     errors, warnings = [], []
@@ -52,6 +64,7 @@ def validate(cfg: dict) -> list:
     if errors:
         raise ConfigError("; ".join(errors))
     base = Path(cfg["_dir"])
+    _restore_audio_from_parts(base / cfg.get("audio", ""))
     for k in ("timeline", "audio", "subtitles"):
         if not (base / cfg[k]).exists():
             errors.append(f"{k} 文件不存在：{base / cfg[k]}")

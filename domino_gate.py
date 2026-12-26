@@ -1179,6 +1179,7 @@ def run_domino_gate(
         except Exception as ex:
             print(f"[WARN] metrics.db write skipped: {ex}", file=sys.stderr)
 
+    _GATE_INTERNAL_ERRORS.clear()  # 报告已快照 internal_errors，清理全局列表防跨次残留
     return report
 
 

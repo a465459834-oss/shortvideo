@@ -95,7 +95,7 @@ async def render_scene(page, port: int, sc: dict, aspect: str, build_dir: Path,
         log(f"[CACHE] 复用 {raw.name}（--force 可重渲）")
         return raw
     L = sc["duration_ms"] / 1000.0
-    q = {"shot": sid, "aspect": aspect, "len": f"{L:.3f}", "theme": "navy", "render": "1"}
+    q = {"shot": sid, "aspect": aspect, "len": f"{L:.3f}", "theme": __import__("os").environ.get("THEME", "bright"), "render": "1"}
     url = f"http://127.0.0.1:{port}/scenes/scene.html?{urlencode(q)}"
     total_frames = frame_limit if frame_limit > 0 else int(round(L * FPS))
     log(f"[RENDER] {aspect} 镜{sid} {sc['type']} · {L:.2f}s ({total_frames} 帧)")
