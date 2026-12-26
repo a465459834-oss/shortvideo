@@ -12,7 +12,7 @@ loudness:
   allow_fallback: false
 silence_max_s: 0.8
 tts:
-  default_provider: "edge"          # 优先级: CLI --tts > .env TTS_PROVIDER > default_provider
+  default_provider: "volc"  # 东方浩然2.0系列主声          # 优先级: CLI --tts > .env TTS_PROVIDER > default_provider
   allowed_providers: ["edge", "deepseek", "volc"]
   edge_voice: "zh-CN-YunjianNeural"
   allow_missing_key_fallback: false # 缺 Key 明确报错；仅显式 --fallback-edge 时允许回退

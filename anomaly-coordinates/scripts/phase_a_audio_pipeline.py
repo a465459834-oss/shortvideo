@@ -68,20 +68,20 @@ def load_dotenv_into_env(env_path: Path | None = None) -> None:
 
 
 def resolve_tts_provider(cli_tts: str | None) -> str:
-    """优先级：CLI --tts > .env TTS_PROVIDER > qa_config.yaml tts.default_provider > 'edge'。"""
+    """优先级：CLI --tts > .env TTS_PROVIDER > qa_config.yaml tts.default_provider > 'volc'（东方浩然2.0系列主声）。"""
     load_dotenv_into_env()
     allowed = ("edge", "deepseek", "volc")
-    default_prov = "edge"
+    default_prov = "volc"
     if QA_CONFIG_PATH.exists():
         try:
             qcfg = yaml.safe_load(QA_CONFIG_PATH.read_text(encoding="utf-8")) or {}
             tts_cfg = qcfg.get("tts") or {}
-            default_prov = str(tts_cfg.get("default_provider") or "edge").strip().lower()
+            default_prov = str(tts_cfg.get("default_provider") or "volc").strip().lower()
             if tts_cfg.get("allowed_providers"):
                 allowed = tuple(str(x).strip().lower() for x in tts_cfg["allowed_providers"])
         except Exception:
             pass
-    chosen = (cli_tts or os.environ.get("TTS_PROVIDER") or default_prov or "edge").strip().lower()
+    chosen = (cli_tts or os.environ.get("TTS_PROVIDER") or default_prov or "volc").strip().lower()
     if chosen not in allowed:
         raise ValueError(f"Unsupported TTS provider '{chosen}'. Allowed: {allowed}")
     return chosen
