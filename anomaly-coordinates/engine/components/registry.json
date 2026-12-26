@@ -1,5 +1,34 @@
 {
   "version": 1,
+  "default_map_style": "ep12_natural",
+  "map_styles": {
+    "ep12_natural": {
+      "label": "EP12 自然通透明亮卫星（全局默认）",
+      "tiles": [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+      ],
+      "paint": {
+        "raster-fade-duration": 0,
+        "raster-brightness-min": 0.0,
+        "raster-brightness-max": 0.96,
+        "raster-saturation": 0.08,
+        "raster-contrast": 0.14
+      }
+    },
+    "legacy_bright": {
+      "label": "旧版浅淡明亮卫星",
+      "tiles": [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+      ],
+      "paint": {
+        "raster-fade-duration": 0,
+        "raster-brightness-min": 0.2,
+        "raster-brightness-max": 0.98,
+        "raster-saturation": -0.06,
+        "raster-contrast": 0.1
+      }
+    }
+  },
   "safe_area": {
     "9x16": {
       "x0": 72,

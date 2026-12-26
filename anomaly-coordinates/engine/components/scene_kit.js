@@ -146,14 +146,22 @@
              zoom: 9.6 + 0.85 * Math.sin(gt / 38), pitch: 28, bearing: -8 + 3 * Math.sin(gt / 60) };
   }
   function satStyle() {
-    var paint = (IS_ARAL || IS_KOLA_S2)
-      ? { "raster-fade-duration": 0, "raster-brightness-min": 0.0, "raster-brightness-max": 0.96,
-          "raster-saturation": 0.08, "raster-contrast": 0.14 }
-      : { "raster-fade-duration": 0, "raster-brightness-min": 0.20, "raster-brightness-max": 0.98,
-          "raster-saturation": -0.06, "raster-contrast": 0.10 };
+    // 全局地图底图配色配置化：优先读取 window.EPISODE.map_style（由 registry.json + episode.json 解析注入），
+    // 默认兜底为 ep12_natural（不再按集数硬编码分叉）。
+    var defaultPaint = {
+      "raster-fade-duration": 0,
+      "raster-brightness-min": 0.0,
+      "raster-brightness-max": 0.96,
+      "raster-saturation": 0.08,
+      "raster-contrast": 0.14
+    };
+    var ms = (window.EPISODE && window.EPISODE.map_style) || {};
+    var paint = Object.assign({}, defaultPaint, ms.paint || {}, { "raster-fade-duration": 0 });
+    var tiles = (ms.tiles && ms.tiles.length)
+      ? ms.tiles
+      : ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"];
     return { version: 8,
-      sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
-        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
+      sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15, tiles: tiles } },
       layers: [{ id: "sat", type: "raster", source: "sat", paint: paint }] };
   }
   function waitTiles(map, ms) {
@@ -214,9 +222,15 @@
               c2.clearRect(0, 0, SNAP_W, SNAP_H);
               c2.drawImage(map.getCanvas(), 0, 0, SNAP_W, SNAP_H);
               var luma = snapLuma(cv);
-              if (luma >= 12 || ++attempt >= 4) {
-                md.style.left = "-10000px"; // 移出屏外但保持尺寸：display:none 会触发 MapLibre resize 到 400x300，project 坐标失效
-                resolve({ map: map, canvas: cv, snapZoom: snapZoom, luma: Math.round(luma) });
+              if (luma >= 12 || ++attempt >= 6) {
+                var tr = map.transform.clone();
+                var projMap = {
+                  project: function (ll) { return tr.locationPoint(maplibregl.LngLat.convert(ll)); },
+                  getCanvas: function () { return cv; }
+                };
+                try { map.remove(); } catch (e) {}
+                if (md.parentNode) md.parentNode.removeChild(md);
+                resolve({ map: projMap, canvas: cv, snapZoom: snapZoom, luma: Math.round(luma) });
               } else setTimeout(grab, 650);
             }, 60);
           })();
@@ -236,9 +250,13 @@
     var levels = [];
     for (var z = minZ; z < maxZ - 0.001; z += 1) levels.push(z);
     if (!levels.length) levels = [minZ];
-    return Promise.all(levels.map(function (lv) {
-      return buildSnap(lv, samples);
-    })).then(function (built) {
+    // 串行截快照并即刻释放 WebGL 上下文，避免多级大跨度变焦（7~8级）撑爆 Chromium WebGL 上下文上限导致 luma0 黑帧
+    var built = [];
+    return levels.reduce(function (chain, lv) {
+      return chain.then(function () {
+        return buildSnap(lv, samples).then(function (s) { built.push(s); });
+      });
+    }, Promise.resolve()).then(function () {
       snaps = built;
       snapReady = snaps.length > 0;
       window.__SNAP_INFO__ = snaps.map(function (s) {

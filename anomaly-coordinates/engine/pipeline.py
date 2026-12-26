@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from . import guards
-from .config import ENGINE_DIR, REPO_ROOT
+from .config import ENGINE_DIR, REPO_ROOT, load_registry
 
 CHROME_ARGS = ["--use-gl=angle", "--enable-webgl", "--ignore-gpu-blocklist",
                "--allow-file-access-from-files",
@@ -71,6 +71,21 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
     shots = {}
     for s in cfg["shots"]:
         shots[s["id"]] = {"type": s["component"], **(s.get("params") or {})}
+    reg = load_registry()
+    map_styles = reg.get("map_styles") or {}
+    style_name = cfg.get("map_style") or reg.get("default_map_style", "ep12_natural")
+    style_preset = map_styles.get(style_name) or map_styles.get("ep12_natural") or {}
+    resolved_paint = dict(style_preset.get("paint") or {})
+    if isinstance(cfg.get("map_paint"), dict):
+        resolved_paint.update(cfg["map_paint"])
+    resolved_paint["raster-fade-duration"] = 0  # D7 铁律：禁瓦片淡入抖动
+    resolved_map_style = {
+        "name": style_name,
+        "tiles": list(cfg.get("map_tiles") or style_preset.get("tiles") or [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        ]),
+        "paint": resolved_paint,
+    }
     ep_meta = {
         "episode_id": cfg.get("episode_id", ""),
         "slug": cfg.get("slug", ""),
@@ -79,6 +94,7 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         "coordinates": cfg.get("coordinates", []),
         "chapters": cfg.get("chapters", []),
         "coord_label": cfg.get("coord_label", ""),
+        "map_style": resolved_map_style,
     }
     (stage / "shots.js").write_text(
         "/* 由 engine 从 episode.json 生成，勿手改 */\n"
@@ -124,7 +140,7 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
     total = frame_limit if frame_limit > 0 else int(round(L * fps))
     log(f"[RENDER] {aspect} 镜{sid} {shot['component']} · {L:.2f}s ({total} 帧) pipe={pipe}")
     await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-    await page.wait_for_function("() => window.__READY__ === true", timeout=90000)
+    await page.wait_for_function("() => window.__READY__ === true", timeout=180000)
     snap_info = await page.evaluate("() => window.__SNAP_INFO__ || ''")
     if snap_info:
         log(f"    镜{sid} 地图快照 {snap_info}")
