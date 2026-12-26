@@ -451,6 +451,24 @@
     "aral_recovery_trio": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "aral_north_south_verdict": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "aral_plan_stamp": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
-    "aral_choice": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] }
+    "aral_choice": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_hook": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_locate": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_spud_1970": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_target_15k": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_basalt_falsify": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_fossil_6km": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_boiling_mud": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_record_1979": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_record_12262": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_heat_180c": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_germany_ktb": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_plastic_rock": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_pipe_break": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_gold_cyan": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_qatar_compare": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_crust_third": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_geothermal": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "kola_s2_closing_loop": { "family": "kola_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] }
   }
 }

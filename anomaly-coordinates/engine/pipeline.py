@@ -228,11 +228,12 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
                     "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
                     "-c:a", "aac", "-b:a", "192k", str(final_audio)], check=True)
     k = 288.0 / spec["h"]
+    # 轻薄半透明深色底条（BorderStyle=3），在明亮地图/沙漠底图及手机小屏上均清晰锐利
     style = ("FontName=Microsoft YaHei,Bold=1,"
              f"FontSize={round(spec.get('sub_size', 38) * k, 2)},"
-             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-             "BackColour=&H64000000,BorderStyle=1,"
-             f"Outline={round(2.4 * k, 2)},Shadow=0.6,Alignment=2,"
+             "PrimaryColour=&H00FFFFFF,OutlineColour=&H580E1726,"
+             "BackColour=&H580E1726,BorderStyle=3,"
+             f"Outline={round(5.5 * k, 2)},Shadow=0,Alignment=2,"
              f"MarginV={int(round((spec['h'] - spec.get('sub_bottom', spec['h']-80)) * k))},"
              f"MarginL={int(round(68 * k))},MarginR={int(round(68 * k))}")
     srt_esc = str(base / cfg["subtitles"]).replace("\\", "/").replace(":", "\\:")
