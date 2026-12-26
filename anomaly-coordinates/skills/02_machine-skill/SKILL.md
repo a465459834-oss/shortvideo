@@ -145,7 +145,7 @@ Record (needs Node 18+, Playwright with Chromium, ffmpeg):
 
 ```sh
 node scripts/record.mjs <name>.html out/<name>.mp4 --music freepd:Classical/Easy_Lemon
-node scripts/record.mjs <name>.html out/<name>-portrait.mp4 --w 1080 --h 1350
+node scripts/record.mjs <name>.html out/<name>-landscape.mp4 --w 1920 --h 1080
 ```
 
 The page runs in film mode (`?film=1`): its clock only moves when the recorder steps it, so every frame is complete and the film is identical every take. The recorder guards every screenshot against the magenta frames a stalled headless GPU can return, and scans the finished film; it exits non zero if any frame is pink. Music from FreePD is CC0; credit the track anyway.
@@ -157,3 +157,6 @@ The page is editorial, not a dashboard: a prompt bar, a serif title with an ital
 ## What to say when you hand it over
 
 Give the path of the HTML file, the film command, the operating point the solver reaches against the public figure, and anything you simplified. Offer the next machine.
+
+---
+> **规矩引用**：画幅/明暗/面板/音频等全局规矩只认 `anomaly-coordinates/PROJECT_RULES.md`「现行全局规范」一节，本 skill 只留手艺，不再复述规矩；冲突以全局规范为准。
