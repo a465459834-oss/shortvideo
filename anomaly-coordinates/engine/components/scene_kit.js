@@ -1,5 +1,7 @@
-/* 组件层 scene_kit：程序化场景组件库（map_v5 风格 navy 主题，离线无瓦片）；镜头数据由 episode.json 生成 shots.js 注入
- * 渲染契约（同仓库 Phase B）：window.__READY__ / __SEEK__(sec) / __WAIT_TILES__ / __ERR__
+/* 组件层 scene_kit：程序化场景组件库（明亮 navy 调色）；镜头数据由 episode.json 生成 shots.js 注入
+ * 渲染契约：window.__READY__ / __SEEK__(sec) / __WAIT_TILES__ / __ERR__
+ * 全程地图底图（2026-12-26 老板令）：非地图镜也叠卫星地图底图，剖面/曲线/面板半透明；
+ * 快照仿射（ep10 map_v4_kit 做法）逐帧不等瓦片；sequence 组件支持 parts 合并镜。
  * URL 参数：?shot=1-1&aspect=9x16|16x9&len=场景秒数&theme=navy
  * 安全区：竖屏关键信息避右侧按钮列与底部 22% 字幕区；横屏避底部 15%。
  * 全部 Canvas 程序化绘制，无外部素材。持续相机缓动防 PPT 站桩感。
@@ -12,6 +14,7 @@
   var LEN = parseFloat(qs.get("len") || "5") || 5;
   var cfg = (window.SHOTS || {})[shotId] || { type: "profile", title: shotId };
   var canvas = document.getElementById("stage");
+  canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
   var ctx = canvas.getContext("2d");
   var W = aspect === "16x9" ? 1920 : 1080;
   var H = aspect === "16x9" ? 1080 : 1920;
@@ -21,53 +24,185 @@
   var SAFE = LAND
     ? { x0: 110, x1: W - 110, y0: 70, y1: H * 0.84 }
     : { x0: 72, x1: 880, y0: 90, y1: H * 0.76 };
+  // 明亮调色（2026-12-26 老板六条之一：明亮；只调色不改结构）
   var C = {
-    bg: "#05070B", deep: "#0B1220", ink: "#F8FAFC", muted: "#CBD5E1",
-    soft: "#94A3B8", gold: "#FFB800", red: "#FF3B30", cyan: "#00E5A8",
-    blue: "#38BDF8", rule: "rgba(248,250,252,0.16)"
+    bg: "#10233C", deep: "#1B3350", ink: "#F8FAFC", muted: "#D7E3F2",
+    soft: "#A9BED6", gold: "#FFB800", red: "#FF3B30", cyan: "#00E5A8",
+    blue: "#38BDF8", rule: "rgba(248,250,252,0.22)"
   };
   var ACCENT = { red: C.red, gold: C.gold, cyan: C.cyan, blue: C.blue };
   var accent = ACCENT[cfg.accent] || C.gold;
-  // === 地图模式（对齐最近集数 map_v5_kit.js navy 主题参数，2026-12-25 老板指出差异后修正）===
-  // map_v5 原参数：Esri World_Imagery / maxzoom15 / brightness 0.12-0.88 / saturation -0.22 / contrast 0.25
-  // pitch 28 / bearing -6~-8 / 战术网格+声呐扫描线 / navy 暗角 / 章节条+眉题+水印
-  // 标注体系：drawGeoLabel(描边大字+英文副标) / drawTargetPing(红金双环) / drawPill(深色玻璃药丸) / drawEnclosedCard(HUD卡<=35%宽)
+  // === 地图模式：快照仿射（照第一季 ep10 map_v4_kit，2026-12-26 统一引擎改造）===
+  // 瓦片预热后按变焦阶梯（每 1 级 zoom 一张）快照，逐帧 drawImage 仿射变换，不等瓦片；
+  // 相邻阶梯交叉淡化。标注经快照 map.project 代理，与地图严格对位。
+  // 明亮调色：brightness 0.20-0.98 / saturation -0.06 / contrast 0.10（原 0.12-0.88/-0.22/0.25）
   var MAP_TYPES = { map: 1, map_rig: 1, choice: 1 };
-  var IS_MAP = !!MAP_TYPES[cfg.type] && typeof maplibregl !== "undefined";
+  var HAS_MAP = typeof maplibregl !== "undefined"; // 全程地图底图：所有镜都建快照
+  var IS_MAP = !!MAP_TYPES[cfg.type] && HAS_MAP;
+  var GT0 = parseFloat(qs.get("t0") || "0") || 0; // 全局时间偏移：非地图镜相机按全片时间连续漂移，跨镜不跳
+  var CUR_SEC = 0; // 当前镜内秒（draw 写入；合并镜 part 切换时底图相机不跳）
   var KOLA = [30.64, 69.38];
   var MS = W / 1080;
-  var map = null, mapReady = false;
-  if (IS_MAP) {
-    var md = document.createElement("div");
-    md.id = "map";
-    md.style.cssText = "position:absolute;left:" + (-W*0.25) + "px;top:" + (-H*0.6) + "px;width:" + (W*1.5) + "px;height:" + (H*2.2) + "px;background:#0B1220;";
-    document.body.insertBefore(md, canvas);
-    canvas.style.cssText = "position:absolute;inset:0;z-index:10;";
-    map = new maplibregl.Map({
-      container: "map", interactive: false, attributionControl: false, fadeDuration: 0,
-      preserveDrawingBuffer: true, antialias: true,
-      style: { version: 8,
-        sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
-          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
-        layers: [{ id: "bg", type: "background", paint: { "background-color": "#0B1220" } },
-                   { id: "sat", type: "raster", source: "sat",
-          paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.12, "raster-brightness-max": 0.88,
-                   "raster-saturation": -0.22, "raster-contrast": 0.25 } }] },
-      center: KOLA, zoom: 6.2, pitch: 28, bearing: -8
-    });
-    map.on("load", function () { mapReady = true; });
-  }
-  function mapCam(p) {
-    if (!map) return;
+  var SNAP_W = Math.round(W * 1.5), SNAP_H = Math.round(H * 1.5);
+  var BASE_EFF = (W / SNAP_W) * 1.24;
+  var ZOOM_COMP = Math.log2(1 / BASE_EFF);
+  var snaps = [], snapMinZ = 0, curSnap = null, curEff = 1, curTx = 0, curTy = 0;
+  var snapReady = false;
+  window.__SNAP_INFO__ = "";
+
+  function camAt(p) {
     var u = ease(clamp(p, 0, 1));
     if (cfg.type === "map")
-      map.jumpTo({ center: [lerp(24, KOLA[0], u), lerp(71.5, KOLA[1], u)],
-                   zoom: lerp(5.4, 8.8, u), pitch: 28, bearing: lerp(-10, -8, u) });
-    else if (cfg.type === "map_rig")
-      map.jumpTo({ center: KOLA, zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 });
-    else if (cfg.type === "choice")
-      map.jumpTo({ center: [lerp(KOLA[0], 29.2, u), lerp(KOLA[1], 69.9, u)],
-                   zoom: lerp(10.8, 7.6, u), pitch: lerp(16, 0, u), bearing: lerp(-6, -8, u) });
+      return { center: [lerp(24, KOLA[0], u), lerp(71.5, KOLA[1], u)],
+               zoom: lerp(5.4, 8.8, u), pitch: 28, bearing: lerp(-10, -8, u) };
+    if (cfg.type === "map_rig")
+      return { center: KOLA.slice(), zoom: lerp(8.8, 11.3, u), pitch: 28, bearing: -6 };
+    if (cfg.type === "choice")
+      return { center: [lerp(KOLA[0], 26, u), lerp(KOLA[1], 70.6, u)],
+               zoom: lerp(10.8, 6.2, u), pitch: 28, bearing: lerp(-6, -10, u) };
+    // 非地图镜底图相机：绕科拉慢漂移+呼吸变焦（全局时间连续）；单镜变焦跨度<1级，只建1张快照
+    var gt = GT0 + CUR_SEC;
+    return { center: [KOLA[0] + 0.55 * Math.sin(gt / 55), KOLA[1] + 0.28 * Math.cos(gt / 47)],
+             zoom: 9.6 + 0.85 * Math.sin(gt / 38), pitch: 28, bearing: -8 + 3 * Math.sin(gt / 60) };
+  }
+  function satStyle() {
+    return { version: 8,
+      sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
+      layers: [{ id: "sat", type: "raster", source: "sat",
+        paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.20, "raster-brightness-max": 0.98,
+                 "raster-saturation": -0.06, "raster-contrast": 0.10 } }] };
+  }
+  function waitTiles(map, ms) {
+    // 轮询 areTilesLoaded 封顶等待（照 ep10 buildSnapStage），idle 可能迟迟不触发
+    return new Promise(function (resolve) {
+      var t0 = Date.now(), cap = ms || 12000;
+      (function poll() {
+        if (!map || (map.areTilesLoaded && map.areTilesLoaded()) ||
+            Date.now() - t0 > cap) return resolve(true);
+        setTimeout(poll, 100);
+      })();
+    });
+  }
+  function snapLuma(cv) {
+    var c = cv.getContext("2d", { willReadFrequently: true });
+    var d = c.getImageData(0, 0, SNAP_W, SNAP_H).data, sum = 0, n = 0;
+    for (var y = 120; y < SNAP_H - 120; y += 64)
+      for (var x = 120; x < SNAP_W - 120; x += 64) {
+        var i = (y * SNAP_W + x) * 4;
+        sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++;
+      }
+    return n ? sum / n : 0;
+  }
+  function buildSnap(level, samples) {
+    var inWin = samples.filter(function (c) { return c.zoom >= level - 0.25 && c.zoom <= level + 1.25; });
+    if (!inWin.length) inWin = samples;
+    var center = [0, 0], bearing = 0;
+    inWin.forEach(function (c) { center[0] += c.center[0]; center[1] += c.center[1]; bearing += c.bearing; });
+    center = [center[0] / inWin.length, center[1] / inWin.length];
+    bearing /= inWin.length;
+    var snapZoom = level + ZOOM_COMP;
+    var md = document.createElement("div");
+    md.style.cssText = "position:absolute;left:0;top:0;width:" + SNAP_W + "px;height:" + SNAP_H + "px;";
+    document.body.insertBefore(md, canvas);
+    var map = new maplibregl.Map({
+      container: md, interactive: false, attributionControl: false, fadeDuration: 0,
+      preserveDrawingBuffer: true, antialias: true, style: satStyle(),
+      center: center, zoom: snapZoom, pitch: 28, bearing: bearing
+    });
+    return new Promise(function (resolve) {
+      var loaded = false;
+      map.on("load", function () { loaded = true; });
+      setTimeout(function () { loaded = true; }, 8000);
+      var iv = setInterval(function () {
+        if (!loaded) return;
+        clearInterval(iv);
+        waitTiles(map, 12000).then(function () {
+          return new Promise(function (r) { setTimeout(r, 300); });
+        }).then(function () {
+          var cv = document.createElement("canvas");
+          cv.width = SNAP_W; cv.height = SNAP_H;
+          var c2 = cv.getContext("2d");
+          var attempt = 0;
+          (function grab() {
+            if (map._render) map._render();
+            setTimeout(function () {
+              c2.clearRect(0, 0, SNAP_W, SNAP_H);
+              c2.drawImage(map.getCanvas(), 0, 0, SNAP_W, SNAP_H);
+              var luma = snapLuma(cv);
+              if (luma >= 12 || ++attempt >= 4) {
+                md.style.left = "-10000px"; // 移出屏外但保持尺寸：display:none 会触发 MapLibre resize 到 400x300，project 坐标失效
+                resolve({ map: map, canvas: cv, snapZoom: snapZoom, luma: Math.round(luma) });
+              } else setTimeout(grab, 650);
+            }, 60);
+          })();
+        });
+      }, 100);
+    });
+  }
+  function buildSnaps() {
+    var samples = [], minZ = 1e9, maxZ = -1e9, i, c;
+    for (i = 0; i <= 48; i++) {
+      CUR_SEC = (i / 48) * LEN; // 预热采样覆盖全镜时间点（照 ep10 多时间点预热）
+      c = camAt(i / 48); samples.push(c);
+      minZ = Math.min(minZ, c.zoom); maxZ = Math.max(maxZ, c.zoom);
+    }
+    CUR_SEC = 0;
+    snapMinZ = minZ;
+    var levels = [];
+    for (var z = minZ; z < maxZ - 0.001; z += 1) levels.push(z);
+    if (!levels.length) levels = [minZ];
+    return Promise.all(levels.map(function (lv) {
+      return buildSnap(lv, samples);
+    })).then(function (built) {
+      snaps = built;
+      snapReady = snaps.length > 0;
+      window.__SNAP_INFO__ = snaps.map(function (s) {
+        return "z" + s.snapZoom.toFixed(2) + "/luma" + s.luma;
+      }).join(" ");
+    });
+  }
+  function snapTransform(snap, cam) {
+    var eff = Math.pow(2, cam.zoom - snap.snapZoom);
+    var rawC = snap.map.project(cam.center);
+    return { eff: eff,
+             tx: clamp(W / 2 - rawC.x * eff, W - SNAP_W * eff, 0),
+             ty: clamp(H / 2 - rawC.y * eff, H - SNAP_H * eff, 0) };
+  }
+  function drawMapBg(p) {
+    ctx.fillStyle = C.deep; ctx.fillRect(0, 0, W, H);
+    if (!snapReady) return;
+    var cam = camAt(p);
+    var k = clamp(Math.floor(cam.zoom - snapMinZ), 0, snaps.length - 1);
+    var snap = snaps[k], tr = snapTransform(snap, cam);
+    curSnap = snap; curEff = tr.eff; curTx = tr.tx; curTy = tr.ty;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.setTransform(tr.eff, 0, 0, tr.eff, tr.tx, tr.ty);
+    ctx.drawImage(snap.canvas, 0, 0);
+    var frac = cam.zoom - (snapMinZ + k);
+    if (frac > 0.85 && k + 1 < snaps.length) {
+      var tr2 = snapTransform(snaps[k + 1], cam);
+      ctx.globalAlpha = (frac - 0.85) / 0.15;
+      ctx.setTransform(tr2.eff, 0, 0, tr2.eff, tr2.tx, tr2.ty);
+      ctx.drawImage(snaps[k + 1].canvas, 0, 0);
+    }
+    ctx.restore();
+  }
+  window.__DEBUG_CAM__ = function (p) {
+    var cam = camAt(p);
+    var k = clamp(Math.floor(cam.zoom - snapMinZ), 0, snaps.length - 1);
+    var tr = snaps.length ? snapTransform(snaps[k], cam) : null;
+    var rawC = snaps.length ? snaps[k].map.project(cam.center) : null;
+    var rawK = snaps.length ? snaps[k].map.project(KOLA) : null;
+    return JSON.stringify({ cam: cam, k: k, tr: tr, rawC: rawC, rawK: rawK,
+      snapZoom: snaps.length ? snaps[k].snapZoom : null,
+      canvasSize: snaps.length ? [snaps[k].map.getCanvas().width, snaps[k].map.getCanvas().height] : null });
+  };
+  function mapProject(ll) {
+    if (!curSnap) return { x: W / 2, y: H / 2 };
+    var raw = curSnap.map.project(ll);
+    return { x: raw.x * curEff + curTx, y: raw.y * curEff + curTy };
   }
   function geoLabel(x, y, zh, en, size, isWater, alpha) {
     ctx.save(); ctx.globalAlpha = alpha == null ? 0.96 : alpha;
@@ -110,7 +245,7 @@
     ctx.font = "700 " + fs + "px " + FONT;
     var pw = Math.ceil(ctx.measureText(str).width + 28 * MS), ph = Math.max(36 * MS, fs + 16 * MS);
     var px = clamp(x - pw / 2, SAFE.x0, SAFE.x1 - pw), py = y - ph / 2;
-    ctx.fillStyle = "rgba(7,12,24,0.84)"; ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = "rgba(10,24,44,0.78)"; ctx.fillRect(px, py, pw, ph);
     ctx.fillStyle = accent; ctx.fillRect(px, py, 4 * MS, ph);
     ctx.strokeStyle = "rgba(248,250,252,0.18)"; ctx.lineWidth = 1;
     ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
@@ -130,7 +265,7 @@
     var h = 14 * MS + 28 * MS + rows.length * rowH + 16 * MS;
     var rx = clamp(x, SAFE.x0, SAFE.x1 - cw), ry = y;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = "rgba(8,15,28,0.84)"; ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
+    ctx.fillStyle = "rgba(10,24,44,0.78)"; ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.roundRect(rx, ry, cw, h, 8 * MS); ctx.fill(); ctx.stroke();
     ctx.fillStyle = accent; ctx.fillRect(rx, ry + 6 * MS, 4 * MS, h - 12 * MS);
     ctx.font = "700 " + 19 * MS + "px " + FONT; ctx.fillStyle = accent;
@@ -153,7 +288,7 @@
     ctx.textAlign = "right";
     ctx.fillText("69.38°N 30.64°E · SG-3 · 12,262m", SAFE.x1, 30 * MS);
     var barY = 52 * MS, bw = (SAFE.x1 - SAFE.x0) / chapters.length;
-    ctx.fillStyle = "rgba(5,7,11,0.62)"; ctx.fillRect(SAFE.x0, barY, SAFE.x1 - SAFE.x0, 40 * MS);
+    ctx.fillStyle = "rgba(10,24,44,0.55)"; ctx.fillRect(SAFE.x0, barY, SAFE.x1 - SAFE.x0, 40 * MS);
     ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(SAFE.x0, barY); ctx.lineTo(SAFE.x1, barY); ctx.stroke();
     chapters.forEach(function (c, i) {
@@ -169,14 +304,7 @@
     ctx.restore();
   }
   function mapOverlay(p, t, withRig) {
-    ctx.fillStyle = "rgba(6,13,26,0.28)"; ctx.fillRect(0, 0, W, H);
-    var vg = ctx.createRadialGradient(W * 0.48, H * 0.5, H * 0.56, W * 0.48, H * 0.5, W * 0.72);
-    vg.addColorStop(0, "rgba(11,18,32,0)"); vg.addColorStop(1, "rgba(5,7,11,0.44)");
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    var lg = ctx.createLinearGradient(0, 0, 0, H);
-    lg.addColorStop(0, "rgba(5,7,11,0.30)"); lg.addColorStop(0.16, "rgba(5,7,11,0)");
-    lg.addColorStop(0.80, "rgba(5,7,11,0)"); lg.addColorStop(1, "rgba(5,7,11,0.54)");
-    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    // 薄纱+四边暗角已由 bg() 全程统一绘制，此处不再叠加（防地图镜双重压暗）
     ctx.save();
     ctx.strokeStyle = "rgba(148,163,184,0.13)"; ctx.lineWidth = 1;
     for (var gx = 90 * MS; gx < W; gx += 120 * MS) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
@@ -186,19 +314,18 @@
     sg.addColorStop(0, "rgba(0,229,168,0)"); sg.addColorStop(0.5, "rgba(0,229,168,0.10)"); sg.addColorStop(1, "rgba(0,229,168,0)");
     ctx.fillStyle = sg; ctx.fillRect(0, sy - 22 * MS, W, 44 * MS);
     ctx.restore();
-    if (!map) return;
-    var pt = map.project(KOLA), ax = pt.x - W*0.25, ay = pt.y - H*0.6;
+    var pt = mapProject(KOLA), ax = pt.x, ay = pt.y;
     var a = seg(p, 0.25, 0.55);
     if (cfg.type === "map") {
       var ga = seg(p, 0.05, 0.3) * (1 - seg(p, 0.6, 0.9));
-      var pSea = map.project([24, 72.2]), pPen = map.project([35.5, 67.6]); pSea.x-=W*0.25; pSea.y-=H*0.6; pPen.x-=W*0.25; pPen.y-=H*0.6;
-      geoLabel(clamp(pSea.x, W * 0.45, SAFE.x1 - 160), clamp(pSea.y, H * 0.34, H * 0.52),
+      var pSea = mapProject([24, 72.2]), pPen = mapProject([35.5, 67.6]);
+      geoLabel(clamp(pSea.x, SAFE.x0 + 120, SAFE.x1 - 120), clamp(pSea.y, H * 0.2, H * 0.5),
                "巴 伦 支 海", "BARENTS SEA", 32 * MS, true, ga * 0.94);
-      geoLabel(clamp(pPen.x, SAFE.x0 + 340, SAFE.x1 - 180), clamp(pPen.y, H * 0.5, H * 0.72),
+      geoLabel(clamp(pPen.x, SAFE.x0 + 140, SAFE.x1 - 140), clamp(pPen.y, H * 0.45, H * 0.78),
                "科 拉 半 岛", "KOLA PENINSULA · 北极圈以北", 32 * MS, false, ga);
     }
     if (a > 0) {
-      targetPing(clamp(ax, SAFE.x0+80, SAFE.x1-80), clamp(ay, H*0.22, H*0.6), t, cfg.type==="choice" ? a*(1-seg(p,0.3,0.5)) : a);
+      targetPing(ax, ay, t, a);
       if (cfg.type !== "choice")
         pill(ax, ay + 38 * MS, "SG-3 科拉超深钻孔 · 69.38°N, 30.64°E", C.gold, a);
       if (withRig) rig(ax, ay + 150 * MS, 0.55 * ease(seg(p, 0.45, 0.85)) + 0.001, true);
@@ -238,11 +365,12 @@
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); }
   }
 
-  // 半透明深色背板（防大字被钻杆/剖面叠层压字，阿眸探针打回项）
+  // 数据面板区（2026-12-26 老板选定）：面板底更实更干净，地图只在面板外透出；
+  // 剖面/曲线/计数器/大字都在面板区内，防地图纹理花字。alpha 0.46->0.68
   function panel(cx, cy, w, h, alpha) {
     var x = clamp(cx - w / 2, SAFE.x0, SAFE.x1 - w), y = cy - h / 2, r = 28;
     ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
-    ctx.fillStyle = "rgba(3,5,10,0.72)"; ctx.strokeStyle = "rgba(248,250,252,0.14)"; ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(18,48,80,0.68)"; ctx.strokeStyle = "rgba(248,250,252,0.28)"; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
     ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
@@ -256,25 +384,73 @@
     return ctx.measureText(str).width;
   }
 
+  // 四边暗角（2026-12-26 老板选定）：边缘/四角压暗收视线，中心与数据区保持明亮清晰；
+  // 径向 max 0.30 + 四边线性 0.16-0.22，角部叠加约 0.42，地图仍透出、非黑底。渐变缓存逐帧复用。
+  var VIG = null;
+  function vignette() {
+    if (!VIG) {
+      // 预渲染半分辨率离屏画布，逐帧一次 drawImage（五层全屏渐变逐帧填会拖慢渲染 2 倍+，实测）
+      VIG = document.createElement("canvas"); VIG.width = W >> 1; VIG.height = H >> 1;
+      var c = VIG.getContext("2d"); c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      var rg = c.createRadialGradient(W * 0.5, H * 0.46, H * 0.40, W * 0.5, H * 0.46, W * 0.72);
+      rg.addColorStop(0, "rgba(8,20,36,0)"); rg.addColorStop(0.55, "rgba(8,20,36,0.04)");
+      rg.addColorStop(0.78, "rgba(8,20,36,0.16)"); rg.addColorStop(1, "rgba(8,20,36,0.30)");
+      var top = c.createLinearGradient(0, 0, 0, H * 0.20);
+      top.addColorStop(0, "rgba(8,20,36,0.20)"); top.addColorStop(1, "rgba(8,20,36,0)");
+      var bot = c.createLinearGradient(0, H, 0, H * 0.78);
+      bot.addColorStop(0, "rgba(8,20,36,0.22)"); bot.addColorStop(1, "rgba(8,20,36,0)");
+      var lft = c.createLinearGradient(0, 0, W * 0.14, 0);
+      lft.addColorStop(0, "rgba(8,20,36,0.16)"); lft.addColorStop(1, "rgba(8,20,36,0)");
+      var rgt = c.createLinearGradient(W, 0, W * 0.86, 0);
+      rgt.addColorStop(0, "rgba(8,20,36,0.16)"); rgt.addColorStop(1, "rgba(8,20,36,0)");
+      [rg, top, bot, lft, rgt].forEach(function (g) { c.fillStyle = g; c.fillRect(0, 0, W, H); });
+    }
+    ctx.drawImage(VIG, 0, 0, W, H);
+  }
+  // 数据区背板：剖面等大面积数据区先铺一层干净底，再叠岩层，地图纹理不再花字
+  function dataBacking(x, y, w, h) {
+    var r = 24;
+    ctx.save();
+    ctx.fillStyle = "rgba(16,44,74,0.50)"; ctx.strokeStyle = "rgba(248,250,252,0.22)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+
   function bg(p, t, redMode) {
-    if (IS_MAP) { ctx.clearRect(0, 0, W, H); return; }
+    if (HAS_MAP) {
+      drawMapBg(p);
+      // 明亮薄纱 0.16->0.10（暗角+面板区接管压暗，中心更亮）；地图仍是主舞台（非黑底）
+      ctx.fillStyle = redMode ? "rgba(90,16,24,0.22)" : "rgba(10,24,44,0.10)";
+      ctx.fillRect(0, 0, W, H);
+      vignette();
+      if (IS_MAP) return;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 6;
+      text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.85)", "left", 600);
+      text("69.38, 30.64", SAFE.x1, SAFE.y0 - 34, 24, "rgba(255,184,0,0.9)", "right", 600);
+      ctx.restore();
+      return;
+    }
     var g = ctx.createLinearGradient(0, 0, 0, H);
-    if (redMode) { g.addColorStop(0, "#160607"); g.addColorStop(1, "#05070B"); }
-    else { g.addColorStop(0, "#0B1220"); g.addColorStop(0.55, "#05070B"); g.addColorStop(1, "#03050A"); }
+    if (redMode) { g.addColorStop(0, "#2A1016"); g.addColorStop(1, "#10233C"); }
+    else { g.addColorStop(0, "#1E3A5C"); g.addColorStop(0.55, "#10233C"); g.addColorStop(1, "#10233C"); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // 经纬网格（持续缓慢漂移 = 相机运动感）
-    ctx.strokeStyle = "rgba(56,189,248,0.055)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(56,189,248,0.09)"; ctx.lineWidth = 1;
     var step = 90, off = (t * 6) % step;
     for (var x = -step + off; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (var y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     // 扫描线
     var sy = ((t * 0.07) % 1.2 - 0.1) * H;
     var sg = ctx.createLinearGradient(0, sy - 60, 0, sy + 60);
-    sg.addColorStop(0, "rgba(56,189,248,0)"); sg.addColorStop(0.5, "rgba(56,189,248,0.05)");
+    sg.addColorStop(0, "rgba(56,189,248,0)"); sg.addColorStop(0.5, "rgba(56,189,248,0.08)");
     sg.addColorStop(1, "rgba(56,189,248,0)");
     ctx.fillStyle = sg; ctx.fillRect(0, sy - 60, W, 120);
     // 水印/眉题
-    text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.44)", "left", 600);
+    text("异常坐标 · S02E01", SAFE.x0, SAFE.y0 - 34, 26, "rgba(248,250,252,0.62)", "left", 600);
     text("69.38, 30.64", SAFE.x1, SAFE.y0 - 34, 24, "rgba(255,184,0,0.7)", "right", 600);
   }
 
@@ -283,23 +459,30 @@
     ctx.save(); ctx.globalAlpha = a;
     var size = LAND ? 54 : 58;
     var hy = IS_MAP ? 150 * MS : SAFE.y0 + 40; // 地图镜标题下移避 map_v5 章节条
+    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 8;
     text(cfg.title, SAFE.x0, hy, size, C.ink, "left", 800);
     rect(SAFE.x0, hy + 42, 120 * ease(a), 5, accent);
     if (cfg.sub) text(cfg.sub, SAFE.x0, hy + 82, 32, C.muted, "left", 600);
     ctx.restore();
   }
 
+  function alphaHex(hex, a) {
+    if (!hex || hex[0] !== "#" || hex.length !== 7) return hex;
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  }
   // 地质剖面：岩层带 + 中央钻孔 + 钻杆下潜深度 depth01
   function profile(p, t, opt) {
     opt = opt || {};
     var x0 = SAFE.x0, x1 = SAFE.x1, y0 = SAFE.y0 + 190, y1 = SAFE.y1 - 40;
     var layers = opt.layers || [
-      ["#132238", "沉积层"], ["#1B2C47", "花岗岩"], ["#24365A", "花岗岩"],
-      ["#31264A", "高压变质带"], ["#3A1F33", "塑性流动带"]
+      ["#2A5A8A", "沉积层"], ["#35689C", "花岗岩"], ["#3E74AC", "花岗岩"],
+      ["#5A4E8C", "高压变质带"], ["#7A4462", "塑性流动带"]
     ];
     var lh = (y1 - y0) / layers.length;
+    dataBacking(x0 - 18, y0 - 18, x1 - x0 + 36, y1 - y0 + 36); // 剖面整区入面板：局部压暗/干净底
     for (var i = 0; i < layers.length; i++) {
-      rect(x0, y0 + i * lh, x1 - x0, lh - 3, layers[i][0]);
+      rect(x0, y0 + i * lh, x1 - x0, lh - 3, alphaHex(layers[i][0], 0.70)); // 岩层更实(0.58->0.70)，地图只在面板外透出
       // 岩层波纹（流动感，振幅随深度增大）
       ctx.strokeStyle = "rgba(248,250,252,0.10)"; ctx.lineWidth = 2; ctx.beginPath();
       for (var x = x0; x <= x1; x += 14) {
@@ -307,14 +490,14 @@
         if (x === x0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
       }
       ctx.stroke();
-      if (opt.labels !== false) text(layers[i][1], x0 + 18, y0 + i * lh + 30, 26, "rgba(203,213,225,0.75)", "left", 600);
+      if (opt.labels !== false) text(layers[i][1], x0 + 18, y0 + i * lh + 30, 26, "rgba(240,246,255,0.92)", "left", 700);
     }
     var cx = (x0 + x1) / 2;
     var depth = opt.depth !== undefined ? opt.depth : ease(seg(p, 0.05, 0.9));
     var tipY = lerp(y0 + 10, y1 - 26, depth);
     // 井壁（流动合拢：下部井壁向内挤压）
     var squeeze = opt.squeeze || 0;
-    ctx.fillStyle = "#05070B";
+    ctx.fillStyle = "rgba(10,22,38," + (opt.shaftAlpha === undefined ? 0.5 : opt.shaftAlpha) + ")";
     ctx.beginPath();
     ctx.moveTo(cx - 26, y0); ctx.lineTo(cx + 26, y0);
     ctx.lineTo(cx + 26 - squeeze * 20, y1); ctx.lineTo(cx - 26 + squeeze * 20, y1);
@@ -326,7 +509,8 @@
     ctx.moveTo(cx - 18, tipY); ctx.lineTo(cx + 18, tipY); ctx.lineTo(cx, tipY + 34);
     ctx.closePath(); ctx.fill(); ctx.restore();
     // 深度刻度
-    var marks = opt.marks || [7000, 9583, 12262];
+    // 信息只出现一次：计数器终值不再在刻度重复标注
+    var marks = (opt.marks || [7000, 9583, 12262]).filter(function (m) { return m !== cfg.countTo; });
     marks.forEach(function (m) {
       var my = y0 + (m / 15000) * (y1 - y0);
       if (my > y1 - 8) return;
@@ -346,7 +530,7 @@
       var ph = lines.length * size * 1.25 + 70;
       panel((SAFE.x0 + SAFE.x1) / 2, y + (lines.length - 1) * size * 1.25 / 2, pw, ph, a);
     }
-    ctx.save(); ctx.globalAlpha = a;
+    ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 10;
     lines.forEach(function (ln, i) {
       text(ln, (SAFE.x0 + SAFE.x1) / 2, y + i * size * 1.25, size, color || C.ink, "center", 900);
     });
@@ -355,15 +539,19 @@
 
   function counter(p, y) {
     var v = (cfg.countTo || 0) * ease(seg(p, 0.08, 0.85));
-    var cx = (SAFE.x0 + SAFE.x1) / 2;
+    var rodX = (SAFE.x0 + SAFE.x1) / 2;
     var size = LAND ? 150 : 168;
-    // 背板按终值宽度定尺寸（计数中不跳动），遮住中轴钻杆防穿字
+    // 数字与钻杆箭头分离：计数面板整体左移，右缘避开中轴钻杆；背板半透明
     var numW = textW(fmt(cfg.countTo || 0), size, 900);
-    var unitW = cfg.unit ? textW(cfg.unit, 52, 700) + 30 : 0;
-    var pw = Math.min(numW + unitW + 120, SAFE.x1 - SAFE.x0);
-    panel(cx, y + 10, pw, size + 76);
-    text(fmt(v), cx - 30, y, size, C.gold, "center", 900);
-    if (cfg.unit) text(cfg.unit, cx + (LAND ? 300 : 310), y + 42, 52, C.muted, "left", 700);
+    var unitW = cfg.unit ? textW(cfg.unit, 52, 700) + 24 : 0;
+    var pw = Math.min(numW + unitW + 110, SAFE.x1 - SAFE.x0);
+    var cx = LAND ? rodX - pw / 2 - 50 : rodX;
+    var box = panel(cx, y + 10, pw, size + 76);
+    var numCx = box.x + box.w / 2 - unitW / 2;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 6;
+    text(fmt(v), numCx, y, size, C.gold, "center", 900);
+    if (cfg.unit) text(cfg.unit, numCx + textW(fmt(v), size, 900) / 2 + 24, y + 42, 52, C.muted, "left", 700);
+    ctx.restore();
   }
 
   function rig(cx, groundY, s, lit) {
@@ -382,7 +570,7 @@
   function mapView(p, t, withRig) {
     var x0 = SAFE.x0, x1 = SAFE.x1, y0 = SAFE.y0 + 200, y1 = SAFE.y1 - 60;
     // 示意海岸线（程序化多边形，非真实地图瓦片）
-    ctx.fillStyle = "#10203A"; ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 3;
+    ctx.fillStyle = "#1D3A5C"; ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 3;
     ctx.beginPath();
     var pts = [[0.05,0.55],[0.16,0.38],[0.30,0.42],[0.38,0.26],[0.52,0.30],[0.60,0.16],
                [0.74,0.20],[0.82,0.34],[0.95,0.30],[0.97,0.62],[0.84,0.78],[0.62,0.72],
@@ -419,6 +607,7 @@
   function curve(p, opt) {
     opt = opt || {};
     var x0 = SAFE.x0 + 90, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 300, y1 = SAFE.y1 - 170;
+    panel((x0 + x1) / 2, (y0 + y1) / 2 + 10, x1 - x0 + 170, y1 - y0 + 150); // 曲线入数据面板区，地图在面板外透出
     line(x0, y0, x0, y1, C.rule, 3); line(x0, y1, x1, y1, C.rule, 3);
     text(opt.yLabel || "温度", x0 - 16, y0 - 36, 28, C.soft, "right", 600);
     text(opt.xLabel || "深度 →", x1, y1 + 44, 28, C.soft, "right", 600);
@@ -446,11 +635,12 @@
 
   function bars(p, items) {
     var x0 = SAFE.x0 + 60, x1 = SAFE.x1 - 60, base = SAFE.y1 - 160, top = SAFE.y0 + 330;
+    panel((x0 + x1) / 2, (top + base) / 2 + 20, x1 - x0 + 80, base - top + 190);
     var bw = (x1 - x0) / items.length;
     items.forEach(function (it, i) {
       var h = (base - top) * it.v * ease(seg(p, 0.1 + i * 0.12, 0.75 + i * 0.12));
       var x = x0 + i * bw + bw * 0.18;
-      rect(x, base - h, bw * 0.64, h, it.color);
+      rect(x, base - h, bw * 0.64, h, alphaHex(it.color, 0.78));
       text(it.label, x + bw * 0.32, base + 46, 32, C.muted, "center", 700);
       text(it.value, x + bw * 0.32, base - h - 42, 44, it.color, "center", 900);
     });
@@ -472,7 +662,7 @@
         ctx.lineTo(cx + Math.sin(i * 2.4) * 66 * (i / 9), y);
       }
       ctx.stroke(); ctx.shadowBlur = 0;
-      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(cx, H * 0.42, 120, 210, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.ellipse(cx, H * 0.42, 120, 210, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = "rgba(255,59,48,0.85)"; ctx.lineWidth = 5; ctx.stroke();
       ctx.restore();
       bigText(p, cfg.big, H * 0.20, LAND ? 120 : 132, C.ink);
@@ -533,12 +723,12 @@
     crust: function (p, t) {
       bg(p, t); header(p);
       profile(p, t, { depth: 0.55, marks: [7000, 12262],
-        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#31264A","大陆地壳下部"],["#0E2A33","地壳底界（未钻穿）"]] });
+        layers: [["#1D3A5C","沉积层"],["#274A73","花岗岩"],["#2F5A8A","花岗岩"],["#453A6E","大陆地壳下部"],["#17414F","地壳底界（未钻穿）"]] });
     },
     strata_predict: function (p, t) {
       bg(p, t); header(p);
       var r = profile(p, t, { depth: ease(seg(p, 0.05, 0.9)) * 0.62, marks: [7000],
-        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#3A2A18","玄武岩？（预测）"],["#31264A","深部"]] });
+        layers: [["#1D3A5C","沉积层"],["#274A73","花岗岩"],["#2F5A8A","花岗岩"],["#5C4426","玄武岩？（预测）"],["#453A6E","深部"]] });
       var my = r.y0 + (7000 / 15000) * (r.y1 - r.y0);
       line(r.x0, my, r.x1, my, C.gold, 4, [14, 10]);
       text("7,000m 分界（预测）", r.x1, my - 34, 32, C.gold, "right", 800);
@@ -546,7 +736,7 @@
     strata_cross: function (p, t) {
       bg(p, t); header(p);
       var r = profile(p, t, { depth: 0.72, marks: [7000],
-        layers: [["#132238","沉积层"],["#1B2C47","花岗岩"],["#24365A","花岗岩"],["#24365A","还是花岗岩"],["#31264A","花岗岩"]] });
+        layers: [["#1D3A5C","沉积层"],["#274A73","花岗岩"],["#2F5A8A","花岗岩"],["#2F5A8A","还是花岗岩"],["#453A6E","花岗岩"]] });
       var a = ease(seg(p, 0.45, 0.7));
       if (a > 0) {
         ctx.save(); ctx.globalAlpha = a;
@@ -594,7 +784,7 @@
       var cx = (SAFE.x0 + SAFE.x1) / 2, gy = SAFE.y1 - 330;
       rig(cx, gy, 1.0, true);
       // 井口泥浆池 + 气泡
-      ctx.fillStyle = "#3A2A18";
+      ctx.fillStyle = "#5C4426";
       ctx.beginPath(); ctx.ellipse(cx, gy + 60, 300, 66, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.stroke();
       for (var i = 0; i < 26; i++) {
@@ -633,9 +823,10 @@
     },
     dual_curve: function (p, t) {
       bg(p, t); header(p);
-      curve(p, { predict: true, endLabel: "180℃", xLabel: "深度 → 11,882m",
+      // 180℃ 只出现一次（大字），曲线端点不再重复标注；11,882 只在副题出现一次
+      curve(p, { predict: true, xLabel: "深度 →",
                  fn: function (u) { return 0.1 + Math.pow(u, 1.9) * 0.86; } });
-      bigText(p, cfg.big, SAFE.y0 + 250, LAND ? 96 : 110, C.red);
+      bigText(p, cfg.big, SAFE.y0 + 365, LAND ? 96 : 110, C.red);
     },
     compare_bars: function (p, t) {
       bg(p, t); header(p);
@@ -648,6 +839,7 @@
     gradient: function (p, t) {
       bg(p, t); header(p);
       var x0 = SAFE.x0 + 90, x1 = SAFE.x1 - 40, y0 = SAFE.y0 + 320, y1 = SAFE.y1 - 170;
+      panel((x0 + x1) / 2, (y0 + y1) / 2 + 10, x1 - x0 + 170, y1 - y0 + 150); // 梯度曲线同入数据面板区
       line(x0, y0, x0, y1, C.rule, 3); line(x0, y1, x1, y1, C.rule, 3);
       text("温度", x0 - 16, y0 - 36, 28, C.soft, "right", 600);
       text("深度 →", x1, y1 + 44, 28, C.soft, "right", 600);
@@ -681,7 +873,7 @@
     peak: function (p, t) {
       bg(p, t);
       // 落锤镜钻杆随大字入场淡出至 0.12，避让文字区
-      profile(p, t, { depth: 0.88, squeeze: 0.55, labels: false, rodAlpha: 1 - 0.88 * ease(seg(p, 0.04, 0.25)) });
+      profile(p, t, { depth: 0.88, squeeze: 0.55, labels: false, marks: [], shaftAlpha: 0.12, rodAlpha: 1 - 0.88 * ease(seg(p, 0.04, 0.25)) });
       // 落锤大字 + 末段静止留白（动画在 p>0.82 后冻结）
       var fp = Math.min(p, 0.82);
       bigText(fp, cfg.big, LAND ? H * 0.30 : H * 0.26, LAND ? 88 : 84, C.ink, true);
@@ -695,7 +887,7 @@
       rig(cx, gy, 1.15, lit);
       // 封存盖板合拢（普通盖板，不做焊死特写）
       var close = ease(seg(p, 0.5, 0.9));
-      rect(cx - 190 * close, gy + 46, 380 * close, 26, "#24365A", C.soft);
+      rect(cx - 190 * close, gy + 46, 380 * close, 26, "#2F5A8A", C.soft);
       // 双节点时间轴
       var ty = SAFE.y1 - 150, x0 = SAFE.x0 + 60, x1 = SAFE.x1 - 60;
       line(x0, ty, x1, ty, C.rule, 4);
@@ -737,7 +929,7 @@
       var zoom = lerp(1.25, 1.0, ease(seg(p, 0, 0.85)));
       ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
       // 地球弧面 + 地壳层
-      ctx.fillStyle = "#10203A"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.fillStyle = "#1D3A5C"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
       ctx.strokeStyle = C.blue; ctx.lineWidth = 5; ctx.stroke();
       ctx.strokeStyle = "rgba(255,184,0,0.85)"; ctx.lineWidth = 26;
       ctx.beginPath(); ctx.arc(cx, cy, R - 30, Math.PI * 1.32, Math.PI * 1.68); ctx.stroke();
@@ -793,42 +985,41 @@
       ctx.restore();
       // 结尾收黑：末 12% 渐黑（提问即收，无片尾预告）
       var black = seg(p, 0.88, 1.0);
-      if (black > 0) { ctx.fillStyle = "rgba(0,0,0," + black + ")"; ctx.fillRect(0, 0, W, H); }
+      if (black > 0) { ctx.fillStyle = "rgba(10,22,38," + black + ")"; ctx.fillRect(0, 0, W, H); }
     }
   };
 
+  var cfg0 = cfg, accent0 = accent;
   function draw(sec) {
+    CUR_SEC = sec;
     try {
-      var p = clamp(sec / LEN, 0, 1);
-      (DRAW[cfg.type] || DRAW.flow)(p, sec);
+      if (cfg0.parts && cfg0.parts.length) {
+        // 合并镜：parts 依次播放，各 part 用自己的 p/t/cfg（与原逐镜渲染等价）
+        var acc = 0, part = cfg0.parts[cfg0.parts.length - 1], local = part.dur;
+        for (var i = 0; i < cfg0.parts.length; i++) {
+          if (sec < acc + cfg0.parts[i].dur || i === cfg0.parts.length - 1) {
+            part = cfg0.parts[i]; local = clamp(sec - acc, 0, part.dur); break;
+          }
+          acc += cfg0.parts[i].dur;
+        }
+        cfg = part; accent = ACCENT[part.accent] || C.gold;
+        (DRAW[part.type] || DRAW.flow)(clamp(local / part.dur, 0, 1), local);
+        cfg = cfg0; accent = accent0;
+      } else {
+        var p = clamp(sec / LEN, 0, 1);
+        (DRAW[cfg.type] || DRAW.flow)(p, sec);
+      }
       window.__ERR__ = "";
     } catch (e) {
       window.__ERR__ = String(e && e.stack || e);
     }
   }
-  window.__WAIT_TILES__ = function (ms) {
-    if (!map || map.areTilesLoaded()) return Promise.resolve(true);
-    return new Promise(function (resolve) {
-      var done = false;
-      var fin = function () { if (done) return; done = true; map.off("idle", fin); resolve(true); };
-      map.on("idle", fin); setTimeout(fin, ms || 2500);
-    });
-  };
-  window.__SEEK__ = function (sec) {
-    if (IS_MAP) { mapCam(clamp(sec / LEN, 0, 1)); return window.__WAIT_TILES__(9000).then(function () { draw(sec); }); }
-    draw(sec);
-  };
+  // 快照仿射后逐帧不等瓦片（照 ep10：__WAIT_TILES__ 空操作）
+  window.__WAIT_TILES__ = function () { return Promise.resolve(true); };
+  window.__SEEK__ = function (sec) { draw(sec); return Promise.resolve(true); };
   draw(0);
-  if (IS_MAP) {
-    var iv = setInterval(function () {
-      if (mapReady) { clearInterval(iv);
-        // 预热全程瓦片（起/中/终三档缩放），防首帧拼缝
-        var steps = [0, 0.2, 0.4, 0.6, 0.8, 1], chain = Promise.resolve();
-        steps.forEach(function (pp) { chain = chain.then(function () {
-          mapCam(pp); return window.__WAIT_TILES__(9000); }); });
-        chain.then(function () { mapCam(0); return window.__WAIT_TILES__(6000); })
-             .then(function () { draw(0); window.__READY__ = true; }); }
-    }, 100);
-    setTimeout(function () { window.__READY__ = true; }, 45000); // 瓦片超时兜底不挂死
+  if (HAS_MAP) {
+    buildSnaps().then(function () { draw(0); window.__READY__ = true; });
+    setTimeout(function () { window.__READY__ = true; }, 60000); // 瓦片超时兜底不挂死
   } else window.__READY__ = true;
 })();

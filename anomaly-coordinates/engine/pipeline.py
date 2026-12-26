@@ -1,8 +1,12 @@
-"""引擎层管线：逐帧截图 → PNG 序列落盘 → FFmpeg 合成（参数化自 ep11/render_v2）。
+"""引擎层管线：逐帧截图 → 内存管道直喂 FFmpeg → 合成（统一引擎一处实现）。
 
+2026-12-26 按第一季 ep10 做法改造：
+  地图快照仿射（scene_kit.js，逐帧不等瓦片）+ JPEG q92 管道直喂（捕获/编码并行）
+  + 多 page 并行分镜 + 一次渲染双版裁切导出（横屏主渲，竖版 letterbox 导出）
+  + 逐镜 raw 缓存保留（--only/--force，改哪镜只重渲哪镜）
 内建防坑：
-  F1  PNG 序列落盘后单次编码，禁 image2pipe 管道直喂（Windows 花屏）
-  F3  探针先行 + raw 缓存增量重渲（--only/--force）
+  F1  管道直喂须小样本实测花屏（--pipe png 为内存管道无损替代，仍不落盘）
+  F3  探针先行 + raw 缓存增量重渲
   B4  alimiter=limit=0.84:level=disabled（禁自动补偿顶回 0dBFS）
   B8  amix/loudnorm 链尾 I=-14:TP=-1.0，成片响度实测附数据
   F2  第 0 帧海报 + attached_pic 封面轨
@@ -14,6 +18,7 @@ import json
 import os
 import shutil
 import socketserver
+import queue
 import subprocess
 import sys
 import threading
@@ -74,7 +79,7 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         f'<title>{cfg["title"]}</title>'
         '<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'
         '<style>html,body{margin:0;padding:0;'
-        'background:#05070B;overflow:hidden}canvas{display:block}'
+        'background:#0D1B2E;overflow:hidden}canvas{display:block}'
         '.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}</style></head>'
         '<body><canvas id="stage"></canvas>'
         '<script src="shots.js"></script>'
@@ -92,7 +97,8 @@ def _static_server(directory: Path):
     return httpd, httpd.server_address[1]
 
 
-async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, force):
+async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, force,
+                       pipe="jpeg"):
     sid, fps = shot["id"], cfg["fps"]
     raw = build_dir / f"{sid.replace('-', '_')}_raw.mp4"
     if frame_limit == 0 and not force and raw.exists():
@@ -100,43 +106,82 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
         return raw
     L = shot["duration_ms"] / 1000.0
     q = {"shot": sid, "aspect": aspect, "len": f"{L:.3f}",
+         "t0": f"{shot.get('start_ms', 0) / 1000.0:.3f}",  # 全程地图底图相机全局时间连续
          "theme": cfg.get("theme", "navy"), "render": "1"}
     url = f"http://127.0.0.1:{port}/scene.html?{urlencode(q)}"
     total = frame_limit if frame_limit > 0 else int(round(L * fps))
-    log(f"[RENDER] {aspect} 镜{sid} {shot['component']} · {L:.2f}s ({total} 帧)")
+    log(f"[RENDER] {aspect} 镜{sid} {shot['component']} · {L:.2f}s ({total} 帧) pipe={pipe}")
     await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-    await page.wait_for_function("() => window.__READY__ === true", timeout=45000)
-    frames_dir = build_dir / f"frames_{sid.replace('-', '_')}"
-    if frames_dir.exists():
-        shutil.rmtree(frames_dir)
-    frames_dir.mkdir(parents=True)
-    errors, t0 = [], time.time()
-    for i in range(total):
-        t = L * [0.15, 0.55, 0.92][min(i, 2)] if frame_limit > 0 else i / fps
-        await page.evaluate(f"window.__SEEK__({t:.5f})")
-        if i % 90 == 0:
-            err = await page.evaluate("() => window.__ERR__ || ''")
-            if err:
-                errors.append((round(t, 2), err))
+    await page.wait_for_function("() => window.__READY__ === true", timeout=90000)
+    snap_info = await page.evaluate("() => window.__SNAP_INFO__ || ''")
+    if snap_info:
+        log(f"    镜{sid} 地图快照 {snap_info}")
+    # 内存管道直喂 ffmpeg stdin：写线程喂帧，捕获与编码并行（ep10 做法）
+    vcodec = "mjpeg" if pipe == "jpeg" else "png"
+    proc = subprocess.Popen(
+        [FFMPEG, "-y", "-v", "error", "-f", "image2pipe", "-vcodec", vcodec,
+         "-framerate", str(fps), "-i", "-",
+         "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
+         "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+         "-movflags", "+faststart", str(raw)],
+        stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    frame_q: queue.Queue = queue.Queue(maxsize=12)
+    write_err = []
+
+    def writer():
+        # ffmpeg 提前退出时必须继续排空队列，否则生产者 put 堵死整条管线
+        broken = False
+        while True:
+            buf = frame_q.get()
+            if buf is None:
+                break
+            if broken:
+                continue
+            try:
+                proc.stdin.write(buf)
+            except Exception as exc:  # 管道断裂 = ffmpeg 提前退出
+                write_err.append(str(exc))
+                broken = True
         try:
-            await page.screenshot(path=str(frames_dir / f"{i:06d}.png"))
+            proc.stdin.close()
         except Exception:
-            await asyncio.sleep(0.15)
-            await page.screenshot(path=str(frames_dir / f"{i:06d}.png"))
-        if frame_limit == 0 and ((i + 1) % 600 == 0 or i + 1 == total):
-            el = time.time() - t0
-            log(f"    镜{sid} {i+1}/{total} · ETA {(total-i-1)*(el/(i+1))/60:.1f}min")
+            pass
+
+    wt = threading.Thread(target=writer, daemon=True)
+    wt.start()
+    shot_kw = {"type": "jpeg", "quality": 92} if pipe == "jpeg" else {"type": "png"}
+    errors, t0 = [], time.time()
+    try:
+        for i in range(total):
+            t = L * [0.15, 0.55, 0.92][min(i, 2)] if frame_limit > 0 else i / fps
+            await page.evaluate(f"window.__SEEK__({t:.5f})")
+            if i % 90 == 0:
+                if proc.poll() is not None:
+                    raise RuntimeError(f"镜{sid} ffmpeg 在第 {i} 帧提前退出 rc={proc.returncode}")
+                err = await page.evaluate("() => window.__ERR__ || ''")
+                if err:
+                    errors.append((round(t, 2), err))
+            try:
+                buf = await page.screenshot(timeout=30000, **shot_kw)
+            except Exception:
+                await asyncio.sleep(0.15)
+                buf = await page.screenshot(timeout=30000, **shot_kw)
+            await asyncio.to_thread(frame_q.put, buf)
+            if frame_limit == 0 and ((i + 1) % 600 == 0 or i + 1 == total):
+                el = time.time() - t0
+                log(f"    镜{sid} {i+1}/{total} · {60*(i+1)/el:.0f} 帧/分 · "
+                    f"ETA {(total-i-1)*(el/(i+1))/60:.1f}min")
+    finally:
+        frame_q.put(None)
+    wt.join(timeout=120)
+    rc = proc.wait(timeout=180)
+    if write_err or rc != 0:
+        tail = proc.stderr.read().decode("utf-8", "ignore")[-800:] if proc.stderr else ""
+        raise RuntimeError(f"镜{sid} ffmpeg 管道失败 rc={rc} {write_err} {tail}")
     if errors:
         raise RuntimeError(f"镜{sid} JS 渲染错误：{errors[:3]}")
-    # F1：PNG 序列落盘 → 单次编码
-    subprocess.run([FFMPEG, "-y", "-v", "error", "-framerate", str(fps),
-                    "-i", str(frames_dir / "%06d.png"),
-                    "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
-                    "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-                    "-movflags", "+faststart", str(raw)], check=True)
-    if not os.environ.get("JW_KEEP_FRAMES"):
-        shutil.rmtree(frames_dir, ignore_errors=True)
-    log(f"  [OK] 镜{sid} 用时 {time.time()-t0:.1f}s")
+    el = time.time() - t0
+    log(f"  [OK] 镜{sid} {total} 帧 用时 {el:.1f}s · {60*total/el:.0f} 帧/分")
     return raw
 
 
@@ -203,7 +248,7 @@ def qa_9frames(final, build_dir):
         frames.append(fp)
     imgs = [Image.open(fp) for fp in frames]
     w, h = imgs[0].size
-    sheet = Image.new("RGB", (w * 3, h * 3), (5, 7, 11))
+    sheet = Image.new("RGB", (w * 3, h * 3), (13, 27, 46))
     for i, im in enumerate(imgs):
         sheet.paste(im, ((i % 3) * w, (i // 3) * h))
     out = build_dir / "qa_9frames.png"
@@ -212,11 +257,12 @@ def qa_9frames(final, build_dir):
     return out
 
 
-async def _run_aspect(cfg, aspect, only, frame_limit, force):
+async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=4, pipe="jpeg"):
     from playwright.async_api import async_playwright
     spec = cfg["aspects"][aspect]
     out_dir = Path(cfg["_dir"]) / "output"
-    build_dir = out_dir / f"build_{aspect}"
+    tag = cfg.get("build_tag")
+    build_dir = out_dir / (f"build_{aspect}_{tag}" if tag else f"build_{aspect}")
     build_dir.mkdir(parents=True, exist_ok=True)
     stage = prepare_stage(cfg, build_dir)
     shots = [s for s in cfg["shots"] if not only or s["id"] in only]
@@ -230,19 +276,34 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force):
                     if ch:
                         kw["channel"] = ch
                     browser = await pw.chromium.launch(**kw)
-                    log(f"[BROWSER] Chromium channel={ch or 'bundled'}")
+                    log(f"[BROWSER] Chromium channel={ch or 'bundled'} workers={workers}")
                     break
                 except Exception as exc:
                     log(f"[BROWSER] channel={ch or 'bundled'} 不可用：{exc}")
             if browser is None:
                 raise RuntimeError("无可用 Chromium：请装 Chrome/Edge，或 playwright install chromium")
-            page = await browser.new_page(
+            n_workers = max(1, min(workers, len(shots)))
+            pages = [await browser.new_page(
                 viewport={"width": spec["w"], "height": spec["h"]},
-                device_scale_factor=1)
-            raws = [await _render_shot(page, port, cfg, s, aspect, build_dir,
-                                       frame_limit, force or frame_limit > 0)
-                    for s in shots]
+                device_scale_factor=1) for _ in range(n_workers)]
+            work: asyncio.Queue = asyncio.Queue()
+            for s in shots:
+                work.put_nowait(s)
+            raw_by_id = {}
+
+            async def worker(page):
+                while True:
+                    try:
+                        s = work.get_nowait()
+                    except asyncio.QueueEmpty:
+                        return
+                    raw_by_id[s["id"]] = await _render_shot(
+                        page, port, cfg, s, aspect, build_dir, frame_limit,
+                        force or frame_limit > 0, pipe)
+
+            await asyncio.gather(*[worker(p) for p in pages])
             await browser.close()
+        raws = [raw_by_id[s["id"]] for s in shots]
         if frame_limit > 0:
             from PIL import Image
             probe_dir = build_dir / "probe"
@@ -256,7 +317,7 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force):
                              .resize((270, 480) if aspect == "9x16" else (480, 270))
                              for k in (1, 2, 3)])
             cw, chh = rows[0][0].size
-            sheet = Image.new("RGB", (cw * 3, chh * len(rows)), (5, 7, 11))
+            sheet = Image.new("RGB", (cw * 3, chh * len(rows)), (13, 27, 46))
             for r, row in enumerate(rows):
                 for c, im in enumerate(row):
                     sheet.paste(im, (c * cw, r * chh))
@@ -274,8 +335,36 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force):
         httpd.shutdown()
 
 
-def render(cfg, aspects, only=(), frame_limit=0, force=False):
-    return [asyncio.run(_run_aspect(cfg, a, set(only), frame_limit, force))
+def export_dual(cfg, final_16x9):
+    """一次渲染双版导出：横屏成片裁切/缩放派生竖版（letterbox），不重渲（ep10 做法）。
+
+    竖版为 1080x1920 安全区版：横屏舞台缩至宽 968 居中，上下补明亮 navy 底。
+    已有同名文件不覆盖，改出 *_dual.mp4。
+    """
+    spec = cfg["aspects"]["9x16"]
+    out_dir = Path(cfg["_dir"]) / "output"
+    target = out_dir / spec["output"]
+    if target.exists():
+        target = target.with_name(target.stem + "_dual.mp4")
+    vf = ("scale=968:-2:flags=lanczos,"
+          "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=#0D1B2E,setsar=1")
+    log(f"[DUAL] 横屏派生竖版 → {target.name}")
+    subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(final_16x9),
+                    "-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                    "-c:a", "copy", str(target)], check=True)
+    log(f"[DUAL] 完成 {target}（{probe_duration(target):.2f}s）")
+    return target
+
+
+def render(cfg, aspects, only=(), frame_limit=0, force=False, workers=4, pipe="jpeg"):
+    """双版只渲一次：both 时横屏主渲 + 竖版裁切导出；单画幅按指定渲染。"""
+    if set(aspects) == {"9x16", "16x9"} and not only and frame_limit == 0:
+        final_16 = asyncio.run(_run_aspect(cfg, "16x9", set(), 0, force, workers, pipe))
+        final_9 = export_dual(cfg, final_16)
+        by_aspect = {"16x9": final_16, "9x16": final_9}
+        return [by_aspect[a] for a in aspects]
+    return [asyncio.run(_run_aspect(cfg, a, set(only), frame_limit, force, workers, pipe))
             for a in aspects]
 
 
