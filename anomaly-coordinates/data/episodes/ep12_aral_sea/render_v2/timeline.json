@@ -1,0 +1,570 @@
+{
+  "episode": "ep12_aral_sea",
+  "title": "咸海消失与北岸重生",
+  "audio": "../newflow/audio/ep12_narration_v5.mp3",
+  "subtitles": "../newflow/audio/ep12_narration_v5.srt",
+  "fps": 60,
+  "total_duration_ms": 170890,
+  "last_vo_end_ms": 169395,
+  "voice": "东方浩然 2.0 (zh_male_dongfanghaoran_uranus_bigtts)",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "cues": [
+    {
+      "index": 1,
+      "start_ms": 120,
+      "end_ms": 3243,
+      "text": "一艘渔船，停在沙漠正中间。"
+    },
+    {
+      "index": 2,
+      "start_ms": 3243,
+      "end_ms": 6366,
+      "text": "离最近的水，一百五十公里。"
+    },
+    {
+      "index": 3,
+      "start_ms": 6366,
+      "end_ms": 9249,
+      "text": "它不是被搬来的——是海，"
+    },
+    {
+      "index": 4,
+      "start_ms": 9249,
+      "end_ms": 12132,
+      "text": "自己退走了。同样一笔账，"
+    },
+    {
+      "index": 5,
+      "start_ms": 12132,
+      "end_ms": 15256,
+      "text": "换作今天买一件便宜棉T恤，"
+    },
+    {
+      "index": 6,
+      "start_ms": 15256,
+      "end_ms": 18859,
+      "text": "这笔代价，谁来付？最奇怪的是，"
+    },
+    {
+      "index": 7,
+      "start_ms": 18859,
+      "end_ms": 21742,
+      "text": "这片海的北边，几十年后，"
+    },
+    {
+      "index": 8,
+      "start_ms": 21742,
+      "end_ms": 23184,
+      "text": "又活过来了。"
+    },
+    {
+      "index": 9,
+      "start_ms": 23734,
+      "end_ms": 24955,
+      "text": "中亚腹地，"
+    },
+    {
+      "index": 10,
+      "start_ms": 24955,
+      "end_ms": 28618,
+      "text": "哈萨克斯坦和乌兹别克斯坦之间。"
+    },
+    {
+      "index": 11,
+      "start_ms": 28618,
+      "end_ms": 32524,
+      "text": "世界第四大湖，六万八千平方公里，"
+    },
+    {
+      "index": 12,
+      "start_ms": 32524,
+      "end_ms": 34722,
+      "text": "渔业养活三万人——"
+    },
+    {
+      "index": 13,
+      "start_ms": 34722,
+      "end_ms": 37408,
+      "text": "差不多一个县城的饭碗。"
+    },
+    {
+      "index": 14,
+      "start_ms": 37408,
+      "end_ms": 39361,
+      "text": "上世纪六十年代，"
+    },
+    {
+      "index": 15,
+      "start_ms": 39361,
+      "end_ms": 43268,
+      "text": "苏联把注入咸海的阿姆河、锡尔河，"
+    },
+    {
+      "index": 16,
+      "start_ms": 43268,
+      "end_ms": 46687,
+      "text": "改道去浇棉花地。棉花叫白金，"
+    },
+    {
+      "index": 17,
+      "start_ms": 46687,
+      "end_ms": 49617,
+      "text": "出口换外汇。棉花便宜了，"
+    },
+    {
+      "index": 18,
+      "start_ms": 49617,
+      "end_ms": 53035,
+      "text": "衣服便宜了，账面上全是赚的。"
+    },
+    {
+      "index": 19,
+      "start_ms": 53035,
+      "end_ms": 56210,
+      "text": "可计划书只算了棉花的产量，"
+    },
+    {
+      "index": 20,
+      "start_ms": 56210,
+      "end_ms": 57919,
+      "text": "没算湖的代价。"
+    },
+    {
+      "index": 21,
+      "start_ms": 58469,
+      "end_ms": 61797,
+      "text": "一九八七年，湖裂成南北两半。"
+    },
+    {
+      "index": 22,
+      "start_ms": 61797,
+      "end_ms": 63461,
+      "text": "以为还能撑——"
+    },
+    {
+      "index": 23,
+      "start_ms": 63461,
+      "end_ms": 66789,
+      "text": "结果一九九八年到二零零七年，"
+    },
+    {
+      "index": 24,
+      "start_ms": 66789,
+      "end_ms": 70354,
+      "text": "直接跌到不到一成。二零一四年，"
+    },
+    {
+      "index": 25,
+      "start_ms": 70354,
+      "end_ms": 73206,
+      "text": "卫星拍到东盆地彻底干透，"
+    },
+    {
+      "index": 26,
+      "start_ms": 73206,
+      "end_ms": 75346,
+      "text": "现代记录里第一次。"
+    },
+    {
+      "index": 27,
+      "start_ms": 75346,
+      "end_ms": 79149,
+      "text": "湖底变成约六万平方公里的咸海沙漠"
+    },
+    {
+      "index": 28,
+      "start_ms": 79149,
+      "end_ms": 81526,
+      "text": "。同样被截断了河水，"
+    },
+    {
+      "index": 29,
+      "start_ms": 81526,
+      "end_ms": 85091,
+      "text": "为什么后来有人偏偏把其中一半，"
+    },
+    {
+      "index": 30,
+      "start_ms": 85091,
+      "end_ms": 86042,
+      "text": "救活了？"
+    },
+    {
+      "index": 31,
+      "start_ms": 86592,
+      "end_ms": 88886,
+      "text": "水退了，盐留下了。"
+    },
+    {
+      "index": 32,
+      "start_ms": 88886,
+      "end_ms": 92455,
+      "text": "南咸海含盐量涨到海水的三倍，"
+    },
+    {
+      "index": 33,
+      "start_ms": 92455,
+      "end_ms": 96278,
+      "text": "超过一百克每升，鱼一批批死绝。"
+    },
+    {
+      "index": 34,
+      "start_ms": 96278,
+      "end_ms": 100356,
+      "text": "风一吹，混着盐和农药残留的沙尘，"
+    },
+    {
+      "index": 35,
+      "start_ms": 100356,
+      "end_ms": 103160,
+      "text": "吹回周边的农田和村庄。"
+    },
+    {
+      "index": 36,
+      "start_ms": 103160,
+      "end_ms": 106984,
+      "text": "穆伊纳克港离水边一百五十公里，"
+    },
+    {
+      "index": 37,
+      "start_ms": 106984,
+      "end_ms": 108768,
+      "text": "三万人的饭碗，"
+    },
+    {
+      "index": 38,
+      "start_ms": 108768,
+      "end_ms": 111317,
+      "text": "只剩空荡荡的船坟场。"
+    },
+    {
+      "index": 39,
+      "start_ms": 111317,
+      "end_ms": 113101,
+      "text": "便宜衣服的账，"
+    },
+    {
+      "index": 40,
+      "start_ms": 113101,
+      "end_ms": 116415,
+      "text": "最后是这些人替所有人付的。"
+    },
+    {
+      "index": 41,
+      "start_ms": 116965,
+      "end_ms": 118285,
+      "text": "二零零五年，"
+    },
+    {
+      "index": 42,
+      "start_ms": 118285,
+      "end_ms": 121147,
+      "text": "哈萨克斯坦筑起科卡拉尔坝，"
+    },
+    {
+      "index": 43,
+      "start_ms": 121147,
+      "end_ms": 123568,
+      "text": "把北咸海单独围住蓄水。"
+    },
+    {
+      "index": 44,
+      "start_ms": 124618,
+      "end_ms": 128736,
+      "text": "水位从约三十米涨回四十二米，"
+    },
+    {
+      "index": 45,
+      "start_ms": 128736,
+      "end_ms": 131971,
+      "text": "盐度从三十克降回八克，"
+    },
+    {
+      "index": 46,
+      "start_ms": 131971,
+      "end_ms": 136382,
+      "text": "鱼从只剩一种，恢复到二十多种。"
+    },
+    {
+      "index": 47,
+      "start_ms": 136382,
+      "end_ms": 139912,
+      "text": "同一片湖，南边死成沙漠，"
+    },
+    {
+      "index": 48,
+      "start_ms": 139912,
+      "end_ms": 144617,
+      "text": "北边活成渔场，差别只在这一道坝。"
+    },
+    {
+      "index": 49,
+      "start_ms": 145167,
+      "end_ms": 148293,
+      "text": "咸海不是被大自然收走的，"
+    },
+    {
+      "index": 50,
+      "start_ms": 148293,
+      "end_ms": 151159,
+      "text": "是被一份计划书划掉的。"
+    },
+    {
+      "index": 51,
+      "start_ms": 151159,
+      "end_ms": 154025,
+      "text": "换作你是当年拍板的人："
+    },
+    {
+      "index": 52,
+      "start_ms": 154025,
+      "end_ms": 157151,
+      "text": "一边是三万人眼前没饭吃，"
+    },
+    {
+      "index": 53,
+      "start_ms": 157151,
+      "end_ms": 160798,
+      "text": "一边是五十年后一整片海消失。"
+    },
+    {
+      "index": 54,
+      "start_ms": 160798,
+      "end_ms": 163664,
+      "text": "这闸门，你关还是不关？"
+    },
+    {
+      "index": 55,
+      "start_ms": 163664,
+      "end_ms": 167571,
+      "text": "保眼前饭碗，还是保未来这片海？"
+    },
+    {
+      "index": 56,
+      "start_ms": 167571,
+      "end_ms": 169395,
+      "text": "评论区站个队。"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "type": "aral_ship_hook",
+      "title": "沙漠渔船 · 距水 150 km",
+      "cue_from": 1,
+      "cue_to": 2,
+      "start_ms": 0,
+      "end_ms": 6366,
+      "duration_ms": 6366,
+      "narration": "一艘渔船，停在沙漠正中间。离最近的水，一百五十公里。"
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "type": "aral_recede_bill",
+      "title": "海自己退走 · 便宜棉T账单",
+      "cue_from": 3,
+      "cue_to": 6,
+      "start_ms": 6366,
+      "end_ms": 18859,
+      "duration_ms": 12493,
+      "narration": "它不是被搬来的——是海，自己退走了。同样一笔账，换作今天买一件便宜棉T恤，这笔代价，谁来付？最奇怪的是，"
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "type": "aral_north_tease",
+      "title": "北咸海重启伏笔",
+      "cue_from": 7,
+      "cue_to": 8,
+      "start_ms": 18859,
+      "end_ms": 23734,
+      "duration_ms": 4875,
+      "narration": "这片海的北边，几十年后，又活过来了。"
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "type": "aral_flyin_origin",
+      "title": "世界第四大湖 · 68,000 km² · 三万人饭碗",
+      "cue_from": 9,
+      "cue_to": 13,
+      "start_ms": 23734,
+      "end_ms": 37408,
+      "duration_ms": 13674,
+      "narration": "中亚腹地，哈萨克斯坦和乌兹别克斯坦之间。世界第四大湖，六万八千平方公里，渔业养活三万人——差不多一个县城的饭碗。"
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "type": "aral_river_divert",
+      "title": "阿姆河与锡尔河改道浇棉花",
+      "cue_from": 14,
+      "cue_to": 16,
+      "start_ms": 37408,
+      "end_ms": 46687,
+      "duration_ms": 9279,
+      "narration": "上世纪六十年代，苏联把注入咸海的阿姆河、锡尔河，改道去浇棉花地。棉花叫白金，"
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "type": "aral_ledger_blindspot",
+      "title": "账面盈利 · 计划书没算湖的代价",
+      "cue_from": 17,
+      "cue_to": 20,
+      "start_ms": 46687,
+      "end_ms": 58469,
+      "duration_ms": 11782,
+      "narration": "出口换外汇。棉花便宜了，衣服便宜了，账面上全是赚的。可计划书只算了棉花的产量，没算湖的代价。"
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "type": "aral_split_1987",
+      "title": "1987 咸海裂成南北两半",
+      "cue_from": 21,
+      "cue_to": 22,
+      "start_ms": 58469,
+      "end_ms": 63461,
+      "duration_ms": 4992,
+      "narration": "一九八七年，湖裂成南北两半。以为还能撑——"
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "type": "aral_collapse_curve",
+      "title": "1998-2007 跌到不到一成",
+      "cue_from": 23,
+      "cue_to": 24,
+      "start_ms": 63461,
+      "end_ms": 70354,
+      "duration_ms": 6893,
+      "narration": "结果一九九八年到二零零七年，直接跌到不到一成。二零一四年，"
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "type": "aral_dry_2014",
+      "title": "2014 东盆地干透 · 60,000 km² 咸海沙漠",
+      "cue_from": 25,
+      "cue_to": 27,
+      "start_ms": 70354,
+      "end_ms": 79149,
+      "duration_ms": 8795,
+      "narration": "卫星拍到东盆地彻底干透，现代记录里第一次。湖底变成约六万平方公里的咸海沙漠"
+    },
+    {
+      "id": "3-4",
+      "segment": 3,
+      "type": "aral_paradox_question",
+      "title": "同样被截流，为何救活一半？",
+      "cue_from": 28,
+      "cue_to": 30,
+      "start_ms": 79149,
+      "end_ms": 86592,
+      "duration_ms": 7443,
+      "narration": "。同样被截断了河水，为什么后来有人偏偏把其中一半，救活了？"
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "type": "aral_salinity_spike",
+      "title": "南咸海盐度 >100 g/L · 鱼类绝迹",
+      "cue_from": 31,
+      "cue_to": 33,
+      "start_ms": 86592,
+      "end_ms": 96278,
+      "duration_ms": 9686,
+      "narration": "水退了，盐留下了。南咸海含盐量涨到海水的三倍，超过一百克每升，鱼一批批死绝。"
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "type": "aral_salt_dust",
+      "title": "盐尘与农药吹回农田村庄",
+      "cue_from": 34,
+      "cue_to": 35,
+      "start_ms": 96278,
+      "end_ms": 103160,
+      "duration_ms": 6882,
+      "narration": "风一吹，混着盐和农药残留的沙尘，吹回周边的农田和村庄。"
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "type": "aral_ship_graveyard",
+      "title": "穆伊纳克船坟场 · 谁在付账",
+      "cue_from": 36,
+      "cue_to": 40,
+      "start_ms": 103160,
+      "end_ms": 116965,
+      "duration_ms": 13805,
+      "narration": "穆伊纳克港离水边一百五十公里，三万人的饭碗，只剩空荡荡的船坟场。便宜衣服的账，最后是这些人替所有人付的。"
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "type": "aral_kokaral_dam",
+      "title": "2005 筑起科卡拉尔坝",
+      "cue_from": 41,
+      "cue_to": 43,
+      "start_ms": 116965,
+      "end_ms": 124618,
+      "duration_ms": 7653,
+      "narration": "二零零五年，哈萨克斯坦筑起科卡拉尔坝，把北咸海单独围住蓄水。"
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "type": "aral_recovery_trio",
+      "title": "水位 30→42m · 盐度 30→8 · 鱼 1→20+",
+      "cue_from": 44,
+      "cue_to": 46,
+      "start_ms": 124618,
+      "end_ms": 136382,
+      "duration_ms": 11764,
+      "narration": "水位从约三十米涨回四十二米，盐度从三十克降回八克，鱼从只剩一种，恢复到二十多种。"
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "type": "aral_north_south_verdict",
+      "title": "南边死成沙漠 · 北边活成渔场",
+      "cue_from": 47,
+      "cue_to": 48,
+      "start_ms": 136382,
+      "end_ms": 145167,
+      "duration_ms": 8785,
+      "narration": "同一片湖，南边死成沙漠，北边活成渔场，差别只在这一道坝。"
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "type": "aral_plan_stamp",
+      "title": "被一份计划书划掉的海",
+      "cue_from": 49,
+      "cue_to": 50,
+      "start_ms": 145167,
+      "end_ms": 151159,
+      "duration_ms": 5992,
+      "narration": "咸海不是被大自然收走的，是被一份计划书划掉的。"
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "type": "aral_choice",
+      "title": "保眼前饭碗还是保未来这片海",
+      "cue_from": 51,
+      "cue_to": 56,
+      "start_ms": 151159,
+      "end_ms": 170890,
+      "duration_ms": 19731,
+      "narration": "换作你是当年拍板的人：一边是三万人眼前没饭吃，一边是五十年后一整片海消失。这闸门，你关还是不关？保眼前饭碗，还是保未来这片海？评论区站个队。"
+    }
+  ]
+}

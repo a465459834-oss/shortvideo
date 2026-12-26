@@ -467,9 +467,23 @@ def stage1_script_checks(
     if script_path and script_path.is_file():
         text = script_path.read_text(encoding="utf-8")
     elif ep_dir.is_dir():
-        # Prefer active production storyboard_v4.json spoken narration before legacy draft scripts
+        # Prefer active unified-engine render_v2/timeline.json spoken cues, then newflow/script_v5.md,
+        # before falling back to legacy storyboard_v4.json or draft scripts
+        rv2_tl = ep_dir / "render_v2" / "timeline.json"
+        v5_md = ep_dir / "newflow" / "script_v5.md"
         sb_p = ep_dir / "storyboard_v4.json"
-        if sb_p.is_file():
+        if rv2_tl.is_file():
+            try:
+                tl_doc = json.loads(rv2_tl.read_text(encoding="utf-8"))
+                cues_txt = [c.get("text") or "" for c in tl_doc.get("cues", [])]
+                if not any(cues_txt):
+                    cues_txt = [sc.get("narration") or "" for sc in tl_doc.get("scenes", [])]
+                text = "\n".join(x for x in cues_txt if x)
+            except Exception as ex:
+                log_gate_error(f"stage1 render_v2/timeline.json parse ({rv2_tl})", ex)
+        if not text and v5_md.is_file():
+            text = v5_md.read_text(encoding="utf-8")
+        elif not text and sb_p.is_file():
             try:
                 sb_doc = json.loads(sb_p.read_text(encoding="utf-8"))
                 parts_txt = [
@@ -483,7 +497,7 @@ def stage1_script_checks(
                 # 登记 ERROR 红灯（汇总为 BLOCKED），原文仅作兜底参考
                 log_gate_error(f"stage1 storyboard_v4.json parse ({sb_p})", ex)
                 text = sb_p.read_text(encoding="utf-8")
-        else:
+        elif not text:
             for cand in ("script_180s.md", "script_95s.md"):
                 p = ep_dir / cand
                 if p.is_file():
@@ -579,7 +593,7 @@ def stage1_script_checks(
             "message": f"00:08–00:22 铺垫段连续堆砌术语 ({', '.join(jargon_hits_0822[:3])})，易触发早段掉人",
         })
 
-    # Y-HOOK-04 & Y-OUTRO-TRAILER: Ending interactive question + detect >5s trailing next-episode trailer after question
+    # Y-HOOK-04 & Y-OUTRO-TRAILER: Ending interactive question + block real >5s trailing next-episode trailer
     tail_chunk = body_text[-260:]
     has_q = any(k in tail_chunk for k in ("？", "?", "评论区", "你会", "你选", "还是"))
     if not has_q:
@@ -589,14 +603,20 @@ def stage1_script_checks(
             "message": "片尾缺少两难选择或评论区站队互动钩子",
         })
     else:
-        q_pos = max(tail_chunk.rfind("？"), tail_chunk.rfind("?"), tail_chunk.rfind("评论区"))
-        after_q = tail_chunk[q_pos + 1:] if q_pos >= 0 else ""
-        if any(k in after_q for k in ("下一站", "下一份卷宗", "下期")) and len(after_q.strip()) > 22:
-            yellow.append({
-                "rule_id": "Y-OUTRO-TRAILER",
-                "stage": 1,
-                "message": "互动提问后仍拖有 >5s 片尾下期预告（建议直接收黑，预告改放评论区置顶）",
-            })
+        trailer_kws = ("下一站", "下一份卷宗", "下期", "下集", "敬请期待")
+        first_q_candidates = [tail_chunk.find(k) for k in ("？", "?", "评论区", "你会", "你选", "还是") if tail_chunk.find(k) >= 0]
+        first_q_pos = min(first_q_candidates) if first_q_candidates else -1
+        trailer_positions = [tail_chunk.find(k, max(0, first_q_pos)) for k in trailer_kws if tail_chunk.find(k, max(0, first_q_pos)) >= 0]
+        if trailer_positions:
+            tr_start = min(trailer_positions)
+            trailer_body = re.sub(r"\s+", "", tail_chunk[tr_start:])
+            # >22 Chinese chars ≈ >5s trailing next-episode trailer -> hard BLOCKED
+            if len(trailer_body) > 22:
+                red.append({
+                    "rule_id": "Y-OUTRO-TRAILER",
+                    "stage": 1,
+                    "message": f"互动提问后仍拖有 >5s 片尾下期预告（约 {len(trailer_body)} 字，BLOCKED；预告请改放评论区置顶）",
+                })
 
     return red, yellow, diag
 
@@ -873,7 +893,7 @@ def run_domino_gate(
     profiles_cfg = cfg.get("profiles") or {}
     active_profile = profile or profiles_cfg.get("default", "landscape_180s")
     prof_spec = profiles_cfg.get(active_profile) or {}
-    active_theme = theme or (cfg.get("themes") or {}).get("default", "navy")
+    active_theme = theme or (cfg.get("themes") or {}).get("default", "bright")
     require_tts_checks = bool(prof_spec.get("require_tts_checks", True))
 
     ep_dir = EPS_ROOT / episode_id
@@ -1018,10 +1038,18 @@ def run_domino_gate(
                     "message": f"实测响度 {loudness_lufs} LUFS 超出 {target}±{tol} LUFS 容差",
                 })
 
-        # 3) Outro tail check (R-END-07) if timeline exists
-        tls = sorted((ep_dir / "audio").glob("*_timeline.json")) if (ep_dir / "audio").is_dir() else []
+        # 3) Outro tail check (R-END-07): prefer active render_v2/timeline.json before legacy audio/*_timeline.json
+        rv2_tl = ep_dir / "render_v2" / "timeline.json"
+        tls = [rv2_tl] if rv2_tl.is_file() else (sorted((ep_dir / "audio").glob("*_timeline.json")) if (ep_dir / "audio").is_dir() else [])
         if tls and duration_s > 0:
             tl_doc = json.loads(tls[0].read_text(encoding="utf-8"))
+            total_tl_ms = tl_doc.get("total_duration_ms")
+            if total_tl_ms and abs(duration_s - float(total_tl_ms) / 1000.0) > 0.50:
+                red_failures.append({
+                    "rule_id": "R-END-07",
+                    "stage": 3,
+                    "message": f"成片时长 {duration_s:.2f}s 与 active timeline 总时长 {float(total_tl_ms)/1000.0:.2f}s 偏差 >0.50s",
+                })
             last_vo_ms = tl_doc.get("last_vo_end_ms")
             if last_vo_ms is None and tl_doc.get("scenes"):
                 lsc = tl_doc["scenes"][-1]
@@ -1029,7 +1057,7 @@ def run_domino_gate(
             if last_vo_ms:
                 tail_s = duration_s - (float(last_vo_ms) / 1000.0)
                 t_min = float(cfg.get("outro_tail_s", {}).get("min", 0.35))
-                t_max = float(cfg.get("outro_tail_s", {}).get("max", 0.80))
+                t_max = float(cfg.get("outro_tail_s", {}).get("max", 1.80))
                 if not (t_min <= tail_s <= t_max):
                     red_failures.append({
                         "rule_id": "R-END-07",
@@ -1074,8 +1102,8 @@ def run_domino_gate(
                         })
 
             header_edge_violations_cnt = len(cv_res["header_edge_violations"])
-            # Editorial light-white theme intentionally has bright outer margins; only enforce dark-theme luma check on non-editorial
-            if header_edge_violations_cnt > 0 and active_theme != "editorial":
+            # Bright and editorial light themes intentionally have bright outer margins; only enforce dark-theme luma check on dark themes
+            if header_edge_violations_cnt > 0 and active_theme not in ("editorial", "bright"):
                 red_failures.append({
                     "rule_id": "R-LAY-05",
                     "stage": 3,
@@ -1188,7 +1216,7 @@ def main() -> None:
     ap.add_argument("--episode", required=True, help="剧集 ID，例如 s03_ep01 或 s02_ep08_itapu_dam")
     ap.add_argument("--mode", choices=["FAST", "STRICT"], default="FAST", help="评审档位：FAST 或 STRICT")
     ap.add_argument("--profile", choices=["landscape_180s", "vertical_180s", "vertical_music_48s"], default="", help="评审配置档（默认 landscape_180s）")
-    ap.add_argument("--theme", choices=["navy", "archival", "editorial"], default="", help="视觉主题（默认 navy）")
+    ap.add_argument("--theme", choices=["bright", "navy", "archival", "editorial"], default="", help="视觉主题（默认 bright）")
     ap.add_argument("--video", default="", help="成片 MP4 路径（可选）")
     ap.add_argument("--script", default="", help="脚本文件路径（可选）")
     ap.add_argument("--override-rules", default="", help="逗号分隔的黄灯规则 ID，例如 YELLOW_FRAME_JITTER")

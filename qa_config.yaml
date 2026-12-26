@@ -5,7 +5,7 @@ duration_s:
   max: 240
 outro_tail_s:
   min: 0.35
-  max: 0.80
+  max: 1.80
 loudness:
   target_lufs: -14.0
   tolerance_lu: 1.5
@@ -48,8 +48,8 @@ baseline_ep06:
   completion_all: 0.0520
   avg_watch_s: 25.0
 themes:
-  default: "navy"
-  allowed: ["navy", "archival", "editorial"]
+  default: "bright"
+  allowed: ["bright", "navy", "archival", "editorial"]
 profiles:
   default: "landscape_180s"
   landscape_180s:

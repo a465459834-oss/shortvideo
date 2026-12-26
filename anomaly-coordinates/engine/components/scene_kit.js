@@ -42,21 +42,55 @@
   // 相邻阶梯交叉淡化。标注经快照 map.project 代理，与地图严格对位。
   // 明亮调色：brightness 0.20-0.98 / saturation -0.06 / contrast 0.10（原 0.12-0.88/-0.22/0.25）
   var MAP_TYPES = { map: 1, map_rig: 1, choice: 1 };
+  var IS_ARAL = (cfg.type || "").indexOf("aral_") === 0;
   var HAS_MAP = typeof maplibregl !== "undefined"; // 全程地图底图：所有镜都建快照
-  var IS_MAP = !!MAP_TYPES[cfg.type] && HAS_MAP;
+  var IS_MAP = (!!MAP_TYPES[cfg.type] || IS_ARAL) && HAS_MAP;
   var GT0 = parseFloat(qs.get("t0") || "0") || 0; // 全局时间偏移：非地图镜相机按全片时间连续漂移，跨镜不跳
   var CUR_SEC = 0; // 当前镜内秒（draw 写入；合并镜 part 切换时底图相机不跳）
   var KOLA = [30.64, 69.38];
   var MS = W / 1080;
-  var SNAP_W = Math.round(W * 1.5), SNAP_H = Math.round(H * 1.5);
-  var BASE_EFF = (W / SNAP_W) * 1.24;
+  var SNAP_W = Math.round(W * (IS_ARAL ? 1.65 : 1.5)), SNAP_H = Math.round(H * (IS_ARAL ? 1.65 : 1.5));
+  var BASE_EFF = (W / SNAP_W) * (IS_ARAL ? 1.42 : 1.24);
   var ZOOM_COMP = Math.log2(1 / BASE_EFF);
   var snaps = [], snapMinZ = 0, curSnap = null, curEff = 1, curTx = 0, curTy = 0;
   var snapReady = false;
   window.__SNAP_INFO__ = "";
 
+  function aralCamAt(type, u) {
+    // 统一推演链连续运镜（返工硬改1）：正射零俯仰(pitch=0,bearing=0)，前后镜(c0,z0)===(上镜c1,z1)无缝衔接，
+    // 每镜至多一次恒定缓入缓出微幅推进/平移(|Δz|<=0.30)，彻底消除逐镜重置相机与反复放大缩小。
+    var ARAL_CAMS = {
+      aral_ship_hook:           { c0: [59.22, 44.10], c1: [59.42, 44.38], z0: 7.05, z1: 6.95 },
+      aral_recede_bill:         { c0: [59.42, 44.38], c1: [59.78, 44.92], z0: 6.95, z1: 6.72 },
+      aral_north_tease:         { c0: [59.78, 44.92], c1: [60.08, 45.38], z0: 6.72, z1: 6.62 },
+      aral_flyin_origin:        { c0: [60.08, 45.38], c1: [60.00, 45.10], z0: 6.62, z1: 6.38 },
+      aral_river_divert:        { c0: [60.00, 45.10], c1: [61.25, 44.25], z0: 6.38, z1: 6.08 },
+      aral_ledger_blindspot:    { c0: [61.25, 44.25], c1: [60.15, 44.95], z0: 6.08, z1: 6.35 },
+      aral_split_1987:          { c0: [60.15, 44.95], c1: [60.05, 45.18], z0: 6.35, z1: 6.50 },
+      aral_collapse_curve:      { c0: [60.05, 45.18], c1: [60.20, 45.12], z0: 6.50, z1: 6.52 },
+      aral_dry_2014:            { c0: [60.20, 45.12], c1: [60.02, 44.95], z0: 6.52, z1: 6.68 },
+      aral_paradox_question:    { c0: [60.02, 44.95], c1: [60.00, 45.28], z0: 6.68, z1: 6.62 },
+      aral_salinity_spike:      { c0: [60.00, 45.28], c1: [59.72, 44.78], z0: 6.62, z1: 6.72 },
+      aral_salt_dust:           { c0: [59.72, 44.78], c1: [59.58, 44.32], z0: 6.72, z1: 6.50 },
+      aral_ship_graveyard:      { c0: [59.58, 44.32], c1: [59.42, 44.45], z0: 6.50, z1: 6.78 },
+      aral_kokaral_dam:         { c0: [59.42, 44.45], c1: [60.52, 45.95], z0: 6.78, z1: 7.00 },
+      aral_recovery_trio:       { c0: [60.52, 45.95], c1: [60.60, 46.18], z0: 7.00, z1: 6.96 },
+      aral_north_south_verdict: { c0: [60.60, 46.18], c1: [60.05, 45.32], z0: 6.96, z1: 6.55 },
+      aral_plan_stamp:          { c0: [60.05, 45.32], c1: [59.98, 45.22], z0: 6.55, z1: 6.52 },
+      aral_choice:              { c0: [59.98, 45.22], c1: [59.95, 45.18], z0: 6.52, z1: 6.46 }
+    };
+    var s = ARAL_CAMS[type] || ARAL_CAMS.aral_flyin_origin;
+    return {
+      center: [lerp(s.c0[0], s.c1[0], u), lerp(s.c0[1], s.c1[1], u)],
+      zoom: lerp(s.z0, s.z1, u),
+      pitch: 0,
+      bearing: 0
+    };
+  }
+
   function camAt(p) {
     var u = ease(clamp(p, 0, 1));
+    if (IS_ARAL) return aralCamAt(cfg.type, u);
     if (cfg.type === "map")
       return { center: [lerp(24, KOLA[0], u), lerp(71.5, KOLA[1], u)],
                zoom: lerp(5.4, 8.8, u), pitch: 28, bearing: lerp(-10, -8, u) };
@@ -71,12 +105,15 @@
              zoom: 9.6 + 0.85 * Math.sin(gt / 38), pitch: 28, bearing: -8 + 3 * Math.sin(gt / 60) };
   }
   function satStyle() {
+    var paint = IS_ARAL
+      ? { "raster-fade-duration": 0, "raster-brightness-min": 0.0, "raster-brightness-max": 0.96,
+          "raster-saturation": 0.08, "raster-contrast": 0.14 }
+      : { "raster-fade-duration": 0, "raster-brightness-min": 0.20, "raster-brightness-max": 0.98,
+          "raster-saturation": -0.06, "raster-contrast": 0.10 };
     return { version: 8,
       sources: { sat: { type: "raster", tileSize: 256, maxzoom: 15,
         tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"] } },
-      layers: [{ id: "sat", type: "raster", source: "sat",
-        paint: { "raster-fade-duration": 0, "raster-brightness-min": 0.20, "raster-brightness-max": 0.98,
-                 "raster-saturation": -0.06, "raster-contrast": 0.10 } }] };
+      layers: [{ id: "sat", type: "raster", source: "sat", paint: paint }] };
   }
   function waitTiles(map, ms) {
     // 轮询 areTilesLoaded 封顶等待（照 ep10 buildSnapStage），idle 可能迟迟不触发
@@ -102,10 +139,11 @@
   function buildSnap(level, samples) {
     var inWin = samples.filter(function (c) { return c.zoom >= level - 0.25 && c.zoom <= level + 1.25; });
     if (!inWin.length) inWin = samples;
-    var center = [0, 0], bearing = 0;
-    inWin.forEach(function (c) { center[0] += c.center[0]; center[1] += c.center[1]; bearing += c.bearing; });
+    var center = [0, 0], bearing = 0, pitch = 0;
+    inWin.forEach(function (c) { center[0] += c.center[0]; center[1] += c.center[1]; bearing += c.bearing; pitch += (c.pitch != null ? c.pitch : 28); });
     center = [center[0] / inWin.length, center[1] / inWin.length];
     bearing /= inWin.length;
+    pitch /= inWin.length;
     var snapZoom = level + ZOOM_COMP;
     var md = document.createElement("div");
     md.style.cssText = "position:absolute;left:0;top:0;width:" + SNAP_W + "px;height:" + SNAP_H + "px;";
@@ -113,7 +151,7 @@
     var map = new maplibregl.Map({
       container: md, interactive: false, attributionControl: false, fadeDuration: 0,
       preserveDrawingBuffer: true, antialias: true, style: satStyle(),
-      center: center, zoom: snapZoom, pitch: 28, bearing: bearing
+      center: center, zoom: snapZoom, pitch: pitch, bearing: bearing
     });
     return new Promise(function (resolve) {
       var loaded = false;
@@ -994,6 +1032,1475 @@
     }
   };
 
+  // ============================================================================
+  // EP12 《咸海》纪录片推演返工模块（统一引擎一处实现 · 2026-12-26 老板七项硬改版）
+  // 1. 连续统一运镜（aralCamAt） 2. 文字锁整数屏坐标淡入后静止（零抖动）
+  // 3. 写实克制小模型（一镜至多一个，删购物袋/卡通船/T恤吊牌/积木坝/粉圈）
+  // 4. 亮底深色粗字+轻薄半透明磨砂底条+底部字幕柔暗渐变带（零白字发虚）
+  // 5. 卫星实测真实年代岸线多边形（零果冻椭圆） 6. 编号证据节点连线推演链+无框大字
+  // 7. 遮挡清零（线不穿主体/章不压字/结尾大安全距）
+  // ============================================================================
+  function chaikin(pts, iters) {
+    var cur = pts.slice();
+    for (var it = 0; it < (iters || 1); it++) {
+      var nxt = [], n = cur.length;
+      for (var i = 0; i < n; i++) {
+        var a = cur[i], b = cur[(i + 1) % n];
+        nxt.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+        nxt.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+      }
+      cur = nxt;
+    }
+    return cur;
+  }
+
+  // 真实卫星岸线多边形（直接对齐 Esri World Imagery stage_aral_full 实测轮廓）
+  var ARAL_GEO = {
+    ARAL: [59.85, 45.10],
+    MOYNAQ: [59.03, 43.77],
+    ARALSK: [61.67, 46.80],
+    KOK_A: [60.81, 46.175],
+    KOK_B: [60.97, 46.160],
+    KOK_MID: [60.89, 46.168],
+    NORTH_CENTER: [60.62, 46.45],
+    SOUTH_CENTER: [59.55, 44.82],
+    EAST_DRY: [60.35, 44.95],
+    // 1960 完整湖盆外缘（沿真实古湖盆白灰陡坎逐点描绘）
+    SHORE_1960: chaikin([
+      [58.38,43.95],[58.26,44.20],[58.18,44.52],[58.20,44.85],[58.34,45.18],
+      [58.48,45.52],[58.62,45.88],[58.85,46.08],[59.15,46.12],[59.32,46.28],
+      [59.52,46.46],[59.75,46.38],[59.92,46.42],[59.98,46.60],[60.26,46.76],
+      [60.50,46.65],[60.62,46.82],[60.86,46.78],[60.96,46.58],[61.26,46.62],
+      [61.58,46.80],[61.72,46.72],[61.48,46.46],[61.32,46.30],[61.18,46.10],
+      [61.12,45.88],[61.42,45.65],[61.58,45.30],[61.55,44.90],[61.35,44.55],
+      [61.00,44.28],[60.62,44.05],[60.25,43.88],[59.88,43.86],[59.55,43.95],
+      [59.22,43.92],[58.95,43.82],[58.65,43.85]
+    ], 1),
+    // 1987 南北分裂岸线
+    NORTH_1987: chaikin([
+      [59.95,46.58],[59.95,46.43],[60.12,46.33],[60.38,46.36],[60.58,46.26],
+      [60.80,46.14],[61.06,46.16],[61.28,46.28],[61.42,46.48],[61.55,46.66],
+      [61.30,46.54],[61.05,46.52],[60.84,46.58],[60.82,46.76],[60.54,46.79],
+      [60.66,46.65],[60.45,46.62],[60.28,46.72]
+    ], 1),
+    SOUTH_1987: chaikin([
+      [58.38,44.12],[58.23,44.45],[58.20,44.82],[58.36,45.18],[58.50,45.52],
+      [58.66,45.86],[58.92,45.98],[59.28,45.96],[59.52,46.30],[59.82,46.28],
+      [59.84,46.02],[60.25,45.86],[60.72,45.78],[61.02,45.52],[61.08,45.12],
+      [60.95,44.72],[60.68,44.42],[60.25,44.20],[59.82,44.12],[59.42,44.16],
+      [59.05,44.12],[58.65,44.10]
+    ], 1),
+    // 1998 复兴岛半岛显现、东西裂槽收缩
+    SOUTH_1998: chaikin([
+      [58.28,44.36],[58.22,44.78],[58.36,45.15],[58.52,45.52],[58.68,45.86],
+      [58.92,45.92],[59.22,45.85],[59.58,45.72],[59.95,45.65],[60.38,45.52],
+      [60.55,45.18],[60.42,44.72],[60.05,44.46],[59.65,44.40],[59.45,44.62],
+      [59.35,45.15],[59.18,45.48],[58.98,45.35],[58.85,44.85],[58.68,44.45],
+      [58.45,44.32]
+    ], 1),
+    // 2003 建坝前北咸海枯水期
+    NORTH_2003: chaikin([
+      [60.04,46.53],[60.04,46.44],[60.20,46.40],[60.45,46.41],[60.64,46.36],
+      [60.86,46.27],[61.06,46.28],[61.14,46.39],[60.95,46.44],[60.75,46.48],
+      [60.55,46.54],[60.34,46.60],[60.18,46.62]
+    ], 1),
+    // 2008+ 北咸海（卫星像素级实测提取，严格贴合每一处港湾与科卡拉尔坝南缘）
+    NORTH_2008: [
+      [59.995,46.564],[59.988,46.455],[60.104,46.370],[60.365,46.405],[60.531,46.310],
+      [60.582,46.310],[60.662,46.350],[60.742,46.350],[60.829,46.225],[60.829,46.174],
+      [60.952,46.164],[60.959,46.194],[61.046,46.194],[61.097,46.230],[61.169,46.230],
+      [61.234,46.310],[61.242,46.390],[61.271,46.395],[61.263,46.470],[61.104,46.450],
+      [60.879,46.475],[60.771,46.569],[60.800,46.739],[60.560,46.778],[60.546,46.754],
+      [60.669,46.704],[60.734,46.659],[60.734,46.629],[60.611,46.564],[60.459,46.599],
+      [60.444,46.550],[60.394,46.545],[60.350,46.649],[60.285,46.699],[60.241,46.699]
+    ],
+    // 2007/2014 西深水盆地（卫星像素级实测提取）
+    WEST_2007: [
+      [58.900,45.908],[58.835,45.913],[58.821,45.847],[58.719,45.842],[58.683,45.802],
+      [58.640,45.589],[58.574,45.533],[58.553,45.411],[58.415,45.284],[58.379,45.141],
+      [58.226,44.890],[58.234,44.782],[58.321,44.633],[58.321,44.576],[58.270,44.565],
+      [58.241,44.529],[58.255,44.441],[58.386,44.462],[58.495,44.576],[58.560,44.828],
+      [58.531,44.890],[58.560,44.946],[58.538,45.023],[58.661,45.126],[58.661,45.177],
+      [58.603,45.238],[58.632,45.442],[58.705,45.503],[58.741,45.589],[58.835,45.650]
+    ],
+    // 2007 东残水盆地（卫星像素级实测提取）
+    EAST_2007: [
+      [59.691,45.467],[59.662,45.467],[59.654,45.406],[59.633,45.396],[59.625,45.345],
+      [59.589,45.340],[59.575,45.325],[59.575,45.243],[59.538,45.141],[59.531,44.900],
+      [59.502,44.838],[59.502,44.802],[59.553,44.797],[59.553,44.751],[59.575,44.741],
+      [59.683,44.751],[59.712,44.782],[59.756,44.792],[59.836,44.905],[59.879,45.039],
+      [59.872,45.182],[59.886,45.238],[59.850,45.263],[59.828,45.360],[59.807,45.401],
+      [59.785,45.411],[59.785,45.437],[59.770,45.447],[59.720,45.447]
+    ],
+    SYR_DARYA: [[68.40,41.40],[67.20,43.20],[65.50,44.85],[63.50,45.65],[62.10,45.95],[61.25,46.18],[60.96,46.30]],
+    AMU_DARYA: [[66.20,38.20],[64.40,39.60],[62.20,41.20],[60.60,42.10],[59.55,42.85],[59.18,43.45],[59.05,43.82]],
+    CANALS: [
+      [[64.40,39.60],[62.50,38.80],[60.20,38.40],[58.50,38.65]],
+      [[62.20,41.20],[63.60,41.85],[64.90,41.45]],
+      [[60.60,42.10],[59.00,41.80],[57.85,42.10]],
+      [[65.50,44.85],[66.85,44.45],[67.95,43.95]],
+      [[63.50,45.65],[64.55,46.25],[65.55,46.45]]
+    ]
+  };
+
+  // 全片统一推演证据节点链（同一卫星地图、同一地理锚点系逐个落点连线生长）
+  var ARAL_NODES = [
+    { id: "01", ll: [59.03, 43.77], title: "沙漠渔船 · 150km" },   // 0: 1-1
+    { id: "02", ll: [59.48, 44.55], title: "退水与棉T账单" },     // 1: 1-2 / 1-3
+    { id: "03", ll: [59.85, 45.10], title: "世界第四大湖" },       // 2: 2-1
+    { id: "04", ll: [61.75, 43.95], title: "两河改道浇棉" },       // 3: 2-2 / 2-3
+    { id: "05", ll: [60.05, 45.35], title: "1987-2014 坍塌" },     // 4: 3-1..3-3
+    { id: "06", ll: [60.62, 46.45], title: "北岸为何存活" },       // 5: 3-4
+    { id: "07", ll: [59.60, 44.30], title: "盐尘吹回与船坟" },     // 6: 4-1..4-3
+    { id: "08", ll: [60.89, 46.168], title: "科卡拉尔坝" },        // 7: 5-1
+    { id: "09", ll: [60.58, 46.46], title: "北咸海重生" },         // 8: 5-2 / 5-3
+    { id: "10", ll: [59.95, 45.18], title: "计划书与抉择" }        // 9: 6-1 / 6-2
+  ];
+
+  // 明亮纪录片深墨配色（严禁亮底白字发虚、严禁白矩形卡、严禁粉圈霓虹色）
+  var AK = {
+    ink: "#0B192C",
+    sub: "#1E293B",
+    muted: "#334155",
+    amber: "#8A3B08",
+    amberLine: "#B45309",
+    crimson: "#991B1B",
+    crimsonLine: "#B91C1C",
+    teal: "#0C5E74",
+    blue: "#0369A1",
+    halo: "rgba(252,249,242,0.92)",
+    hudBg: "rgba(15,23,42,0.84)",
+    hudGold: "#FBBF24",
+    stripBg: "rgba(250,246,238,0.44)",
+    stripBorder: "rgba(15,23,42,0.16)"
+  };
+
+  var ARAL_VIG = null;
+
+  // 亮底深色粗字通用描边光晕绘制（无白卡直锚地图，手机端锐利可读）
+  function aralHaloText(str, x, y, font, fill, align, baseline, haloW, haloCol) {
+    ctx.save();
+    ctx.font = font;
+    ctx.textAlign = align || "left";
+    ctx.textBaseline = baseline || "middle";
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    ctx.strokeStyle = haloCol || AK.halo;
+    ctx.lineWidth = haloW || 6;
+    ctx.strokeText(str, x, y);
+    ctx.fillStyle = fill || AK.ink;
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  // 轻薄羽化半透明底条（非白矩形卡：边缘渐隐融入地图，零硬框边线）
+  function aralSoftWash(bx, by, bw, bh, peakAlpha, accentCol, side) {
+    ctx.save();
+    var a = peakAlpha == null ? 0.42 : peakAlpha;
+    var g = ctx.createLinearGradient(bx, by, bx + bw, by);
+    if (side === "left") {
+      g.addColorStop(0, "rgba(248,243,233," + (a * 0.92).toFixed(3) + ")");
+      g.addColorStop(0.74, "rgba(248,243,233," + (a * 0.68).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(248,243,233,0)");
+    } else if (side === "right") {
+      g.addColorStop(0, "rgba(248,243,233,0)");
+      g.addColorStop(0.26, "rgba(248,243,233," + (a * 0.68).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(248,243,233," + (a * 0.92).toFixed(3) + ")");
+    } else {
+      g.addColorStop(0, "rgba(248,243,233,0)");
+      g.addColorStop(0.16, "rgba(248,243,233," + a.toFixed(3) + ")");
+      g.addColorStop(0.84, "rgba(248,243,233," + a.toFixed(3) + ")");
+      g.addColorStop(1, "rgba(248,243,233,0)");
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(bx, by, bw, bh);
+    if (accentCol) {
+      ctx.fillStyle = accentCol;
+      if (side === "right") ctx.fillRect(bx + bw - 4, by + 6, 4, bh - 12);
+      else if (side === "left") ctx.fillRect(bx, by + 6, 4, bh - 12);
+      else ctx.fillRect(bx + Math.round(bw * 0.22), by + bh - 3, Math.round(bw * 0.56), 3);
+    }
+    ctx.restore();
+  }
+
+  function aralVignette() {
+    if (!ARAL_VIG) {
+      ARAL_VIG = document.createElement("canvas");
+      ARAL_VIG.width = W >> 1; ARAL_VIG.height = H >> 1;
+      var c = ARAL_VIG.getContext("2d");
+      c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      // 中心完全清晰通透（不发灰不洗白），顶部极轻柔收边，底部专设字幕可读柔暗渐变带
+      var topG = c.createLinearGradient(0, 0, 0, 112);
+      topG.addColorStop(0, "rgba(12,24,40,0.22)");
+      topG.addColorStop(1, "rgba(12,24,40,0)");
+      // 底部 y=905..1080 专为白色硬字幕(y=990)提供稳定深色柔托，根治沙地字幕发虚
+      var botG = c.createLinearGradient(0, H, 0, H - 175);
+      botG.addColorStop(0, "rgba(10,18,30,0.74)");
+      botG.addColorStop(0.52, "rgba(10,18,30,0.56)");
+      botG.addColorStop(0.82, "rgba(10,18,30,0.18)");
+      botG.addColorStop(1, "rgba(10,18,30,0)");
+      var lftG = c.createLinearGradient(0, 0, 110, 0);
+      lftG.addColorStop(0, "rgba(12,24,40,0.16)"); lftG.addColorStop(1, "rgba(12,24,40,0)");
+      var rgtG = c.createLinearGradient(W, 0, W - 110, 0);
+      rgtG.addColorStop(0, "rgba(12,24,40,0.16)"); rgtG.addColorStop(1, "rgba(12,24,40,0)");
+      [topG, botG, lftG, rgtG].forEach(function (g) { c.fillStyle = g; c.fillRect(0, 0, W, H); });
+    }
+    ctx.drawImage(ARAL_VIG, 0, 0, W, H);
+  }
+
+  function aralBg(p, t) {
+    drawMapBg(p);
+    aralVignette();
+    // 极克制测绘经纬细线（不遮挡地形细节）
+    ctx.save();
+    ctx.strokeStyle = "rgba(15,23,42,0.06)"; ctx.lineWidth = 1;
+    for (var gx = 200; gx < W - 120; gx += 240) { ctx.beginPath(); ctx.moveTo(gx, 102); ctx.lineTo(gx, H - 150); ctx.stroke(); }
+    for (var gy = 180; gy < H - 150; gy += 200) { ctx.beginPath(); ctx.moveTo(110, gy); ctx.lineTo(W - 110, gy); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function aralChrome(chIdx, nodeIdx) {
+    // 取消冗余顶部6章节细条，保留固定水印(top<=24) + 手机清晰可读的大字证据节点编号短标签(y>=66)
+    ctx.save();
+    // 左上固定水印（无白卡，固定位置永不跨镜跳动）
+    aralHaloText("异常坐标 · 咸海", SAFE.x0, 26, "900 22px " + FONT, AK.ink, "left", "middle", 5);
+    // 右上坐标小字（无白卡，画面小字不念经纬）
+    aralHaloText("45.00°N  59.00°E · 中亚", SAFE.x1, 26, "800 20px Consolas,monospace", AK.amber, "right", "middle", 5);
+
+    // 左上精简大号证据节点条（y=66..114 严格在水印下方，手机端清晰可读，不遮挡主体与字幕）
+    if (nodeIdx != null && ARAL_NODES[nodeIdx]) {
+      var nd = ARAL_NODES[nodeIdx];
+      var idTxt = nd.id + " / 10";
+      var titleTxt = nd.title;
+      ctx.font = "900 25px Consolas,monospace";
+      var idW = ctx.measureText(idTxt).width;
+      ctx.font = "800 26px " + FONT;
+      var titleW = ctx.measureText(titleTxt).width;
+      var cw = Math.round(24 + idW + 24 + titleW + 24);
+      var ch = 48;
+      var cx0 = SAFE.x0, cy0 = 66;
+      ctx.fillStyle = AK.hudBg;
+      ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 6); ctx.fill();
+      ctx.fillStyle = AK.hudGold;
+      ctx.fillRect(cx0, cy0, 5, ch);
+
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 25px Consolas,monospace"; ctx.fillStyle = AK.hudGold;
+      ctx.fillText(idTxt, cx0 + 18, cy0 + ch / 2 + 1);
+
+      var divX = Math.round(cx0 + 18 + idW + 12);
+      ctx.fillStyle = "rgba(248,250,252,0.28)";
+      ctx.fillRect(divX, cy0 + 11, 1.5, ch - 22);
+
+      ctx.font = "800 26px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText(titleTxt, divX + 13, cy0 + ch / 2 + 1);
+
+      // 下沿极简10节点进度细轨（紧凑宽度不跨屏压主体）
+      var py = cy0 + ch + 5;
+      ctx.fillStyle = "rgba(15,23,42,0.26)";
+      ctx.fillRect(cx0, py, cw, 4);
+      ctx.fillStyle = AK.amberLine;
+      ctx.fillRect(cx0, py, Math.round(cw * ((nodeIdx + 1) / ARAL_NODES.length)), 4);
+    }
+    ctx.restore();
+  }
+
+  // 持久推演节点连线（同一地图锚点系逐个生长，仅绘细线与几何圆点，无随图抖动文字）
+  function aralChain(activeIdx, growP, activeCol) {
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // 已走过的推演链（极克制细灰迹，突出当前活跃推演段，不形成乱麻）
+    for (var i = 1; i < activeIdx && i < ARAL_NODES.length; i++) {
+      var p0 = mapProject(ARAL_NODES[i - 1].ll), p1 = mapProject(ARAL_NODES[i].ll);
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2.2; ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      ctx.strokeStyle = "rgba(15,23,42,0.32)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    for (var j = 0; j < activeIdx && j < ARAL_NODES.length; j++) {
+      var pj = mapProject(ARAL_NODES[j].ll);
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pj.x, pj.y, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#334155"; ctx.beginPath(); ctx.arc(pj.x, pj.y, 3.6, 0, 7); ctx.fill();
+    }
+    // 当前正在生长的活动推导段
+    var col = activeCol || AK.amberLine;
+    var gp = ease(clamp(growP == null ? 1 : growP, 0, 1));
+    if (activeIdx > 0 && activeIdx < ARAL_NODES.length && gp > 0.01) {
+      var a0 = mapProject(ARAL_NODES[activeIdx - 1].ll), a1 = mapProject(ARAL_NODES[activeIdx].ll);
+      var ex = lerp(a0.x, a1.x, gp), ey = lerp(a0.y, a1.y, gp);
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(ex, ey); ctx.stroke();
+    }
+    // 当前活动节点精简靶环（静态不乱闪）
+    if (activeIdx >= 0 && activeIdx < ARAL_NODES.length && gp > 0.55) {
+      var pa = mapProject(ARAL_NODES[activeIdx].ll);
+      var ra = seg(gp, 0.55, 1.0);
+      ctx.globalAlpha = ra;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(pa.x, pa.y, 13, 0, 7); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(pa.x, pa.y, 13, 0, 7); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pa.x, pa.y, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pa.x, pa.y, 2.2, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 真实岸线多边形绘制（通透水文填色+锐利海岸线，严禁果冻椭圆与几何虚线圈）
+  function aralPoly(coords, fill, stroke, lw, dash, alpha) {
+    if (!coords || !coords.length) return;
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.beginPath();
+    for (var i = 0; i < coords.length; i++) {
+      var pt = mapProject(coords[i]);
+      if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) {
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2.2;
+      ctx.lineJoin = "round";
+      ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function aralWaterShore(coords, alpha, mode) {
+    // mode: "hist" (1960古湖淡蓝细线), "active" (活水深蓝), "dry" (真实干涸盐漠细实岸线，严禁几何虚线圈/粉圈)
+    if (mode === "dry") {
+      aralPoly(coords, "rgba(180,83,9,0.11)", "rgba(154,52,18,0.62)", 1.6, null, alpha);
+    } else if (mode === "hist") {
+      aralPoly(coords, "rgba(14,116,144,0.16)", "rgba(15,23,42,0.52)", 1.6, [6, 5], alpha);
+    } else if (mode === "saltbasin") {
+      aralPoly(coords, "rgba(235,224,202,0.28)", "rgba(120,98,70,0.48)", 1.5, null, alpha);
+    } else {
+      aralPoly(coords, "rgba(2,132,199,0.34)", "rgba(3,105,161,0.95)", 2.4, null, alpha);
+    }
+  }
+
+  // 细河流与灌溉渠（去卡通大蓝箭头，改专业地图细水系与小箭羽）
+  function aralRiver(coords, prog, color, lw, showArrow) {
+    var pts = coords.map(mapProject);
+    var total = 0, segs = [];
+    for (var i = 1; i < pts.length; i++) {
+      var d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      segs.push(d); total += d;
+    }
+    var target = total * clamp(prog, 0, 1);
+    if (target <= 1) return pts[0];
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var trace = function () {
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      var acc = 0, tip = pts[0], prev = pts[0];
+      for (var j = 0; j < segs.length; j++) {
+        if (acc + segs[j] <= target) {
+          ctx.lineTo(pts[j + 1].x, pts[j + 1].y);
+          prev = pts[j]; tip = pts[j + 1]; acc += segs[j];
+        } else {
+          var f = (target - acc) / Math.max(0.001, segs[j]);
+          prev = pts[j];
+          tip = { x: lerp(pts[j].x, pts[j + 1].x, f), y: lerp(pts[j].y, pts[j + 1].y, f) };
+          ctx.lineTo(tip.x, tip.y);
+          break;
+        }
+      }
+      ctx.stroke();
+      return { tip: tip, prev: prev };
+    };
+    ctx.strokeStyle = "rgba(255,255,255,0.68)"; ctx.lineWidth = (lw || 4) + 2.4;
+    trace();
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 4;
+    var res = trace();
+    if (showArrow && prog > 0.16) {
+      var ang = Math.atan2(res.tip.y - res.prev.y, res.tip.x - res.prev.x);
+      var al = 11;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(res.tip.x - Math.cos(ang - 0.52) * al, res.tip.y - Math.sin(ang - 0.52) * al);
+      ctx.lineTo(res.tip.x, res.tip.y);
+      ctx.lineTo(res.tip.x - Math.cos(ang + 0.52) * al, res.tip.y - Math.sin(ang + 0.52) * al);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return res.tip;
+  }
+
+  // === 零抖动锁屏坐标文字组件（无白卡、大字手机可读、淡入一次后静止） ===
+  function aralAnchorTag(ll, boxX, boxY, label, sub, accentCol, alpha, anchorOffset) {
+    // R-TYP-13 + 返工硬改2 + 探针收尾1/2：锁整数屏坐标、放大到手机可读(30px/22px)、去白矩形卡改羽化底条+光晕粗字
+    if (alpha <= 0.02) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = "900 30px " + FONT;
+    var w1 = ctx.measureText(label).width;
+    ctx.font = "700 22px " + FONT;
+    var w2 = sub ? ctx.measureText(sub).width : 0;
+    var pw = Math.round(Math.max(w1, w2) + 34);
+    var ph = sub ? 78 : 48;
+    var bx = Math.round(clamp(boxX, SAFE.x0, SAFE.x1 - pw));
+    var by = Math.round(clamp(boxY, 134, 838 - ph));
+    var col = accentCol || AK.amberLine;
+    var side = "left";
+
+    if (ll) {
+      var pt = mapProject(ll);
+      if (anchorOffset) { pt = { x: pt.x + anchorOffset[0], y: pt.y + anchorOffset[1] }; }
+      side = pt.x > bx + pw * 0.5 ? "right" : "left";
+      var edgeX = pt.x < bx ? bx : (pt.x > bx + pw ? bx + pw : bx + pw / 2);
+      var edgeY = by + ph / 2;
+      var elbowX = pt.x < bx ? bx - 22 : (pt.x > bx + pw ? bx + pw + 22 : pt.x);
+      // 细引线（白描边+深色细线，亮沙暗水双清晰）
+      ctx.strokeStyle = "rgba(255,255,255,0.84)"; ctx.lineWidth = 4.0;
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(elbowX, edgeY); ctx.lineTo(edgeX, edgeY); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(elbowX, edgeY); ctx.lineTo(edgeX, edgeY); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.8, 0, 7); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.8, 0, 7); ctx.fill();
+    }
+
+    // 轻薄羽化半透明底条（不是白矩形卡）+ 深色粗字光晕
+    aralSoftWash(bx, by, pw, ph, 0.54, col, side);
+    var tx = side === "right" ? bx + pw - 16 : bx + 16;
+    var ta = side === "right" ? "right" : "left";
+    aralHaloText(label, tx, sub ? by + 25 : by + ph / 2 + 1, "900 30px " + FONT, AK.ink, ta, "middle", 5.5);
+    if (sub) {
+      aralHaloText(sub, tx, by + 58, "700 22px " + FONT, AK.sub, ta, "middle", 4.5);
+    }
+    ctx.restore();
+  }
+
+  function aralHeroNum(numStr, unitStr, labelStr, x, y, align, accentCol, alpha, size) {
+    // 无框大字直接锚定地图（彻底砍掉白矩形卡：深色粗字+羽化轻底条+光晕描边+细色横线）
+    if (alpha <= 0.02) return;
+    var fs = size || 112;
+    var col = accentCol || AK.amber;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = "900 " + fs + "px " + FONT;
+    var nw = ctx.measureText(numStr).width;
+    ctx.font = "800 " + Math.round(fs * 0.38) + "px " + FONT;
+    var uw = unitStr ? ctx.measureText(unitStr).width + 14 : 0;
+    ctx.font = "800 30px " + FONT;
+    var lw = labelStr ? ctx.measureText(labelStr).width : 0;
+    var contentW = Math.max(nw + uw, lw);
+    var padX = 24, padTop = 14, padBot = labelStr ? 56 : 16;
+    var bw = Math.round(contentW + padX * 2);
+    var bh = Math.round(fs * 0.90 + padTop + padBot);
+    var bx = align === "center" ? Math.round(x - bw / 2) : (align === "right" ? Math.round(x - bw) : Math.round(x));
+    var by = Math.round(y - fs * 0.78 - padTop);
+    bx = Math.round(clamp(bx, SAFE.x0, SAFE.x1 - bw));
+    by = Math.round(clamp(by, 134, 850 - bh));
+
+    // 轻薄羽化半透明底条（边缘融进地图，非白矩形卡）
+    var washSide = align === "right" ? "right" : (align === "center" ? "center" : "left");
+    aralSoftWash(bx, by, bw, bh, 0.42, null, washSide);
+
+    var tx = bx + padX;
+    var baseY = by + padTop + Math.round(fs * 0.78);
+    aralHaloText(numStr, tx, baseY, "900 " + fs + "px " + FONT, col, "left", "alphabetic", 9);
+    if (unitStr) {
+      aralHaloText(unitStr, tx + nw + 12, baseY - 4, "800 " + Math.round(fs * 0.38) + "px " + FONT, AK.ink, "left", "alphabetic", 6.5);
+    }
+    if (labelStr) {
+      ctx.fillStyle = col;
+      ctx.fillRect(tx, baseY + 11, Math.min(220, Math.round(contentW)), 3.5);
+      aralHaloText(labelStr, tx, baseY + 44, "800 30px " + FONT, AK.ink, "left", "alphabetic", 5.5);
+    }
+    ctx.restore();
+  }
+
+  function aralHeadline(mainStr, subStr, x, y, align, accentCol, alpha, size) {
+    // 无白卡深色粗字直锚地图（羽化轻薄底条+锐利光晕+细色线，根治亮底白字发虚与PPT白卡感）
+    if (alpha <= 0.02) return;
+    var fs = size || 48;
+    var col = accentCol || AK.ink;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = "900 " + fs + "px " + FONT;
+    var w1 = ctx.measureText(mainStr).width;
+    ctx.font = "700 28px " + FONT;
+    var w2 = subStr ? ctx.measureText(subStr).width : 0;
+    var padX = 24, padY = 14;
+    var bw = Math.round(Math.max(w1, w2) + padX * 2);
+    var bh = Math.round(subStr ? (fs + 46 + padY * 2) : (fs + padY * 2));
+    var bx = align === "center" ? Math.round(x - bw / 2) : (align === "right" ? Math.round(x - bw) : Math.round(x));
+    var by = Math.round(y - bh / 2);
+    bx = Math.round(clamp(bx, SAFE.x0, SAFE.x1 - bw));
+    by = Math.round(clamp(by, 134, 850 - bh));
+
+    var ruleCol = col === AK.ink ? AK.amberLine : col;
+    var washSide = align === "right" ? "right" : (align === "center" ? "center" : "left");
+    aralSoftWash(bx, by, bw, bh, 0.44, ruleCol, washSide);
+
+    var ta = align === "right" ? "right" : (align === "center" ? "center" : "left");
+    var tx = ta === "right" ? bx + bw - padX : (ta === "center" ? bx + Math.round(bw / 2) : bx + padX);
+    var mainY = subStr ? by + padY + Math.round(fs * 0.48) : by + Math.round(bh / 2) + 1;
+    aralHaloText(mainStr, tx, mainY, "900 " + fs + "px " + FONT, col, ta, "middle", 7.5);
+    if (subStr) {
+      aralHaloText(subStr, tx, by + padY + fs + 28, "700 28px " + FONT, AK.sub, ta, "middle", 5.5);
+    }
+    ctx.restore();
+  }
+
+  // === 写实克制小模型库（返工硬改3：一镜至多一个，写实纪录片版画/工程剖面质感） ===
+  function drawRealisticTrawler(cx, cy, sc) {
+    // 穆伊纳克搁浅锈蚀苏联渔船写实侧视模型（亚像素平滑跟随地图锚点，废除悬空与卡通红白船）
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    // 真实沙地投影与干涸盐滩地平线（无土黄大圆饼）
+    var sh = ctx.createRadialGradient(0, 34, 16, 0, 34, 148);
+    sh.addColorStop(0, "rgba(28,22,16,0.34)");
+    sh.addColorStop(0.65, "rgba(28,22,16,0.14)");
+    sh.addColorStop(1, "rgba(28,22,16,0)");
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(0, 34, 152, 24, 0, 0, 7); ctx.fill();
+    // 细沙脊线
+    ctx.strokeStyle = "rgba(120,98,70,0.45)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-148, 30); ctx.quadraticCurveTo(-50, 22, 48, 32); ctx.quadraticCurveTo(105, 36, 150, 28); ctx.stroke();
+
+    // 微倾搁浅钢质船体（写实铁锈褐渐变+干舷折角+极细钢板缝，无粗黑卡通边）
+    ctx.rotate(-0.075);
+    var hullG = ctx.createLinearGradient(0, -30, 0, 26);
+    hullG.addColorStop(0, "#623D31");
+    hullG.addColorStop(0.42, "#4B291E");
+    hullG.addColorStop(1, "#2A150F");
+    ctx.fillStyle = hullG;
+    ctx.strokeStyle = "rgba(30,18,14,0.65)"; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-124, -14);
+    ctx.quadraticCurveTo(-18, -4, 114, -24);   // 真实老式渔轮低矮修长舷弧
+    ctx.lineTo(132, -30);                      // 锐利船艏柱
+    ctx.quadraticCurveTo(110, 6, 90, 22);      // 船底吃水折线
+    ctx.lineTo(-102, 24);
+    ctx.quadraticCurveTo(-122, 10, -124, -14);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 船壳铁锈斑驳、锚孔与水线氧化带
+    ctx.fillStyle = "rgba(146,64,14,0.40)";
+    ctx.beginPath();
+    ctx.moveTo(-116, 0); ctx.lineTo(108, -8); ctx.lineTo(98, 9); ctx.lineTo(-108, 11); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,237,213,0.22)"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(-118, -10); ctx.quadraticCurveTo(-12, 0, 118, -18); ctx.stroke();
+    // 船头锈蚀锚孔与前甲板护栏细柱
+    ctx.fillStyle = "#1E120E"; ctx.beginPath(); ctx.arc(106, -15, 2.4, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(71,85,105,0.75)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14, -18); ctx.lineTo(118, -32); ctx.stroke();
+    for (var rx = 24; rx <= 108; rx += 16) {
+      var ry0 = lerp(-12, -24, (rx - 14) / 104);
+      ctx.beginPath(); ctx.moveTo(rx, ry0); ctx.lineTo(rx, ry0 - 7); ctx.stroke();
+    }
+    // 船舷舷窗
+    ctx.fillStyle = "#1E293B";
+    [-76, -50, -24, 4].forEach(function (px) {
+      ctx.beginPath(); ctx.arc(px, -6, 2.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.lineWidth = 0.7; ctx.stroke();
+    });
+
+    // 风化钢灰上层驾驶室与舱室（写实层次，极细结构线）
+    var cabG = ctx.createLinearGradient(-66, -58, -66, -12);
+    cabG.addColorStop(0, "#7D8996"); cabG.addColorStop(1, "#475569");
+    ctx.fillStyle = cabG; ctx.strokeStyle = "rgba(31,41,55,0.68)"; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-82, -12); ctx.lineTo(-80, -38); ctx.lineTo(-58, -38);
+    ctx.lineTo(-54, -58); ctx.lineTo(-12, -58); ctx.lineTo(-6, -36);
+    ctx.lineTo(12, -36); ctx.lineTo(14, -12); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // 暗色驾驶窗与锈迹雨檐
+    ctx.fillStyle = "#0F172A";
+    ctx.fillRect(-48, -51, 11, 9); ctx.fillRect(-33, -51, 13, 9);
+    ctx.fillStyle = "#5C3A2E"; ctx.fillRect(-57, -61, 47, 3);
+    // 倾斜旧烟囱
+    ctx.fillStyle = "#3F2B23"; ctx.strokeStyle = "rgba(31,22,18,0.7)"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-69, -38); ctx.lineTo(-74, -72); ctx.lineTo(-60, -72); ctx.lineTo(-57, -38); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 细钢索主桅杆与渔网吊臂
+    ctx.strokeStyle = "#374151"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(36, -16); ctx.lineTo(32, -96); ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(34, -82); ctx.lineTo(94, -52); ctx.stroke();
+    // 细拉索
+    ctx.strokeStyle = "rgba(55,65,81,0.58)"; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(32, -94); ctx.lineTo(122, -28);
+    ctx.moveTo(32, -94); ctx.lineTo(-18, -58);
+    ctx.moveTo(34, -82); ctx.lineTo(86, -20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCottonLedger(cx, cy, sc, p, stamped) {
+    // 写实档案账单+棉田耕作纹（复古羊皮档案纸质，非PPT白卡，废除T恤¥贴纸与购物袋）
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(sc, sc);
+    // 纸页柔和阴影
+    ctx.shadowColor = "rgba(15,23,42,0.22)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#F2EBD9"; ctx.strokeStyle = "#786244"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(-165, -172, 330, 344, 5); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    // 顶部棉田等高沟垄纹理带（精细版画线条，呼应“外汇用账单数字+棉田纹理”）
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(-151, -158, 302, 54, 3); ctx.clip();
+    ctx.fillStyle = "#E5DAC2"; ctx.fillRect(-151, -158, 302, 54);
+    ctx.strokeStyle = "rgba(120,98,68,0.36)"; ctx.lineWidth = 1.1;
+    for (var fi = -170; fi <= 170; fi += 12) {
+      ctx.beginPath(); ctx.moveTo(fi, -158); ctx.lineTo(fi + 34, -104); ctx.stroke();
+    }
+    // 极简棉桃线描纹样（右上角点缀，与左侧标题留足间距）
+    ctx.strokeStyle = "#786244"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(124, -132, 7.5, 0, 7); ctx.arc(133, -135, 7, 0, 7); ctx.arc(129, -125, 7, 0, 7); ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = AK.ink;
+    ctx.fillText("棉花外汇账单 · 1960", -142, -138);
+    ctx.font = "700 14px Consolas,monospace"; ctx.fillStyle = AK.amber;
+    ctx.fillText("COTTON LEDGER // WHITE GOLD", -142, -116);
+
+    // 账目四行（行距宽裕，确保第4行印章绝不压到第2行“出口外汇”！）
+    var rows = [
+      { k: "棉花产量", v: "+320%", c: AK.teal },
+      { k: "出口外汇", v: "账面盈利", c: AK.teal },
+      { k: "棉衣成本", v: "大幅压低", c: AK.amber },
+      { k: "咸海代价", v: "未计入账", c: AK.crimson }
+    ];
+    rows.forEach(function (r, idx) {
+      var ry = -62 + idx * 54;
+      ctx.strokeStyle = "rgba(100,116,139,0.28)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-142, ry + 24); ctx.lineTo(142, ry + 24); ctx.stroke();
+      ctx.font = "700 22px " + FONT; ctx.fillStyle = AK.ink; ctx.textAlign = "left";
+      ctx.fillText(r.k, -140, ry);
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = r.c; ctx.textAlign = "right";
+      ctx.fillText(r.v, 140, ry);
+    });
+
+    // 落锤红笔划掉+印章：严格落在第4行(ry=+100)及下方留白，与第2行“出口外汇”(ry=-8)零重叠！
+    if (stamped) {
+      var sa = ease(seg(p, 0.28, 0.50));
+      if (sa > 0.01) {
+        ctx.save(); ctx.globalAlpha = sa;
+        // 仅划掉第4行「咸海代价」
+        ctx.strokeStyle = AK.crimsonLine; ctx.lineWidth = 5.5; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-142, 100); ctx.lineTo(lerp(-142, 142, sa), 100);
+        ctx.stroke();
+        // 印章落在底部留白区 (y=+134)，绝不遮挡任何一行文字！
+        var scS = lerp(1.32, 1.0, ease(seg(p, 0.42, 0.62)));
+        ctx.translate(64, 134); ctx.rotate(-0.08); ctx.scale(scS, scS);
+        ctx.strokeStyle = AK.crimsonLine; ctx.lineWidth = 3.5;
+        ctx.fillStyle = "rgba(254,242,242,0.92)";
+        ctx.beginPath(); ctx.roundRect(-64, -22, 128, 44, 5); ctx.fill(); ctx.stroke();
+        ctx.font = "900 26px " + FONT; ctx.fillStyle = AK.crimsonLine;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("划 掉", 0, 1);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawDamSection(cx, cy, sc, p, showLevels) {
+    // 科卡拉尔坝工程剖面线条模型（彻底去白底！只留克制写实坝体线条+30m/42m水位线，直锚地图）
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(sc, sc);
+
+    // 极轻无框羽化底雾（仅柔化文字后方纹理，绝无白矩形卡）
+    var fog = ctx.createRadialGradient(0, 10, 40, 0, 10, 270);
+    fog.addColorStop(0, "rgba(248,243,233,0.34)");
+    fog.addColorStop(0.75, "rgba(248,243,233,0.16)");
+    fog.addColorStop(1, "rgba(248,243,233,0)");
+    ctx.fillStyle = fog;
+    ctx.fillRect(-260, -118, 520, 236);
+
+    // 标题眉（无框直锚，左右留足间距）
+    if (showLevels !== false) {
+      aralHaloText("科卡拉尔坝 · 工程剖面", -220, -90, "900 23px " + FONT, AK.ink, "left", "middle", 5.5);
+      aralHaloText("ELEVATION (m)", 220, -90, "800 16px Consolas,monospace", AK.muted, "right", "middle", 4.5);
+    }
+
+    // 剖面绘图区 x:-220..220, y:-62..78
+    var bedY = 64;
+    var y30 = 22, y42 = -36; // 30m 基准线 与 42m 蓄水位线
+    var rise = ease(seg(p, 0.12, 0.72));
+    var curWaterY = lerp(y30, y42, rise);
+
+    // 左侧北咸海蓄水体（通透真实水色渐变，无白底遮挡）
+    var wg = ctx.createLinearGradient(0, curWaterY, 0, bedY);
+    wg.addColorStop(0, "rgba(14,165,233,0.44)");
+    wg.addColorStop(1, "rgba(3,105,161,0.68)");
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(-220, curWaterY);
+    ctx.lineTo(-26, curWaterY);
+    ctx.lineTo(-56, bedY);
+    ctx.lineTo(-220, bedY);
+    ctx.closePath(); ctx.fill();
+
+    // 42m 动态水面线（带白光描边）
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(-220, curWaterY); ctx.lineTo(-26, curWaterY); ctx.stroke();
+    ctx.strokeStyle = AK.blue; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(-220, curWaterY); ctx.lineTo(-26, curWaterY); ctx.stroke();
+
+    // 30m 原水位细虚标尺线
+    ctx.strokeStyle = "rgba(15,23,42,0.55)"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(-220, y30); ctx.lineTo(220, y30); ctx.stroke();
+    ctx.setLineDash([]);
+    if (showLevels !== false) {
+      aralHaloText("42m ↑", -216, y42 - 14, "900 20px Consolas,monospace", AK.blue, "left", "middle", 5);
+      aralHaloText("30m 原水位", -216, y30 - 12, "800 18px " + FONT, AK.ink, "left", "middle", 5);
+    }
+
+    // 右侧南咸海干涸盐滩基线（纯工程细线）
+    ctx.strokeStyle = "#8A5A2B"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(52, 50); ctx.lineTo(220, 50); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 中央梯形土石+混凝土大坝断面（克制写实线条+斜影线，去白卡）
+    ctx.fillStyle = "rgba(71,85,105,0.74)"; ctx.strokeStyle = "#0F172A"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-62, bedY); ctx.lineTo(-22, -52); ctx.lineTo(20, -52); ctx.lineTo(66, bedY);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 坝体斜向工程剖面影线
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-62, bedY); ctx.lineTo(-22, -52); ctx.lineTo(20, -52); ctx.lineTo(66, bedY);
+    ctx.closePath(); ctx.clip();
+    ctx.strokeStyle = "rgba(248,250,252,0.22)"; ctx.lineWidth = 1.1;
+    for (var hx = -90; hx <= 90; hx += 12) {
+      ctx.beginPath(); ctx.moveTo(hx, bedY); ctx.lineTo(hx + 34, -56); ctx.stroke();
+    }
+    ctx.restore();
+    // 坝心防渗黏土芯墙线条
+    ctx.fillStyle = "rgba(30,41,59,0.68)";
+    ctx.beginPath();
+    ctx.moveTo(-14, bedY); ctx.lineTo(-7, -50); ctx.lineTo(7, -50); ctx.lineTo(14, bedY);
+    ctx.closePath(); ctx.fill();
+    // 混凝土溢洪闸墩与升降钢闸门细线
+    ctx.fillStyle = "rgba(226,232,240,0.88)"; ctx.strokeStyle = "#0F172A"; ctx.lineWidth = 1.8;
+    ctx.fillRect(-10, -64, 20, 22); ctx.strokeRect(-10, -64, 20, 22);
+    ctx.strokeStyle = AK.amberLine; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -38); ctx.stroke();
+
+    // 底部工程基岩基准线（纯线条，无灰白底块）
+    ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(-220, bedY); ctx.lineTo(220, bedY); ctx.stroke();
+    ctx.strokeStyle = "#1E293B"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-220, bedY); ctx.lineTo(220, bedY); ctx.stroke();
+
+    // 清晰深色无框分区标注（左/中/右拉足间距，绝不贴字撞字）
+    var fsB = showLevels !== false ? 19 : 20;
+    aralHaloText("北咸海 · 蓄水", -220, 94, "800 " + fsB + "px " + FONT, AK.teal, "left", "middle", 5);
+    aralHaloText("13km 坝体", 0, 94, "800 " + fsB + "px " + FONT, AK.ink, "center", "middle", 5);
+    aralHaloText("南咸海 · 干涸", 220, 94, "800 " + fsB + "px " + FONT, AK.crimson, "right", "middle", 5);
+    ctx.restore();
+  }
+
+  function drawSaltStrataPlate(cx, cy, sc, p) {
+    // 无白卡湖底盐漠地层剖面线条图（直锚地图，去白矩形框）
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(sc, sc);
+    aralSoftWash(-210, -86, 420, 172, 0.36, null, "left");
+    aralHaloText("干涸湖底盐漠剖面", -190, -62, "900 24px " + FONT, AK.ink, "left", "middle", 5.5);
+
+    var layers = [
+      { y: -38, h: 26, fill: "rgba(241,245,249,0.88)", stroke: "#64748B", name: "白色盐壳结晶", col: AK.ink },
+      { y: -12, h: 32, fill: "rgba(214,197,179,0.88)", stroke: "#92400E", name: "农药残留淤泥", col: AK.crimson },
+      { y: 20,  h: 44, fill: "rgba(196,172,138,0.88)", stroke: "#786244", name: "干涸古湖底黏土", col: AK.amber }
+    ];
+    layers.forEach(function (ly, i) {
+      var a = seg(p, 0.1 + i * 0.16, 0.28 + i * 0.16);
+      ctx.fillStyle = ly.fill; ctx.fillRect(-190, ly.y, 166, ly.h);
+      ctx.strokeStyle = ly.stroke; ctx.lineWidth = 1.4; ctx.strokeRect(-190, ly.y, 166, ly.h);
+      if (a > 0.02) {
+        ctx.save(); ctx.globalAlpha = a;
+        var my = ly.y + ly.h / 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(-24, my); ctx.lineTo(14, my); ctx.stroke();
+        ctx.strokeStyle = ly.col; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-24, my); ctx.lineTo(14, my); ctx.stroke();
+        aralHaloText(ly.name, 22, my + 1, "800 22px " + FONT, ly.col, "left", "middle", 5);
+        ctx.restore();
+      }
+    });
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // 18 个 EP12 返工镜头组件（统一地图+统一锚点系+证据节点连线+无白卡锁屏深色粗字）
+  // ============================================================================
+
+  // 1-1 钩子船：沙漠渔船 150km（渔船锚定穆伊纳克不悬空、无白卡、大字标签手机可读）
+  DRAW.aral_ship_hook = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.85, "hist");
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.90, "active");
+    aralChain(0, seg(p, 0.04, 0.24), AK.crimsonLine);
+
+    // 写实锈蚀苏联渔船模型：直接锚定在穆伊纳克地理坐标位置（不悬空，跟随地图亚像素平滑移动）
+    var mp = mapProject(ARAL_GEO.MOYNAQ);
+    var ba = ease(seg(p, 0.04, 0.22));
+    ctx.save(); ctx.globalAlpha = ba;
+    drawRealisticTrawler(mp.x - 10, mp.y - 30, 1.05);
+    ctx.restore();
+
+    // 锁屏坐标地标引线：穆伊纳克锚点连到左侧固定大字标签（绝不穿船身）
+    aralAnchorTag(ARAL_GEO.MOYNAQ, 120, 710, "穆伊纳克 · 沙漠腹地", "昔日咸海南岸第一渔港", AK.amberLine, ease(seg(p, 0.14, 0.34)), [-6, 12]);
+
+    // cue 2：无框大字 150 km（锁屏右上安全区，去白卡直锚地图，淡入一次静止）
+    aralHeroNum("150", "km", "离最近的水面", 1210, 420, "left", AK.amber, ease(seg(p, 0.42, 0.58)), 142);
+    aralChrome(0, 0);
+  };
+
+  // 1-2 海退走 + 便宜棉T账单（承接1-1穆伊纳克渔船自然淡出不突兀消失 + 真实岸线收缩 + 棉田账单）
+  DRAW.aral_recede_bill = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.85, "hist");
+    var rec = ease(seg(p, 0.04, 0.44));
+    aralWaterShore(ARAL_GEO.SOUTH_1987, (1 - rec * 0.6) * 0.78, "active");
+    aralWaterShore(ARAL_GEO.SOUTH_1998, seg(rec, 0.22, 0.78) * 0.72, "active");
+    aralWaterShore(ARAL_GEO.WEST_2007, seg(rec, 0.48, 1.0) * 0.92, "active");
+    aralChain(1, seg(p, 0.05, 0.32), AK.amberLine);
+
+    // 承接1-1同坐标渔船，随湖岸退去自然淡出（彻底消除1-1→1-2转场渔船突兀消失）
+    var shipFade = 1 - ease(seg(p, 0.22, 0.44));
+    if (shipFade > 0.02) {
+      var mp = mapProject(ARAL_GEO.MOYNAQ);
+      ctx.save(); ctx.globalAlpha = shipFade;
+      drawRealisticTrawler(mp.x - 10, mp.y - 30, 1.05);
+      ctx.restore();
+    }
+
+    // 00:08 阶段：无白卡深色粗字标题（绝不发虚）
+    var h1 = ease(seg(p, 0.06, 0.20)) * (1 - ease(seg(p, 0.42, 0.52)));
+    aralHeadline("海，自己退走了", "1960 → 2007 真实湖岸持续收缩", 130, 390, "left", AK.ink, h1, 48);
+
+    // 00:12-18 阶段：写实棉田账单（无T恤电商贴纸）+ 深色问句
+    var ba = ease(seg(p, 0.44, 0.58));
+    if (ba > 0.02) {
+      ctx.save(); ctx.globalAlpha = ba;
+      drawCottonLedger(1460, 395, 1.04, p, false);
+      ctx.restore();
+      aralHeadline("便宜棉 T 恤的代价", "这笔账，谁来付？", 1460, 695, "center", AK.crimson, ba, 46);
+    }
+    aralChrome(0, 1);
+  };
+
+  // 1-3 北咸海伏笔
+  DRAW.aral_north_tease = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.75, "hist");
+    aralWaterShore(ARAL_GEO.NORTH_2008, ease(seg(p, 0.10, 0.48)), "active");
+    aralChain(1, 1.0, AK.teal);
+    // 虚线伏笔引向北咸海
+    var p0 = mapProject(ARAL_NODES[1].ll), pN = mapProject(ARAL_GEO.NORTH_CENTER);
+    var tp = ease(seg(p, 0.14, 0.52));
+    ctx.save();
+    ctx.strokeStyle = AK.teal; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(lerp(p0.x, pN.x, tp), lerp(p0.y, pN.y, tp)); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    aralAnchorTag(ARAL_GEO.NORTH_CENTER, 1260, 215, "北咸海 · 反转伏笔", "几十年后，又活过来了", AK.teal, ease(seg(p, 0.24, 0.48)));
+    aralHeadline("同一片海的北边", "为什么几十年后又活过来了？", 960, 745, "center", AK.ink, ease(seg(p, 0.36, 0.60)), 46);
+    aralChrome(0, 1);
+  };
+
+  // 2-1 世界第四大湖 68,000km² & 三万人饭碗
+  DRAW.aral_flyin_origin = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, ease(seg(p, 0.08, 0.35)), "active");
+    aralChain(2, seg(p, 0.06, 0.30), AK.blue);
+    // 国家标注锁屏固定坐标，不随地图跳动
+    aralAnchorTag([60.6, 47.0], 1320, 165, "哈萨克斯坦", "KAZAKHSTAN", AK.muted, ease(seg(p, 0.08, 0.24)));
+    aralAnchorTag([59.2, 43.2], 1320, 715, "乌兹别克斯坦", "UZBEKISTAN", AK.muted, ease(seg(p, 0.14, 0.30)));
+
+    // 阶段1：68,000 km²（只出现一次，无白卡直锚地图）
+    var a1 = ease(seg(p, 0.30, 0.42)) * (1 - ease(seg(p, 0.58, 0.66)));
+    aralHeroNum("68,000", "km²", "世界第四大湖 · 1960", 130, 440, "left", AK.amber, a1, 112);
+
+    // 阶段2：30,000 人（只出现一次，无白卡直锚地图）
+    var a2 = ease(seg(p, 0.62, 0.74));
+    if (a2 > 0.02) {
+      aralAnchorTag(ARAL_GEO.ARALSK, 1320, 275, "阿拉尔斯克港", "北岸渔业重镇", AK.blue, a2);
+      aralAnchorTag(ARAL_GEO.MOYNAQ, 1320, 595, "穆伊纳克港", "南岸渔业重镇", AK.blue, a2);
+      aralHeroNum("30,000", "人", "渔业饭碗 · 约一座县城", 130, 440, "left", AK.teal, a2, 112);
+    }
+    aralChrome(1, 2);
+  };
+
+  // 2-2 两河改道浇棉花（无白卡直锚地图 + 写实细水系 + 放大手机可读引线标签）
+  DRAW.aral_river_divert = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.82, "hist");
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.85, "active");
+    aralChain(3, seg(p, 0.05, 0.30), AK.amberLine);
+
+    // 两条母亲河细线水系
+    var rp = ease(seg(p, 0.04, 0.42));
+    aralRiver(ARAL_GEO.SYR_DARYA, rp, AK.blue, 4.5, true);
+    aralRiver(ARAL_GEO.AMU_DARYA, rp, AK.blue, 4.5, true);
+    aralAnchorTag([63.5, 45.65], 1360, 148, "锡尔河 · SYR DARYA", "北侧主要入湖水源", AK.blue, ease(seg(p, 0.14, 0.32)));
+    aralAnchorTag([61.4, 41.7], 1320, 665, "阿姆河 · AMU DARYA", "南侧主要入湖水源", AK.blue, ease(seg(p, 0.20, 0.38)));
+
+    // 改道灌溉渠（琥珀细线向外抽水）+ 无白卡标题与大字标签（绝无购物袋图标！）
+    var cp = ease(seg(p, 0.38, 0.86));
+    if (cp > 0.02) {
+      ARAL_GEO.CANALS.forEach(function (cPath) {
+        aralRiver(cPath, cp, AK.amberLine, 3.2, true);
+      });
+      var ma = ease(seg(p, 0.46, 0.66));
+      aralHeadline("1960s 两河改道浇棉田", "截断入湖命脉 · 棉花出口换外汇", 130, 355, "left", AK.amber, ma, 44);
+      aralAnchorTag([59.45, 41.90], 130, 560, "灌溉总干渠", "河水被抽往沙漠棉田", AK.amberLine, ma);
+    }
+    aralChrome(1, 3);
+  };
+
+  // 2-3 账面盈利，计划书没算湖的代价
+  DRAW.aral_ledger_blindspot = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.82, "hist");
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.72, "active");
+    aralChain(3, 1.0, AK.crimsonLine);
+
+    var la = ease(seg(p, 0.05, 0.22));
+    ctx.save(); ctx.globalAlpha = la;
+    drawCottonLedger(420, 480, 1.08, p, false);
+    ctx.restore();
+
+    var da = ease(seg(p, 0.48, 0.68));
+    if (da > 0.02) {
+      var pt = mapProject(ARAL_GEO.ARAL);
+      ctx.save(); ctx.globalAlpha = da;
+      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 4; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(600, 588); ctx.lineTo(lerp(600, pt.x, da), lerp(588, pt.y, da)); ctx.stroke();
+      ctx.strokeStyle = AK.crimsonLine; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(600, 588); ctx.lineTo(lerp(600, pt.x, da), lerp(588, pt.y, da)); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+      aralHeadline("只算了棉花产量", "没算湖的代价", 1420, 455, "center", AK.crimson, da, 48);
+    }
+    aralChrome(1, 3);
+  };
+
+  // 3-1 1987 裂成南北两半
+  DRAW.aral_split_1987 = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.75, "hist");
+    aralWaterShore(ARAL_GEO.NORTH_1987, 0.90, "active");
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.78, "active");
+    aralChain(4, seg(p, 0.06, 0.30), AK.crimsonLine);
+
+    var fp = ease(seg(p, 0.22, 0.62));
+    var pA = mapProject([59.55, 46.12]), pB = mapProject([61.25, 46.06]);
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 6; ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(lerp(pA.x, pB.x, fp), lerp(pA.y, pB.y, fp)); ctx.stroke();
+    ctx.strokeStyle = AK.crimsonLine; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(lerp(pA.x, pB.x, fp), lerp(pA.y, pB.y, fp)); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    aralHeroNum("1987", "年", "咸海拦腰裂成南北两半", 130, 340, "left", AK.amber, ease(seg(p, 0.06, 0.26)), 118);
+    aralAnchorTag(ARAL_GEO.NORTH_CENTER, 1300, 210, "北咸海（小咸海）", "独立于南侧盆地", AK.teal, ease(seg(p, 0.34, 0.56)));
+    aralAnchorTag(ARAL_GEO.SOUTH_CENTER, 1300, 610, "南咸海（大咸海）", "继续加速蒸发", AK.crimsonLine, ease(seg(p, 0.42, 0.64)));
+    aralChrome(2, 4);
+  };
+
+  // 3-2 年表翻牌：1998-2007 跌到不到一成（彻底砍掉PPT白卡！细线直接生长在地图上+年代节点落点）
+  DRAW.aral_collapse_curve = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.78, "hist");
+    // 真实年代岸线动画收缩：1987 -> 1998 -> 2007
+    if (p < 0.34) {
+      aralWaterShore(ARAL_GEO.NORTH_1987, 0.88, "active");
+      aralWaterShore(ARAL_GEO.SOUTH_1987, 0.78, "active");
+    } else if (p < 0.64) {
+      aralWaterShore(ARAL_GEO.NORTH_2003, 0.88, "active");
+      aralWaterShore(ARAL_GEO.SOUTH_1998, 0.82, "active");
+    } else {
+      aralWaterShore(ARAL_GEO.NORTH_2008, 0.90, "active");
+      aralWaterShore(ARAL_GEO.WEST_2007, 0.88, "active");
+      aralWaterShore(ARAL_GEO.EAST_2007, 0.76, "active");
+    }
+    aralChain(4, 1.0, AK.crimsonLine);
+
+    // 右侧无框地图叠加细线面积曲线（零白矩形卡！轻羽化底雾+坐标网格+渐暗面积填充+年代节点落点）
+    var ca = ease(seg(p, 0.05, 0.20));
+    var gx0 = 1140, gx1 = 1768, gy0 = 288, gy1 = 672;
+    ctx.save(); ctx.globalAlpha = ca;
+
+    // 极轻无边框羽化微雾（绝无白色矩形框，沙漠地图通透可见）
+    var fog = ctx.createRadialGradient((gx0 + gx1) / 2, (gy0 + gy1) / 2, 60, (gx0 + gx1) / 2, (gy0 + gy1) / 2, 440);
+    fog.addColorStop(0, "rgba(248,243,233,0.34)");
+    fog.addColorStop(0.70, "rgba(248,243,233,0.16)");
+    fog.addColorStop(1, "rgba(248,243,233,0)");
+    ctx.fillStyle = fog;
+    ctx.fillRect(gx0 - 95, gy0 - 115, (gx1 - gx0) + 145, (gy1 - gy0) + 190);
+
+    aralHaloText("咸海水面面积坍塌", gx0, gy0 - 78, "900 34px " + FONT, AK.ink, "left", "middle", 6.5);
+    aralHaloText("1960 基准 68,000 km² = 100%", gx0, gy0 - 40, "700 22px " + FONT, AK.sub, "left", "middle", 5);
+
+    // 细网格线与深色L坐标轴
+    ctx.strokeStyle = "rgba(15,23,42,0.22)"; ctx.lineWidth = 1.3; ctx.setLineDash([5, 5]);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+      var yy = Math.round(lerp(gy1, gy0, f));
+      ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke();
+      aralHaloText(Math.round(f * 100) + "%", gx0 - 14, yy + 1, "800 20px Consolas,monospace", AK.ink, "right", "middle", 4.5);
+    });
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy1); ctx.lineTo(gx1, gy1); ctx.stroke();
+    ctx.strokeStyle = "rgba(15,23,42,0.68)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy1); ctx.lineTo(gx1, gy1); ctx.stroke();
+
+    var pts = [
+      { u: 0.00, v: 1.00, yr: "1960", lb: "" },
+      { u: 0.52, v: 0.62, yr: "1987", lb: "62%" },
+      { u: 0.76, v: 0.42, yr: "1998", lb: "42%" },
+      { u: 1.00, v: 0.09, yr: "2007", lb: "<10%" }
+    ];
+    var prog = ease(seg(p, 0.12, 0.80));
+    var curPts = [];
+    for (var i = 0; i < pts.length; i++) {
+      var px = lerp(gx0, gx1, pts[i].u), py = lerp(gy1, gy0, pts[i].v);
+      if (pts[i].u <= prog) curPts.push({ x: px, y: py });
+      else if (i > 0 && pts[i - 1].u < prog) {
+        var f2 = (prog - pts[i - 1].u) / (pts[i].u - pts[i - 1].u);
+        curPts.push({ x: lerp(lerp(gx0, gx1, pts[i - 1].u), px, f2), y: lerp(lerp(gy1, gy0, pts[i - 1].v), py, f2) });
+        break;
+      }
+    }
+    if (curPts.length >= 2) {
+      var ag = ctx.createLinearGradient(0, gy0, 0, gy1);
+      ag.addColorStop(0, "rgba(185,28,28,0.22)"); ag.addColorStop(1, "rgba(185,28,28,0.02)");
+      ctx.fillStyle = ag; ctx.beginPath();
+      ctx.moveTo(curPts[0].x, gy1);
+      curPts.forEach(function (q) { ctx.lineTo(q.x, q.y); });
+      ctx.lineTo(curPts[curPts.length - 1].x, gy1); ctx.closePath(); ctx.fill();
+      // 细线带白光底层，地图上清晰生长
+      ctx.strokeStyle = "rgba(255,255,255,0.82)"; ctx.lineWidth = 7.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      curPts.forEach(function (q, idx) { if (idx === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+      ctx.stroke();
+      ctx.strokeStyle = AK.crimsonLine; ctx.lineWidth = 3.8;
+      ctx.beginPath();
+      curPts.forEach(function (q, idx) { if (idx === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+      ctx.stroke();
+    }
+    pts.forEach(function (pt) {
+      var px = Math.round(lerp(gx0, gx1, pt.u)), py = Math.round(lerp(gy1, gy0, pt.v));
+      // 垂直细落点线
+      if (prog >= pt.u - 0.01 && pt.u > 0) {
+        ctx.strokeStyle = "rgba(15,23,42,0.28)"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.moveTo(px, py + 8); ctx.lineTo(px, gy1); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      aralHaloText(pt.yr, px, gy1 + 30, "800 22px Consolas,monospace", AK.ink, "center", "middle", 5);
+      if (prog >= pt.u - 0.01) {
+        ctx.fillStyle = pt.yr === "2007" ? AK.crimsonLine : AK.amberLine;
+        ctx.beginPath(); ctx.arc(px, py, pt.yr === "2007" ? 9 : 6.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.6; ctx.stroke();
+        if (pt.lb) {
+          var isEnd = pt.yr === "2007";
+          aralHaloText(
+            pt.lb,
+            isEnd ? px - 14 : px + 4,
+            py - (isEnd ? 36 : 24),
+            "900 " + (isEnd ? "40px " : "25px ") + FONT,
+            isEnd ? AK.crimson : AK.ink,
+            isEnd ? "right" : "center",
+            "middle",
+            isEnd ? 7 : 5.5
+          );
+        }
+      }
+    });
+    ctx.restore();
+    aralChrome(2, 4);
+  };
+
+  // 3-3 2014 东盆地干透 + 60,000km² 咸海沙漠
+  DRAW.aral_dry_2014 = function (p, t) {
+    aralBg(p, t);
+    var splitX = Math.round(lerp(W * 0.72, W * 0.28, ease(seg(p, 0.08, 0.54))));
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, splitX, H); ctx.clip();
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.80, "active");
+    ctx.restore();
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.85, "active");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.88, "active");
+    aralChain(4, 1.0, AK.amberLine);
+
+    // 清晰卷帘细线 + 顶部无白卡深色对比标签
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(splitX, 130); ctx.lineTo(splitX, H - 155); ctx.stroke();
+    ctx.strokeStyle = AK.ink; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(splitX, 130); ctx.lineTo(splitX, H - 155); ctx.stroke();
+    aralHaloText("1960 水面", splitX - 16, 168, "900 24px " + FONT, AK.blue, "right", "middle", 5.5);
+    aralHaloText("2014 干透盐漠", splitX + 16, 168, "900 24px " + FONT, AK.amber, "left", "middle", 5.5);
+    ctx.restore();
+
+    var da = ease(seg(p, 0.46, 0.64));
+    if (da > 0.02) {
+      aralHeroNum("60,000", "km²", "咸海沙漠 · 2014 东盆地首次干透", 1120, 350, "left", AK.amber, da, 108);
+      ctx.save(); ctx.globalAlpha = da;
+      drawSaltStrataPlate(1355, 650, 1.05, seg(p, 0.48, 0.92));
+      ctx.restore();
+    }
+    aralChrome(2, 4);
+  };
+
+  // 3-4 反直觉问题（真实南岸干涸轮廓 vs 北岸蓝水，无白卡无粉圈）
+  DRAW.aral_paradox_question = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.70, "hist");
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.85, "dry");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.94, "active");
+    aralChain(5, seg(p, 0.08, 0.44), AK.teal);
+
+    aralAnchorTag(ARAL_GEO.NORTH_CENTER, 1280, 215, "北咸海", "偏偏被救活了", AK.teal, ease(seg(p, 0.24, 0.46)));
+    aralAnchorTag(ARAL_GEO.SOUTH_CENTER, 1280, 610, "南咸海", "继续干涸成沙漠", AK.crimsonLine, ease(seg(p, 0.14, 0.36)));
+    aralHeadline("同样被截断了河水", "为什么有人偏偏把其中一半救活了？", 130, 445, "left", AK.ink, ease(seg(p, 0.26, 0.48)), 44);
+    aralChrome(2, 5);
+  };
+
+  // 4-1 盐度飙升 >100g/L（彻底去白矩形卡！无框对比柱直锚地图）
+  DRAW.aral_salinity_spike = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.85, "dry");
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.88, "active");
+    aralChain(6, seg(p, 0.06, 0.32), AK.crimsonLine);
+
+    var ca = ease(seg(p, 0.08, 0.24));
+    var cx0 = 1160, cy0 = 190, cw = 620, ch = 530;
+    ctx.save(); ctx.globalAlpha = ca;
+    var fog = ctx.createRadialGradient(cx0 + cw / 2, cy0 + ch / 2, 50, cx0 + cw / 2, cy0 + ch / 2, 380);
+    fog.addColorStop(0, "rgba(248,243,233,0.34)");
+    fog.addColorStop(0.75, "rgba(248,243,233,0.14)");
+    fog.addColorStop(1, "rgba(248,243,233,0)");
+    ctx.fillStyle = fog; ctx.fillRect(cx0 - 40, cy0 - 30, cw + 80, ch + 60);
+
+    aralHaloText("南咸海含盐量飙升", cx0 + 24, cy0 + 40, "900 34px " + FONT, AK.ink, "left", "middle", 6.5);
+    var baseY = cy0 + 402, topY = cy0 + 128, span = baseY - topY;
+    var prog = ease(seg(p, 0.16, 0.70));
+
+    var hSea = Math.round(span * 0.32);
+    ctx.fillStyle = "rgba(3,105,161,0.84)"; ctx.fillRect(cx0 + 100, baseY - hSea, 128, hSea);
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.strokeRect(cx0 + 100, baseY - hSea, 128, hSea);
+    aralHaloText("35 g/L", cx0 + 164, baseY - hSea - 26, "900 32px Consolas,monospace", AK.blue, "center", "middle", 6);
+    aralHaloText("正常海水", cx0 + 164, baseY + 34, "800 26px " + FONT, AK.ink, "center", "middle", 5.5);
+
+    var hAral = Math.round(span * lerp(0.10, 0.94, prog));
+    ctx.fillStyle = "rgba(185,28,28,0.86)"; ctx.fillRect(cx0 + 355, baseY - hAral, 128, hAral);
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.strokeRect(cx0 + 355, baseY - hAral, 128, hAral);
+    if (prog > 0.58) {
+      aralHaloText(">100 g/L", cx0 + 419, baseY - hAral - 28, "900 42px Consolas,monospace", AK.crimson, "center", "middle", 7);
+    }
+    aralHaloText("南咸海（约 3 倍）", cx0 + 419, baseY + 34, "800 26px " + FONT, AK.ink, "center", "middle", 5.5);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(cx0 + 48, baseY); ctx.lineTo(cx0 + cw - 48, baseY); ctx.stroke();
+    ctx.strokeStyle = AK.ink; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(cx0 + 48, baseY); ctx.lineTo(cx0 + cw - 48, baseY); ctx.stroke();
+
+    var fa = ease(seg(p, 0.62, 0.78));
+    if (fa > 0.02) {
+      ctx.globalAlpha = fa;
+      aralSoftWash(cx0 + 80, cy0 + 462, cw - 160, 52, 0.48, AK.crimsonLine, "center");
+      aralHaloText("本土鱼类大批绝迹", cx0 + cw / 2, cy0 + 487, "900 30px " + FONT, AK.crimson, "center", "middle", 6);
+    }
+    ctx.restore();
+    aralChrome(3, 6);
+  };
+
+  // 4-2 盐尘与农药吹回农田村庄（彻底删除几何虚线圈！改真实湖岸/盐漠范围+风向细线/尘粒沿线吹向农田村庄）
+  DRAW.aral_salt_dust = function (p, t) {
+    aralBg(p, t);
+    // 真实古湖盆干涸盐漠范围（柔和实边非虚线圈）+ 残余真实水体（清晰露出干透盐漠）
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.90, "saltbasin");
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.90, "active");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.90, "active");
+    aralChain(6, 1.0, AK.amberLine);
+
+    // 干涸东/南盐漠地表细盐碱颗粒纹理（锚定真实暴露湖底范围，无几何圆罩）
+    ctx.save();
+    for (var si = 0; si < 42; si++) {
+      var slon = 59.35 + rnd(si * 7 + 1) * 1.85;
+      var slat = 44.05 + rnd(si * 13 + 3) * 1.55;
+      var spt = mapProject([slon, slat]);
+      ctx.fillStyle = si % 3 === 0 ? "rgba(255,251,235,0.52)" : "rgba(180,83,9,0.22)";
+      ctx.beginPath(); ctx.arc(spt.x, spt.y, 1.6 + rnd(si * 5) * 2.0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+
+    // 多股真实风向细曲线 + 沿线飘移盐尘粒子（从暴露盐漠吹向周边农田、牧场、村庄）
+    var windStreams = [
+      { from: [60.20, 45.35], ctrl: [58.75, 44.65], to: [57.60, 43.45] },
+      { from: [59.85, 44.90], ctrl: [58.55, 44.15], to: [57.85, 43.05] },
+      { from: [60.45, 44.95], ctrl: [59.85, 43.65], to: [59.15, 42.45] },
+      { from: [60.05, 44.50], ctrl: [59.55, 43.40], to: [58.85, 42.55] },
+      { from: [60.75, 44.85], ctrl: [61.25, 43.75], to: [61.45, 42.65] },
+      { from: [60.40, 44.30], ctrl: [60.85, 43.45], to: [61.15, 42.40] }
+    ];
+    var wp = ease(seg(p, 0.08, 0.78));
+    function quadPt(a, c, b, u) {
+      var inv = 1 - u;
+      return {
+        x: inv * inv * a.x + 2 * inv * u * c.x + u * u * b.x,
+        y: inv * inv * a.y + 2 * inv * u * c.y + u * u * b.y
+      };
+    }
+    windStreams.forEach(function (ws, idx) {
+      var p0 = mapProject(ws.from), pc = mapProject(ws.ctrl), p1 = mapProject(ws.to);
+      var steps = 24, maxS = Math.max(2, Math.floor(steps * wp));
+      ctx.save();
+      // 柔和盐尘薄烟痕（细轻羽化，不画粗硬管）
+      var g = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+      g.addColorStop(0, "rgba(180,83,9,0.04)");
+      g.addColorStop(0.30, "rgba(180,83,9,0.18)");
+      g.addColorStop(0.75, "rgba(180,83,9,0.12)");
+      g.addColorStop(1, "rgba(180,83,9,0.02)");
+      ctx.strokeStyle = g; ctx.lineWidth = 18; ctx.lineCap = "round";
+      ctx.beginPath();
+      for (var k = 0; k <= maxS; k++) {
+        var q = quadPt(p0, pc, p1, (k / steps));
+        if (k === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+
+      // 细风向流线
+      ctx.strokeStyle = "rgba(138,59,8,0.82)"; ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      for (var k2 = 0; k2 <= maxS; k2++) {
+        var q2 = quadPt(p0, pc, p1, (k2 / steps));
+        if (k2 === 0) ctx.moveTo(q2.x, q2.y); else ctx.lineTo(q2.x, q2.y);
+      }
+      ctx.stroke();
+
+      // 末端克制小风向箭羽
+      if (wp > 0.25) {
+        var qTip = quadPt(p0, pc, p1, wp);
+        var qPre = quadPt(p0, pc, p1, Math.max(0, wp - 0.05));
+        var ang = Math.atan2(qTip.y - qPre.y, qTip.x - qPre.x);
+        ctx.strokeStyle = AK.amber; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(qTip.x - Math.cos(ang - 0.5) * 10, qTip.y - Math.sin(ang - 0.5) * 10);
+        ctx.lineTo(qTip.x, qTip.y);
+        ctx.lineTo(qTip.x - Math.cos(ang + 0.5) * 10, qTip.y - Math.sin(ang + 0.5) * 10);
+        ctx.stroke();
+      }
+
+      // 沿风向细线飘移的盐尘微粒（连续流动感）
+      for (var d = 0; d < 8; d++) {
+        var ph = (t * 0.34 + idx * 0.17 + d / 8) % 1;
+        if (ph > wp) continue;
+        var dp = quadPt(p0, pc, p1, ph);
+        var spread = (rnd(idx * 31 + d * 11) - 0.5) * 18 * (0.3 + ph);
+        var alphaD = Math.sin(ph * Math.PI) * 0.85;
+        ctx.fillStyle = d % 2 === 0 ? "rgba(255,248,230," + alphaD.toFixed(2) + ")" : "rgba(146,64,14," + (alphaD * 0.82).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(dp.x + spread, dp.y + spread * 0.5, 2.2 + rnd(d * 7 + idx) * 2.2, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 放大手机可读锁屏标注（去白卡）
+    var la = ease(seg(wp, 0.38, 0.78));
+    aralAnchorTag([57.60, 43.45], 120, 520, "周边牧场绿洲", "盐碱沉积退化", AK.amberLine, la);
+    aralAnchorTag([59.15, 42.45], 630, 742, "下游灌溉农田", "农药残留回灌", AK.amberLine, la);
+    aralAnchorTag([61.45, 42.65], 1360, 675, "盆地周边村庄", "季风含盐沙尘", AK.amberLine, la);
+
+    // 标题放右上开阔沙地，无白卡
+    aralHeadline("盐尘 + 农药残留", "随季风吹回周边农田与村庄", 1790, 210, "right", AK.ink, ease(seg(p, 0.10, 0.30)), 48);
+    aralChrome(3, 6);
+  };
+
+  // 4-3 穆伊纳克船坟场（单艘写实锈船锚定穆伊纳克位置 + 红线绝不穿船身 + 无白卡深色粗字）
+  DRAW.aral_ship_graveyard = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.78, "hist");
+    aralWaterShore(ARAL_GEO.WEST_2007, 0.85, "active");
+    aralChain(6, 1.0, AK.crimsonLine);
+
+    // 写实锈蚀渔船模型：锚定穆伊纳克港南岸沙地（不悬空，跟随地图平滑移动）
+    var mp = mapProject(ARAL_GEO.MOYNAQ);
+    var ma = ease(seg(p, 0.05, 0.22));
+    ctx.save(); ctx.globalAlpha = ma;
+    drawRealisticTrawler(mp.x - 14, mp.y - 30, 1.08);
+    ctx.restore();
+
+    // 穆伊纳克标签放右上侧，引线锚点落于船头右下方沙岸（100% 避开船身，零穿船！）
+    aralAnchorTag(ARAL_GEO.MOYNAQ, 1210, 200, "穆伊纳克船坟场", "距现今水边 150 km · 三万人失渔", AK.crimsonLine, ease(seg(p, 0.14, 0.34)), [120, 8]);
+
+    // cue 39-40 落锤句（无白卡深色粗字，01:52 清晰不发虚）
+    aralHeadline("便宜衣服的账", "最后是这些人替所有人付的", 1210, 520, "left", AK.crimson, ease(seg(p, 0.54, 0.72)), 48);
+    aralChrome(3, 6);
+  };
+
+  // 5-1 科卡拉尔坝（大坝剖面去白底只留克制写实线条+30m/42m水位线，2005年无白卡直锚）
+  DRAW.aral_kokaral_dam = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.70, "hist");
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.65, "dry");
+    aralWaterShore(ARAL_GEO.NORTH_2003, 0.75, "hist");
+    aralWaterShore(ARAL_GEO.NORTH_2008, ease(seg(p, 0.14, 0.75)) * 0.94, "active");
+    aralChain(7, seg(p, 0.05, 0.34), AK.amberLine);
+
+    // 真实科卡拉尔坝地图红金工程线（精确压在卫星图北咸海南口）
+    var dA = mapProject(ARAL_GEO.KOK_A), dB = mapProject(ARAL_GEO.KOK_B);
+    ctx.save();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 8.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(dA.x, dA.y); ctx.lineTo(dB.x, dB.y); ctx.stroke();
+    ctx.strokeStyle = AK.amberLine; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(dA.x, dA.y); ctx.lineTo(dB.x, dB.y); ctx.stroke();
+    ctx.restore();
+
+    aralAnchorTag(ARAL_GEO.KOK_MID, 130, 560, "科卡拉尔坝址", "单独围住北咸海蓄水", AK.amberLine, ease(seg(p, 0.16, 0.36)));
+    aralHeroNum("2005", "年", "筑起科卡拉尔坝", 130, 325, "left", AK.amber, ease(seg(p, 0.06, 0.24)), 114);
+
+    // 写实工程坝体剖面线条+30m/42m水位线（去白底直锚右侧地图）
+    var ma = ease(seg(p, 0.18, 0.38));
+    ctx.save(); ctx.globalAlpha = ma;
+    drawDamSection(1475, 490, 1.24, p, true);
+    ctx.restore();
+    aralChrome(4, 7);
+  };
+
+  // 5-2 北咸海三项指标逆转（彻底砍白卡！三组无框大字直锚地图，数字与箭头严格分离）
+  DRAW.aral_recovery_trio = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.NORTH_2003, 0.78, "hist");
+    aralWaterShore(ARAL_GEO.NORTH_2008, ease(seg(p, 0.06, 0.65)) * 0.96, "active");
+    aralChain(8, seg(p, 0.04, 0.28), AK.teal);
+
+    // 顶部简洁锚点说明（绝不压盖北咸海）
+    aralAnchorTag(ARAL_GEO.NORTH_CENTER, 1300, 195, "北咸海 · 水面回涨", "2005 建坝后持续恢复", AK.teal, ease(seg(p, 0.06, 0.22)));
+
+    // 三项无框大字指标（按口播 cue44/45/46 逐个淡入后静止，零白矩形卡，数字与箭头分离）
+    var items = [
+      { a0: 0.04, a1: 0.18, label: "北咸海水位", from: "30m",   to: "42m",   sub: "蓄水回升",   col: AK.blue },
+      { a0: 0.34, a1: 0.48, label: "平均含盐度", from: "30g/L", to: "8g/L",  sub: "重回淡水区", col: AK.teal },
+      { a0: 0.64, a1: 0.78, label: "本土鱼类",   from: "1种",   to: "20+种", sub: "渔场重启",   col: AK.amber }
+    ];
+    var bw = 510, gap = 42, totalW = bw * 3 + gap * 2;
+    var x0 = Math.round((W - totalW) / 2), y0 = 585, bh = 225;
+    items.forEach(function (it, i) {
+      var a = ease(seg(p, it.a0, it.a1));
+      if (a <= 0.02) return;
+      var bx = x0 + i * (bw + gap);
+      ctx.save(); ctx.globalAlpha = a;
+      // 轻薄羽化底条（非白矩形卡）+ 顶部色细线
+      aralSoftWash(bx, y0, bw, bh, 0.44, it.col, "left");
+
+      aralHaloText(it.label, bx + 26, y0 + 30, "900 28px " + FONT, AK.ink, "left", "middle", 5.5);
+
+      // 原值 → 新值（清晰分离：先原值+独立箭头，再大字新值，中英统一黑体防宋体回退）
+      ctx.font = "800 28px " + FONT;
+      var fw = ctx.measureText(it.from).width;
+      aralHaloText(it.from, bx + 26, y0 + 82, "800 28px " + FONT, AK.muted, "left", "middle", 5);
+      aralHaloText("→", bx + 26 + fw + 20, y0 + 82, "900 30px " + FONT, it.col, "left", "middle", 5);
+
+      aralHaloText(it.to, bx + 26, y0 + 150, "900 72px " + FONT, it.col, "left", "middle", 8);
+      aralHaloText(it.sub, bx + 26, y0 + 204, "800 24px " + FONT, AK.sub, "left", "middle", 5);
+      ctx.restore();
+    });
+    aralChrome(4, 8);
+  };
+
+  // 5-3 南死北活落锤句
+  DRAW.aral_north_south_verdict = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.85, "dry");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.95, "active");
+    aralChain(8, 1.0, AK.amberLine);
+
+    var dA = mapProject(ARAL_GEO.KOK_A), dB = mapProject(ARAL_GEO.KOK_B);
+    ctx.save();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(dA.x - 10, dA.y); ctx.lineTo(dB.x + 10, dB.y); ctx.stroke();
+    ctx.strokeStyle = AK.amberLine; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(dA.x - 10, dA.y); ctx.lineTo(dB.x + 10, dB.y); ctx.stroke();
+    ctx.restore();
+
+    aralAnchorTag(ARAL_GEO.NORTH_CENTER, 1280, 215, "北咸海 · 活成渔场", "科卡拉尔坝以北", AK.teal, ease(seg(p, 0.16, 0.36)));
+    aralAnchorTag(ARAL_GEO.SOUTH_CENTER, 1280, 610, "南咸海 · 死成沙漠", "持续枯竭盐漠", AK.crimsonLine, ease(seg(p, 0.10, 0.30)));
+
+    var ha = ease(seg(p, 0.28, 0.50));
+    aralHeadline("南边死成沙漠 · 北边活成渔场", "差别，只在这一道坝", 130, 445, "left", AK.ink, ha, 44);
+    aralChrome(4, 8);
+  };
+
+  // 6-1 计划书划掉（根治02:26红章压出口外汇！红章落在第4行下方留白，零遮挡）
+  DRAW.aral_plan_stamp = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.72, "hist");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.82, "active");
+    aralChain(9, seg(p, 0.06, 0.32), AK.crimsonLine);
+
+    var la = ease(seg(p, 0.04, 0.20));
+    ctx.save(); ctx.globalAlpha = la;
+    drawCottonLedger(510, 480, 1.14, p, true);
+    ctx.restore();
+
+    aralHeadline("不是被大自然收走的", "是被一份计划书划掉的", 1020, 460, "left", AK.ink, ease(seg(p, 0.34, 0.56)), 48);
+    aralChrome(5, 9);
+  };
+
+  // 6-2 结尾选择（彻底砍掉白卡！左右地理分区深色大字无卡+去白底坝体线条+信息只出现一次+距字幕~240px安全距）
+  DRAW.aral_choice = function (p, t) {
+    aralBg(p, t);
+    aralWaterShore(ARAL_GEO.SHORE_1960, 0.65, "hist");
+    aralWaterShore(ARAL_GEO.SOUTH_1987, 0.78, "dry");
+    aralWaterShore(ARAL_GEO.NORTH_2008, 0.90, "active");
+    aralChain(9, 1.0, AK.amberLine);
+
+    // 顶部问题无白卡深色大字（完整露出中景南北咸海）
+    aralHeadline("这闸门，你关还是不关？", "", 960, 168, "center", AK.ink, ease(seg(p, 0.08, 0.24)), 50);
+
+    // 左右地理分区深色大字无卡（细引线直连南北真实地理锚点，零遮挡北咸海，信息只出现一次！）
+    var ca = ease(seg(p, 0.22, 0.40));
+    if (ca > 0.02) {
+      var pS = mapProject(ARAL_GEO.SOUTH_CENTER), pN = mapProject(ARAL_GEO.NORTH_CENTER);
+      ctx.save(); ctx.globalAlpha = ca;
+      // 左引线：南咸海 → 左侧分区右缘
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(pS.x, pS.y); ctx.lineTo(620, 455); ctx.stroke();
+      ctx.strokeStyle = AK.amberLine; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(pS.x, pS.y); ctx.lineTo(620, 455); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pS.x, pS.y, 5.8, 0, 7); ctx.fill();
+      ctx.fillStyle = AK.amberLine; ctx.beginPath(); ctx.arc(pS.x, pS.y, 3.8, 0, 7); ctx.fill();
+
+      // 右引线：北咸海 → 右侧分区左缘
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(pN.x, pN.y); ctx.lineTo(1300, 455); ctx.stroke();
+      ctx.strokeStyle = AK.teal; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(pN.x, pN.y); ctx.lineTo(1300, 455); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pN.x, pN.y, 5.8, 0, 7); ctx.fill();
+      ctx.fillStyle = AK.teal; ctx.beginPath(); ctx.arc(pN.x, pN.y, 3.8, 0, 7); ctx.fill();
+      ctx.restore();
+
+      // 左侧地理分区：保眼前饭碗（无白卡，信息仅出现一次）
+      aralHeadline("保眼前饭碗", "三万人当下生计 · 五十年后海消失", 130, 455, "left", AK.amber, ca, 52);
+
+      // 右侧地理分区：保未来这片海（无白卡，信息仅出现一次）
+      aralHeadline("保未来这片海", "守住世界第四大湖 · 承受当下阵痛", 1790, 455, "right", AK.teal, ca, 52);
+    }
+
+    // 底部左中去白底坝体剖面线条（不遮盖南北咸海，呼应“闸门”）
+    var da = ease(seg(p, 0.10, 0.28));
+    ctx.save(); ctx.globalAlpha = da;
+    drawDamSection(430, 735, 0.72, 0.55, false);
+    ctx.restore();
+
+    // 结尾互动引导（无白卡、不重复左右选择文字、y=740 距字幕y=990留足250px安全距，无下期预告）
+    aralHeadline("评论区站个队", "", 1490, 740, "center", AK.ink, ease(seg(p, 0.62, 0.78)), 44);
+    aralChrome(5, 9);
+  };
+
   var cfg0 = cfg, accent0 = accent;
   function draw(sec) {
     CUR_SEC = sec;

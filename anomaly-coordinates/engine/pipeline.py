@@ -71,9 +71,20 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
     shots = {}
     for s in cfg["shots"]:
         shots[s["id"]] = {"type": s["component"], **(s.get("params") or {})}
+    ep_meta = {
+        "episode_id": cfg.get("episode_id", ""),
+        "slug": cfg.get("slug", ""),
+        "title": cfg.get("title", ""),
+        "series": cfg.get("series", ""),
+        "coordinates": cfg.get("coordinates", []),
+        "chapters": cfg.get("chapters", []),
+        "coord_label": cfg.get("coord_label", ""),
+    }
     (stage / "shots.js").write_text(
-        "/* 由 engine 从 episode.json 生成，勿手改 */\nwindow.SHOTS = " +
-        json.dumps(shots, ensure_ascii=False, indent=2) + ";\n", encoding="utf-8")
+        "/* 由 engine 从 episode.json 生成，勿手改 */\n"
+        "window.EPISODE = " + json.dumps(ep_meta, ensure_ascii=False, indent=2) + ";\n"
+        "window.SHOTS = " + json.dumps(shots, ensure_ascii=False, indent=2) + ";\n",
+        encoding="utf-8")
     (stage / "scene.html").write_text(
         '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
         f'<title>{cfg["title"]}</title>'
@@ -377,7 +388,7 @@ def post_qa(cfg, finals):
             checks.append({"name": f"B8/G2 响度实测[{aspect}]", "status": "FAIL",
                            "measured": {"error": str(e)}})
         profile = "landscape_180s"
-        c = guards.domino_gate_check(REPO_ROOT, cfg["slug"], final, profile)
+        c = guards.domino_gate_check(REPO_ROOT, cfg["slug"], final, profile, cfg.get("theme", "bright"))
         c["name"] += f"[{aspect}/{profile}]"
         checks.append(c)
     out = Path(cfg["_dir"]) / "output" / "engine_qa_report.json"

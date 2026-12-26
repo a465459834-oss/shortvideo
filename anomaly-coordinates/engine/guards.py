@@ -78,14 +78,14 @@ def loudness_check(ffmpeg: str, media: Path, target: dict) -> dict:
             "measured": {**m, "target": target}}
 
 
-def domino_gate_check(repo_root: Path, slug: str, video: Path, profile: str) -> dict:
+def domino_gate_check(repo_root: Path, slug: str, video: Path, profile: str, theme: str = "bright") -> dict:
     """E1 安全区逐帧实测走 Domino-Gate；跑不了 = FAIL，不假通过。"""
     gate = repo_root / "domino_gate.py"
     if not gate.exists():
         return {"name": "E1 Domino-Gate 安全区实测", "status": "FAIL",
                 "measured": {"error": f"找不到 {gate}"}}
     r = subprocess.run(["python", str(gate), "--episode", slug, "--mode", "STRICT",
-                        "--profile", profile, "--video", str(video)],
+                        "--profile", profile, "--theme", theme or "bright", "--video", str(video)],
                        capture_output=True, text=True, cwd=str(repo_root))
     return {"name": "E1 Domino-Gate 安全区实测",
             "status": "PASS" if r.returncode == 0 else "FAIL",

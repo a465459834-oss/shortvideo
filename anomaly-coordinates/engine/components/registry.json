@@ -41,6 +41,12 @@
         "cyan",
         "blue"
       ]
+    },
+    "chapter": {
+      "type": "number"
+    },
+    "tag": {
+      "type": "string"
     }
   },
   "components": {
@@ -427,6 +433,24 @@
         "countTo",
         "accent"
       ]
-    }
+    },
+    "aral_ship_hook": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_recede_bill": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_north_tease": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_flyin_origin": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_river_divert": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_ledger_blindspot": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_split_1987": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_collapse_curve": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_dry_2014": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_paradox_question": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_salinity_spike": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_salt_dust": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_ship_graveyard": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_kokaral_dam": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_recovery_trio": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_north_south_verdict": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_plan_stamp": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "aral_choice": { "family": "aral_map_doc", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] }
   }
 }

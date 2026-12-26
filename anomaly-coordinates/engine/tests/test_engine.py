@@ -96,6 +96,36 @@ def test_prepare_stage_generates_shots_from_episode_json():
         assert (stage / "scene.html").exists() and (stage / "scene_kit.js").exists()
 
 
+def test_domino_gate_ep12_v5_no_false_trailer_and_bright_default():
+    repo_root = Path(__file__).resolve().parents[3]
+    sys.path.insert(0, str(repo_root))
+    import domino_gate as dg
+
+    # 1. Default theme unified to bright
+    qa_cfg = dg.load_qa_config()
+    assert qa_cfg["themes"]["default"] == "bright"
+    assert "bright" in qa_cfg["themes"]["allowed"]
+
+    # 2. EP12 v5 stance ending must NOT trigger Y-OUTRO-TRAILER
+    ep12_dir = repo_root / "anomaly-coordinates" / "data" / "episodes" / "ep12_aral_sea"
+    reds, yellows, _ = dg.stage1_script_checks(ep12_dir, None, qa_cfg)
+    assert not any(r["rule_id"] == "Y-OUTRO-TRAILER" for r in reds + yellows), (reds, yellows)
+
+    # 3. Real >5s next-episode trailer after question MUST trigger Y-OUTRO-TRAILER red (BLOCKED)
+    with tempfile.TemporaryDirectory() as d:
+        fake_ep = Path(d)
+        sc = fake_ep / "script.md"
+        sc.write_text(
+            "这闸门，你关还是不关？保眼前饭碗，还是保未来这片海？评论区站个队。"
+            "下一份卷宗，开启第二季：俄罗斯科拉半岛，世界最深科学钻井，人类垂直钻入地下一万两千米却遭遇高温封井。",
+            encoding="utf-8",
+        )
+        reds2, _, _ = dg.stage1_script_checks(fake_ep, sc, qa_cfg)
+        assert any(r["rule_id"] == "Y-OUTRO-TRAILER" for r in reds2), reds2
+        status, _, _ = dg.evaluate_gate_status(reds2, [], [], "", media_checked=True)
+        assert status == "BLOCKED"
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:
