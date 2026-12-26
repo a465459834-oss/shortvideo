@@ -3,12 +3,11 @@
   "unit": "地理伤疤",
   "title_zh": "荷比边境巴勒纳绍飞地迷宫",
   "data_dir": "anomaly-coordinates/data/episodes/ep11_baarle_nassau",
-  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "status": "已成片（已过 QA · 横屏发布就绪）",
   "html_count": 6,
   "qa_report_exists": true,
-  "latest_mp4": "",
+  "latest_mp4": "S01_EP11_巴勒纳绍飞地_16x9.mp4",
   "publish_ready_mp4s": [
-    "S01_EP11_巴勒纳绍飞地_16x9.mp4",
-    "S01_EP11_巴勒纳绍飞地_9x16_safe.mp4"
+    "S01_EP11_巴勒纳绍飞地_16x9.mp4"
   ]
 }

@@ -3,12 +3,11 @@
   "unit": "地理伤疤",
   "title_zh": "1962 美国森特勒利亚地下煤火",
   "data_dir": "anomaly-coordinates/data/episodes/ep10_centralia",
-  "status": "已成片（已过 QA · 双轨发布就绪）",
+  "status": "已成片（已发布 2026-12-25）",
   "html_count": 6,
   "qa_report_exists": true,
-  "latest_mp4": "",
+  "latest_mp4": "S01_EP10_森特勒利亚地下煤火_16x9.mp4",
   "publish_ready_mp4s": [
-    "S01_EP10_森特勒利亚地下煤火_16x9.mp4",
-    "S01_EP10_森特勒利亚地下煤火_9x16_safe.mp4"
+    "S01_EP10_森特勒利亚地下煤火_16x9.mp4"
   ]
 }
