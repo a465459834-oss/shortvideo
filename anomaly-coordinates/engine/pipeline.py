@@ -34,10 +34,9 @@ from urllib.parse import urlencode
 from . import guards
 from .config import AC_ROOT, ENGINE_DIR, REPO_ROOT, load_registry
 
-# S02E01 按老板 2026-12-27 拍板：地图仅留作开场、科拉定位、01:26 飞德国、飞卡塔尔四处定位转场，
-# 其余钻井下探镜全程使用深色地质分层剖面图（不拉取无用地图瓦片）。
+# S02E01 定稿分镜表（storyboard_final_20261227.md）：地图仅留作科拉定位、飞德国、飞卡塔尔三处定位转场，
+# 开场及全部钻井下探镜全程使用深色地质分层剖面图（不拉取无用地图瓦片）。
 KOLA_MAP_COMPONENTS = {
-    "kola_s2_hook",
     "kola_s2_locate",
     "kola_s2_germany_ktb",
     "kola_s2_qatar_compare",
@@ -230,6 +229,9 @@ if sys.platform == "win32":
 
 
 def ffmpeg_exe() -> str:
+    sys_ff = shutil.which("ffmpeg")
+    if sys_ff:
+        return sys_ff
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
@@ -292,6 +294,7 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         "coordinates": cfg.get("coordinates", []),
         "chapters": cfg.get("chapters", []),
         "coord_label": cfg.get("coord_label", ""),
+        "total_duration_s": round(cfg.get("_timeline", {}).get("total_duration_ms", 178390) / 1000.0, 3),
         "map_style": resolved_map_style,
     }
     (stage / "shots.js").write_text(
@@ -383,7 +386,7 @@ def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
     roi_std = float(st_roi.stddev[0])
 
     # 统计近似灰白回退底 (#DCE7F2 / #EEF3F8 / #F4F6F9) 像素占比
-    px = list(roi_rgb.getdata())
+    px = list(roi_rgb.get_flattened_data() if hasattr(roi_rgb, "get_flattened_data") else roi_rgb.getdata())
     gw = 0
     for r, g, b in px:
         lum = 0.299 * r + 0.587 * g + 0.114 * b
@@ -683,18 +686,18 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
     in_args += ["-i", str(final_audio)]
     xfade_sec = float(cfg.get("xfade_sec", 0.0) or 0.0)
     if xfade_sec > 0 and n > 1:
-        # 交叉淡化拼接：前 n-1 镜尾帧 tpad 补出 xfade_sec 重叠缓冲，按镜头精确 start_ms 做 xfade，
-        # 既彻底消除硬切跳变，又确保全片总时长与每镜口播/字幕毫秒级零漂移。
+        # 交叉淡化拼接：前 n-1 镜尾帧 tpad 补出 xfade_sec 重叠缓冲，再统一 settb=1/60000 防 timebase 不匹配，
+        # 按镜头精确 start_ms 做 xfade，彻底消除硬切跳变且全片总时长与口播/字幕毫秒级零漂移。
         shots_cfg = cfg["shots"]
         parts = []
         for i in range(n):
             pad = f",tpad=stop_mode=clone:stop_duration={xfade_sec:.3f}" if i < n - 1 else ""
-            parts.append(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps},settb=1/60000,format=yuv420p{pad}[v{i}];")
+            parts.append(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps}{pad},settb=1/60000,format=yuv420p[v{i}];")
         prev = "v0"
         for i in range(1, n):
             offset = shots_cfg[i]["start_ms"] / 1000.0
             nxt = "vcat" if i == n - 1 else f"vx{i}"
-            parts.append(f"[{prev}][v{i}]xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.4f}[{nxt}];")
+            parts.append(f"[{prev}][v{i}]xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.4f},settb=1/60000[{nxt}];")
             prev = nxt
         v_filt = ("".join(parts)
                   + f"[vcat]fps={fps},setpts=N/({fps}*TB),"
@@ -709,12 +712,15 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
                   + f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]")
         log(f"[ASSEMBLE] {aspect} 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
     tmp = build_dir / "assembled.mp4"
-    subprocess.run([FFMPEG, "-y", "-v", "error", *in_args,
-                    "-filter_complex", v_filt, "-map", "[vout]",
-                    "-map", f"{n}:a:0", "-t", f"{total_sec:.4f}",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-                    "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
-                    "-c:a", "copy", "-movflags", "+faststart", str(tmp)], check=True)
+    res = subprocess.run([FFMPEG, "-y", "-v", "error", *in_args,
+                          "-filter_complex", v_filt, "-map", "[vout]",
+                          "-map", f"{n}:a:0", "-t", f"{total_sec:.4f}",
+                          "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                          "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
+                          "-c:a", "copy", "-movflags", "+faststart", str(tmp)],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"FFmpeg 拼接失败 rc={res.returncode}: {res.stderr[-1200:]}")
     # F2：封面轨 attached_pic（取 0.5s 帧为海报）
     cover = build_dir / "cover.jpg"
     subprocess.run([FFMPEG, "-y", "-v", "error", "-ss", "0.5", "-i", str(tmp),

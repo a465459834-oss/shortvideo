@@ -22,13 +22,13 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "ep12_aral_release_v3_20261227_16x9.mp4",
+      "output": "ep12_aral_release_v4_20261227_16x9.mp4",
       "sub_size": 42,
       "sub_bottom": 990
     }
   },
-  "build_tag": "v3_20261227",
-  "xfade_sec": 0.30,
+  "build_tag": "v4_20261227",
+  "xfade_sec": 0.35,
   "shots": [
     {
       "id": "1-1",
