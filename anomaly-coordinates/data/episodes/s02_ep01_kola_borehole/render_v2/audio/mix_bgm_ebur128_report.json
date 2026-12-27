@@ -1,0 +1,98 @@
+{
+  "narration": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\s02_ep01_kola_borehole\\render_v2\\audio\\s02e01_narration_v2.2.mp3",
+  "output": "D:\\vscode\\gemini project\\shortvideo\\anomaly-coordinates\\data\\episodes\\s02_ep01_kola_borehole\\render_v2\\audio\\s02e01_narration_v2.2_mixed.mp3",
+  "bgm_source": "procedural_original_synthesis (D-minor dark documentary sub-bass & cello pad, 100% self-owned)",
+  "params": {
+    "bgm_db": -18.0,
+    "sfx_db": -16.0,
+    "voice_gain_db": 0.3,
+    "hook_duck_window_s": [
+      0.0,
+      10.77
+    ],
+    "peak_silence_window_s": [
+      129.0,
+      131.3
+    ],
+    "fade_start_s": 176.55,
+    "sfx_points_ms": {
+      "counter_12262": 92000,
+      "peak_stamp": 129870,
+      "dual_card_a": 172150,
+      "dual_card_b": 174470
+    }
+  },
+  "dry_duration_s": 178.05,
+  "mixed_duration_s": 178.05,
+  "duration_delta_s": 0.0,
+  "whole_track": {
+    "integrated_lufs": -14.2,
+    "lra_lu": 2.1,
+    "true_peak_dbfs": -4.2
+  },
+  "seven_segments": [
+    {
+      "segment": 1,
+      "start_s": 0.0,
+      "end_s": 11.319,
+      "integrated_lufs": -14.2,
+      "lra_lu": 1.7,
+      "true_peak_dbfs": -4.6
+    },
+    {
+      "segment": 2,
+      "start_s": 11.319,
+      "end_s": 23.769,
+      "integrated_lufs": -14.6,
+      "lra_lu": 1.8,
+      "true_peak_dbfs": -4.7
+    },
+    {
+      "segment": 3,
+      "start_s": 23.769,
+      "end_s": 69.822,
+      "integrated_lufs": -14.2,
+      "lra_lu": 2.1,
+      "true_peak_dbfs": -4.2
+    },
+    {
+      "segment": 4,
+      "start_s": 69.822,
+      "end_s": 80.592,
+      "integrated_lufs": -14.3,
+      "lra_lu": 1.2,
+      "true_peak_dbfs": -4.5
+    },
+    {
+      "segment": 5,
+      "start_s": 80.592,
+      "end_s": 141.598,
+      "integrated_lufs": -14.0,
+      "lra_lu": 2.3,
+      "true_peak_dbfs": -4.4
+    },
+    {
+      "segment": 6,
+      "start_s": 141.598,
+      "end_s": 168.205,
+      "integrated_lufs": -14.3,
+      "lra_lu": 1.7,
+      "true_peak_dbfs": -4.4
+    },
+    {
+      "segment": 7,
+      "start_s": 168.205,
+      "end_s": 178.05,
+      "integrated_lufs": -14.3,
+      "lra_lu": 2.2,
+      "true_peak_dbfs": -4.7
+    }
+  ],
+  "segment_spread_lu": 0.6,
+  "checks": {
+    "duration_ok": true,
+    "integrated_ok": true,
+    "true_peak_ok": true,
+    "segment_spread_ok": true
+  }
+}

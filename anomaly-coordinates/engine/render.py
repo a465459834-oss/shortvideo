@@ -24,6 +24,7 @@ def main(argv=None):
     mode.add_argument("--full", action="store_true", help="全量渲染+拼接+质检")
     ap.add_argument("--aspect", choices=["16x9"], default="16x9", help="只出横屏")
     ap.add_argument("--theme", choices=["bright", "navy"], default="", help="视觉主题，默认 bright 明亮")
+    ap.add_argument("--build-tag", default="", help="覆盖构建目录标签（防覆盖旧缓存）")
     ap.add_argument("--workers", type=int, default=2, help="并发 page 数，默认 2 防掉瓦片")
     ap.add_argument("--only", default="", help="只渲指定镜，如 1-1,5-8")
     ap.add_argument("--force", action="store_true", help="忽略 raw 缓存强制重渲")
@@ -58,6 +59,8 @@ def main(argv=None):
     aspects = [args.aspect]
     if args.theme:
         cfg["theme"] = args.theme
+    if args.build_tag:
+        cfg["build_tag"] = args.build_tag
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     finals = pipeline.render(cfg, aspects, only,
                              frame_limit=3 if args.probe else 0,

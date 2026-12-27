@@ -1,0 +1,829 @@
+{
+  "episode": "s02_ep08_itapu_dam",
+  "title": "伊泰普大坝",
+  "version": "season2_v1",
+  "audio": "audio/s02e08_narration_v1.mp3",
+  "subtitles": "audio/s02e08_narration_v1.srt",
+  "fps": 60,
+  "total_duration_ms": 175700,
+  "last_vo_end_ms": 174824,
+  "voice": "东方浩然 2.0 (v1 阿聆评审通过)",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "cues": [
+    {
+      "index": 1,
+      "start_ms": 0,
+      "end_ms": 2169,
+      "text": "盯住这道横在河上的墙。"
+    },
+    {
+      "index": 2,
+      "start_ms": 2169,
+      "end_ms": 3352,
+      "text": "一边是巴西，"
+    },
+    {
+      "index": 3,
+      "start_ms": 3352,
+      "end_ms": 4733,
+      "text": "一边是巴拉圭，"
+    },
+    {
+      "index": 4,
+      "start_ms": 4733,
+      "end_ms": 6902,
+      "text": "中间只隔一条巴拉那河，"
+    },
+    {
+      "index": 5,
+      "start_ms": 6902,
+      "end_ms": 9071,
+      "text": "国境线就压在河道中央。"
+    },
+    {
+      "index": 6,
+      "start_ms": 9071,
+      "end_ms": 10649,
+      "text": "这座伊泰普大坝，"
+    },
+    {
+      "index": 7,
+      "start_ms": 10649,
+      "end_ms": 11635,
+      "text": "到底归谁？"
+    },
+    {
+      "index": 8,
+      "start_ms": 11635,
+      "end_ms": 12818,
+      "text": "发出来的电，"
+    },
+    {
+      "index": 9,
+      "start_ms": 12818,
+      "end_ms": 14002,
+      "text": "又该怎么分？"
+    },
+    {
+      "index": 10,
+      "start_ms": 14002,
+      "end_ms": 16368,
+      "text": "这才是它最不寻常的地方。"
+    },
+    {
+      "index": 11,
+      "start_ms": 16648,
+      "end_ms": 18231,
+      "text": "跟着水往下游走。"
+    },
+    {
+      "index": 12,
+      "start_ms": 18231,
+      "end_ms": 20407,
+      "text": "河水先被拦成一片大湖，"
+    },
+    {
+      "index": 13,
+      "start_ms": 20407,
+      "end_ms": 21989,
+      "text": "在坝前慢慢抬高，"
+    },
+    {
+      "index": 14,
+      "start_ms": 21989,
+      "end_ms": 23968,
+      "text": "再从坝身里面穿过去，"
+    },
+    {
+      "index": 15,
+      "start_ms": 23968,
+      "end_ms": 25352,
+      "text": "推动发电机组，"
+    },
+    {
+      "index": 16,
+      "start_ms": 25352,
+      "end_ms": 26539,
+      "text": "最后变成电，"
+    },
+    {
+      "index": 17,
+      "start_ms": 26539,
+      "end_ms": 28518,
+      "text": "送进两个国家的电网。"
+    },
+    {
+      "index": 18,
+      "start_ms": 28518,
+      "end_ms": 31485,
+      "text": "大坝就在伊瓜苏河汇入巴拉那河"
+    },
+    {
+      "index": 19,
+      "start_ms": 31485,
+      "end_ms": 32474,
+      "text": "的不远处。"
+    },
+    {
+      "index": 20,
+      "start_ms": 32474,
+      "end_ms": 33265,
+      "text": "这一路，"
+    },
+    {
+      "index": 21,
+      "start_ms": 33265,
+      "end_ms": 35046,
+      "text": "我们就跟着这股水，"
+    },
+    {
+      "index": 22,
+      "start_ms": 35046,
+      "end_ms": 37024,
+      "text": "看它在哪一步被分开。"
+    },
+    {
+      "index": 23,
+      "start_ms": 37304,
+      "end_ms": 38951,
+      "text": "先看它到底有多大。"
+    },
+    {
+      "index": 24,
+      "start_ms": 38951,
+      "end_ms": 41331,
+      "text": "坝体全长七千九百一十九米，"
+    },
+    {
+      "index": 25,
+      "start_ms": 41331,
+      "end_ms": 42978,
+      "text": "最高一百九十六米，"
+    },
+    {
+      "index": 26,
+      "start_ms": 42978,
+      "end_ms": 45723,
+      "text": "坝后拦出的水库有一千三百五十"
+    },
+    {
+      "index": 27,
+      "start_ms": 45723,
+      "end_ms": 46638,
+      "text": "平方公里。"
+    },
+    {
+      "index": 28,
+      "start_ms": 46638,
+      "end_ms": 48286,
+      "text": "站在坝顶往两头看，"
+    },
+    {
+      "index": 29,
+      "start_ms": 48286,
+      "end_ms": 49567,
+      "text": "一眼望不到边。"
+    },
+    {
+      "index": 30,
+      "start_ms": 49567,
+      "end_ms": 52312,
+      "text": "光是混凝土就用了一千二百三十"
+    },
+    {
+      "index": 31,
+      "start_ms": 52312,
+      "end_ms": 53227,
+      "text": "万立方米。"
+    },
+    {
+      "index": 32,
+      "start_ms": 53227,
+      "end_ms": 54509,
+      "text": "它不是一堵墙，"
+    },
+    {
+      "index": 33,
+      "start_ms": 54509,
+      "end_ms": 56888,
+      "text": "是一道横跨国境的人造山脊。"
+    },
+    {
+      "index": 34,
+      "start_ms": 57168,
+      "end_ms": 59091,
+      "text": "坝里藏着二十台机组，"
+    },
+    {
+      "index": 35,
+      "start_ms": 59091,
+      "end_ms": 60629,
+      "text": "每台七十万千瓦，"
+    },
+    {
+      "index": 36,
+      "start_ms": 60629,
+      "end_ms": 62743,
+      "text": "合起来一千四百万千瓦。"
+    },
+    {
+      "index": 37,
+      "start_ms": 62743,
+      "end_ms": 63897,
+      "text": "一九八四年，"
+    },
+    {
+      "index": 38,
+      "start_ms": 63897,
+      "end_ms": 65820,
+      "text": "第一台机组开始发电，"
+    },
+    {
+      "index": 39,
+      "start_ms": 65820,
+      "end_ms": 67742,
+      "text": "此后机组一台台补齐。"
+    },
+    {
+      "index": 40,
+      "start_ms": 67742,
+      "end_ms": 70049,
+      "text": "它曾是世界最大的水电站，"
+    },
+    {
+      "index": 41,
+      "start_ms": 70049,
+      "end_ms": 72356,
+      "text": "后来才被中国的三峡超过，"
+    },
+    {
+      "index": 42,
+      "start_ms": 72356,
+      "end_ms": 73702,
+      "text": "名次退了一位，"
+    },
+    {
+      "index": 43,
+      "start_ms": 73702,
+      "end_ms": 75048,
+      "text": "体量依然吓人。"
+    },
+    {
+      "index": 44,
+      "start_ms": 75328,
+      "end_ms": 77004,
+      "text": "真正难的不是发电，"
+    },
+    {
+      "index": 45,
+      "start_ms": 77004,
+      "end_ms": 77749,
+      "text": "是分电。"
+    },
+    {
+      "index": 46,
+      "start_ms": 77749,
+      "end_ms": 78867,
+      "text": "一九七三年，"
+    },
+    {
+      "index": 47,
+      "start_ms": 78867,
+      "end_ms": 80171,
+      "text": "两国签下条约，"
+    },
+    {
+      "index": 48,
+      "start_ms": 80171,
+      "end_ms": 82406,
+      "text": "成立一家两国共有的公司："
+    },
+    {
+      "index": 49,
+      "start_ms": 82406,
+      "end_ms": 83710,
+      "text": "大坝一人一半，"
+    },
+    {
+      "index": 50,
+      "start_ms": 83710,
+      "end_ms": 85014,
+      "text": "电也一人一半。"
+    },
+    {
+      "index": 51,
+      "start_ms": 85014,
+      "end_ms": 87808,
+      "text": "可巴拉圭根本用不完自己那一半，"
+    },
+    {
+      "index": 52,
+      "start_ms": 87808,
+      "end_ms": 88925,
+      "text": "多出来的电，"
+    },
+    {
+      "index": 53,
+      "start_ms": 88925,
+      "end_ms": 90788,
+      "text": "按条约只能卖给巴西，"
+    },
+    {
+      "index": 54,
+      "start_ms": 90788,
+      "end_ms": 92464,
+      "text": "不能自己另找买家。"
+    },
+    {
+      "index": 55,
+      "start_ms": 92464,
+      "end_ms": 94700,
+      "text": "而巴西那边人口多、工厂多，"
+    },
+    {
+      "index": 56,
+      "start_ms": 94700,
+      "end_ms": 96376,
+      "text": "再多的电也吃得下。"
+    },
+    {
+      "index": 57,
+      "start_ms": 96656,
+      "end_ms": 97721,
+      "text": "更麻烦的是，"
+    },
+    {
+      "index": 58,
+      "start_ms": 97721,
+      "end_ms": 99851,
+      "text": "两国的电网频率还不一样。"
+    },
+    {
+      "index": 59,
+      "start_ms": 99851,
+      "end_ms": 101448,
+      "text": "巴拉圭用五十赫兹，"
+    },
+    {
+      "index": 60,
+      "start_ms": 101448,
+      "end_ms": 102868,
+      "text": "巴西用六十赫兹，"
+    },
+    {
+      "index": 61,
+      "start_ms": 102868,
+      "end_ms": 104998,
+      "text": "插头背后的标准都不统一。"
+    },
+    {
+      "index": 62,
+      "start_ms": 104998,
+      "end_ms": 107306,
+      "text": "于是二十台机组被分成两队，"
+    },
+    {
+      "index": 63,
+      "start_ms": 107306,
+      "end_ms": 108726,
+      "text": "十台发五十赫兹，"
+    },
+    {
+      "index": 64,
+      "start_ms": 108726,
+      "end_ms": 110146,
+      "text": "十台发六十赫兹。"
+    },
+    {
+      "index": 65,
+      "start_ms": 110146,
+      "end_ms": 111389,
+      "text": "同一座厂房里，"
+    },
+    {
+      "index": 66,
+      "start_ms": 111389,
+      "end_ms": 112454,
+      "text": "装着两种电，"
+    },
+    {
+      "index": 67,
+      "start_ms": 112454,
+      "end_ms": 113696,
+      "text": "各走各的线路。"
+    },
+    {
+      "index": 68,
+      "start_ms": 113976,
+      "end_ms": 115889,
+      "text": "这片电也不是白来的。"
+    },
+    {
+      "index": 69,
+      "start_ms": 115889,
+      "end_ms": 116845,
+      "text": "大坝上游，"
+    },
+    {
+      "index": 70,
+      "start_ms": 116845,
+      "end_ms": 118757,
+      "text": "曾有一座瓜伊拉瀑布，"
+    },
+    {
+      "index": 71,
+      "start_ms": 118757,
+      "end_ms": 120670,
+      "text": "十八道瀑布分成七组，"
+    },
+    {
+      "index": 72,
+      "start_ms": 120670,
+      "end_ms": 121626,
+      "text": "声势浩大，"
+    },
+    {
+      "index": 73,
+      "start_ms": 121626,
+      "end_ms": 123921,
+      "text": "是当地人引以为傲的风景。"
+    },
+    {
+      "index": 74,
+      "start_ms": 123921,
+      "end_ms": 126216,
+      "text": "一九八二年水库开始蓄水，"
+    },
+    {
+      "index": 75,
+      "start_ms": 126216,
+      "end_ms": 127364,
+      "text": "仅仅十四天，"
+    },
+    {
+      "index": 76,
+      "start_ms": 127364,
+      "end_ms": 129468,
+      "text": "整座瀑布就沉到了水下，"
+    },
+    {
+      "index": 77,
+      "start_ms": 129468,
+      "end_ms": 130807,
+      "text": "再也看不见了，"
+    },
+    {
+      "index": 78,
+      "start_ms": 130807,
+      "end_ms": 132528,
+      "text": "只剩湖面一片平静。"
+    },
+    {
+      "index": 79,
+      "start_ms": 132808,
+      "end_ms": 134470,
+      "text": "你家一度电多少钱，"
+    },
+    {
+      "index": 80,
+      "start_ms": 134470,
+      "end_ms": 136318,
+      "text": "背后算的也是这种账。"
+    },
+    {
+      "index": 81,
+      "start_ms": 136318,
+      "end_ms": 137241,
+      "text": "坝谁出钱，"
+    },
+    {
+      "index": 82,
+      "start_ms": 137241,
+      "end_ms": 138165,
+      "text": "电谁来用，"
+    },
+    {
+      "index": 83,
+      "start_ms": 138165,
+      "end_ms": 139458,
+      "text": "余电卖什么价，"
+    },
+    {
+      "index": 84,
+      "start_ms": 139458,
+      "end_ms": 140197,
+      "text": "谈不拢，"
+    },
+    {
+      "index": 85,
+      "start_ms": 140197,
+      "end_ms": 142414,
+      "text": "电费和国库收入就跟着晃。"
+    },
+    {
+      "index": 86,
+      "start_ms": 142414,
+      "end_ms": 144261,
+      "text": "巴拉圭守着一半大坝，"
+    },
+    {
+      "index": 87,
+      "start_ms": 144261,
+      "end_ms": 146477,
+      "text": "全国用电很大一部分靠它，"
+    },
+    {
+      "index": 88,
+      "start_ms": 146477,
+      "end_ms": 149433,
+      "text": "却长期只能把用不完的电卖给邻居，"
+    },
+    {
+      "index": 89,
+      "start_ms": 149433,
+      "end_ms": 150541,
+      "text": "价格怎么算，"
+    },
+    {
+      "index": 90,
+      "start_ms": 150541,
+      "end_ms": 152388,
+      "text": "两国为此吵了几十年。"
+    },
+    {
+      "index": 91,
+      "start_ms": 152388,
+      "end_ms": 153497,
+      "text": "电价这件事，"
+    },
+    {
+      "index": 92,
+      "start_ms": 153497,
+      "end_ms": 155344,
+      "text": "从来不只是技术问题。"
+    },
+    {
+      "index": 93,
+      "start_ms": 155624,
+      "end_ms": 156624,
+      "text": "拉远再看，"
+    },
+    {
+      "index": 94,
+      "start_ms": 156624,
+      "end_ms": 158024,
+      "text": "河还是那条河，"
+    },
+    {
+      "index": 95,
+      "start_ms": 158024,
+      "end_ms": 159624,
+      "text": "坝横在国境线上，"
+    },
+    {
+      "index": 96,
+      "start_ms": 159624,
+      "end_ms": 161024,
+      "text": "水从中间穿过，"
+    },
+    {
+      "index": 97,
+      "start_ms": 161024,
+      "end_ms": 162424,
+      "text": "电往两边送走。"
+    },
+    {
+      "index": 98,
+      "start_ms": 162424,
+      "end_ms": 163424,
+      "text": "一人一半，"
+    },
+    {
+      "index": 99,
+      "start_ms": 163424,
+      "end_ms": 164624,
+      "text": "听起来公平。"
+    },
+    {
+      "index": 100,
+      "start_ms": 164624,
+      "end_ms": 166624,
+      "text": "可自己那一半用不完，"
+    },
+    {
+      "index": 101,
+      "start_ms": 166624,
+      "end_ms": 168224,
+      "text": "还只能卖给对方，"
+    },
+    {
+      "index": 102,
+      "start_ms": 168224,
+      "end_ms": 169224,
+      "text": "换作是你，"
+    },
+    {
+      "index": 103,
+      "start_ms": 169224,
+      "end_ms": 171624,
+      "text": "签下这份一人一半的条约，"
+    },
+    {
+      "index": 104,
+      "start_ms": 171624,
+      "end_ms": 173224,
+      "text": "你觉得这算公平，"
+    },
+    {
+      "index": 105,
+      "start_ms": 173224,
+      "end_ms": 174824,
+      "text": "还是算被绑住了？"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "itaipu_s2_hook",
+      "start_ms": 0,
+      "end_ms": 9071,
+      "duration_ms": 9071,
+      "vo_end_local_ms": 9071,
+      "narration": "盯住这道横在河上的墙。一边是巴西，一边是巴拉圭，中间只隔一条巴拉那河，国境线就压在河道中央。"
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "itaipu_s2_two_nations",
+      "start_ms": 9071,
+      "end_ms": 16508,
+      "duration_ms": 7437,
+      "vo_end_local_ms": 7297,
+      "narration": "这座伊泰普大坝，到底归谁？发出来的电，又该怎么分？这才是它最不寻常的地方。"
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "itaipu_s2_follow_water",
+      "start_ms": 16508,
+      "end_ms": 28518,
+      "duration_ms": 12010,
+      "vo_end_local_ms": 12010,
+      "narration": "跟着水往下游走。河水先被拦成一片大湖，在坝前慢慢抬高，再从坝身里面穿过去，推动发电机组，最后变成电，送进两个国家的电网。"
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "itaipu_s2_iguazu_anchor",
+      "start_ms": 28518,
+      "end_ms": 37164,
+      "duration_ms": 8646,
+      "vo_end_local_ms": 8506,
+      "narration": "大坝就在伊瓜苏河汇入巴拉那河的不远处。这一路，我们就跟着这股水，看它在哪一步被分开。"
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "itaipu_s2_length_7919",
+      "start_ms": 37164,
+      "end_ms": 46638,
+      "duration_ms": 9474,
+      "vo_end_local_ms": 9474,
+      "narration": "先看它到底有多大。坝体全长七千九百一十九米，最高一百九十六米，坝后拦出的水库有一千三百五十平方公里。"
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "itaipu_s2_height_196",
+      "start_ms": 46638,
+      "end_ms": 57028,
+      "duration_ms": 10390,
+      "vo_end_local_ms": 10250,
+      "narration": "站在坝顶往两头看，一眼望不到边。光是混凝土就用了一千二百三十万立方米。它不是一堵墙，是一道横跨国境的人造山脊。"
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "itaipu_s2_turbines_20",
+      "start_ms": 57028,
+      "end_ms": 63897,
+      "duration_ms": 6869,
+      "vo_end_local_ms": 6869,
+      "narration": "坝里藏着二十台机组，每台七十万千瓦，合起来一千四百万千瓦。一九八四年，"
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "itaipu_s2_1984_largest",
+      "start_ms": 63897,
+      "end_ms": 75188,
+      "duration_ms": 11291,
+      "vo_end_local_ms": 11151,
+      "narration": "第一台机组开始发电，此后机组一台台补齐。它曾是世界最大的水电站，后来才被中国的三峡超过，名次退了一位，体量依然吓人。"
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "itaipu_s2_treaty_1973",
+      "start_ms": 75188,
+      "end_ms": 85014,
+      "duration_ms": 9826,
+      "vo_end_local_ms": 9826,
+      "narration": "真正难的不是发电，是分电。一九七三年，两国签下条约，成立一家两国共有的公司：大坝一人一半，电也一人一半。"
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "itaipu_s2_surplus_lock",
+      "start_ms": 85014,
+      "end_ms": 96516,
+      "duration_ms": 11502,
+      "vo_end_local_ms": 11362,
+      "narration": "可巴拉圭根本用不完自己那一半，多出来的电，按条约只能卖给巴西，不能自己另找买家。而巴西那边人口多、工厂多，再多的电也吃得下。"
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "itaipu_s2_freq_50_60",
+      "start_ms": 96516,
+      "end_ms": 104998,
+      "duration_ms": 8482,
+      "vo_end_local_ms": 8482,
+      "narration": "更麻烦的是，两国的电网频率还不一样。巴拉圭用五十赫兹，巴西用六十赫兹，插头背后的标准都不统一。"
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "itaipu_s2_two_grids",
+      "start_ms": 104998,
+      "end_ms": 113836,
+      "duration_ms": 8838,
+      "vo_end_local_ms": 8698,
+      "narration": "于是二十台机组被分成两队，十台发五十赫兹，十台发六十赫兹。同一座厂房里，装着两种电，各走各的线路。"
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "itaipu_s2_guaira_loc",
+      "start_ms": 113836,
+      "end_ms": 123921,
+      "duration_ms": 10085,
+      "vo_end_local_ms": 10085,
+      "narration": "这片电也不是白来的。大坝上游，曾有一座瓜伊拉瀑布，十八道瀑布分成七组，声势浩大，是当地人引以为傲的风景。"
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "itaipu_s2_guaira_1982",
+      "start_ms": 123921,
+      "end_ms": 132668,
+      "duration_ms": 8747,
+      "vo_end_local_ms": 8607,
+      "narration": "一九八二年水库开始蓄水，仅仅十四天，整座瀑布就沉到了水下，再也看不见了，只剩湖面一片平静。"
+    },
+    {
+      "id": "8-1",
+      "segment": 8,
+      "component": "itaipu_s2_tariff_bill",
+      "start_ms": 132668,
+      "end_ms": 144261,
+      "duration_ms": 11593,
+      "vo_end_local_ms": 11593,
+      "narration": "你家一度电多少钱，背后算的也是这种账。坝谁出钱，电谁来用，余电卖什么价，谈不拢，电费和国库收入就跟着晃。巴拉圭守着一半大坝，"
+    },
+    {
+      "id": "8-2",
+      "segment": 8,
+      "component": "itaipu_s2_price_dispute",
+      "start_ms": 144261,
+      "end_ms": 155484,
+      "duration_ms": 11223,
+      "vo_end_local_ms": 11083,
+      "narration": "全国用电很大一部分靠它，却长期只能把用不完的电卖给邻居，价格怎么算，两国为此吵了几十年。电价这件事，从来不只是技术问题。"
+    },
+    {
+      "id": "9-1",
+      "segment": 9,
+      "component": "itaipu_s2_full_loop",
+      "start_ms": 155484,
+      "end_ms": 166624,
+      "duration_ms": 11140,
+      "vo_end_local_ms": 11140,
+      "narration": "拉远再看，河还是那条河，坝横在国境线上，水从中间穿过，电往两边送走。一人一半，听起来公平。可自己那一半用不完，"
+    },
+    {
+      "id": "9-2",
+      "segment": 9,
+      "component": "itaipu_s2_closing_loop",
+      "start_ms": 166624,
+      "end_ms": 175700,
+      "duration_ms": 9076,
+      "vo_end_local_ms": 8200,
+      "narration": "还只能卖给对方，换作是你，签下这份一人一半的条约，你觉得这算公平，还是算被绑住了？"
+    }
+  ]
+}

@@ -13,9 +13,13 @@
 确定性主时钟：window.__SEEK__(t) 逐帧拨时钟，禁 rAF 漂移。
 """
 import asyncio
+import concurrent.futures
 import http.server
+import io
 import json
+import math
 import os
+import re
 import shutil
 import socketserver
 import queue
@@ -23,11 +27,198 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlencode
 
 from . import guards
-from .config import ENGINE_DIR, REPO_ROOT, load_registry
+from .config import AC_ROOT, ENGINE_DIR, REPO_ROOT, load_registry
+
+# S02E01 按老板 2026-12-27 拍板：地图仅留作开场、科拉定位、01:26 飞德国、飞卡塔尔四处定位转场，
+# 其余钻井下探镜全程使用深色地质分层剖面图（不拉取无用地图瓦片）。
+KOLA_MAP_COMPONENTS = {
+    "kola_s2_hook",
+    "kola_s2_locate",
+    "kola_s2_germany_ktb",
+    "kola_s2_qatar_compare",
+}
+
+BLANK_CHECK_SPEC = {
+    "roi_norm": [0.20, 0.16, 0.82, 0.78],
+    "map_min_roi_std": 12.0,
+    "map_max_roi_luma_lowstd": 210.0,
+    "map_lowstd_ceiling": 22.0,
+    "map_max_grey_white_ratio": 0.75,
+    "map_min_roi_luma": 12.0,
+    "profile_min_roi_std": 6.0,
+    "profile_min_roi_luma": 5.0,
+    "profile_max_roi_luma": 240.0,
+}
+
+DEFAULT_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+TILE_HEADERS = {"User-Agent": "AnomalyCoordinatesEngine/2.3"}
+
+
+def shot_needs_map(shot: dict) -> bool:
+    comp = str(shot.get("component") or "")
+    if comp.startswith("kola_s2_"):
+        return comp in KOLA_MAP_COMPONENTS
+    return True
+
+
+def _lonlat_to_tile_xy(lon: float, lat: float, z: int) -> tuple:
+    n = 1 << z
+    lat_c = max(-85.0511, min(85.0511, float(lat)))
+    x = int(math.floor((float(lon) + 180.0) / 360.0 * n)) % n
+    lat_rad = math.radians(lat_c)
+    y = int(math.floor((1.0 - math.log(math.tan(lat_rad) + 1.0 / math.cos(lat_rad)) / math.pi) / 2.0 * n))
+    y = max(0, min(n - 1, y))
+    return x, y
+
+
+def _parse_cam_table_from_scene_kit(scene_kit_path: Path) -> dict:
+    """从统一引擎 scene_kit.js 提取所有镜头的 {c0, c1, z0, z1}，供预热瓦片复用，避免重复维护两份坐标表。"""
+    if not scene_kit_path.exists():
+        return {}
+    src = scene_kit_path.read_text(encoding="utf-8", errors="ignore")
+    pat = re.compile(
+        r"([a-zA-Z0-9_]+)\s*:\s*\{\s*c0\s*:\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]\s*,"
+        r"\s*c1\s*:\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]\s*,"
+        r"\s*z0\s*:\s*([-\d.]+)\s*,\s*z1\s*:\s*([-\d.]+)"
+    )
+    cams = {}
+    for m in pat.finditer(src):
+        cams[m.group(1)] = {
+            "c0": [float(m.group(2)), float(m.group(3))],
+            "c1": [float(m.group(4)), float(m.group(5))],
+            "z0": float(m.group(6)),
+            "z1": float(m.group(7)),
+        }
+    return cams
+
+
+def _fetch_single_tile(z: int, x: int, y: int, tile_cache_dir: Path, upstream_url: str) -> tuple:
+    """下载并校验单张 256×256 卫星瓦片（自动重试 3 次，落盘缓存）。返回 (status, key)。"""
+    from PIL import Image
+    n = 1 << z
+    wx = x % n
+    wy = max(0, min(n - 1, y))
+    fp = tile_cache_dir / f"z{z}_{wx}_{wy}.jpg"
+    if fp.exists() and fp.stat().st_size > 400:
+        return "cached", (z, wx, wy)
+    url = upstream_url.replace("{z}", str(z)).replace("{y}", str(wy)).replace("{x}", str(wx))
+    req = urllib.request.Request(url, headers=TILE_HEADERS)
+    last_err = ""
+    for _ in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = resp.read()
+            if len(data) < 400:
+                last_err = f"too_small:{len(data)}"
+                continue
+            im = Image.open(io.BytesIO(data)).convert("RGB")
+            if im.size != (256, 256):
+                im = im.resize((256, 256))
+            tmp = tile_cache_dir / f".tmp_z{z}_{wx}_{wy}_{threading.get_ident()}.jpg"
+            im.save(tmp, format="JPEG", quality=93)
+            os.replace(tmp, fp)
+            return "downloaded", (z, wx, wy)
+        except Exception as exc:
+            last_err = str(exc)
+            time.sleep(0.35)
+    return f"failed:{last_err}", (z, wx, wy)
+
+
+def prewarm_tiles(cfg: dict, shots: list, tile_cache_dir: Path,
+                  scene_kit_path: Path = None, upstream_url: str = DEFAULT_TILE_URL) -> dict:
+    """迁回 EP09/EP10/EP12 瓦片预热机制：渲染前并发预热本集全部地图镜头各缩放级瓦片到本地缓存。"""
+    tile_cache_dir.mkdir(parents=True, exist_ok=True)
+    sk_path = scene_kit_path or (ENGINE_DIR / "components" / "scene_kit.js")
+    cams = _parse_cam_table_from_scene_kit(sk_path)
+    snap_w, snap_h = 3168, 1782  # 对齐 scene_kit.js IS_S2_DOC 1.65x 超采样快照尺寸
+    zoom_comp = math.log2(1.0 / ((1920.0 / snap_w) * 1.42))
+
+    needed = set()
+    by_shot = {}
+    for s in shots:
+        if not shot_needs_map(s):
+            continue
+        comp = s["component"]
+        cam = cams.get(comp)
+        if not cam:
+            coords = cfg.get("coordinates") or [69.38, 30.64]
+            cam = {"c0": [coords[1], coords[0]], "c1": [coords[1], coords[0]], "z0": 9.0, "z1": 9.0}
+        z_min = min(cam["z0"], cam["z1"])
+        z_max = max(cam["z0"], cam["z1"])
+        # scene_kit.js buildSnaps 按 1 级步进取 level，实际 MapLibre 请求 ceil(snapZoom) 瓦片
+        z_levels = set()
+        lv = z_min
+        while lv < z_max - 0.001:
+            z_levels.add(max(1, min(15, int(math.floor(lv + zoom_comp)))))
+            z_levels.add(max(1, min(15, int(math.ceil(lv + zoom_comp)))))
+            lv += 1.0
+        z_levels.add(max(1, min(15, int(math.floor(z_min + zoom_comp)))))
+        z_levels.add(max(1, min(15, int(math.ceil(z_max + zoom_comp)))))
+
+        shot_tiles = set()
+        for zi in sorted(z_levels):
+            # 在该缩放级，按镜头起止轨迹采样 5 个点，覆盖 3168×1782 画幅 + 1 瓦片安全边距
+            half_tx = max(2, int(math.ceil((snap_w / 256.0) * 0.5)) + 1)
+            half_ty = max(2, int(math.ceil((snap_h / 256.0) * 0.5)) + 1)
+            # 采样点限制在该 zoom 区间内，避免大跨度镜头在不需要的高缩放级预热无关远点
+            sample_us = []
+            for k in range(11):
+                u = k / 10.0
+                zu = cam["z0"] + (cam["z1"] - cam["z0"]) * u + zoom_comp
+                if abs(zu - zi) <= 1.35:
+                    sample_us.append(u)
+            if not sample_us:
+                sample_us = [0.0, 0.5, 1.0]
+            n_tiles = 1 << zi
+            for u in sample_us:
+                lon = cam["c0"][0] + (cam["c1"][0] - cam["c0"][0]) * u
+                lat = cam["c0"][1] + (cam["c1"][1] - cam["c0"][1]) * u
+                cx, cy = _lonlat_to_tile_xy(lon, lat, zi)
+                for dy in range(-half_ty, half_ty + 1):
+                    ty = max(0, min(n_tiles - 1, cy + dy))
+                    for dx in range(-half_tx, half_tx + 1):
+                        tx = (cx + dx) % n_tiles
+                        shot_tiles.add((zi, tx, ty))
+        by_shot[f"{s['id']}({comp})"] = {"zooms": sorted(z_levels), "tile_count": len(shot_tiles)}
+        needed.update(shot_tiles)
+
+    t0 = time.time()
+    downloaded = cached = failed = 0
+    failed_samples = []
+    if needed:
+        log(f"[PREWARM] 开始预热地图瓦片：{len(needed)} 张（覆盖 {len(by_shot)} 个地图定位镜）...")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+            futs = [ex.submit(_fetch_single_tile, z, x, y, tile_cache_dir, upstream_url)
+                    for (z, x, y) in sorted(needed)]
+            for fut in concurrent.futures.as_completed(futs):
+                st, key = fut.result()
+                if st == "downloaded":
+                    downloaded += 1
+                elif st == "cached":
+                    cached += 1
+                else:
+                    failed += 1
+                    if len(failed_samples) < 8:
+                        failed_samples.append({"tile": list(key), "error": st})
+        log(f"[PREWARM] 瓦片预热完成：共 {len(needed)} 张（新下载 {downloaded} · 命中缓存 {cached} · 失败 {failed} · 耗时 {time.time()-t0:.1f}s）")
+    else:
+        log("[PREWARM] 当前待渲染镜均无卫星地图需求，跳过瓦片预热")
+
+    return {
+        "total_tiles": len(needed),
+        "downloaded": downloaded,
+        "cached": cached,
+        "failed": failed,
+        "failed_samples": failed_samples,
+        "elapsed_s": round(time.time() - t0, 2),
+        "by_shot": by_shot,
+        "tile_cache_dir": str(tile_cache_dir),
+    }
 
 CHROME_ARGS = ["--use-gl=angle", "--enable-webgl", "--ignore-gpu-blocklist",
                "--allow-file-access-from-files",
@@ -68,6 +259,13 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
     stage = build_dir / "stage"
     stage.mkdir(parents=True, exist_ok=True)
     shutil.copy(ENGINE_DIR / "components" / "scene_kit.js", stage / "scene_kit.js")
+    base = Path(cfg["_dir"])
+    for dest_name, rel_src in (cfg.get("stage_assets") or {}).items():
+        src = Path(rel_src) if Path(rel_src).is_absolute() else (base / rel_src)
+        if not src.exists():
+            src = AC_ROOT / rel_src
+        if src.exists():
+            shutil.copy(src, stage / dest_name)
     shots = {}
     for s in cfg["shots"]:
         shots[s["id"]] = {"type": s["component"], **(s.get("params") or {})}
@@ -114,21 +312,120 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
     return stage
 
 
-def _static_server(directory: Path):
+def _static_server(directory: Path, tile_cache_dir: Path = None, upstream_url: str = DEFAULT_TILE_URL):
+    tile_re = re.compile(r"^/_tiles/(\d+)/(\d+)/(\d+)\.(?:jpg|jpeg|png)$")
+
+    class ThreadingServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def do_GET(self):
+            m = tile_re.match(self.path.split("?", 1)[0])
+            if m and tile_cache_dir is not None:
+                z, y, x = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                n = 1 << z
+                wx, wy = x % n, max(0, min(n - 1, y))
+                fp = tile_cache_dir / f"z{z}_{wx}_{wy}.jpg"
+                if not (fp.exists() and fp.stat().st_size > 400):
+                    _fetch_single_tile(z, wx, wy, tile_cache_dir, upstream_url)
+                if fp.exists() and fp.stat().st_size > 400:
+                    data = fp.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                self.send_error(502, "Tile fetch failed")
+                return
+            super().do_GET()
+
     handler = lambda *a, **kw: Quiet(*a, directory=str(directory), **kw)
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    httpd = ThreadingServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, httpd.server_address[1]
 
 
+def _frame_contrast_stats(img_bytes: bytes) -> tuple:
+    """兼容旧调用：返回全帧 (mean_luma, std_luma)。"""
+    from PIL import Image, ImageStat
+    im = Image.open(io.BytesIO(img_bytes)).convert("L").resize((160, 90))
+    st = ImageStat.Stat(im)
+    return float(st.mean[0]), float(st.stddev[0])
+
+
+def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
+    """实测空帧/灰白底检测（迁回 EP10/EP12 口径并补中心地图 ROI 防底暗角/HUD 误放行）。
+
+    检测区域：剔除顶部水印/左上 HUD/底部字幕暗角，取中心内容区 ROI (x∈[20%,82%], y∈[16%,78%])。
+    返回 (is_blank: bool, stats: dict)。
+    """
+    from PIL import Image, ImageStat
+    im_rgb = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((160, 90))
+    im_gray = im_rgb.convert("L")
+    st_full = ImageStat.Stat(im_gray)
+
+    x0, y0, x1, y1 = (
+        int(round(160 * BLANK_CHECK_SPEC["roi_norm"][0])),
+        int(round(90 * BLANK_CHECK_SPEC["roi_norm"][1])),
+        int(round(160 * BLANK_CHECK_SPEC["roi_norm"][2])),
+        int(round(90 * BLANK_CHECK_SPEC["roi_norm"][3])),
+    )
+    roi_rgb = im_rgb.crop((x0, y0, x1, y1))
+    roi_gray = im_gray.crop((x0, y0, x1, y1))
+    st_roi = ImageStat.Stat(roi_gray)
+    roi_luma = float(st_roi.mean[0])
+    roi_std = float(st_roi.stddev[0])
+
+    # 统计近似灰白回退底 (#DCE7F2 / #EEF3F8 / #F4F6F9) 像素占比
+    px = list(roi_rgb.getdata())
+    gw = 0
+    for r, g, b in px:
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+        if lum >= 205.0 and (max(r, g, b) - min(r, g, b)) <= 28:
+            gw += 1
+    gw_ratio = gw / max(1, len(px))
+
+    reasons = []
+    if is_map_shot:
+        if roi_std < BLANK_CHECK_SPEC["map_min_roi_std"]:
+            reasons.append(f"roi_std={roi_std:.1f}<{BLANK_CHECK_SPEC['map_min_roi_std']}")
+        if roi_luma > BLANK_CHECK_SPEC["map_max_roi_luma_lowstd"] and roi_std < BLANK_CHECK_SPEC["map_lowstd_ceiling"]:
+            reasons.append(f"grey_white_wash(luma={roi_luma:.1f},std={roi_std:.1f})")
+        if gw_ratio > BLANK_CHECK_SPEC["map_max_grey_white_ratio"]:
+            reasons.append(f"grey_white_ratio={gw_ratio:.2f}>{BLANK_CHECK_SPEC['map_max_grey_white_ratio']}")
+        if roi_luma < BLANK_CHECK_SPEC["map_min_roi_luma"]:
+            reasons.append(f"black_frame(luma={roi_luma:.1f})")
+    else:
+        if roi_std < BLANK_CHECK_SPEC["profile_min_roi_std"]:
+            reasons.append(f"profile_flat(std={roi_std:.1f})")
+        if roi_luma < BLANK_CHECK_SPEC["profile_min_roi_luma"]:
+            reasons.append(f"profile_black(luma={roi_luma:.1f})")
+        if roi_luma > BLANK_CHECK_SPEC["profile_max_roi_luma"]:
+            reasons.append(f"profile_white(luma={roi_luma:.1f})")
+
+    stats = {
+        "full_luma": round(float(st_full.mean[0]), 2),
+        "full_std": round(float(st_full.stddev[0]), 2),
+        "roi_luma": round(roi_luma, 2),
+        "roi_std": round(roi_std, 2),
+        "grey_white_ratio": round(gw_ratio, 4),
+        "reason": "; ".join(reasons),
+    }
+    return bool(reasons), stats
+
+
 async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, force,
-                       pipe="jpeg"):
+                       pipe="jpeg", retry_log=None, use_tile_proxy=True):
     sid, fps = shot["id"], cfg["fps"]
+    is_map = shot_needs_map(shot)
     # probe 与 full 缓存分离：探针 3 帧不得污染全量 raw 缓存
-    raw = build_dir / f"{sid.replace('-', '_')}_{'probe_' if frame_limit > 0 else '' }raw.mp4"
+    raw = build_dir / f"{sid.replace('-', '_')}_{'probe_' if frame_limit > 0 else ''}raw.mp4"
     if frame_limit == 0 and not force and raw.exists():
         log(f"[CACHE] 复用 {raw.name}（--force 可重渲）")
         return raw
@@ -136,90 +433,187 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
     q = {"shot": sid, "aspect": aspect, "len": f"{L:.3f}",
          "t0": f"{shot.get('start_ms', 0) / 1000.0:.3f}",  # 全程地图底图相机全局时间连续
          "theme": cfg.get("theme", "bright"), "render": "1"}
+    if use_tile_proxy:
+        q["tile_base"] = f"http://127.0.0.1:{port}/_tiles/{{z}}/{{y}}/{{x}}.jpg"
     url = f"http://127.0.0.1:{port}/scene.html?{urlencode(q)}"
     total = frame_limit if frame_limit > 0 else int(round(L * fps))
-    log(f"[RENDER] {aspect} 镜{sid} {shot['component']} · {L:.2f}s ({total} 帧) pipe={pipe}")
-    await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-    await page.wait_for_function("() => window.__READY__ === true", timeout=180000)
-    snap_info = await page.evaluate("() => window.__SNAP_INFO__ || ''")
-    if snap_info:
-        log(f"    镜{sid} 地图快照 {snap_info}")
-    # 内存管道直喂 ffmpeg stdin：写线程喂帧，捕获与编码并行（ep10 做法）
-    vcodec = "mjpeg" if pipe == "jpeg" else "png"
-    proc = subprocess.Popen(
-        [FFMPEG, "-y", "-v", "error", "-f", "image2pipe", "-vcodec", vcodec,
-         "-framerate", str(fps), "-i", "-",
-         "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
-         "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-         "-movflags", "+faststart", str(raw)],
-        stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    frame_q: queue.Queue = queue.Queue(maxsize=12)
-    write_err = []
-
-    def writer():
-        # ffmpeg 提前退出时必须继续排空队列，否则生产者 put 堵死整条管线
-        broken = False
-        while True:
-            buf = frame_q.get()
-            if buf is None:
-                break
-            if broken:
-                continue
-            try:
-                proc.stdin.write(buf)
-            except Exception as exc:  # 管道断裂 = ffmpeg 提前退出
-                write_err.append(str(exc))
-                broken = True
-        try:
-            proc.stdin.close()
-        except Exception:
-            pass
-
-    wt = threading.Thread(target=writer, daemon=True)
-    wt.start()
-    stderr_tail = []
-    def _drain_stderr():  # 异步排空 stderr，防 PIPE 写满卡死 ffmpeg
-        try:
-            for line in proc.stderr:
-                stderr_tail.append(line)
-                del stderr_tail[:-40]
-        except Exception:
-            pass
-    threading.Thread(target=_drain_stderr, daemon=True).start()
     shot_kw = {"type": "jpeg", "quality": 92} if pipe == "jpeg" else {"type": "png"}
-    errors, t0 = [], time.time()
-    try:
-        for i in range(total):
-            t = L * [0.15, 0.55, 0.92][min(i, 2)] if frame_limit > 0 else i / fps
-            await page.evaluate(f"window.__SEEK__({t:.5f})")
-            if i % 90 == 0:
-                if proc.poll() is not None:
-                    raise RuntimeError(f"镜{sid} ffmpeg 在第 {i} 帧提前退出 rc={proc.returncode}")
-                err = await page.evaluate("() => window.__ERR__ || ''")
-                if err:
-                    errors.append((round(t, 2), err))
+    log(f"[RENDER] {aspect} 镜{sid} {shot['component']} ({'MAP' if is_map else 'PROFILE'}) · {L:.2f}s ({total} 帧) pipe={pipe}")
+
+    max_shot_attempts = 3
+    shot_record = {
+        "shot": sid,
+        "component": shot["component"],
+        "is_map": is_map,
+        "load_retries": 0,
+        "frame_retries": 0,
+        "shot_restarts": 0,
+        "warmup_checks": [],
+        "retry_events": [],
+    }
+
+    for shot_attempt in range(1, max_shot_attempts + 1):
+        # 1) 加载并执行多时间点空帧/灰白底预检（迁回 EP10 多点预热+校验）
+        loaded_ok = False
+        last_fail_msg = ""
+        for load_try in range(1, 4):
+            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            await page.wait_for_function("() => window.__READY__ === true", timeout=180000)
+            snap_info = await page.evaluate("() => window.__SNAP_INFO__ || ''")
+            snap_ok = await page.evaluate("() => window.__SNAP_OK__ !== false")
+            probe_fracs = (0.02, 0.25, 0.50, 0.75, 0.95) if is_map else (0.05, 0.50, 0.92)
+            bad_pt = None
+            pt_stats = []
+            for frac in probe_fracs:
+                t_chk = L * frac
+                await page.evaluate(f"window.__SEEK__({t_chk:.5f})")
+                probe_buf = await page.screenshot(timeout=30000, **shot_kw)
+                is_blank, st = detect_blank_frame(probe_buf, is_map_shot=is_map)
+                st_rec = {"t": round(t_chk, 3), **st}
+                pt_stats.append(st_rec)
+                if is_blank:
+                    bad_pt = st_rec
+                    break
+            shot_record["warmup_checks"] = pt_stats
+            if snap_info:
+                s0 = pt_stats[0]
+                log(f"    镜{sid} 快照 {snap_info} (ROI首检 luma={s0['roi_luma']:.1f} std={s0['roi_std']:.1f} gw={s0['grey_white_ratio']:.2f})")
+            if snap_ok and bad_pt is None:
+                loaded_ok = True
+                break
+            shot_record["load_retries"] += 1
+            last_fail_msg = f"snap_ok={snap_ok} bad_pt={bad_pt}"
+            evt = {
+                "stage": "warmup",
+                "shot_attempt": shot_attempt,
+                "load_try": load_try,
+                "snap_ok": snap_ok,
+                "bad_pt": bad_pt,
+            }
+            shot_record["retry_events"].append(evt)
+            log(f"  [BLANK_RETRY {load_try}/3] 镜{sid} 预检命中空帧/灰白底 ({last_fail_msg})，重载瓦片...")
+            await asyncio.sleep(1.5)
+
+        if not loaded_ok:
+            if shot_attempt == max_shot_attempts:
+                if retry_log is not None:
+                    retry_log.append(shot_record)
+                raise RuntimeError(f"镜{sid} 连续预检失败，阻断防灰白底：{last_fail_msg}")
+            shot_record["shot_restarts"] += 1
+            continue
+
+        # 2) 内存管道直喂 ffmpeg stdin：捕获与编码并行 + 逐帧空帧检测自动重试
+        vcodec = "mjpeg" if pipe == "jpeg" else "png"
+        proc = subprocess.Popen(
+            [FFMPEG, "-y", "-v", "error", "-f", "image2pipe", "-vcodec", vcodec,
+             "-framerate", str(fps), "-i", "-",
+             "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
+             "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+             "-movflags", "+faststart", str(raw)],
+            stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        frame_q: queue.Queue = queue.Queue(maxsize=12)
+        write_err = []
+
+        def writer():
+            broken = False
+            while True:
+                buf = frame_q.get()
+                if buf is None:
+                    break
+                if broken:
+                    continue
+                try:
+                    proc.stdin.write(buf)
+                except Exception as exc:
+                    write_err.append(str(exc))
+                    broken = True
             try:
-                buf = await page.screenshot(timeout=30000, **shot_kw)
+                proc.stdin.close()
             except Exception:
-                await asyncio.sleep(0.15)
-                buf = await page.screenshot(timeout=30000, **shot_kw)
-            await asyncio.to_thread(frame_q.put, buf)
-            if frame_limit == 0 and ((i + 1) % 600 == 0 or i + 1 == total):
-                el = time.time() - t0
-                log(f"    镜{sid} {i+1}/{total} · {60*(i+1)/el:.0f} 帧/分 · "
-                    f"ETA {(total-i-1)*(el/(i+1))/60:.1f}min")
-    finally:
-        frame_q.put(None)
-    wt.join(timeout=120)
-    rc = proc.wait(timeout=180)
-    if write_err or rc != 0:
-        tail = b"".join(stderr_tail).decode("utf-8", "ignore")[-800:]
-        raise RuntimeError(f"镜{sid} ffmpeg 管道失败 rc={rc} {write_err} {tail}")
-    if errors:
-        raise RuntimeError(f"镜{sid} JS 渲染错误：{errors[:3]}")
-    el = time.time() - t0
-    log(f"  [OK] 镜{sid} {total} 帧 用时 {el:.1f}s · {60*total/el:.0f} 帧/分")
-    return raw
+                pass
+
+        wt = threading.Thread(target=writer, daemon=True)
+        wt.start()
+        stderr_tail = []
+
+        def _drain_stderr():
+            try:
+                for line in proc.stderr:
+                    stderr_tail.append(line)
+                    del stderr_tail[:-40]
+            except Exception:
+                pass
+
+        threading.Thread(target=_drain_stderr, daemon=True).start()
+        errors, t0 = [], time.time()
+        restart_needed = False
+        try:
+            for i in range(total):
+                t = L * [0.15, 0.55, 0.92][min(i, 2)] if frame_limit > 0 else i / fps
+                await page.evaluate(f"window.__SEEK__({t:.5f})")
+                if i % 90 == 0:
+                    if proc.poll() is not None:
+                        raise RuntimeError(f"镜{sid} ffmpeg 在第 {i} 帧提前退出 rc={proc.returncode}")
+                    err = await page.evaluate("() => window.__ERR__ || ''")
+                    if err:
+                        errors.append((round(t, 2), err))
+                buf = None
+                for f_try in range(1, 4):
+                    try:
+                        cand = await page.screenshot(timeout=30000, **shot_kw)
+                    except Exception:
+                        await asyncio.sleep(0.2)
+                        cand = await page.screenshot(timeout=30000, **shot_kw)
+                    is_blank, st = detect_blank_frame(cand, is_map_shot=is_map)
+                    if not is_blank:
+                        buf = cand
+                        break
+                    shot_record["frame_retries"] += 1
+                    evt = {
+                        "stage": "frame",
+                        "shot_attempt": shot_attempt,
+                        "frame_idx": i,
+                        "t": round(t, 3),
+                        "frame_try": f_try,
+                        **st,
+                    }
+                    shot_record["retry_events"].append(evt)
+                    log(f"  [FRAME_RETRY {f_try}/3] 镜{sid} f={i} t={t:.2f}s 命中空帧/灰白底 ({st['reason']})，重试抓帧...")
+                    await asyncio.sleep(0.25)
+                    await page.evaluate(f"window.__SEEK__({t:.5f})")
+
+                if buf is None:
+                    restart_needed = True
+                    shot_record["shot_restarts"] += 1
+                    log(f"  [SHOT_RESTART {shot_attempt}/{max_shot_attempts}] 镜{sid} 第 {i} 帧连续重试仍为空帧，重载整镜...")
+                    break
+                await asyncio.to_thread(frame_q.put, buf)
+                if frame_limit == 0 and ((i + 1) % 600 == 0 or i + 1 == total):
+                    el = time.time() - t0
+                    log(f"    镜{sid} {i+1}/{total} · {60*(i+1)/el:.0f} 帧/分 · "
+                        f"ETA {(total-i-1)*(el/(i+1))/60:.1f}min")
+        finally:
+            frame_q.put(None)
+        wt.join(timeout=120)
+        rc = proc.wait(timeout=180)
+        if restart_needed:
+            if shot_attempt == max_shot_attempts:
+                if retry_log is not None:
+                    retry_log.append(shot_record)
+                raise RuntimeError(f"镜{sid} 逐帧空帧重试耗尽（{max_shot_attempts} 轮），阻断防灰白底")
+            await asyncio.sleep(1.5)
+            continue
+        if write_err or rc != 0:
+            tail = b"".join(stderr_tail).decode("utf-8", "ignore")[-800:]
+            raise RuntimeError(f"镜{sid} ffmpeg 管道失败 rc={rc} {write_err} {tail}")
+        if errors:
+            raise RuntimeError(f"镜{sid} JS 渲染错误：{errors[:3]}")
+        el = time.time() - t0
+        if retry_log is not None:
+            retry_log.append(shot_record)
+        log(f"  [OK] 镜{sid} {total} 帧 用时 {el:.1f}s · {60*total/el:.0f} 帧/分 "
+            f"(重载重试={shot_record['load_retries']} 帧重试={shot_record['frame_retries']})")
+        return raw
 
 
 def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
@@ -230,7 +624,9 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
     n = len(raw_paths)
     final_audio = build_dir / "final_audio.m4a"
     narration = base / cfg["audio"]
-    if cfg.get("bgm_mix"):  # 时间戳对齐 SFX/BGM 混音并入管线（mix_bgm.py 不再散跑）
+    bgm_asset_cfg = cfg.get("bgm_asset")
+    use_engine_bgm = bool(cfg.get("bgm_mix")) and bool(bgm_asset_cfg)
+    if cfg.get("bgm_mix") and not use_engine_bgm:  # 兼容旧集 mix_bgm.py 路径
         mixed = narration.with_name(narration.stem + "_mixed.mp3")
         mix_script = base / "scripts" / "mix_bgm.py"
         if not mixed.exists() and mix_script.exists():
@@ -238,11 +634,39 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
             subprocess.run([sys.executable, str(mix_script)], check=True)
         if mixed.exists():
             narration = mixed
-    subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(narration),
-                    "-af", "alimiter=limit=0.84:level=disabled,"
-                           "loudnorm=I=-14:TP=-1.0:LRA=7",
-                    "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
-                    "-c:a", "aac", "-b:a", "192k", str(final_audio)], check=True)
+    if use_engine_bgm:
+        bgm_path = Path(bgm_asset_cfg)
+        if not bgm_path.is_absolute():
+            cand = base / bgm_asset_cfg
+            bgm_path = cand if cand.exists() else (AC_ROOT / bgm_asset_cfg)
+        if not bgm_path.exists():
+            raise FileNotFoundError(f"找不到 BGM 素材：{bgm_path}")
+        bgm_gain_db = float(cfg.get("bgm_gain_db", -11.0))
+        fade_in_s = float(cfg.get("bgm_fade_in_s", 0.8))
+        fade_out_s = float(cfg.get("bgm_fade_out_s", 0.45))
+        fade_st = max(0.0, total_sec - fade_out_s)
+        log(f"[BGM] 统一引擎混音：{bgm_path.name} gain={bgm_gain_db:+.1f}dB fade_out={fade_out_s:.2f}s")
+        fc_audio = (
+            "[0:a]aformat=sample_rates=44100:channel_layouts=stereo,asplit=2[vo_main][vo_sc];"
+            f"[1:a]aloop=loop=-1:size=2e+09,atrim=0:{total_sec:.4f},asetpts=PTS-STARTPTS,"
+            f"aformat=sample_rates=44100:channel_layouts=stereo,volume={bgm_gain_db:+.1f}dB,"
+            f"afade=t=in:st=0:d={fade_in_s:.2f},"
+            f"afade=t=out:st={fade_st:.4f}:d={fade_out_s:.4f}:curve=qsin[bgm_env];"
+            "[bgm_env][vo_sc]sidechaincompress=threshold=0.03:ratio=2.8:attack=30:release=320:makeup=1[bgm_duck];"
+            "[vo_main][bgm_duck]amix=inputs=2:duration=longest:normalize=0,"
+            "alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7[aout]"
+        )
+        subprocess.run([FFMPEG, "-y", "-v", "error",
+                        "-i", str(narration), "-i", str(bgm_path),
+                        "-filter_complex", fc_audio, "-map", "[aout]",
+                        "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
+                        "-c:a", "aac", "-b:a", "192k", str(final_audio)], check=True)
+    else:
+        subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(narration),
+                        "-af", "alimiter=limit=0.84:level=disabled,"
+                               "loudnorm=I=-14:TP=-1.0:LRA=7",
+                        "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
+                        "-c:a", "aac", "-b:a", "192k", str(final_audio)], check=True)
     k = 288.0 / spec["h"]
     # 轻薄半透明深色底条（BorderStyle=3），在明亮地图/沙漠底图及手机小屏上均清晰锐利
     style = ("FontName=Microsoft YaHei,Bold=1,"
@@ -257,13 +681,33 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
     for p in raw_paths:
         in_args += ["-i", str(p)]
     in_args += ["-i", str(final_audio)]
-    v_norm = "".join(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps},"
-                     f"settb=1/60000,format=yuv420p[v{i}];" for i in range(n))
-    v_filt = (v_norm + "".join(f"[v{i}]" for i in range(n))
-              + f"concat=n={n}:v=1:a=0[vcat];"
-              + f"[vcat]fps={fps},setpts=N/({fps}*TB),"
-              + f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]")
-    log(f"[ASSEMBLE] {aspect} 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
+    xfade_sec = float(cfg.get("xfade_sec", 0.0) or 0.0)
+    if xfade_sec > 0 and n > 1:
+        # 交叉淡化拼接：前 n-1 镜尾帧 tpad 补出 xfade_sec 重叠缓冲，按镜头精确 start_ms 做 xfade，
+        # 既彻底消除硬切跳变，又确保全片总时长与每镜口播/字幕毫秒级零漂移。
+        shots_cfg = cfg["shots"]
+        parts = []
+        for i in range(n):
+            pad = f",tpad=stop_mode=clone:stop_duration={xfade_sec:.3f}" if i < n - 1 else ""
+            parts.append(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps},settb=1/60000,format=yuv420p{pad}[v{i}];")
+        prev = "v0"
+        for i in range(1, n):
+            offset = shots_cfg[i]["start_ms"] / 1000.0
+            nxt = "vcat" if i == n - 1 else f"vx{i}"
+            parts.append(f"[{prev}][v{i}]xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.4f}[{nxt}];")
+            prev = nxt
+        v_filt = ("".join(parts)
+                  + f"[vcat]fps={fps},setpts=N/({fps}*TB),"
+                  + f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]")
+        log(f"[ASSEMBLE] {aspect} xfade({xfade_sec:.2f}s) 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
+    else:
+        v_norm = "".join(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps},"
+                         f"settb=1/60000,format=yuv420p[v{i}];" for i in range(n))
+        v_filt = (v_norm + "".join(f"[v{i}]" for i in range(n))
+                  + f"concat=n={n}:v=1:a=0[vcat];"
+                  + f"[vcat]fps={fps},setpts=N/({fps}*TB),"
+                  + f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]")
+        log(f"[ASSEMBLE] {aspect} 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
     tmp = build_dir / "assembled.mp4"
     subprocess.run([FFMPEG, "-y", "-v", "error", *in_args,
                     "-filter_complex", v_filt, "-map", "[vout]",
@@ -309,11 +753,28 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jp
     spec = cfg["aspects"][aspect]
     out_dir = Path(cfg["_dir"]) / "output"
     tag = cfg.get("build_tag")
-    build_dir = out_dir / (f"build_{aspect}_{tag}" if tag else f"build_{aspect}")
+    # 探针与全量使用严格分离的构建目录，杜绝探针污染全量缓存
+    suffix = "_probe" if frame_limit > 0 else ""
+    build_dir = out_dir / (f"build_{aspect}_{tag}{suffix}" if tag else f"build_{aspect}{suffix}")
     build_dir.mkdir(parents=True, exist_ok=True)
     stage = prepare_stage(cfg, build_dir)
     shots = [s for s in cfg["shots"] if not only or s["id"] in only]
-    httpd, port = _static_server(stage)
+
+    # 迁回瓦片预热：渲染前预热本集全部地图镜头瓦片到本地缓存，并通过本地服务直供 MapLibre
+    tile_cache_dir = build_dir / "tile_cache"
+    reg = load_registry()
+    style_name = cfg.get("map_style") or reg.get("default_map_style", "ep12_natural")
+    style_preset = (reg.get("map_styles") or {}).get(style_name) or {}
+    upstream_tiles = list(cfg.get("map_tiles") or style_preset.get("tiles") or [DEFAULT_TILE_URL])
+    upstream_url = upstream_tiles[0]
+    prewarm_rep = prewarm_tiles(cfg, shots, tile_cache_dir,
+                                scene_kit_path=stage / "scene_kit.js",
+                                upstream_url=upstream_url)
+    (build_dir / "tile_prewarm_report.json").write_text(
+        json.dumps(prewarm_rep, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    httpd, port = _static_server(stage, tile_cache_dir=tile_cache_dir, upstream_url=upstream_url)
+    retry_log = []
     try:
         async with async_playwright() as pw:
             browser = None
@@ -346,10 +807,19 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jp
                         return
                     raw_by_id[s["id"]] = await _render_shot(
                         page, port, cfg, s, aspect, build_dir, frame_limit,
-                        force or frame_limit > 0, pipe)
+                        force or frame_limit > 0, pipe, retry_log=retry_log,
+                        use_tile_proxy=True)
 
             await asyncio.gather(*[worker(p) for p in pages])
             await browser.close()
+        (build_dir / "blank_retry_log.json").write_text(
+            json.dumps({
+                "spec": BLANK_CHECK_SPEC,
+                "total_load_retries": sum(r["load_retries"] for r in retry_log),
+                "total_frame_retries": sum(r["frame_retries"] for r in retry_log),
+                "total_shot_restarts": sum(r["shot_restarts"] for r in retry_log),
+                "shots": retry_log,
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
         raws = [raw_by_id[s["id"]] for s in shots]
         if frame_limit > 0:
             from PIL import Image

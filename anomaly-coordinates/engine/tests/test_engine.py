@@ -16,8 +16,8 @@ from engine.config import ConfigError, load_episode, load_registry, validate  # 
 
 def test_s02e01_config_valid():
     cfg = load_episode("s02_ep01")
-    assert len(cfg["shots"]) == 32
-    assert cfg["_timeline"]["total_duration_ms"] == 178050
+    assert len(cfg["shots"]) == 18
+    assert cfg["_timeline"]["total_duration_ms"] == 177470
 
 
 def test_registry_covers_all_shots():
@@ -92,7 +92,7 @@ def test_prepare_stage_generates_shots_from_episode_json():
     with tempfile.TemporaryDirectory() as d:
         stage = pipeline.prepare_stage(cfg, Path(d))
         shots_js = (stage / "shots.js").read_text(encoding="utf-8")
-        assert '"1-1"' in shots_js and '"crack"' in shots_js
+        assert '"1-1"' in shots_js and '"kola_s2_hook"' in shots_js
         assert (stage / "scene.html").exists() and (stage / "scene_kit.js").exists()
 
 
@@ -124,6 +124,40 @@ def test_domino_gate_ep12_v5_no_false_trailer_and_bright_default():
         assert any(r["rule_id"] == "Y-OUTRO-TRAILER" for r in reds2), reds2
         status, _, _ = dg.evaluate_gate_status(reds2, [], [], "", media_checked=True)
         assert status == "BLOCKED"
+
+
+def test_blank_frame_detector_catches_grey_white_and_kola_map_routing():
+    import io
+    from PIL import Image, ImageDraw
+    # 1. Synthetic grey-white #DCE7F2 dropped-tile frame WITH dark bottom vignette & top-left HUD (00:10 failure mode)
+    im = Image.new("RGB", (320, 180), (220, 231, 242))
+    dr = ImageDraw.Draw(im)
+    dr.rectangle([0, 150, 320, 180], fill=(15, 23, 42))
+    dr.rectangle([12, 12, 60, 42], fill=(15, 23, 42))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=92)
+    is_blank, st = pipeline.detect_blank_frame(buf.getvalue(), is_map_shot=True)
+    assert is_blank, f"应检出灰白底空帧，实测 {st}"
+
+    # 2. Synthetic textured satellite map frame must PASS
+    im2 = Image.new("RGB", (320, 180), (54, 72, 48))
+    dr2 = ImageDraw.Draw(im2)
+    for x in range(0, 320, 16):
+        for y in range(0, 180, 16):
+            c = (28 + (x * 7 + y * 3) % 90, 45 + (x * 5 + y * 11) % 85, 30 + (x * 3 + y * 7) % 60)
+            dr2.rectangle([x, y, x + 15, y + 15], fill=c)
+    buf2 = io.BytesIO()
+    im2.save(buf2, format="JPEG", quality=92)
+    is_blank2, st2 = pipeline.detect_blank_frame(buf2.getvalue(), is_map_shot=True)
+    assert not is_blank2, f"正常卫星地图帧不应误报空帧，实测 {st2}"
+
+    # 3. S02E01 map routing: only 4 transition shots use map, 14 drilling/profile shots skip map
+    cfg = load_episode("s02_ep01")
+    map_shots = [s["id"] for s in cfg["shots"] if pipeline.shot_needs_map(s)]
+    assert map_shots == ["1-1", "1-2", "4-2", "6-1"], map_shots
+    # EP12 regression: all 18 aral shots still use map
+    ep12 = load_episode("ep12_aral_sea")
+    assert all(pipeline.shot_needs_map(s) for s in ep12["shots"])
 
 
 if __name__ == "__main__":

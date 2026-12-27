@@ -1,33 +1,34 @@
 {
   "episode_id": "s02_ep08_itapu_dam",
   "gate_version": "2.2",
-  "mode": "FAST",
+  "mode": "STRICT",
   "profile": "landscape_180s",
-  "theme": "navy",
+  "theme": "bright",
   "media_checked": true,
   "overall_status": "PASS",
+  "internal_errors": [],
   "red_failures": [],
   "yellow_warnings": [
     {
-      "rule_id": "Y-HOOK-04",
-      "stage": 1,
-      "message": "片尾缺少两难选择或评论区站队互动钩子"
+      "rule_id": "Y-CV-06",
+      "stage": 3,
+      "message": "OpenCV 高亮连通域叠显告警 (86 帧)"
     }
   ],
   "overridden_rules": [],
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 164.38,
-    "loudness_lufs": null,
+    "duration_s": 175.68,
+    "loudness_lufs": -13.99,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 0
+    "header_edge_violations": 352
   },
   "raw_measurements": {
-    "ebur128_parsed": false,
+    "ebur128_parsed": true,
     "probe_backend": "ffmpeg-skill",
-    "tts_provider": "edge",
+    "tts_provider": "volc",
     "resolution": "1920x1080",
     "min_font_px": 19,
     "is_cfr": true,

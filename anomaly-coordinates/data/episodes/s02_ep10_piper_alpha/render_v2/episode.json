@@ -1,0 +1,311 @@
+{
+  "episode_id": "s02_ep10",
+  "slug": "s02_ep10_piper_alpha",
+  "title": "派珀·阿尔法平台",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    58.467,
+    0.25
+  ],
+  "coord_label": "58.467°N, 0.250°E · PIPER ALPHA",
+  "stage_assets": {
+    "piper_connections_blueprint.jpg": "assets/piper_connections_blueprint.jpg",
+    "piper_west_blueprint.jpg": "assets/piper_west_blueprint.jpg"
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP10_派珀阿尔法_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e10_narration_v1.mp3",
+  "subtitles": "audio/s02e10_narration_v1.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "piper_s2_hook",
+      "start_ms": 0,
+      "end_ms": 1944,
+      "duration_ms": 1944,
+      "cue_from": 1,
+      "cue_to": 1,
+      "params": {
+        "title": "一只安全阀不见了，为什么？",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "piper_s2_aberdeen_190",
+      "start_ms": 1944,
+      "end_ms": 12602,
+      "duration_ms": 10658,
+      "cue_from": 2,
+      "cue_to": 6,
+      "params": {
+        "title": "阿伯丁东北约 190 公里 · 226 人",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "piper_s2_follow_gas",
+      "start_ms": 12602,
+      "end_ms": 23169,
+      "duration_ms": 10567,
+      "cue_from": 7,
+      "cue_to": 12,
+      "params": {
+        "title": "跟随：一股凝析气",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "piper_s2_1976_tenth",
+      "start_ms": 23169,
+      "end_ms": 34629,
+      "duration_ms": 11460,
+      "cue_from": 13,
+      "cue_to": 18,
+      "params": {
+        "title": "1976 投产 · 约占北海十分之一",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "piper_s2_module_layout",
+      "start_ms": 34629,
+      "end_ms": 45447,
+      "duration_ms": 10818,
+      "cue_from": 19,
+      "cue_to": 23,
+      "params": {
+        "title": "气体压缩模块紧挨控制室",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "piper_s2_two_permits",
+      "start_ms": 45447,
+      "end_ms": 56246,
+      "duration_ms": 10799,
+      "cue_from": 24,
+      "cue_to": 28,
+      "params": {
+        "title": "安全阀拆下 · 两张许可证",
+        "accent": "red",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "piper_s2_handover_gap",
+      "start_ms": 56246,
+      "end_ms": 63047,
+      "duration_ms": 6801,
+      "cue_from": 29,
+      "cue_to": 33,
+      "params": {
+        "title": "夜班没人知道",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "piper_s2_2145_pump_a",
+      "start_ms": 63047,
+      "end_ms": 70994,
+      "duration_ms": 7947,
+      "cue_from": 34,
+      "cue_to": 37,
+      "params": {
+        "title": "21:45 · 重启泵 A",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "piper_s2_2200_ignition",
+      "start_ms": 70994,
+      "end_ms": 80906,
+      "duration_ms": 9912,
+      "cue_from": 38,
+      "cue_to": 42,
+      "params": {
+        "title": "约 22:00 · 法兰泄漏点燃",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "piper_s2_firepump_manual",
+      "start_ms": 80906,
+      "end_ms": 89568,
+      "duration_ms": 8662,
+      "cue_from": 43,
+      "cue_to": 47,
+      "params": {
+        "title": "消防泵在手动档",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "piper_s2_subsea_network",
+      "start_ms": 89568,
+      "end_ms": 97835,
+      "duration_ms": 8267,
+      "cue_from": 48,
+      "cue_to": 51,
+      "params": {
+        "title": "海底管网还在供气",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "piper_s2_2220_tartan",
+      "start_ms": 97835,
+      "end_ms": 106686,
+      "duration_ms": 8851,
+      "cue_from": 52,
+      "cue_to": 56,
+      "params": {
+        "title": "22:20 · 塔坦管线破裂",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "piper_s2_2250_2320_lines",
+      "start_ms": 106686,
+      "end_ms": 117309,
+      "duration_ms": 10623,
+      "cue_from": 57,
+      "cue_to": 61,
+      "params": {
+        "title": "22:50 / 23:20 · 两条管线相继破裂",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "piper_s2_2350_collapse",
+      "start_ms": 117309,
+      "end_ms": 126862,
+      "duration_ms": 9553,
+      "cue_from": 62,
+      "cue_to": 66,
+      "params": {
+        "title": "23:50 · 生活模块滑入海中",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "piper_s2_casualties_167",
+      "start_ms": 126862,
+      "end_ms": 137184,
+      "duration_ms": 10322,
+      "cue_from": 67,
+      "cue_to": 71,
+      "params": {
+        "title": "167 人遇难 · 61 人逃生",
+        "accent": "red",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "piper_s2_cullen_106",
+      "start_ms": 137184,
+      "end_ms": 148118,
+      "duration_ms": 10934,
+      "cue_from": 72,
+      "cue_to": 77,
+      "params": {
+        "title": "库伦报告 · 106 条建议",
+        "accent": "gold",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "piper_s2_safety_case",
+      "start_ms": 148118,
+      "end_ms": 158041,
+      "duration_ms": 9923,
+      "cue_from": 78,
+      "cue_to": 82,
+      "params": {
+        "title": "先交安全案例，才能开工",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-3",
+      "segment": 7,
+      "component": "piper_s2_closing_loop",
+      "start_ms": 158041,
+      "end_ms": 175426,
+      "duration_ms": 17385,
+      "cue_from": 83,
+      "cue_to": 89,
+      "params": {
+        "title": "先关阀停产 / 等命令再关",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

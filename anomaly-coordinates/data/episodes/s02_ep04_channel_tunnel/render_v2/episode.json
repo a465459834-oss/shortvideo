@@ -1,0 +1,307 @@
+{
+  "episode_id": "s02_ep04",
+  "slug": "s02_ep04_channel_tunnel",
+  "title": "英吉利海峡隧道",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    51.01,
+    1.5
+  ],
+  "coord_label": "51.01°N, 1.50°E · CHANNEL TUNNEL",
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e04_narration_v1.mp3",
+  "subtitles": "audio/s02e04_narration_v1.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP04_英吉利海峡隧道_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "chunnel_s2_hook",
+      "start_ms": 0,
+      "end_ms": 9221,
+      "duration_ms": 9221,
+      "cue_from": 1,
+      "cue_to": 5,
+      "params": {
+        "title": "海底 40 米，只差 36 厘米？",
+        "accent": "cyan",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "chunnel_s2_uk_to_fr",
+      "start_ms": 9221,
+      "end_ms": 20355,
+      "duration_ms": 11134,
+      "cue_from": 6,
+      "cue_to": 11,
+      "params": {
+        "title": "英国 → 法国",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "chunnel_s2_1802_dream",
+      "start_ms": 20355,
+      "end_ms": 30482,
+      "duration_ms": 10127,
+      "cue_from": 12,
+      "cue_to": 16,
+      "params": {
+        "title": "1802 · 马车过海",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "chunnel_s2_security_block",
+      "start_ms": 30482,
+      "end_ms": 41165,
+      "duration_ms": 10683,
+      "cue_from": 17,
+      "cue_to": 22,
+      "params": {
+        "title": "被国家安全挡下",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "chunnel_s2_chalk_marl",
+      "start_ms": 41165,
+      "end_ms": 52232,
+      "duration_ms": 11067,
+      "cue_from": 23,
+      "cue_to": 28,
+      "params": {
+        "title": "白垩泥灰岩",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "chunnel_s2_tightrope",
+      "start_ms": 52232,
+      "end_ms": 64387,
+      "duration_ms": 12155,
+      "cue_from": 29,
+      "cue_to": 34,
+      "params": {
+        "title": "好岩只有二三十米",
+        "accent": "red",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "chunnel_s2_tbm_1988",
+      "start_ms": 64387,
+      "end_ms": 71637,
+      "duration_ms": 7250,
+      "cue_from": 35,
+      "cue_to": 37,
+      "params": {
+        "title": "11 台盾构机",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "chunnel_s2_three_tunnels",
+      "start_ms": 71637,
+      "end_ms": 79554,
+      "duration_ms": 7917,
+      "cue_from": 38,
+      "cue_to": 41,
+      "params": {
+        "title": "三条平行隧道",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "chunnel_s2_two_methods",
+      "start_ms": 79554,
+      "end_ms": 92113,
+      "duration_ms": 12559,
+      "cue_from": 42,
+      "cue_to": 48,
+      "params": {
+        "title": "两端打法不同",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "chunnel_s2_service_379",
+      "start_ms": 92113,
+      "end_ms": 103337,
+      "duration_ms": 11224,
+      "cue_from": 49,
+      "cue_to": 53,
+      "params": {
+        "title": "37.9 公里在海底",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "chunnel_s2_laser_gyro",
+      "start_ms": 103337,
+      "end_ms": 115465,
+      "duration_ms": 12128,
+      "cue_from": 54,
+      "cue_to": 59,
+      "params": {
+        "title": "激光 + 陀螺仪纠偏",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "chunnel_s2_probe_358mm",
+      "start_ms": 115465,
+      "end_ms": 123018,
+      "duration_ms": 7553,
+      "cue_from": 60,
+      "cue_to": 63,
+      "params": {
+        "title": "横差 358 毫米",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "chunnel_s2_breakthrough",
+      "start_ms": 123018,
+      "end_ms": 128104,
+      "duration_ms": 5086,
+      "cue_from": 64,
+      "cue_to": 65,
+      "params": {
+        "title": "1990.12.1 隔洞握手",
+        "accent": "gold",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "chunnel_s2_asymmetric",
+      "start_ms": 128104,
+      "end_ms": 137538,
+      "duration_ms": 9434,
+      "cue_from": 66,
+      "cue_to": 70,
+      "params": {
+        "title": "不在正中间",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "chunnel_s2_eurostar_1994",
+      "start_ms": 137538,
+      "end_ms": 148349,
+      "duration_ms": 10811,
+      "cue_from": 71,
+      "cue_to": 75,
+      "params": {
+        "title": "伦敦—巴黎 2 小时 16 分",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "chunnel_s2_cost_bill",
+      "start_ms": 148349,
+      "end_ms": 161395,
+      "duration_ms": 13046,
+      "cue_from": 76,
+      "cue_to": 81,
+      "params": {
+        "title": "46.5 亿英镑 · 超支约八成",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "chunnel_s2_200yr_arc",
+      "start_ms": 161395,
+      "end_ms": 167981,
+      "duration_ms": 6586,
+      "cue_from": 82,
+      "cue_to": 84,
+      "params": {
+        "title": "等了近两百年",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "chunnel_s2_closing_loop",
+      "start_ms": 167981,
+      "end_ms": 177760,
+      "duration_ms": 9779,
+      "cue_from": 85,
+      "cue_to": 89,
+      "params": {
+        "title": "早挖 / 等到位",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

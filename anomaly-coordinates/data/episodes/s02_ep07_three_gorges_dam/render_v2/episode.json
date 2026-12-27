@@ -1,0 +1,310 @@
+{
+  "episode_id": "s02_ep07",
+  "slug": "s02_ep07_three_gorges_dam",
+  "title": "三峡大坝",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    30.823,
+    111.003
+  ],
+  "coord_label": "30.823°N, 111.003°E · THREE GORGES DAM",
+  "stage_assets": {
+    "tgd_shiplift_real.jpg": "assets/tgd_shiplift_real.jpg"
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP07_三峡大坝_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e07_narration_v1.mp3",
+  "subtitles": "audio/s02e07_narration_v1.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "tgd_s2_hook",
+      "start_ms": 0,
+      "end_ms": 8653,
+      "duration_ms": 8653,
+      "cue_from": 1,
+      "cue_to": 5,
+      "params": {
+        "title": "船如何爬上 40 层楼？",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "tgd_s2_no_ramp",
+      "start_ms": 8653,
+      "end_ms": 15280,
+      "duration_ms": 6627,
+      "cue_from": 6,
+      "cue_to": 9,
+      "params": {
+        "title": "无坡道 · 不能绕行",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "tgd_s2_sandouping",
+      "start_ms": 15280,
+      "end_ms": 27982,
+      "duration_ms": 12702,
+      "cue_from": 10,
+      "cue_to": 15,
+      "params": {
+        "title": "三斗坪 · 全长 2335 米",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "tgd_s2_elevation_185",
+      "start_ms": 27982,
+      "end_ms": 40779,
+      "duration_ms": 12797,
+      "cue_from": 16,
+      "cue_to": 21,
+      "params": {
+        "title": "185 是高程 · 坝高 181 米",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "tgd_s2_lock_step1",
+      "start_ms": 40779,
+      "end_ms": 50808,
+      "duration_ms": 10029,
+      "cue_from": 22,
+      "cue_to": 27,
+      "params": {
+        "title": "第一级闸室 · 充水",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "tgd_s2_five_locks",
+      "start_ms": 50808,
+      "end_ms": 61017,
+      "duration_ms": 10209,
+      "cue_from": 28,
+      "cue_to": 33,
+      "params": {
+        "title": "五级船闸 · 约 2–3 小时",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "tgd_s2_shiplift",
+      "start_ms": 61017,
+      "end_ms": 72593,
+      "duration_ms": 11576,
+      "cue_from": 34,
+      "cue_to": 39,
+      "params": {
+        "title": "升船机 · 连船带水",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "tgd_s2_lift_vs_lock",
+      "start_ms": 72593,
+      "end_ms": 84343,
+      "duration_ms": 11750,
+      "cue_from": 40,
+      "cue_to": 46,
+      "params": {
+        "title": "电梯 40 分钟 / 楼梯 2–3 小时",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "tgd_s2_flood_cap",
+      "start_ms": 84343,
+      "end_ms": 94493,
+      "duration_ms": 10150,
+      "cue_from": 47,
+      "cue_to": 50,
+      "params": {
+        "title": "防洪库容 221.5 亿立方米",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "tgd_s2_drawdown_145",
+      "start_ms": 94493,
+      "end_ms": 104978,
+      "duration_ms": 10485,
+      "cue_from": 51,
+      "cue_to": 56,
+      "params": {
+        "title": "汛前 145 米 · 先腾空",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "tgd_s2_power_2250",
+      "start_ms": 104978,
+      "end_ms": 116798,
+      "duration_ms": 11820,
+      "cue_from": 57,
+      "cue_to": 62,
+      "params": {
+        "title": "总装机 2250 万千瓦",
+        "accent": "gold",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "tgd_s2_2003_impound",
+      "start_ms": 116798,
+      "end_ms": 124858,
+      "duration_ms": 8060,
+      "cue_from": 63,
+      "cue_to": 66,
+      "params": {
+        "title": "2003 蓄水 · 通航发电",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "tgd_s2_2009_finish",
+      "start_ms": 124858,
+      "end_ms": 130700,
+      "duration_ms": 5842,
+      "cue_from": 67,
+      "cue_to": 68,
+      "params": {
+        "title": "2006 主体 · 2009 三期收尾",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "tgd_s2_cost_2078",
+      "start_ms": 130700,
+      "end_ms": 140342,
+      "duration_ms": 9642,
+      "cue_from": 69,
+      "cue_to": 73,
+      "params": {
+        "title": "决算 2078.73 亿元",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "tgd_s2_relocate_129",
+      "start_ms": 140342,
+      "end_ms": 149995,
+      "duration_ms": 9653,
+      "cue_from": 74,
+      "cue_to": 79,
+      "params": {
+        "title": "搬迁建房 129.64 万人",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "tgd_s2_ship_exit",
+      "start_ms": 149995,
+      "end_ms": 160247,
+      "duration_ms": 10252,
+      "cue_from": 80,
+      "cue_to": 84,
+      "params": {
+        "title": "防洪 · 发电 · 航运",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "tgd_s2_three_ledgers",
+      "start_ms": 160247,
+      "end_ms": 169937,
+      "duration_ms": 9690,
+      "cue_from": 85,
+      "cue_to": 89,
+      "params": {
+        "title": "没有哪一栏是零",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-3",
+      "segment": 7,
+      "component": "tgd_s2_closing_loop",
+      "start_ms": 169937,
+      "end_ms": 178295,
+      "duration_ms": 8358,
+      "cue_from": 90,
+      "cue_to": 93,
+      "params": {
+        "title": "长期收益 / 搬迁代价",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

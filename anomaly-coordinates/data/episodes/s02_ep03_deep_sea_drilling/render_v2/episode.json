@@ -1,0 +1,310 @@
+{
+  "episode_id": "s02_ep03",
+  "slug": "s02_ep03_deep_sea_drilling",
+  "title": "深海钻探",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    -30.0,
+    -14.0
+  ],
+  "coord_label": "30.0°S, 14.0°W · DSDP LEG 3",
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e03_narration_v1.mp3",
+  "subtitles": "audio/s02e03_narration_v1.srt",
+  "stage_assets": {
+    "south_atlantic_core_awi.jpg": "assets/south_atlantic_core_awi.jpg"
+  },
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP03_深海钻探_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "dsdp_s2_hook",
+      "start_ms": 0,
+      "end_ms": 8592,
+      "duration_ms": 8592,
+      "cue_from": 1,
+      "cue_to": 4,
+      "params": {
+        "title": "大陆，真的会漂移吗？",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "dsdp_s2_wegener_1912",
+      "start_ms": 8592,
+      "end_ms": 17429,
+      "duration_ms": 8837,
+      "cue_from": 5,
+      "cue_to": 8,
+      "params": {
+        "title": "1912 拼图",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "dsdp_s2_no_mechanism",
+      "start_ms": 17429,
+      "end_ms": 24960,
+      "duration_ms": 7531,
+      "cue_from": 9,
+      "cue_to": 12,
+      "params": {
+        "title": "推力在哪？",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "dsdp_s2_mag_stripes",
+      "start_ms": 24960,
+      "end_ms": 31923,
+      "duration_ms": 6963,
+      "cue_from": 13,
+      "cue_to": 16,
+      "params": {
+        "title": "磁条带对称",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "dsdp_s2_ridge_1963",
+      "start_ms": 31923,
+      "end_ms": 40710,
+      "duration_ms": 8787,
+      "cue_from": 17,
+      "cue_to": 20,
+      "params": {
+        "title": "新地壳诞生",
+        "accent": "cyan",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "dsdp_s2_predict_chain",
+      "start_ms": 40710,
+      "end_ms": 56249,
+      "duration_ms": 15539,
+      "cue_from": 21,
+      "cue_to": 28,
+      "params": {
+        "title": "越远越老？",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "dsdp_s2_leg3_1968",
+      "start_ms": 56249,
+      "end_ms": 63663,
+      "duration_ms": 7414,
+      "cue_from": 29,
+      "cue_to": 32,
+      "params": {
+        "title": "1968 下钻",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "dsdp_s2_core_fossil",
+      "start_ms": 63663,
+      "end_ms": 71397,
+      "duration_ms": 7734,
+      "cue_from": 33,
+      "cue_to": 36,
+      "params": {
+        "title": "化石定年龄",
+        "accent": "gold",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "dsdp_s2_symmetry_match",
+      "start_ms": 71397,
+      "end_ms": 79288,
+      "duration_ms": 7891,
+      "cue_from": 37,
+      "cue_to": 40,
+      "params": {
+        "title": "左右对称 · 重合",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "dsdp_s2_age_200ma",
+      "start_ms": 79288,
+      "end_ms": 88938,
+      "duration_ms": 9650,
+      "cue_from": 41,
+      "cue_to": 45,
+      "params": {
+        "title": "≤约 2 亿年",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "dsdp_s2_spread_quakes",
+      "start_ms": 88938,
+      "end_ms": 101834,
+      "duration_ms": 12896,
+      "cue_from": 46,
+      "cue_to": 51,
+      "params": {
+        "title": "约 2.5 厘米/年",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "dsdp_s2_dsdp_ledger",
+      "start_ms": 101834,
+      "end_ms": 110838,
+      "duration_ms": 9004,
+      "cue_from": 52,
+      "cue_to": 54,
+      "params": {
+        "title": "97 公里岩芯",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "dsdp_s2_scs_1998",
+      "start_ms": 110838,
+      "end_ms": 126000,
+      "duration_ms": 15162,
+      "cue_from": 55,
+      "cue_to": 62,
+      "params": {
+        "title": "1998 南海",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "dsdp_s2_climate_layers",
+      "start_ms": 126000,
+      "end_ms": 132928,
+      "duration_ms": 6928,
+      "cue_from": 63,
+      "cue_to": 66,
+      "params": {
+        "title": "气候账本",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "dsdp_s2_reentry_5980",
+      "start_ms": 132928,
+      "end_ms": 148905,
+      "duration_ms": 15977,
+      "cue_from": 67,
+      "cue_to": 73,
+      "params": {
+        "title": "5,980 米水深",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "dsdp_s2_retire_2024",
+      "start_ms": 148905,
+      "end_ms": 156759,
+      "duration_ms": 7854,
+      "cue_from": 74,
+      "cue_to": 76,
+      "params": {
+        "title": "2024 退役",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "dsdp_s2_total_400km",
+      "start_ms": 156759,
+      "end_ms": 164014,
+      "duration_ms": 7255,
+      "cue_from": 77,
+      "cue_to": 80,
+      "params": {
+        "title": "四百多公里岩芯",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "dsdp_s2_closing_loop",
+      "start_ms": 164014,
+      "end_ms": 174100,
+      "duration_ms": 10086,
+      "cue_from": 81,
+      "cue_to": 85,
+      "params": {
+        "title": "养船还是停船？",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

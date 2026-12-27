@@ -1,0 +1,733 @@
+{
+  "episode": "s02_ep04_channel_tunnel",
+  "title": "英吉利海峡隧道",
+  "version": "season2_v1",
+  "audio": "audio/s02e04_narration_v1.mp3",
+  "subtitles": "audio/s02e04_narration_v1.srt",
+  "fps": 60,
+  "total_duration_ms": 177760,
+  "last_vo_end_ms": 176563,
+  "voice": "东方浩然 2.0 (v1 阿聆评审通过)",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "cues": [
+    {
+      "index": 1,
+      "start_ms": 120,
+      "end_ms": 1677,
+      "text": "盯住这台盾构机。"
+    },
+    {
+      "index": 2,
+      "start_ms": 1677,
+      "end_ms": 3233,
+      "text": "它在海底40米，"
+    },
+    {
+      "index": 3,
+      "start_ms": 3233,
+      "end_ms": 5374,
+      "text": "朝着看不见的另一台机器"
+    },
+    {
+      "index": 4,
+      "start_ms": 5374,
+      "end_ms": 6930,
+      "text": "挖了三十多公里，"
+    },
+    {
+      "index": 5,
+      "start_ms": 6930,
+      "end_ms": 9071,
+      "text": "相遇时，只差36厘米。"
+    },
+    {
+      "index": 6,
+      "start_ms": 9371,
+      "end_ms": 11578,
+      "text": "跟着它从英国海岸出发，"
+    },
+    {
+      "index": 7,
+      "start_ms": 11578,
+      "end_ms": 13985,
+      "text": "穿过英吉利海峡，去法国。"
+    },
+    {
+      "index": 8,
+      "start_ms": 13985,
+      "end_ms": 15390,
+      "text": "这条隧道为什么"
+    },
+    {
+      "index": 9,
+      "start_ms": 15390,
+      "end_ms": 16995,
+      "text": "等了将近两百年？"
+    },
+    {
+      "index": 10,
+      "start_ms": 16995,
+      "end_ms": 18600,
+      "text": "两台机器在海底，"
+    },
+    {
+      "index": 11,
+      "start_ms": 18600,
+      "end_ms": 20205,
+      "text": "又凭什么对得上？"
+    },
+    {
+      "index": 12,
+      "start_ms": 20505,
+      "end_ms": 22757,
+      "text": "1802年，法国工程师"
+    },
+    {
+      "index": 13,
+      "start_ms": 22757,
+      "end_ms": 25009,
+      "text": "就提出在海峡下挖隧道："
+    },
+    {
+      "index": 14,
+      "start_ms": 25009,
+      "end_ms": 27057,
+      "text": "油灯照明，马车过海，"
+    },
+    {
+      "index": 15,
+      "start_ms": 27057,
+      "end_ms": 29309,
+      "text": "中间还想造一座人工岛，"
+    },
+    {
+      "index": 16,
+      "start_ms": 29309,
+      "end_ms": 30332,
+      "text": "用来换马。"
+    },
+    {
+      "index": 17,
+      "start_ms": 30632,
+      "end_ms": 33012,
+      "text": "想法不缺，缺的是信任。"
+    },
+    {
+      "index": 18,
+      "start_ms": 33012,
+      "end_ms": 34310,
+      "text": "英国担心隧道"
+    },
+    {
+      "index": 19,
+      "start_ms": 34310,
+      "end_ms": 35824,
+      "text": "变成入侵通道，"
+    },
+    {
+      "index": 20,
+      "start_ms": 35824,
+      "end_ms": 36905,
+      "text": "方案一次次"
+    },
+    {
+      "index": 21,
+      "start_ms": 36905,
+      "end_ms": 38636,
+      "text": "被国家安全挡下，"
+    },
+    {
+      "index": 22,
+      "start_ms": 38636,
+      "end_ms": 41015,
+      "text": "这一等，就是一百多年。"
+    },
+    {
+      "index": 23,
+      "start_ms": 41315,
+      "end_ms": 43426,
+      "text": "真正的钥匙藏在海底。"
+    },
+    {
+      "index": 24,
+      "start_ms": 43426,
+      "end_ms": 44904,
+      "text": "海床下面有一层"
+    },
+    {
+      "index": 25,
+      "start_ms": 44904,
+      "end_ms": 46171,
+      "text": "白垩泥灰岩，"
+    },
+    {
+      "index": 26,
+      "start_ms": 46171,
+      "end_ms": 48493,
+      "text": "软得能切，硬得能站住，"
+    },
+    {
+      "index": 27,
+      "start_ms": 48493,
+      "end_ms": 49971,
+      "text": "还几乎不透水，"
+    },
+    {
+      "index": 28,
+      "start_ms": 49971,
+      "end_ms": 52082,
+      "text": "正是盾构机要找的路。"
+    },
+    {
+      "index": 29,
+      "start_ms": 52382,
+      "end_ms": 53500,
+      "text": "可这层好岩"
+    },
+    {
+      "index": 30,
+      "start_ms": 53500,
+      "end_ms": 55290,
+      "text": "只有二三十米厚。"
+    },
+    {
+      "index": 31,
+      "start_ms": 55290,
+      "end_ms": 57974,
+      "text": "往上挖，岩层破碎会漏水；"
+    },
+    {
+      "index": 32,
+      "start_ms": 57974,
+      "end_ms": 60211,
+      "text": "往下挖，岩层又变弱。"
+    },
+    {
+      "index": 33,
+      "start_ms": 60211,
+      "end_ms": 62895,
+      "text": "盾构机只能贴着这条窄带，"
+    },
+    {
+      "index": 34,
+      "start_ms": 62895,
+      "end_ms": 64237,
+      "text": "一路走钢丝。"
+    },
+    {
+      "index": 35,
+      "start_ms": 64537,
+      "end_ms": 67421,
+      "text": "1988年，两端同时开工，"
+    },
+    {
+      "index": 36,
+      "start_ms": 67421,
+      "end_ms": 69418,
+      "text": "11台盾构机下海，"
+    },
+    {
+      "index": 37,
+      "start_ms": 69418,
+      "end_ms": 71637,
+      "text": "英国6台，法国5台。"
+    },
+    {
+      "index": 38,
+      "start_ms": 71637,
+      "end_ms": 73191,
+      "text": "挖的不是一条，"
+    },
+    {
+      "index": 39,
+      "start_ms": 73191,
+      "end_ms": 75188,
+      "text": "而是三条平行隧道："
+    },
+    {
+      "index": 40,
+      "start_ms": 75188,
+      "end_ms": 77407,
+      "text": "中间小隧道先行探路，"
+    },
+    {
+      "index": 41,
+      "start_ms": 77407,
+      "end_ms": 79404,
+      "text": "两边大隧道走火车。"
+    },
+    {
+      "index": 42,
+      "start_ms": 79704,
+      "end_ms": 81606,
+      "text": "两岸地层还不一样。"
+    },
+    {
+      "index": 43,
+      "start_ms": 81606,
+      "end_ms": 83508,
+      "text": "法国一侧破碎多水，"
+    },
+    {
+      "index": 44,
+      "start_ms": 83508,
+      "end_ms": 85410,
+      "text": "机器必须密封加压；"
+    },
+    {
+      "index": 45,
+      "start_ms": 85410,
+      "end_ms": 87313,
+      "text": "英国一侧地层较稳，"
+    },
+    {
+      "index": 46,
+      "start_ms": 87313,
+      "end_ms": 88792,
+      "text": "可以敞开掘进。"
+    },
+    {
+      "index": 47,
+      "start_ms": 88792,
+      "end_ms": 90060,
+      "text": "同一条隧道，"
+    },
+    {
+      "index": 48,
+      "start_ms": 90060,
+      "end_ms": 91963,
+      "text": "两端打法完全不同。"
+    },
+    {
+      "index": 49,
+      "start_ms": 92263,
+      "end_ms": 94488,
+      "text": "跟着中间的服务隧道走。"
+    },
+    {
+      "index": 50,
+      "start_ms": 94488,
+      "end_ms": 96713,
+      "text": "它平均在海床下40米，"
+    },
+    {
+      "index": 51,
+      "start_ms": 96713,
+      "end_ms": 98736,
+      "text": "全长50.45公里，"
+    },
+    {
+      "index": 52,
+      "start_ms": 98736,
+      "end_ms": 100759,
+      "text": "37.9公里在海底，"
+    },
+    {
+      "index": 53,
+      "start_ms": 100759,
+      "end_ms": 103187,
+      "text": "是世界最长的海底隧道段。"
+    },
+    {
+      "index": 54,
+      "start_ms": 103487,
+      "end_ms": 105020,
+      "text": "海底没有路标。"
+    },
+    {
+      "index": 55,
+      "start_ms": 105020,
+      "end_ms": 107648,
+      "text": "两岸先用卫星把位置钉死，"
+    },
+    {
+      "index": 56,
+      "start_ms": 107648,
+      "end_ms": 109839,
+      "text": "机器再靠激光和陀螺仪"
+    },
+    {
+      "index": 57,
+      "start_ms": 109839,
+      "end_ms": 111153,
+      "text": "一点点纠偏。"
+    },
+    {
+      "index": 58,
+      "start_ms": 111153,
+      "end_ms": 112467,
+      "text": "挖几十公里，"
+    },
+    {
+      "index": 59,
+      "start_ms": 112467,
+      "end_ms": 115315,
+      "text": "方向偏一点，就会错过对方。"
+    },
+    {
+      "index": 60,
+      "start_ms": 115615,
+      "end_ms": 117466,
+      "text": "1990年10月，"
+    },
+    {
+      "index": 61,
+      "start_ms": 117466,
+      "end_ms": 119111,
+      "text": "探孔先穿了过去："
+    },
+    {
+      "index": 62,
+      "start_ms": 119111,
+      "end_ms": 121167,
+      "text": "横向只差358毫米，"
+    },
+    {
+      "index": 63,
+      "start_ms": 121167,
+      "end_ms": 123018,
+      "text": "竖向只差58毫米。"
+    },
+    {
+      "index": 64,
+      "start_ms": 123018,
+      "end_ms": 125692,
+      "text": "12月1日，最后岩壁敲开，"
+    },
+    {
+      "index": 65,
+      "start_ms": 125692,
+      "end_ms": 127954,
+      "text": "英法两名工人隔洞握手。"
+    },
+    {
+      "index": 66,
+      "start_ms": 128254,
+      "end_ms": 130330,
+      "text": "相遇点还不在正中间。"
+    },
+    {
+      "index": 67,
+      "start_ms": 130330,
+      "end_ms": 132406,
+      "text": "离英国22.3公里，"
+    },
+    {
+      "index": 68,
+      "start_ms": 132406,
+      "end_ms": 134482,
+      "text": "离法国15.6公里。"
+    },
+    {
+      "index": 69,
+      "start_ms": 134482,
+      "end_ms": 136350,
+      "text": "地层更顺的那一端，"
+    },
+    {
+      "index": 70,
+      "start_ms": 136350,
+      "end_ms": 137388,
+      "text": "挖得更远。"
+    },
+    {
+      "index": 71,
+      "start_ms": 137688,
+      "end_ms": 139911,
+      "text": "1994年，隧道通车。"
+    },
+    {
+      "index": 72,
+      "start_ms": 139911,
+      "end_ms": 142539,
+      "text": "列车在洞里限速160公里，"
+    },
+    {
+      "index": 73,
+      "start_ms": 142539,
+      "end_ms": 144561,
+      "text": "出了洞能跑到300，"
+    },
+    {
+      "index": 74,
+      "start_ms": 144561,
+      "end_ms": 146380,
+      "text": "伦敦到巴黎市中心，"
+    },
+    {
+      "index": 75,
+      "start_ms": 146380,
+      "end_ms": 148199,
+      "text": "只要2小时16分。"
+    },
+    {
+      "index": 76,
+      "start_ms": 148499,
+      "end_ms": 149890,
+      "text": "代价也不小："
+    },
+    {
+      "index": 77,
+      "start_ms": 149890,
+      "end_ms": 152207,
+      "text": "造价46.5亿英镑，"
+    },
+    {
+      "index": 78,
+      "start_ms": 152207,
+      "end_ms": 154061,
+      "text": "比预算高约八成。"
+    },
+    {
+      "index": 79,
+      "start_ms": 154061,
+      "end_ms": 156147,
+      "text": "这笔账要靠几十年的"
+    },
+    {
+      "index": 80,
+      "start_ms": 156147,
+      "end_ms": 158464,
+      "text": "车票和过海费慢慢还，"
+    },
+    {
+      "index": 81,
+      "start_ms": 158464,
+      "end_ms": 161245,
+      "text": "特许经营排到2086年。"
+    },
+    {
+      "index": 82,
+      "start_ms": 161545,
+      "end_ms": 163905,
+      "text": "从1802年的马车梦，"
+    },
+    {
+      "index": 83,
+      "start_ms": 163905,
+      "end_ms": 166265,
+      "text": "到海底36厘米的相遇，"
+    },
+    {
+      "index": 84,
+      "start_ms": 166265,
+      "end_ms": 167981,
+      "text": "它等了近两百年。"
+    },
+    {
+      "index": 85,
+      "start_ms": 167981,
+      "end_ms": 169054,
+      "text": "如果是你，"
+    },
+    {
+      "index": 86,
+      "start_ms": 169054,
+      "end_ms": 171629,
+      "text": "面对入侵担忧和八成超支，"
+    },
+    {
+      "index": 87,
+      "start_ms": 171629,
+      "end_ms": 173559,
+      "text": "你会早几十年开挖，"
+    },
+    {
+      "index": 88,
+      "start_ms": 173559,
+      "end_ms": 175705,
+      "text": "还是等技术和信任到位"
+    },
+    {
+      "index": 89,
+      "start_ms": 175705,
+      "end_ms": 176563,
+      "text": "再动手？"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "chunnel_s2_hook",
+      "start_ms": 0,
+      "end_ms": 9221,
+      "duration_ms": 9221,
+      "vo_end_local_ms": 9071,
+      "narration": "盯住这台盾构机。它在海底40米，朝着看不见的另一台机器挖了三十多公里，相遇时，只差36厘米。"
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "chunnel_s2_uk_to_fr",
+      "start_ms": 9221,
+      "end_ms": 20355,
+      "duration_ms": 11134,
+      "vo_end_local_ms": 10984,
+      "narration": "跟着它从英国海岸出发，穿过英吉利海峡，去法国。这条隧道为什么等了将近两百年？两台机器在海底，又凭什么对得上？"
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "chunnel_s2_1802_dream",
+      "start_ms": 20355,
+      "end_ms": 30482,
+      "duration_ms": 10127,
+      "vo_end_local_ms": 9977,
+      "narration": "1802年，法国工程师就提出在海峡下挖隧道：油灯照明，马车过海，中间还想造一座人工岛，用来换马。"
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "chunnel_s2_security_block",
+      "start_ms": 30482,
+      "end_ms": 41165,
+      "duration_ms": 10683,
+      "vo_end_local_ms": 10533,
+      "narration": "想法不缺，缺的是信任。英国担心隧道变成入侵通道，方案一次次被国家安全挡下，这一等，就是一百多年。"
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "chunnel_s2_chalk_marl",
+      "start_ms": 41165,
+      "end_ms": 52232,
+      "duration_ms": 11067,
+      "vo_end_local_ms": 10917,
+      "narration": "真正的钥匙藏在海底。海床下面有一层白垩泥灰岩，软得能切，硬得能站住，还几乎不透水，正是盾构机要找的路。"
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "chunnel_s2_tightrope",
+      "start_ms": 52232,
+      "end_ms": 64387,
+      "duration_ms": 12155,
+      "vo_end_local_ms": 12005,
+      "narration": "可这层好岩只有二三十米厚。往上挖，岩层破碎会漏水；往下挖，岩层又变弱。盾构机只能贴着这条窄带，一路走钢丝。"
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "chunnel_s2_tbm_1988",
+      "start_ms": 64387,
+      "end_ms": 71637,
+      "duration_ms": 7250,
+      "vo_end_local_ms": 7250,
+      "narration": "1988年，两端同时开工，11台盾构机下海，英国6台，法国5台。"
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "chunnel_s2_three_tunnels",
+      "start_ms": 71637,
+      "end_ms": 79554,
+      "duration_ms": 7917,
+      "vo_end_local_ms": 7767,
+      "narration": "挖的不是一条，而是三条平行隧道：中间小隧道先行探路，两边大隧道走火车。"
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "chunnel_s2_two_methods",
+      "start_ms": 79554,
+      "end_ms": 92113,
+      "duration_ms": 12559,
+      "vo_end_local_ms": 12409,
+      "narration": "两岸地层还不一样。法国一侧破碎多水，机器必须密封加压；英国一侧地层较稳，可以敞开掘进。同一条隧道，两端打法完全不同。"
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "chunnel_s2_service_379",
+      "start_ms": 92113,
+      "end_ms": 103337,
+      "duration_ms": 11224,
+      "vo_end_local_ms": 11074,
+      "narration": "跟着中间的服务隧道走。它平均在海床下40米，全长50.45公里，37.9公里在海底，是世界最长的海底隧道段。"
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "chunnel_s2_laser_gyro",
+      "start_ms": 103337,
+      "end_ms": 115465,
+      "duration_ms": 12128,
+      "vo_end_local_ms": 11978,
+      "narration": "海底没有路标。两岸先用卫星把位置钉死，机器再靠激光和陀螺仪一点点纠偏。挖几十公里，方向偏一点，就会错过对方。"
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "chunnel_s2_probe_358mm",
+      "start_ms": 115465,
+      "end_ms": 123018,
+      "duration_ms": 7553,
+      "vo_end_local_ms": 7553,
+      "narration": "1990年10月，探孔先穿了过去：横向只差358毫米，竖向只差58毫米。"
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "chunnel_s2_breakthrough",
+      "start_ms": 123018,
+      "end_ms": 128104,
+      "duration_ms": 5086,
+      "vo_end_local_ms": 4936,
+      "narration": "12月1日，最后岩壁敲开，英法两名工人隔洞握手。"
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "chunnel_s2_asymmetric",
+      "start_ms": 128104,
+      "end_ms": 137538,
+      "duration_ms": 9434,
+      "vo_end_local_ms": 9284,
+      "narration": "相遇点还不在正中间。离英国22.3公里，离法国15.6公里。地层更顺的那一端，挖得更远。"
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "chunnel_s2_eurostar_1994",
+      "start_ms": 137538,
+      "end_ms": 148349,
+      "duration_ms": 10811,
+      "vo_end_local_ms": 10661,
+      "narration": "1994年，隧道通车。列车在洞里限速160公里，出了洞能跑到300，伦敦到巴黎市中心，只要2小时16分。"
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "chunnel_s2_cost_bill",
+      "start_ms": 148349,
+      "end_ms": 161395,
+      "duration_ms": 13046,
+      "vo_end_local_ms": 12896,
+      "narration": "代价也不小：造价46.5亿英镑，比预算高约八成。这笔账要靠几十年的车票和过海费慢慢还，特许经营排到2086年。"
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "chunnel_s2_200yr_arc",
+      "start_ms": 161395,
+      "end_ms": 167981,
+      "duration_ms": 6586,
+      "vo_end_local_ms": 6586,
+      "narration": "从1802年的马车梦，到海底36厘米的相遇，它等了近两百年。"
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "chunnel_s2_closing_loop",
+      "start_ms": 167981,
+      "end_ms": 177760,
+      "duration_ms": 9779,
+      "vo_end_local_ms": 8582,
+      "narration": "如果是你，面对入侵担忧和八成超支，你会早几十年开挖，还是等技术和信任到位再动手？"
+    }
+  ]
+}

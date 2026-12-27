@@ -1,0 +1,310 @@
+{
+  "episode_id": "s02_ep06",
+  "slug": "s02_ep06_tokyo_bay_aqua_line",
+  "title": "东京湾跨海公路",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    35.46,
+    139.87
+  ],
+  "coord_label": "35.46°N, 139.87°E · TOKYO BAY AQUA-LINE",
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e06_narration_v1.mp3",
+  "subtitles": "audio/s02e06_narration_v1.srt",
+  "stage_assets": {
+    "umihotaru_aerial.jpg": "assets/umihotaru_aerial.jpg"
+  },
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP06_东京湾跨海公路_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "aqua_s2_hook_island",
+      "start_ms": 0,
+      "end_ms": 6263,
+      "duration_ms": 6263,
+      "cue_from": 1,
+      "cue_to": 3,
+      "params": {
+        "title": "海中央的人工岛",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "aqua_s2_hook_split",
+      "start_ms": 6263,
+      "end_ms": 15452,
+      "duration_ms": 9189,
+      "cue_from": 4,
+      "cue_to": 8,
+      "params": {
+        "title": "海中央的人工岛，为什么？",
+        "accent": "cyan",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "aqua_s2_overview_151",
+      "start_ms": 15452,
+      "end_ms": 29884,
+      "duration_ms": 14432,
+      "cue_from": 9,
+      "cue_to": 15,
+      "params": {
+        "title": "川崎 → 木更津 · 15.1 公里",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "aqua_s2_shortcut_80km",
+      "start_ms": 29884,
+      "end_ms": 41340,
+      "duration_ms": 11456,
+      "cue_from": 16,
+      "cue_to": 22,
+      "params": {
+        "title": "少跑约 80 公里",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "aqua_s2_ship_channel",
+      "start_ms": 41340,
+      "end_ms": 51955,
+      "duration_ms": 10615,
+      "cue_from": 23,
+      "cue_to": 28,
+      "params": {
+        "title": "大船航道",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "aqua_s2_haneda_split",
+      "start_ms": 51955,
+      "end_ms": 61660,
+      "duration_ms": 9705,
+      "cue_from": 29,
+      "cue_to": 33,
+      "params": {
+        "title": "西隧 · 东桥",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "aqua_s2_depth_60m",
+      "start_ms": 61660,
+      "end_ms": 66750,
+      "duration_ms": 5090,
+      "cue_from": 34,
+      "cue_to": 36,
+      "params": {
+        "title": "海面下约 60 米",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "aqua_s2_tbm_1414",
+      "start_ms": 66750,
+      "end_ms": 74196,
+      "duration_ms": 7446,
+      "cue_from": 37,
+      "cue_to": 39,
+      "params": {
+        "title": "八台盾构 · 直径 14.14 米",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "aqua_s2_dual_dig",
+      "start_ms": 74196,
+      "end_ms": 81040,
+      "duration_ms": 6844,
+      "cue_from": 40,
+      "cue_to": 42,
+      "params": {
+        "title": "八台盾构对挖",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "4-4",
+      "segment": 4,
+      "component": "aqua_s2_slurry_press",
+      "start_ms": 81040,
+      "end_ms": 86732,
+      "duration_ms": 5692,
+      "cue_from": 43,
+      "cue_to": 46,
+      "params": {
+        "title": "泥浆顶住软泥与海压",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "aqua_s2_kaze_tower",
+      "start_ms": 86732,
+      "end_ms": 99807,
+      "duration_ms": 13075,
+      "cue_from": 47,
+      "cue_to": 54,
+      "params": {
+        "title": "风之塔 · 换气",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "aqua_s2_umihotaru_650",
+      "start_ms": 99807,
+      "end_ms": 110892,
+      "duration_ms": 11085,
+      "cue_from": 55,
+      "cue_to": 59,
+      "params": {
+        "title": "海萤 · 桥隧换班",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "aqua_s2_bridge_44",
+      "start_ms": 110892,
+      "end_ms": 122768,
+      "duration_ms": 11876,
+      "cue_from": 60,
+      "cue_to": 65,
+      "params": {
+        "title": "4.4 公里大桥",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "aqua_s2_kisarazu_end",
+      "start_ms": 122768,
+      "end_ms": 131932,
+      "duration_ms": 9164,
+      "cue_from": 66,
+      "cue_to": 70,
+      "params": {
+        "title": "被船和飞机逼出来的",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "aqua_s2_cost_144t",
+      "start_ms": 131932,
+      "end_ms": 142761,
+      "duration_ms": 10829,
+      "cue_from": 71,
+      "cue_to": 75,
+      "params": {
+        "title": "造价约 1.44 万亿日元",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "aqua_s2_toll_800",
+      "start_ms": 142761,
+      "end_ms": 153716,
+      "duration_ms": 10955,
+      "cue_from": 76,
+      "cue_to": 81,
+      "params": {
+        "title": "800 日元后，周末堵",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "aqua_s2_handshake_bill",
+      "start_ms": 153716,
+      "end_ms": 164058,
+      "duration_ms": 10342,
+      "cue_from": 82,
+      "cue_to": 88,
+      "params": {
+        "title": "桥和隧道被迫握手的地方",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "aqua_s2_closing_loop",
+      "start_ms": 164058,
+      "end_ms": 172250,
+      "duration_ms": 8192,
+      "cue_from": 89,
+      "cue_to": 92,
+      "params": {
+        "title": "付费穿湾 / 绕路省钱",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

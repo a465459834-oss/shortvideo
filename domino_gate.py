@@ -627,6 +627,10 @@ def check_layout_and_watermark_html(ep_dir: Path, cfg: Dict[str, Any]) -> Tuple[
     warns: List[Dict[str, Any]] = []
     if not ep_dir.is_dir():
         return errs, warns
+    # Active unified-engine episodes (render_v2/episode.json) render via engine/components/scene_kit.js,
+    # not abandoned legacy root map_v5_*.html / map_v4_*.html files.
+    if (ep_dir / "render_v2" / "episode.json").is_file():
+        return errs, warns
     vcfg = cfg.get("video", {})
     min_y = int(vcfg.get("watermark_clearance_y_px", 64))
     wide_min_w = int(round(1080 * float(vcfg.get("wide_banner_min_ratio", 0.55))))
@@ -1051,6 +1055,10 @@ def run_domino_gate(
                     "message": f"成片时长 {duration_s:.2f}s 与 active timeline 总时长 {float(total_tl_ms)/1000.0:.2f}s 偏差 >0.50s",
                 })
             last_vo_ms = tl_doc.get("last_vo_end_ms")
+            if last_vo_ms is None and tl_doc.get("cues"):
+                cue_ends = [float(c["end_ms"]) for c in tl_doc["cues"] if isinstance(c, dict) and c.get("end_ms") is not None]
+                if cue_ends:
+                    last_vo_ms = max(cue_ends)
             if last_vo_ms is None and tl_doc.get("scenes"):
                 lsc = tl_doc["scenes"][-1]
                 last_vo_ms = lsc["start_ms"] + lsc.get("vo_end_local_ms", lsc["duration_ms"])

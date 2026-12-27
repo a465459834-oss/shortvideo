@@ -1,0 +1,39 @@
+{
+  "episode_id": "s02_ep11_deepwater_horizon",
+  "gate_version": "2.2",
+  "mode": "STRICT",
+  "profile": "landscape_180s",
+  "theme": "bright",
+  "media_checked": true,
+  "overall_status": "PASS",
+  "internal_errors": [],
+  "red_failures": [],
+  "yellow_warnings": [
+    {
+      "rule_id": "Y-CV-06",
+      "stage": 3,
+      "message": "OpenCV 高亮连通域叠显告警 (87 帧)"
+    }
+  ],
+  "overridden_rules": [],
+  "override_reason": "",
+  "diagnostic_tags": [],
+  "metrics_snapshot": {
+    "duration_s": 177.02,
+    "loudness_lufs": -14.01,
+    "silence_max_s": 0.0,
+    "static_violations": 0,
+    "header_edge_violations": 355
+  },
+  "raw_measurements": {
+    "ebur128_parsed": true,
+    "probe_backend": "ffmpeg-skill",
+    "tts_provider": "volc",
+    "resolution": "1920x1080",
+    "min_font_px": 19,
+    "is_cfr": true,
+    "vfr_ratio": 0.0,
+    "pts_gap_spikes": [],
+    "jitter_windows": []
+  }
+}

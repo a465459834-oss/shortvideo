@@ -1,0 +1,310 @@
+{
+  "episode_id": "s02_ep12",
+  "slug": "s02_ep12_brent_spar",
+  "title": "布伦特斯帕",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    61.033,
+    1.733
+  ],
+  "coord_label": "61.033°N, 1.733°E · BRENT SPAR",
+  "stage_assets": {
+    "brent_spar_1995_occupation.jpg": "assets/brent_spar_1995_occupation.jpg"
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP12_布伦特斯帕_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e12_narration_v1.mp3",
+  "subtitles": "audio/s02e12_narration_v1.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "brent_s2_hook",
+      "start_ms": 0,
+      "end_ms": 7628,
+      "duration_ms": 7628,
+      "cue_from": 1,
+      "cue_to": 4,
+      "params": {
+        "title": "147 米的浮筒，为什么没沉下去？",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "brent_s2_drivers_stop",
+      "start_ms": 7628,
+      "end_ms": 11351,
+      "duration_ms": 3723,
+      "cue_from": 5,
+      "cue_to": 6,
+      "params": {
+        "title": "拦下它的，是加油站的司机",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "brent_s2_buoy_1976",
+      "start_ms": 11351,
+      "end_ms": 22050,
+      "duration_ms": 10699,
+      "cue_from": 7,
+      "cue_to": 12,
+      "params": {
+        "title": "布伦特斯帕 · 30 万桶",
+        "accent": "gold",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "brent_s2_retire_1991",
+      "start_ms": 22050,
+      "end_ms": 32636,
+      "duration_ms": 10586,
+      "cue_from": 13,
+      "cue_to": 18,
+      "params": {
+        "title": "1991 · 退役，往哪儿放？",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "brent_s2_two_options",
+      "start_ms": 32636,
+      "end_ms": 43076,
+      "duration_ms": 10440,
+      "cue_from": 19,
+      "cue_to": 24,
+      "params": {
+        "title": "上岸 4,100 万 / 沉海 1,700–2,000 万英镑",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "brent_s2_north_feni",
+      "start_ms": 43076,
+      "end_ms": 55069,
+      "duration_ms": 11993,
+      "cue_from": 25,
+      "cue_to": 29,
+      "params": {
+        "title": "沉海点 · 水深约 2,500 米",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "brent_s2_uk_approve",
+      "start_ms": 55069,
+      "end_ms": 63883,
+      "duration_ms": 8814,
+      "cue_from": 30,
+      "cue_to": 34,
+      "params": {
+        "title": "1994 年 12 月 · 政府批准",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "brent_s2_occupy_1995",
+      "start_ms": 63883,
+      "end_ms": 74067,
+      "duration_ms": 10184,
+      "cue_from": 35,
+      "cue_to": 40,
+      "params": {
+        "title": "1995 年 4 月 30 日 · 登筒占据",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "brent_s2_not_dustbin",
+      "start_ms": 74067,
+      "end_ms": 82797,
+      "duration_ms": 8730,
+      "cue_from": 41,
+      "cue_to": 45,
+      "params": {
+        "title": "大海不是垃圾桶",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "brent_s2_germany_g7",
+      "start_ms": 82797,
+      "end_ms": 90977,
+      "duration_ms": 8180,
+      "cue_from": 46,
+      "cue_to": 49,
+      "params": {
+        "title": "5 月 9 日 · 德国正式抗议",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "brent_s2_boycott_gas",
+      "start_ms": 90977,
+      "end_ms": 100419,
+      "duration_ms": 9442,
+      "cue_from": 50,
+      "cue_to": 53,
+      "params": {
+        "title": "德国销量跌去两三成",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "brent_s2_tow_june",
+      "start_ms": 100419,
+      "end_ms": 108505,
+      "duration_ms": 8086,
+      "cue_from": 54,
+      "cue_to": 57,
+      "params": {
+        "title": "6 月 · 拖向沉海点",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "brent_s2_uturn_jun20",
+      "start_ms": 108505,
+      "end_ms": 119597,
+      "duration_ms": 11092,
+      "cue_from": 58,
+      "cue_to": 63,
+      "params": {
+        "title": "6 月 20 日 · 掉头",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "brent_s2_oil_dispute",
+      "start_ms": 119597,
+      "end_ms": 130254,
+      "duration_ms": 10657,
+      "cue_from": 64,
+      "cue_to": 68,
+      "params": {
+        "title": "残油 5,500 吨 / 50 吨（双口径）",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "brent_s2_dnv_audit",
+      "start_ms": 130254,
+      "end_ms": 141735,
+      "duration_ms": 11481,
+      "cue_from": 69,
+      "cue_to": 73,
+      "params": {
+        "title": "审计 75–100 吨 · 9 月道歉",
+        "accent": "cyan",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "brent_s2_ospar_1998",
+      "start_ms": 141735,
+      "end_ms": 151943,
+      "duration_ms": 10208,
+      "cue_from": 74,
+      "cue_to": 77,
+      "params": {
+        "title": "1998 · 不许再往海里扔",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "brent_s2_quay_1999",
+      "start_ms": 151943,
+      "end_ms": 160179,
+      "duration_ms": 8236,
+      "cue_from": 78,
+      "cue_to": 80,
+      "params": {
+        "title": "1999 · 成了码头地基",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "brent_s2_closing_loop",
+      "start_ms": 160179,
+      "end_ms": 171707,
+      "duration_ms": 11528,
+      "cue_from": 81,
+      "cue_to": 85,
+      "params": {
+        "title": "继续沉海省钱 / 上岸拆解买单",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}

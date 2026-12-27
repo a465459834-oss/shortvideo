@@ -1,0 +1,310 @@
+{
+  "episode_id": "s02_ep02",
+  "slug": "s02_ep02_project_mohole",
+  "title": "莫霍计划",
+  "series": "异常坐标 S02",
+  "coordinates": [
+    28.88,
+    -118.28
+  ],
+  "coord_label": "28.88°N, 118.28°W · CUSS I",
+  "theme": "bright",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e02_narration_v1.mp3",
+  "subtitles": "audio/s02e02_narration_v1.srt",
+  "stage_assets": {
+    "cuss_i_1961.png": "assets/cuss_i_mohopix1.png"
+  },
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
+  },
+  "aspects": {
+    "16x9": {
+      "w": 1920,
+      "h": 1080,
+      "output": "S02_EP02_莫霍计划_season2_v1_16x9.mp4",
+      "sub_size": 42,
+      "sub_bottom": 990
+    }
+  },
+  "build_tag": "season2_v1_full",
+  "bgm_mix": true,
+  "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
+  "bgm_gain_db": -10.5,
+  "bgm_fade_out_s": 0.45,
+  "shots": [
+    {
+      "id": "1-1",
+      "segment": 1,
+      "component": "mohole_s2_hook",
+      "start_ms": 0,
+      "end_ms": 8918,
+      "duration_ms": 8918,
+      "cue_from": 1,
+      "cue_to": 4,
+      "params": {
+        "title": "不下锚的船，为什么停在这里？",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "mohole_s2_target_crust",
+      "start_ms": 8918,
+      "end_ms": 12095,
+      "duration_ms": 3177,
+      "cue_from": 5,
+      "cue_to": 5,
+      "params": {
+        "title": "目标：钻穿地壳",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "2-1",
+      "segment": 2,
+      "component": "mohole_s2_crust_compare",
+      "start_ms": 12095,
+      "end_ms": 23430,
+      "duration_ms": 11335,
+      "cue_from": 6,
+      "cue_to": 10,
+      "params": {
+        "title": "陆地 35 公里 / 大洋 5–10 公里",
+        "accent": "cyan",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "mohole_s2_moho_1909",
+      "start_ms": 23430,
+      "end_ms": 33403,
+      "duration_ms": 9973,
+      "cue_from": 11,
+      "cue_to": 16,
+      "params": {
+        "title": "莫霍面 · 1909 年听出",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "mohole_s2_nsf_1957",
+      "start_ms": 33403,
+      "end_ms": 45715,
+      "duration_ms": 12312,
+      "cue_from": 17,
+      "cue_to": 22,
+      "params": {
+        "title": "1957 · 先给 15,000 美元",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "3-1",
+      "segment": 3,
+      "component": "mohole_s2_guadalupe_1961",
+      "start_ms": 45715,
+      "end_ms": 57201,
+      "duration_ms": 11486,
+      "cue_from": 23,
+      "cue_to": 29,
+      "params": {
+        "title": "1961 · 瓜达卢佩岛附近",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "mohole_s2_dynamic_pos",
+      "start_ms": 57201,
+      "end_ms": 67194,
+      "duration_ms": 9993,
+      "cue_from": 30,
+      "cue_to": 34,
+      "params": {
+        "title": "无锚定位 · 半径约 180 米",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "mohole_s2_core_183m",
+      "start_ms": 67194,
+      "end_ms": 78638,
+      "duration_ms": 11444,
+      "cue_from": 35,
+      "cue_to": 40,
+      "params": {
+        "title": "183 米 · 最后 13 米玄武岩",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "4-1",
+      "segment": 4,
+      "component": "mohole_s2_jfk_150w",
+      "start_ms": 78638,
+      "end_ms": 87904,
+      "duration_ms": 9266,
+      "cue_from": 41,
+      "cue_to": 45,
+      "params": {
+        "title": "约 150 万美元 · 总统贺电",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "mohole_s2_barrier_rock",
+      "start_ms": 87904,
+      "end_ms": 98559,
+      "duration_ms": 10655,
+      "cue_from": 46,
+      "cue_to": 52,
+      "params": {
+        "title": "还差几公里海水 + 硬岩",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "mohole_s2_maui_1965",
+      "start_ms": 98559,
+      "end_ms": 107121,
+      "duration_ms": 8562,
+      "cue_from": 53,
+      "cue_to": 57,
+      "params": {
+        "title": "1965 · 毛伊岛以北",
+        "accent": "cyan",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "mohole_s2_budget_surge",
+      "start_ms": 107121,
+      "end_ms": 117533,
+      "duration_ms": 10412,
+      "cue_from": 58,
+      "cue_to": 64,
+      "params": {
+        "title": "1,400 万 → 超 1.2 亿美元",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "mohole_s2_cancel_1966",
+      "start_ms": 117533,
+      "end_ms": 127590,
+      "duration_ms": 10057,
+      "cue_from": 65,
+      "cue_to": 69,
+      "params": {
+        "title": "1966 · 国会断供",
+        "accent": "red",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-1",
+      "segment": 6,
+      "component": "mohole_s2_tech_handoff",
+      "start_ms": 127590,
+      "end_ms": 136894,
+      "duration_ms": 9304,
+      "cue_from": 70,
+      "cue_to": 76,
+      "params": {
+        "title": "技术被接了过去",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "mohole_s2_glomar_1968",
+      "start_ms": 136894,
+      "end_ms": 145802,
+      "duration_ms": 8908,
+      "cue_from": 77,
+      "cue_to": 81,
+      "params": {
+        "title": "1968 · 格洛玛挑战者号",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "mohole_s2_today_stakes",
+      "start_ms": 145802,
+      "end_ms": 154595,
+      "duration_ms": 8793,
+      "cue_from": 82,
+      "cue_to": 87,
+      "params": {
+        "title": "地震 / 资源 / 能源绕不开",
+        "accent": "cyan",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "6-4",
+      "segment": 6,
+      "component": "mohole_s2_unbroken_moho",
+      "start_ms": 154595,
+      "end_ms": 163350,
+      "duration_ms": 8755,
+      "cue_from": 88,
+      "cue_to": 92,
+      "params": {
+        "title": "至今没人钻穿",
+        "accent": "gold",
+        "tag": "正俯视特写"
+      }
+    },
+    {
+      "id": "7-1",
+      "segment": 7,
+      "component": "mohole_s2_closing_loop",
+      "start_ms": 163350,
+      "end_ms": 178550,
+      "duration_ms": 15200,
+      "cue_from": 93,
+      "cue_to": 98,
+      "params": {
+        "title": "继续砸钱 / 先投深海钻探",
+        "accent": "gold",
+        "tag": "拉远交代"
+      }
+    }
+  ]
+}
