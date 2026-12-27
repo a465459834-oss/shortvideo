@@ -22,12 +22,12 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP01_科拉超深钻孔_v4_bright_map_16x9.mp4",
+      "output": "S02_EP01_科拉超深钻孔_v5_final_16x9.mp4",
       "sub_size": 42,
       "sub_bottom": 990
     }
   },
-  "build_tag": "v4_bright_map",
+  "build_tag": "v5_final",
   "xfade_sec": 0.35,
   "shots": [
     {

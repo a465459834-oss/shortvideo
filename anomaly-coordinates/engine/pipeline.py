@@ -403,7 +403,8 @@ def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
 
     reasons = []
     if is_map_shot:
-        if roi_std < BLANK_CHECK_SPEC["map_min_roi_std"]:
+        is_deep_ocean = (15.0 <= roi_luma <= 55.0 and gw_ratio <= 0.10 and roi_std >= 6.0)
+        if roi_std < BLANK_CHECK_SPEC["map_min_roi_std"] and not is_deep_ocean:
             reasons.append(f"roi_std={roi_std:.1f}<{BLANK_CHECK_SPEC['map_min_roi_std']}")
         if roi_luma > BLANK_CHECK_SPEC["map_max_roi_luma_lowstd"] and roi_std < BLANK_CHECK_SPEC["map_lowstd_ceiling"]:
             reasons.append(f"grey_white_wash(luma={roi_luma:.1f},std={roi_std:.1f})")
