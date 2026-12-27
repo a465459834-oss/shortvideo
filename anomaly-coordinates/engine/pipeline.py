@@ -13,6 +13,7 @@
 确定性主时钟：window.__SEEK__(t) 逐帧拨时钟，禁 rAF 漂移。
 """
 import asyncio
+import base64
 import concurrent.futures
 import http.server
 import io
@@ -34,13 +35,8 @@ from urllib.parse import urlencode
 from . import guards
 from .config import AC_ROOT, ENGINE_DIR, REPO_ROOT, load_registry
 
-# S02E01 定稿分镜表（storyboard_final_20261227.md）：地图仅留作科拉定位、飞德国、飞卡塔尔三处定位转场，
-# 开场及全部钻井下探镜全程使用深色地质分层剖面图（不拉取无用地图瓦片）。
-KOLA_MAP_COMPONENTS = {
-    "kola_s2_locate",
-    "kola_s2_germany_ktb",
-    "kola_s2_qatar_compare",
-}
+# 全片统一真卫星地图打底（S02E01 全面对齐 EP12 v4 亮色真卫星地图 + 悬浮圆角剖面窗）
+DEFAULT_SNAP_SCALE = 1.65
 
 BLANK_CHECK_SPEC = {
     "roi_norm": [0.20, 0.16, 0.82, 0.78],
@@ -58,10 +54,16 @@ DEFAULT_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_I
 TILE_HEADERS = {"User-Agent": "AnomalyCoordinatesEngine/2.3"}
 
 
+def get_snap_scale(cfg: dict) -> float:
+    """单一配置源：获取底图超采样倍率（默认 1.65x，可由 --snap-scale 或 episode.json 覆盖）。"""
+    try:
+        v = float(cfg.get("snap_scale", DEFAULT_SNAP_SCALE) or DEFAULT_SNAP_SCALE)
+        return max(1.0, min(2.5, v))
+    except Exception:
+        return DEFAULT_SNAP_SCALE
+
+
 def shot_needs_map(shot: dict) -> bool:
-    comp = str(shot.get("component") or "")
-    if comp.startswith("kola_s2_"):
-        return comp in KOLA_MAP_COMPONENTS
     return True
 
 
@@ -134,8 +136,12 @@ def prewarm_tiles(cfg: dict, shots: list, tile_cache_dir: Path,
     tile_cache_dir.mkdir(parents=True, exist_ok=True)
     sk_path = scene_kit_path or (ENGINE_DIR / "components" / "scene_kit.js")
     cams = _parse_cam_table_from_scene_kit(sk_path)
-    snap_w, snap_h = 3168, 1782  # 对齐 scene_kit.js IS_S2_DOC 1.65x 超采样快照尺寸
-    zoom_comp = math.log2(1.0 / ((1920.0 / snap_w) * 1.42))
+    snap_scale = get_snap_scale(cfg)
+    spec_16x9 = (cfg.get("aspects") or {}).get("16x9") or {"w": 1920, "h": 1080}
+    base_w, base_h = int(spec_16x9.get("w", 1920)), int(spec_16x9.get("h", 1080))
+    snap_w = int(round(base_w * snap_scale))
+    snap_h = int(round(base_h * snap_scale))
+    zoom_comp = math.log2(1.0 / ((float(base_w) / snap_w) * 1.42))
 
     needed = set()
     by_shot = {}
@@ -295,6 +301,7 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         "chapters": cfg.get("chapters", []),
         "coord_label": cfg.get("coord_label", ""),
         "total_duration_s": round(cfg.get("_timeline", {}).get("total_duration_ms", 178390) / 1000.0, 3),
+        "snap_scale": get_snap_scale(cfg),
         "map_style": resolved_map_style,
     }
     (stage / "shots.js").write_text(
@@ -423,7 +430,14 @@ def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
     return bool(reasons), stats
 
 
-async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, force,
+async def _cdp_screenshot(cdp, pipe: str = "jpeg") -> bytes:
+    """复用 CDP session 直接抓帧（跳过 Playwright 稳定性等待开销，零画质损失）。"""
+    params = {"format": "jpeg", "quality": 92} if pipe == "jpeg" else {"format": "png"}
+    res = await cdp.send("Page.captureScreenshot", params)
+    return base64.b64decode(res["data"])
+
+
+async def _render_shot(page, cdp, port, cfg, shot, aspect, build_dir, frame_limit, force,
                        pipe="jpeg", retry_log=None, use_tile_proxy=True):
     sid, fps = shot["id"], cfg["fps"]
     is_map = shot_needs_map(shot)
@@ -440,10 +454,11 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
         q["tile_base"] = f"http://127.0.0.1:{port}/_tiles/{{z}}/{{y}}/{{x}}.jpg"
     url = f"http://127.0.0.1:{port}/scene.html?{urlencode(q)}"
     total = frame_limit if frame_limit > 0 else int(round(L * fps))
-    shot_kw = {"type": "jpeg", "quality": 92} if pipe == "jpeg" else {"type": "png"}
     log(f"[RENDER] {aspect} 镜{sid} {shot['component']} ({'MAP' if is_map else 'PROFILE'}) · {L:.2f}s ({total} 帧) pipe={pipe}")
 
-    max_shot_attempts = 3
+    # 收紧超时放大：本地 /_tiles/ 代理命中时最多 2×2，避免网络抖动时单镜卡死
+    max_shot_attempts = 2
+    max_load_tries = 2
     shot_record = {
         "shot": sid,
         "component": shot["component"],
@@ -459,18 +474,18 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
         # 1) 加载并执行多时间点空帧/灰白底预检（迁回 EP10 多点预热+校验）
         loaded_ok = False
         last_fail_msg = ""
-        for load_try in range(1, 4):
-            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            await page.wait_for_function("() => window.__READY__ === true", timeout=180000)
+        for load_try in range(1, max_load_tries + 1):
+            await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+            await page.wait_for_function("() => window.__READY__ === true", timeout=60000)
             snap_info = await page.evaluate("() => window.__SNAP_INFO__ || ''")
             snap_ok = await page.evaluate("() => window.__SNAP_OK__ !== false")
-            probe_fracs = (0.02, 0.25, 0.50, 0.75, 0.95) if is_map else (0.05, 0.50, 0.92)
+            probe_fracs = (0.02, 0.35, 0.70, 0.95) if is_map else (0.05, 0.50, 0.92)
             bad_pt = None
             pt_stats = []
             for frac in probe_fracs:
                 t_chk = L * frac
                 await page.evaluate(f"window.__SEEK__({t_chk:.5f})")
-                probe_buf = await page.screenshot(timeout=30000, **shot_kw)
+                probe_buf = await _cdp_screenshot(cdp, pipe)
                 is_blank, st = detect_blank_frame(probe_buf, is_map_shot=is_map)
                 st_rec = {"t": round(t_chk, 3), **st}
                 pt_stats.append(st_rec)
@@ -494,8 +509,8 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
                 "bad_pt": bad_pt,
             }
             shot_record["retry_events"].append(evt)
-            log(f"  [BLANK_RETRY {load_try}/3] 镜{sid} 预检命中空帧/灰白底 ({last_fail_msg})，重载瓦片...")
-            await asyncio.sleep(1.5)
+            log(f"  [BLANK_RETRY {load_try}/{max_load_tries}] 镜{sid} 预检命中空帧/灰白底 ({last_fail_msg})，重载瓦片...")
+            await asyncio.sleep(0.8)
 
         if not loaded_ok:
             if shot_attempt == max_shot_attempts:
@@ -505,13 +520,13 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
             shot_record["shot_restarts"] += 1
             continue
 
-        # 2) 内存管道直喂 ffmpeg stdin：捕获与编码并行 + 逐帧空帧检测自动重试
+        # 2) 第一遍中间片降编码开销（veryfast crf 15，最终 assemble 仍保持 medium crf 18 零画质损失）
         vcodec = "mjpeg" if pipe == "jpeg" else "png"
         proc = subprocess.Popen(
             [FFMPEG, "-y", "-v", "error", "-f", "image2pipe", "-vcodec", vcodec,
              "-framerate", str(fps), "-i", "-",
              "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
-             "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+             "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
              "-movflags", "+faststart", str(raw)],
             stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         frame_q: queue.Queue = queue.Queue(maxsize=12)
@@ -561,12 +576,11 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
                     if err:
                         errors.append((round(t, 2), err))
                 buf = None
-                for f_try in range(1, 4):
+                for f_try in range(1, 3):
                     try:
-                        cand = await page.screenshot(timeout=30000, **shot_kw)
+                        cand = await _cdp_screenshot(cdp, pipe)
                     except Exception:
-                        await asyncio.sleep(0.2)
-                        cand = await page.screenshot(timeout=30000, **shot_kw)
+                        cand = await _cdp_screenshot(cdp, pipe)
                     is_blank, st = detect_blank_frame(cand, is_map_shot=is_map)
                     if not is_blank:
                         buf = cand
@@ -581,8 +595,7 @@ async def _render_shot(page, port, cfg, shot, aspect, build_dir, frame_limit, fo
                         **st,
                     }
                     shot_record["retry_events"].append(evt)
-                    log(f"  [FRAME_RETRY {f_try}/3] 镜{sid} f={i} t={t:.2f}s 命中空帧/灰白底 ({st['reason']})，重试抓帧...")
-                    await asyncio.sleep(0.25)
+                    log(f"  [FRAME_RETRY {f_try}/2] 镜{sid} f={i} t={t:.2f}s 命中空帧/灰白底 ({st['reason']})，重试抓帧...")
                     await page.evaluate(f"window.__SEEK__({t:.5f})")
 
                 if buf is None:
@@ -754,8 +767,9 @@ def qa_9frames(final, build_dir):
     return out
 
 
-async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jpeg"):
+async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=4, pipe="jpeg"):
     from playwright.async_api import async_playwright
+    t_total0 = time.time()
     spec = cfg["aspects"][aspect]
     out_dir = Path(cfg["_dir"]) / "output"
     tag = cfg.get("build_tag")
@@ -797,26 +811,36 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jp
             if browser is None:
                 raise RuntimeError("无可用 Chromium：请装 Chrome/Edge，或 playwright install chromium")
             n_workers = max(1, min(workers, len(shots)))
-            pages = [await browser.new_page(
+            # 复用单一 BrowserContext + 每个 worker 固定复用 Page 与 CDP session
+            context = await browser.new_context(
                 viewport={"width": spec["w"], "height": spec["h"]},
-                device_scale_factor=1) for _ in range(n_workers)]
+                device_scale_factor=1)
+            worker_slots = []
+            for _ in range(n_workers):
+                pg = await context.new_page()
+                cdp = await context.new_cdp_session(pg)
+                worker_slots.append((pg, cdp))
             work: asyncio.Queue = asyncio.Queue()
             for s in shots:
                 work.put_nowait(s)
             raw_by_id = {}
+            t_shots0 = time.time()
 
-            async def worker(page):
+            async def worker(page, cdp):
                 while True:
                     try:
                         s = work.get_nowait()
                     except asyncio.QueueEmpty:
                         return
                     raw_by_id[s["id"]] = await _render_shot(
-                        page, port, cfg, s, aspect, build_dir, frame_limit,
+                        page, cdp, port, cfg, s, aspect, build_dir, frame_limit,
                         force or frame_limit > 0, pipe, retry_log=retry_log,
                         use_tile_proxy=True)
 
-            await asyncio.gather(*[worker(p) for p in pages])
+            await asyncio.gather(*[worker(pg, cdp) for pg, cdp in worker_slots])
+            t_shots = time.time() - t_shots0
+            log(f"[TIMING] 分镜渲染阶段耗时：{t_shots:.1f}s（{len(shots)} 镜 · workers={n_workers} · fps={cfg['fps']} · snap={get_snap_scale(cfg):.2f}x）")
+            await context.close()
             await browser.close()
         (build_dir / "blank_retry_log.json").write_text(
             json.dumps({
@@ -851,7 +875,10 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jp
         if only:
             log("[SKIP] --only 模式只渲单镜 raw，不拼接成片")
             return None
+        t_asm0 = time.time()
         final = assemble(cfg, raws, aspect, build_dir, out_dir)
+        t_asm = time.time() - t_asm0
+        log(f"[TIMING] assemble() 耗时：{t_asm:.1f}s · 全流程总耗时：{time.time() - t_total0:.1f}s")
         qa_9frames(final, build_dir)
         return final
     finally:
@@ -860,7 +887,7 @@ async def _run_aspect(cfg, aspect, only, frame_limit, force, workers=2, pipe="jp
 
 
 
-def render(cfg, aspects, only=(), frame_limit=0, force=False, workers=2, pipe="jpeg"):
+def render(cfg, aspects, only=(), frame_limit=0, force=False, workers=4, pipe="jpeg"):
     """只出横屏（老板令）：aspects 仅 16x9，逐镜 raw 缓存复用。"""
     return [asyncio.run(_run_aspect(cfg, a, set(only), frame_limit, force, workers, pipe))
             for a in aspects]

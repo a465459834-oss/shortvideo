@@ -25,7 +25,9 @@ def main(argv=None):
     ap.add_argument("--aspect", choices=["16x9"], default="16x9", help="只出横屏")
     ap.add_argument("--theme", choices=["bright", "navy"], default="", help="视觉主题，默认 bright 明亮")
     ap.add_argument("--build-tag", default="", help="覆盖构建目录标签（防覆盖旧缓存）")
-    ap.add_argument("--workers", type=int, default=2, help="并发 page 数，默认 2 防掉瓦片")
+    ap.add_argument("--workers", type=int, default=4, help="并发 page 数，默认 4")
+    ap.add_argument("--fps", type=int, default=0, help="覆盖帧率（默认沿用 episode.json，如 60；可传 30 提速预览）")
+    ap.add_argument("--snap-scale", type=float, default=1.65, help="卫星底图超采样倍率，默认 1.65")
     ap.add_argument("--only", default="", help="只渲指定镜，如 1-1,5-8")
     ap.add_argument("--force", action="store_true", help="忽略 raw 缓存强制重渲")
     ap.add_argument("--approved", action="store_true",
@@ -61,6 +63,10 @@ def main(argv=None):
         cfg["theme"] = args.theme
     if args.build_tag:
         cfg["build_tag"] = args.build_tag
+    if args.fps and args.fps > 0:
+        cfg["fps"] = int(args.fps)
+    if args.snap_scale and args.snap_scale > 0:
+        cfg["snap_scale"] = float(args.snap_scale)
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     finals = pipeline.render(cfg, aspects, only,
                              frame_limit=3 if args.probe else 0,

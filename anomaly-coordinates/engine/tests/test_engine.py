@@ -17,7 +17,7 @@ from engine.config import ConfigError, load_episode, load_registry, validate  # 
 def test_s02e01_config_valid():
     cfg = load_episode("s02_ep01")
     assert len(cfg["shots"]) == 18
-    assert cfg["_timeline"]["total_duration_ms"] == 177470
+    assert cfg["_timeline"]["total_duration_ms"] == 178390
 
 
 def test_registry_covers_all_shots():
@@ -151,10 +151,9 @@ def test_blank_frame_detector_catches_grey_white_and_kola_map_routing():
     is_blank2, st2 = pipeline.detect_blank_frame(buf2.getvalue(), is_map_shot=True)
     assert not is_blank2, f"正常卫星地图帧不应误报空帧，实测 {st2}"
 
-    # 3. S02E01 map routing: only 4 transition shots use map, 14 drilling/profile shots skip map
+    # 3. S02E01 aligned to EP12 v4: all 18 shots use real bright satellite map + floating profile panels
     cfg = load_episode("s02_ep01")
-    map_shots = [s["id"] for s in cfg["shots"] if pipeline.shot_needs_map(s)]
-    assert map_shots == ["1-1", "1-2", "4-2", "6-1"], map_shots
+    assert all(pipeline.shot_needs_map(s) for s in cfg["shots"])
     # EP12 regression: all 18 aral shots still use map
     ep12 = load_episode("ep12_aral_sea")
     assert all(pipeline.shot_needs_map(s) for s in ep12["shots"])

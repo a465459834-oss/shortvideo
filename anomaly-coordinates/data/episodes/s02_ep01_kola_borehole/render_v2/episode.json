@@ -12,8 +12,8 @@
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
-  "audio": "../audio/s02e01_narration_v3.mp3",
-  "subtitles": "audio/s02e01_narration_v3_subtitles.srt",
+  "audio": "audio/s02e01_narration_final_20261227_v2.mp3",
+  "subtitles": "audio/s02e01_final_v2.srt",
   "loudness_target": {
     "integrated_lufs": -14.0,
     "true_peak_dbtp": -1.0
@@ -22,249 +22,235 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP01_科拉超深钻孔_season2_v3_ep12tpl_16x9.mp4",
+      "output": "S02_EP01_科拉超深钻孔_v4_bright_map_16x9.mp4",
       "sub_size": 42,
       "sub_bottom": 990
     }
   },
-  "build_tag": "season2_v3_ep12tpl",
+  "build_tag": "v4_bright_map",
+  "xfade_sec": 0.35,
   "shots": [
     {
       "id": "1-1",
       "segment": 1,
       "component": "kola_s2_hook",
       "start_ms": 0,
-      "end_ms": 9990,
-      "duration_ms": 9990,
+      "end_ms": 5086,
+      "duration_ms": 5086,
       "cue_from": 1,
-      "cue_to": 4,
+      "cue_to": 2,
       "params": {
-        "title": "钻到 12,262 米，为什么停下？",
+        "title": "12,262米 · 石头堵洞",
         "accent": "gold",
-        "tag": "正俯视特写"
+        "tag": "正俯视特写→缓慢拉远"
       }
     },
     {
       "id": "1-2",
       "segment": 1,
-      "component": "kola_s2_locate",
-      "start_ms": 9990,
-      "end_ms": 20985,
-      "duration_ms": 10995,
-      "cue_from": 5,
-      "cue_to": 10,
+      "component": "kola_s2_heat_squeeze",
+      "start_ms": 5086,
+      "end_ms": 15267,
+      "duration_ms": 10181,
+      "cue_from": 3,
+      "cue_to": 5,
       "params": {
-        "title": "科拉半岛 · 北极圈边缘",
-        "accent": "gold",
+        "title": "太热太挤",
+        "accent": "red",
         "tag": "拉远交代"
+      }
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "component": "kola_s2_geothermal",
+      "start_ms": 15267,
+      "end_ms": 20500,
+      "duration_ms": 5233,
+      "cue_from": 6,
+      "cue_to": 7,
+      "params": {
+        "title": "挖地下热水先算温度",
+        "accent": "gold",
+        "tag": "推近看细节"
       }
     },
     {
       "id": "2-1",
       "segment": 2,
-      "component": "kola_s2_spud_1970",
-      "start_ms": 20985,
-      "end_ms": 30092,
-      "duration_ms": 9107,
-      "cue_from": 11,
-      "cue_to": 14,
+      "component": "kola_s2_locate",
+      "start_ms": 20500,
+      "end_ms": 28135,
+      "duration_ms": 7635,
+      "cue_from": 8,
+      "cue_to": 10,
       "params": {
-        "title": "1970 开钻 · 目标 7,000 米",
-        "accent": "cyan",
-        "tag": "推近看细节"
+        "title": "科拉半岛 SG-3",
+        "accent": "gold",
+        "tag": "沿路线平移跟随"
       }
     },
     {
       "id": "2-2",
       "segment": 2,
       "component": "kola_s2_target_15k",
-      "start_ms": 30092,
-      "end_ms": 38817,
-      "duration_ms": 8725,
-      "cue_from": 15,
-      "cue_to": 17,
+      "start_ms": 28135,
+      "end_ms": 39530,
+      "duration_ms": 11395,
+      "cue_from": 11,
+      "cue_to": 14,
       "params": {
-        "title": "目标抬到 15,000 米",
+        "title": "目标 15,000米",
         "accent": "cyan",
-        "tag": "沿路线平移跟随"
+        "tag": "沿井筒下移跟随"
       }
     },
     {
       "id": "2-3",
       "segment": 2,
       "component": "kola_s2_basalt_falsify",
-      "start_ms": 38817,
-      "end_ms": 49566,
-      "duration_ms": 10749,
-      "cue_from": 18,
-      "cue_to": 21,
+      "start_ms": 39530,
+      "end_ms": 54347,
+      "duration_ms": 14817,
+      "cue_from": 15,
+      "cue_to": 20,
       "params": {
-        "title": "7,000 米：没有玄武岩",
+        "title": "预期玄武岩 ✕ / 实测花岗岩",
         "accent": "red",
-        "tag": "沿路线平移跟随"
-      }
-    },
-    {
-      "id": "2-4",
-      "segment": 2,
-      "component": "kola_s2_fossil_6km",
-      "start_ms": 49566,
-      "end_ms": 56095,
-      "duration_ms": 6529,
-      "cue_from": 22,
-      "cue_to": 23,
-      "params": {
-        "title": "6 公里 · 远古化石",
-        "accent": "cyan",
         "tag": "推近看细节"
-      }
-    },
-    {
-      "id": "2-5",
-      "segment": 2,
-      "component": "kola_s2_boiling_mud",
-      "start_ms": 56095,
-      "end_ms": 60316,
-      "duration_ms": 4221,
-      "cue_from": 24,
-      "cue_to": 25,
-      "params": {
-        "title": "泥浆带氢气",
-        "accent": "cyan",
-        "tag": "正俯视特写"
       }
     },
     {
       "id": "3-1",
       "segment": 3,
-      "component": "kola_s2_record_1979",
-      "start_ms": 60316,
-      "end_ms": 71938,
-      "duration_ms": 11622,
-      "cue_from": 26,
-      "cue_to": 29,
+      "component": "kola_s2_crust_third",
+      "start_ms": 54347,
+      "end_ms": 61723,
+      "duration_ms": 7376,
+      "cue_from": 21,
+      "cue_to": 23,
       "params": {
-        "title": "1979 · 9,583 米 世界第一",
+        "title": "地壳之下是地幔",
         "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "tag": "拉远交代"
       }
     },
     {
       "id": "3-2",
       "segment": 3,
-      "component": "kola_s2_record_12262",
-      "start_ms": 71938,
-      "end_ms": 77701,
-      "duration_ms": 5763,
-      "cue_from": 30,
-      "cue_to": 31,
+      "component": "kola_s2_fossil_6km",
+      "start_ms": 61723,
+      "end_ms": 71704,
+      "duration_ms": 9981,
+      "cue_from": 24,
+      "cue_to": 26,
       "params": {
-        "title": "12,262 米 · 垂深纪录",
-        "accent": "gold",
+        "title": "6公里 · 化石+氢气",
+        "accent": "cyan",
         "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "kola_s2_record_12262",
+      "start_ms": 71704,
+      "end_ms": 81975,
+      "duration_ms": 10271,
+      "cue_from": 27,
+      "cue_to": 29,
+      "params": {
+        "title": "12,262米 定格",
+        "accent": "gold",
+        "tag": "沿井筒下移跟随"
       }
     },
     {
       "id": "4-1",
       "segment": 4,
-      "component": "kola_s2_heat_180c",
-      "start_ms": 77701,
-      "end_ms": 85784,
-      "duration_ms": 8083,
-      "cue_from": 32,
-      "cue_to": 34,
+      "component": "kola_s2_deep_fluid",
+      "start_ms": 81975,
+      "end_ms": 91467,
+      "duration_ms": 9492,
+      "cue_from": 30,
+      "cue_to": 32,
       "params": {
-        "title": "180℃ · 远高于预期",
-        "accent": "red",
-        "tag": "推近看细节"
+        "title": "深部不是死石头",
+        "accent": "cyan",
+        "tag": "平移跟随"
       }
     },
     {
       "id": "4-2",
       "segment": 4,
-      "component": "kola_s2_germany_ktb",
-      "start_ms": 85784,
-      "end_ms": 95683,
-      "duration_ms": 9899,
-      "cue_from": 35,
-      "cue_to": 37,
+      "component": "kola_s2_heat_180c",
+      "start_ms": 91467,
+      "end_ms": 99564,
+      "duration_ms": 8097,
+      "cue_from": 33,
+      "cue_to": 35,
       "params": {
-        "title": "德国 9,101 米 · 260℃",
+        "title": "11,882米 · 180度",
         "accent": "red",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "4-3",
-      "segment": 4,
-      "component": "kola_s2_plastic_rock",
-      "start_ms": 95683,
-      "end_ms": 101631,
-      "duration_ms": 5948,
-      "cue_from": 38,
-      "cue_to": 39,
-      "params": {
-        "title": "岩石像塑料流动",
-        "accent": "red",
-        "tag": "正俯视特写"
-      }
-    },
-    {
-      "id": "4-4",
-      "segment": 4,
-      "component": "kola_s2_pipe_break",
-      "start_ms": 101631,
-      "end_ms": 111785,
-      "duration_ms": 10154,
-      "cue_from": 40,
-      "cue_to": 44,
-      "params": {
-        "title": "1984 · 咬断 5 公里钻杆",
-        "accent": "red",
-        "tag": "沿路线平移跟随"
+        "tag": "推近看细节"
       }
     },
     {
       "id": "5-1",
       "segment": 5,
-      "component": "kola_s2_gold_cyan",
-      "start_ms": 111785,
-      "end_ms": 126894,
-      "duration_ms": 15109,
-      "cue_from": 45,
-      "cue_to": 49,
+      "component": "kola_s2_germany_ktb",
+      "start_ms": 99564,
+      "end_ms": 106843,
+      "duration_ms": 7279,
+      "cue_from": 36,
+      "cue_to": 37,
       "params": {
-        "title": "金线到此为止",
-        "accent": "gold",
-        "tag": "拉远交代"
+        "title": "德国 9,101米 · 超260度",
+        "accent": "red",
+        "tag": "平移跟随→拉远"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "kola_s2_gradient_home",
+      "start_ms": 106843,
+      "end_ms": 111156,
+      "duration_ms": 4313,
+      "cue_from": 38,
+      "cue_to": 38,
+      "params": {
+        "title": "越深不一定越划算",
+        "accent": "red",
+        "tag": "正俯视特写"
       }
     },
     {
       "id": "6-1",
       "segment": 6,
-      "component": "kola_s2_qatar_compare",
-      "start_ms": 126894,
-      "end_ms": 140387,
-      "duration_ms": 13493,
-      "cue_from": 50,
-      "cue_to": 53,
+      "component": "kola_s2_pipe_break",
+      "start_ms": 111156,
+      "end_ms": 126839,
+      "duration_ms": 15683,
+      "cue_from": 39,
+      "cue_to": 43,
       "params": {
-        "title": "总长 12,289 · 垂深 1,387",
-        "accent": "cyan",
-        "tag": "拉远交代"
+        "title": "井壁合拢 · 钻杆被咬断",
+        "accent": "red",
+        "tag": "推近看细节"
       }
     },
     {
       "id": "6-2",
       "segment": 6,
-      "component": "kola_s2_crust_third",
-      "start_ms": 140387,
-      "end_ms": 147467,
-      "duration_ms": 7080,
-      "cue_from": 54,
-      "cue_to": 56,
+      "component": "kola_s2_gold_cyan",
+      "start_ms": 126839,
+      "end_ms": 141778,
+      "duration_ms": 14939,
+      "cue_from": 44,
+      "cue_to": 47,
       "params": {
-        "title": "只划破地壳约 1/3",
+        "title": "金线12,262 / 青线15,000未达",
         "accent": "gold",
         "tag": "拉远交代"
       }
@@ -272,31 +258,46 @@
     {
       "id": "6-3",
       "segment": 6,
-      "component": "kola_s2_geothermal",
-      "start_ms": 147467,
-      "end_ms": 160621,
-      "duration_ms": 13154,
-      "cue_from": 57,
-      "cue_to": 61,
+      "component": "kola_s2_qatar_compare",
+      "start_ms": 141778,
+      "end_ms": 150307,
+      "duration_ms": 8529,
+      "cue_from": 48,
+      "cue_to": 49,
       "params": {
-        "title": "地热 · 深部能源绕不开",
-        "accent": "gold",
-        "tag": "推近看细节"
+        "title": "总长12,289 · 垂深1,387",
+        "accent": "cyan",
+        "tag": "平移跟随→拉远"
       }
     },
     {
       "id": "7-1",
       "segment": 7,
-      "component": "kola_s2_closing_loop",
-      "start_ms": 160621,
-      "end_ms": 177470,
-      "duration_ms": 16849,
-      "cue_from": 62,
-      "cue_to": 67,
+      "component": "kola_s2_three_barriers",
+      "start_ms": 150307,
+      "end_ms": 158203,
+      "duration_ms": 7896,
+      "cue_from": 50,
+      "cue_to": 52,
       "params": {
-        "title": "继续砸钱 / 封存止损",
+        "title": "温度 · 压力 · 岩石流动",
+        "accent": "red",
+        "tag": "推近看细节"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "kola_s2_closing_loop",
+      "start_ms": 158203,
+      "end_ms": 178390,
+      "duration_ms": 20187,
+      "cue_from": 53,
+      "cue_to": 58,
+      "params": {
+        "title": "换作你拍板：钻 / 停",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "拉远交代后停住"
       }
     }
   ],
