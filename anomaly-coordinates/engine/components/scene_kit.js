@@ -66,6 +66,7 @@
   var KOLA_SITE = [30.6086, 69.3961]; // 真实科拉 SG-3 钻井场精确坐标（Esri World Imagery）
   var MOHOLE_GUAD = [-118.28, 28.88]; // 墨西哥瓜达卢佩岛外海（1961 CUSS I 试钻点）
   var MOHOLE_LAJOLLA = [-117.25, 32.87]; // 美国圣地亚哥/斯克里普斯（1957 提案与起航点）
+  var MOHOLE_DC = [-77.04, 38.90]; // 华盛顿特区（NSF 美国国家科学基金会拨款起点）
   var MOHOLE_MAUI = [-156.10, 22.30]; // 夏威夷毛伊岛以北（1965 二期正式选址）
   var MOHOLE_CUSS_IMG = null;
   var MOHOLE_IMG_READY = (cfg.type === "mohole_s2_core_183m")
@@ -248,19 +249,20 @@
     // Esri World Imagery 在太平洋深海区 z>=9.5 会切暗海瓦片，故洋面近景统一锚定 z=6.2~8.4 明亮海底地形/海岛同框段，
     // 并将船位放于瓜达卢佩岛东侧开阔洋面（不压在岛屿陆地上）。
     var MH_CAMS = {
-      mohole_s2_hook:           { c0: [-117.60, 29.05], c1: [-117.35, 28.95], z0: 8.15, z1: 7.75 }, // 镜1 正俯视特写（瓜达卢佩岛+明亮太平洋洋面+下加利福尼亚海岸）
-      mohole_s2_target_crust:   { c0: [-117.35, 28.95], c1: [-117.55, 28.98], z0: 7.75, z1: 8.25 }, // 镜2 推近看细节
-      mohole_s2_crust_compare:  { c0: [-116.80, 29.40], c1: [-116.10, 29.10], z0: 6.90, z1: 6.15 }, // 镜3 拉远交代（左太平洋/右下加利福尼亚陆海交界）
-      mohole_s2_moho_1909:      { c0: [-117.45, 29.25], c1: [-117.60, 28.65], z0: 8.05, z1: 7.65 }, // 镜4 沿路线平移跟随
-      mohole_s2_nsf_1957:       { c0: [-115.20, 32.80], c1: [-117.10, 31.60], z0: 5.20, z1: 4.65 }, // 镜5 拉远交代（北美西岸）
-      mohole_s2_guadalupe_1961: { c0: [-117.30, 31.60], c1: [-117.65, 29.02], z0: 6.40, z1: 7.85 }, // 镜6 沿路线平移跟随（圣地亚哥→瓜达卢佩外海）
-      mohole_s2_dynamic_pos:    { c0: [-117.62, 29.06], c1: [-117.48, 28.96], z0: 7.85, z1: 8.30 }, // 镜7 推近看细节（无锚动力定位）
-      mohole_s2_core_183m:      { c0: [-117.55, 29.04], c1: [-117.30, 28.92], z0: 8.20, z1: 7.75 }, // 镜8 正俯视特写（CUSS I 实拍+183m落锤）
-      mohole_s2_jfk_150w:       { c0: [-117.30, 28.92], c1: [-116.70, 28.75], z0: 7.75, z1: 6.85 }, // 镜9 拉远交代（183m vs 莫霍面反差）
-      mohole_s2_barrier_rock:   { c0: [-117.20, 29.05], c1: [-117.60, 28.95], z0: 7.55, z1: 8.15 }, // 镜10 推近看细节（海水+硬岩阻挡层）
+      mohole_s2_hook:           { c0: [-117.60, 29.05], c1: [-117.35, 28.95], z0: 7.75, z1: 7.45 }, // 镜1 正俯视特写（瓜达卢佩岛+顺滑太平洋洋面+下加利福尼亚海岸）
+      mohole_s2_target_crust:   { c0: [-117.35, 28.95], c1: [-117.55, 28.98], z0: 7.45, z1: 7.80 }, // 镜2 推近看细节
+      mohole_s2_crust_compare:  { c0: [-116.80, 29.40], c1: [-116.10, 29.10], z0: 6.90, z1: 6.25 }, // 镜3 拉远交代（左太平洋/右下加利福尼亚陆海交界）
+      mohole_s2_moho_1909:      { c0: [-117.45, 29.25], c1: [-117.60, 28.65], z0: 7.75, z1: 7.45 }, // 镜4 沿路线平移跟随
+      mohole_s2_nsf_1957:       { c0: [-92.00, 36.20],  c1: [-102.50, 33.40], z0: 3.35, z1: 3.65 }, // 镜5 跨北美飞线（华盛顿 NSF → 瓜达卢佩外海）
+      mohole_s2_guadalupe_1961: { c0: [-117.30, 31.60], c1: [-117.65, 29.02], z0: 6.40, z1: 7.55 }, // 镜6 沿路线平移跟随（圣地亚哥→瓜达卢佩外海）
+      mohole_s2_dynamic_pos:    { c0: [-117.62, 29.06], c1: [-117.48, 28.96], z0: 7.55, z1: 7.85 }, // 镜7 推近看细节（无锚动力定位）
+      mohole_s2_pipe_bend:      { c0: [-117.52, 29.02], c1: [-117.38, 28.94], z0: 7.55, z1: 7.45 }, // 镜11 侧视钻杆S形弯曲剖面（不复用俯视图）
+      mohole_s2_core_183m:      { c0: [-117.55, 29.04], c1: [-117.30, 28.92], z0: 7.85, z1: 7.45 }, // 镜8 正俯视特写（CUSS I 实拍+183m落锤）
+      mohole_s2_jfk_150w:       { c0: [-117.30, 28.92], c1: [-116.70, 28.75], z0: 7.45, z1: 6.85 }, // 镜9 拉远交代（183m vs 莫霍面反差）
+      mohole_s2_barrier_rock:   { c0: [-117.20, 29.05], c1: [-117.60, 28.95], z0: 7.45, z1: 7.80 }, // 镜10 推近看细节（海水+硬岩阻挡层）
       mohole_s2_maui_1965:      { c0: [-138.00, 25.40], c1: [-155.90, 21.80], z0: 4.15, z1: 5.75 }, // 镜11 沿路线平移跟随（跨太平洋→夏威夷毛伊以北）
-      mohole_s2_budget_surge:   { c0: [-155.90, 21.80], c1: [-156.10, 21.45], z0: 5.75, z1: 6.45 }, // 镜12 推近看细节（预算失控）
-      mohole_s2_cancel_1966:    { c0: [-155.80, 21.80], c1: [-136.50, 25.20], z0: 5.95, z1: 4.10 }, // 镜13 拉远交代（国会断供叫停）
+      mohole_s2_budget_surge:   { c0: [-155.90, 21.80], c1: [-156.10, 21.55], z0: 5.75, z1: 6.30 }, // 镜12 推近看细节（毛伊岛以北·预算失控）
+      mohole_s2_cancel_1966:    { c0: [-156.10, 21.55], c1: [-156.25, 22.05], z0: 6.30, z1: 5.80 }, // 镜13 拉远交代（保持毛伊岛以北地理一致，不跳回下加利福尼亚）
       mohole_s2_tech_handoff:   { c0: [-117.55, 29.00], c1: [-115.20, 27.10], z0: 7.65, z1: 6.75 }, // 镜14 沿路线平移跟随（技术转交DSDP）
       mohole_s2_glomar_1968:    { c0: [-78.00, 22.00],  c1: [-48.00, 18.00],  z0: 2.75, z1: 2.15 }, // 镜15 拉远交代（全球大洋钻芯）
       mohole_s2_today_stakes:   { c0: [-116.90, 29.15], c1: [-117.55, 28.98], z0: 7.35, z1: 8.10 }, // 镜16 推近看细节（地震/资源/能源）
@@ -5364,118 +5366,263 @@
   };
 
   // ============================================================================
-  // S02E02 《莫霍计划 Project Mohole》第二季新规则模块（统一引擎一处实现 · 2026-12-27）
-  // 复用 EP12 底图配色 + KS2 色板/标注/HUD/井架/钻头；新增写实钻探船 CUSS I 侧视/俯视模型与
-  // 未建成巨型平台虚线蓝图，严格遵循：金线=已证实(183m/航线)、青线=未达(莫霍面)、一屏一标注、
-  // 数字不重复、文字锁屏零抖动、无白卡/无OPTION卡/无卡通图标、固定左上水印。
+  // S02E02 《莫霍计划 Project Mohole》全面对齐 S02E01 v5（f8c62ac）深色磨砂烟熏玻璃皮肤
+  // 统一水印「超级工程 · 莫霍计划」、动态右上角真实地理坐标、亮青 #67E8F9 / 暖金 #FDE047 提亮、
+  // 消除海面方形接缝与硬切框、毛伊岛地理一致、对称烟熏玻璃结尾双卡。
   // ============================================================================
-  function mhChrome() {
+  var MH_COL = {
+    cyan: "#67E8F9",
+    gold: "#FDE047",
+    red: "#FF7A90",
+    ink: "#F8FAFC",
+    sub: "#CBD5E1"
+  };
+
+  function mhBg(p, t) {
+    // 真实卫星底图 + 柔暗角（不画硬经纬网格线，避免穿透船体与钻塔产生方形亮暗接缝）
+    drawMapBg(p);
+    aralVignette();
+  }
+
+  function mhChrome(coordLabel) {
+    // 与 S02E01 v5 (kolaEp12Chrome) 完全对齐：顶部水印 + 连续金进度细线 + 按镜切换真实地理坐标
     ctx.save();
-    aralHaloText("超级工程 · 莫霍计划", 72, 24, "900 20px " + FONT, KS2.ink, "left", "middle", 6.5, KS2.halo);
-    aralHaloText("28.88°N, 118.28°W · CUSS I", W - 72, 24, "800 18px Consolas,monospace", KS2.goldText, "right", "middle", 6.5, KS2.halo);
+    aralHaloText("超级工程 · 莫霍计划", 72, 24, "900 20px " + FONT, AK.ink, "left", "middle", 6.5, KS2.halo);
+    aralHaloText(coordLabel || "28.88°N, 118.28°W · CUSS I", W - 72, 24, "800 18px Consolas,monospace", AK.amber, "right", "middle", 6.5, KS2.halo);
+    var barX = 72, barY = 48, barW = W - 144;
+    ctx.fillStyle = "rgba(15,23,42,0.22)";
+    ctx.fillRect(barX, barY, barW, 3);
+    var totalDur = (window.EPISODE && window.EPISODE.total_duration_s) || 178.55;
+    var prog = clamp((GT0 + CUR_SEC) / totalDur, 0, 1);
+    ctx.fillStyle = AK.hudGold;
+    ctx.fillRect(barX, barY, barW * prog, 3);
     ctx.restore();
   }
 
-  // 写实钻探船 CUSS I 侧面工程小模型（260ft 改装深海钻探驳船 + 中央井架 + 四台舷外推进器）
+  function mhAccentColor(accent) {
+    if (accent === KS2.crimson || accent === MH_COL.red || accent === "red") return MH_COL.red;
+    if (accent === KS2.cyan || accent === MH_COL.cyan || accent === "cyan") return MH_COL.cyan;
+    return MH_COL.gold;
+  }
+
+  function mhFrostedHud(opts) {
+    // 深色磨砂烟熏玻璃左上状态卡（取代旧版 1px 细线暗底小框）
+    opts = opts || {};
+    var x = 72, y = 72;
+    var accent = mhAccentColor(opts.accent);
+    var valStr = opts.value || "";
+    var lblStr = opts.label || "莫霍计划";
+    var subStr = opts.sub || "";
+    ctx.save();
+    ctx.font = "900 34px " + FONT;
+    var vw = ctx.measureText(valStr).width;
+    ctx.font = "800 16px " + FONT;
+    var lw = ctx.measureText(lblStr).width;
+    ctx.font = "700 15px " + FONT;
+    var sw = subStr ? ctx.measureText(subStr).width : 0;
+    var w = Math.max(246, Math.round(Math.max(vw, lw, sw) + 46));
+    var h = subStr ? 108 : 86;
+
+    kolaFrostedPanel(x, y, w, h, {
+      mode: "dark", alpha: 0.64, blur: 10, radius: 12,
+      accentCol: accent, sideBar: "left",
+      heatGlow: accent === MH_COL.red ? 0.25 : 0
+    });
+
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 16px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText(lblStr, x + 20, y + 22);
+
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = accent;
+    ctx.fillText(valStr, x + 20, y + 56);
+
+    if (opts.progress01 != null) {
+      var barX = x + 20, barY = subStr ? y + 80 : y + 74, barW = w - 40;
+      ctx.fillStyle = "rgba(103,232,249,0.22)";
+      ctx.beginPath(); ctx.roundRect(barX, barY, barW, 4, 2); ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(6, Math.round(barW * clamp(opts.progress01, 0, 1))), 4, 2); ctx.fill();
+    }
+    if (subStr) {
+      ctx.font = "700 15px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText(subStr, x + 20, y + 95);
+    }
+    ctx.restore();
+  }
+
+  function mhFrostedCallout(anchorPt, boxX, boxY, mainText, subText, accentCol, alpha) {
+    // 深色磨砂烟熏玻璃标注卡 + 柔和引线（全面替代旧版裸白描边字）
+    if (alpha <= 0.02) return;
+    var col = mhAccentColor(accentCol);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "900 28px " + FONT;
+    var w1 = ctx.measureText(mainText).width;
+    ctx.font = "700 19px " + FONT;
+    var w2 = subText ? ctx.measureText(subText).width : 0;
+    var padX = 24;
+    var bw = Math.round(Math.max(w1, w2) + padX * 2 + 8);
+    var bh = subText ? 94 : 60;
+    var bx = Math.round(clamp(boxX, SAFE.x0, SAFE.x1 - bw));
+    var by = Math.round(clamp(boxY, 130, 860 - bh));
+
+    if (anchorPt) {
+      var ax = anchorPt.x, ay = anchorPt.y;
+      var edgeX = ax < bx ? bx : (ax > bx + bw ? bx + bw : bx + Math.round(bw / 2));
+      var edgeY = by + Math.round(bh / 2);
+      var elbowX = ax < bx ? bx - 24 : (ax > bx + bw ? bx + bw + 24 : ax);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(8,15,28,0.55)"; ctx.lineWidth = 5.0;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(elbowX, edgeY); ctx.lineTo(edgeX, edgeY); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(elbowX, edgeY); ctx.lineTo(edgeX, edgeY); ctx.stroke();
+
+      ctx.fillStyle = "rgba(8,15,28,0.72)"; ctx.beginPath(); ctx.arc(ax, ay, 8.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(ax, ay, 8.5, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(ax, ay, 3.2, 0, 7); ctx.fill();
+    }
+
+    kolaFrostedPanel(bx, by, bw, bh, {
+      mode: "dark", alpha: 0.66, blur: 10, radius: 12,
+      accentCol: col, sideBar: "left",
+      heatGlow: col === MH_COL.red ? 0.22 : 0
+    });
+
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(mainText, bx + 22, subText ? by + 32 : by + Math.round(bh / 2) + 1);
+    if (subText) {
+      ctx.font = "700 19px " + FONT; ctx.fillStyle = col === MH_COL.cyan ? "#BAE6FD" : (col === MH_COL.red ? "#FECDD3" : "#E2E8F0");
+      ctx.fillText(subText, bx + 22, by + 68);
+    }
+    ctx.restore();
+  }
+
+  function mhTagPill(text, x, y, accentCol, align) {
+    // 轻薄深色磨砂小标签（替代裸白描边小字，整数坐标锁死防抖）
+    var col = mhAccentColor(accentCol);
+    ctx.save();
+    ctx.font = "800 19px " + FONT;
+    var tw = Math.round(ctx.measureText(text).width);
+    var pw = tw + 26, ph = 34;
+    var px = Math.round(align === "right" ? x - pw : (align === "center" ? x - pw / 2 : x));
+    var py = Math.round(y - ph / 2);
+    ctx.fillStyle = "rgba(10,18,30,0.72)";
+    ctx.strokeStyle = "rgba(255,255,255,0.20)"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(px, py + 5, 3.5, ph - 10, 2); ctx.fill();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = col;
+    ctx.fillText(text, px + 14, py + ph / 2 + 1);
+    ctx.restore();
+  }
+
+  // 写实钻探船 CUSS I 侧面工程小模型（柔和径向水影，彻底消除钻塔/船体后方形亮暗拼接边）
   function mhShipProfile(cx, waterY, sc, opts) {
     opts = opts || {};
     ctx.save();
-    ctx.translate(cx, waterY);
+    ctx.translate(Math.round(cx), Math.round(waterY));
     ctx.scale(sc, sc);
-    // 船体水线柔投影与微浪纹
-    ctx.fillStyle = "rgba(11,25,44,0.34)";
-    ctx.beginPath(); ctx.ellipse(0, 10, 142, 14, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(252,249,242,0.72)"; ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.moveTo(-152, 8); ctx.lineTo(152, 8); ctx.stroke();
+    // 柔和径向海面托影（纯径向渐变淡出至 0，无任何方形外框）
+    var softHalo = ctx.createRadialGradient(0, -18, 12, 0, -18, 195);
+    softHalo.addColorStop(0, "rgba(7,16,30,0.34)");
+    softHalo.addColorStop(0.58, "rgba(7,16,30,0.12)");
+    softHalo.addColorStop(1, "rgba(7,16,30,0)");
+    ctx.fillStyle = softHalo;
+    ctx.beginPath(); ctx.arc(0, -18, 195, 0, 7); ctx.fill();
 
-    // 船体钢壳（暖白外描边 + 深海钢灰船壳 + 吃水暗红水线带）
-    ctx.fillStyle = KS2.lineHalo;
-    ctx.beginPath();
-    ctx.moveTo(-124, -18); ctx.lineTo(126, -18); ctx.lineTo(140, -6);
-    ctx.lineTo(124, 9); ctx.lineTo(-122, 9); ctx.lineTo(-134, -4);
-    ctx.closePath(); ctx.fill();
+    // 水线柔和波光（无硬截断实线）
+    var wlG = ctx.createLinearGradient(-155, 0, 155, 0);
+    wlG.addColorStop(0, "rgba(103,232,249,0)");
+    wlG.addColorStop(0.22, "rgba(103,232,249,0.52)");
+    wlG.addColorStop(0.78, "rgba(103,232,249,0.52)");
+    wlG.addColorStop(1, "rgba(103,232,249,0)");
+    ctx.strokeStyle = wlG; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(-155, 8); ctx.lineTo(155, 8); ctx.stroke();
 
-    ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.8;
+    // 船体钢壳（细腻深海轮廓 + 钢灰船壳 + 吃水暗红水线带）
+    ctx.fillStyle = "#334155"; ctx.strokeStyle = "rgba(226,232,240,0.72)"; ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(-120, -16); ctx.lineTo(122, -16); ctx.lineTo(135, -5);
     ctx.lineTo(120, 7); ctx.lineTo(-118, 7); ctx.lineTo(-130, -4);
     ctx.closePath(); ctx.fill(); ctx.stroke();
 
     // 暗红水线底漆带
-    ctx.fillStyle = "#7F1D1D";
-    ctx.fillRect(-118, 1, 238, 6);
+    ctx.fillStyle = "#991B1B";
+    ctx.fillRect(-116, 1, 234, 5.5);
     // 舰桥/甲板室（船艏侧）与停机甲板（船艉侧）
-    ctx.fillStyle = "#E2E8F0"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.4;
+    ctx.fillStyle = "#E2E8F0"; ctx.strokeStyle = "#0F172A"; ctx.lineWidth = 1.3;
     ctx.fillRect(62, -38, 44, 22); ctx.strokeRect(62, -38, 44, 22);
     ctx.fillStyle = "#1E293B"; ctx.fillRect(72, -32, 24, 6);
     ctx.fillStyle = "#94A3B8"; ctx.fillRect(-108, -26, 48, 10); ctx.strokeRect(-108, -26, 48, 10);
-    // 船艏/船艉舷外推进器吊舱（无锚动力定位特征）
+    // 船艏/船艉舷外推进器吊舱（亮青脉冲）
     [-112, 108].forEach(function (tx) {
-      ctx.fillStyle = KS2.cyan; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.4;
+      ctx.fillStyle = MH_COL.cyan; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.4;
       ctx.fillRect(tx - 6, 4, 12, 14); ctx.strokeRect(tx - 6, 4, 12, 14);
       if (opts.thrusterPulse) {
         var ph = ((opts.t || 0) * 1.4) % 1;
-        ctx.strokeStyle = "rgba(12,94,116," + (0.75 * (1 - ph)).toFixed(2) + ")";
+        ctx.strokeStyle = "rgba(103,232,249," + (0.68 * (1 - ph)).toFixed(2) + ")";
         ctx.lineWidth = 2.0;
-        ctx.beginPath(); ctx.arc(tx, 16, 6 + ph * 18, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, 16, 6 + ph * 20, 0, 7); ctx.stroke();
       }
     });
-    // 中央钻探井架（复用钢架结构）
+    // 中央钻探井架（柔和金属桁架）
     ks2Derrick(0, -14, 0.72, 1.0);
-    // 船舷编号标识（克制细字）
     ctx.font = "800 11px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("CUSS I", -56, -6);
     ctx.restore();
   }
 
-  // 写实钻探船 CUSS I 俯视甲板模型 + 四角推进器喷流（镜7动力定位专用）
+  // 写实钻探船 CUSS I 俯视甲板模型 + 四角推进器柔羽化尾流（彻底消除四周方形亮暗拼接边）
   function mhShipTopDown(cx, cy, sc, t, driftX, driftY) {
     ctx.save();
     ctx.translate(cx + (driftX || 0), cy + (driftY || 0));
     ctx.scale(sc, sc);
-    // 暖白外廓 + 钢灰甲板
-    ctx.fillStyle = KS2.lineHalo;
-    ctx.beginPath();
-    ctx.moveTo(-112, -28); ctx.lineTo(86, -28); ctx.lineTo(118, 0);
-    ctx.lineTo(86, 28); ctx.lineTo(-112, 28); ctx.closePath(); ctx.fill();
 
-    ctx.fillStyle = "#475569"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 2.0;
+    // 柔和圆形海面暗影（淡出至 0，无任何方形叠层）
+    var hullShadow = ctx.createRadialGradient(0, 0, 26, 0, 0, 165);
+    hullShadow.addColorStop(0, "rgba(4,12,24,0.42)");
+    hullShadow.addColorStop(0.65, "rgba(4,12,24,0.14)");
+    hullShadow.addColorStop(1, "rgba(4,12,24,0)");
+    ctx.fillStyle = hullShadow;
+    ctx.beginPath(); ctx.arc(0, 0, 165, 0, 7); ctx.fill();
+
+    // 钢灰甲板 + 细亮边
+    ctx.fillStyle = "#334155"; ctx.strokeStyle = "rgba(226,232,240,0.85)"; ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(-108, -24); ctx.lineTo(84, -24); ctx.lineTo(113, 0);
     ctx.lineTo(84, 24); ctx.lineTo(-108, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
 
     // 甲板舱盖与船艏驾驶台
-    ctx.fillStyle = "#CBD5E1"; ctx.strokeStyle = "#1E293B"; ctx.lineWidth = 1.2;
+    ctx.fillStyle = "#CBD5E1"; ctx.strokeStyle = "#0F172A"; ctx.lineWidth = 1.2;
     ctx.fillRect(-94, -15, 56, 30); ctx.strokeRect(-94, -15, 56, 30);
     ctx.fillRect(46, -14, 34, 28); ctx.strokeRect(46, -14, 34, 28);
     // 中央月池与钻塔顶视钢桁架
     ctx.fillStyle = "#0F172A"; ctx.fillRect(-20, -16, 40, 32);
-    ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.2;
     ctx.strokeRect(-18, -14, 36, 28);
     ctx.beginPath();
     ctx.moveTo(-18, -14); ctx.lineTo(18, 14);
     ctx.moveTo(18, -14); ctx.lineTo(-18, 14);
     ctx.stroke();
-    ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill();
+    ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill();
 
-    // 四台大型舷外推进器 + 动态推力水柱波纹
-    var pods = [[-86, -28, -1, -1], [-86, 28, -1, 1], [66, -28, 1, -1], [66, 28, 1, 1]];
+    // 四台大型舷外推进器 + 柔弧形亮青喷流波纹（纯弧线无矩形块）
+    var pods = [[-86, -27, -1], [-86, 27, 1], [66, -27, -1], [66, 27, 1]];
     pods.forEach(function (pd, idx) {
-      var px = pd[0], py = pd[1], dy = pd[3];
-      ctx.fillStyle = KS2.cyan; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.4;
-      ctx.fillRect(px - 8, py - 5, 16, 10); ctx.strokeRect(px - 8, py - 5, 16, 10);
-      // 推进器反推喷流
+      var px = pd[0], py = pd[1], dy = pd[2];
+      ctx.fillStyle = MH_COL.cyan; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(px - 8, py - 5, 16, 10, 3); ctx.fill(); ctx.stroke();
       for (var k = 0; k < 3; k++) {
         var ph = ((t * 1.15 + idx * 0.22 + k * 0.33) % 1);
-        var wy = py + dy * (10 + ph * 34);
-        var hw = 6 + ph * 14;
-        ctx.strokeStyle = "rgba(252,249,242," + (0.85 * (1 - ph)).toFixed(2) + ")";
-        ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.moveTo(px - hw, wy); ctx.lineTo(px + hw, wy); ctx.stroke();
-        ctx.strokeStyle = "rgba(12,94,116," + (0.9 * (1 - ph)).toFixed(2) + ")";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(px - hw, wy); ctx.lineTo(px + hw, wy); ctx.stroke();
+        var rad = 10 + ph * 34;
+        var a0 = dy < 0 ? Math.PI * 1.18 : Math.PI * 0.18;
+        var a1 = dy < 0 ? Math.PI * 1.82 : Math.PI * 0.82;
+        ctx.strokeStyle = "rgba(103,232,249," + (0.78 * (1 - ph)).toFixed(2) + ")";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(px, py + dy * 4, rad, a0, a1); ctx.stroke();
       }
     });
     ctx.restore();
@@ -5486,11 +5633,11 @@
     if (alpha <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(cx, baseY);
+    ctx.translate(Math.round(cx), Math.round(baseY));
     ctx.scale(sc, sc);
-    var drawOutline = function (col, lw) {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash([10, 7]);
-      // 双水下浮筒 + 六根立柱 + 巨型上层平台 + 井架虚线轮廓
+    var col = canceled ? MH_COL.red : MH_COL.cyan;
+    var drawOutline = function (c, lw) {
+      ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.setLineDash([10, 7]);
       ctx.strokeRect(-140, 26, 280, 22);
       [-110, 0, 110].forEach(function (px) { ctx.strokeRect(px - 14, -46, 28, 72); });
       ctx.strokeRect(-132, -80, 264, 34);
@@ -5499,693 +5646,1588 @@
       ctx.stroke();
       ctx.setLineDash([]);
     };
-    drawOutline(KS2.lineHalo, 5.2);
-    drawOutline(canceled ? KS2.crimson : KS2.cyan, 2.4);
+    drawOutline("rgba(8,15,28,0.65)", 5.2);
+    drawOutline(col, 2.5);
     if (canceled) {
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.0;
+      ctx.strokeStyle = "rgba(8,15,28,0.72)"; ctx.lineWidth = 8.0;
       ctx.beginPath(); ctx.moveTo(-138, -170); ctx.lineTo(138, 42); ctx.stroke();
-      ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 4.2;
+      ctx.strokeStyle = MH_COL.red; ctx.lineWidth = 4.2;
       ctx.beginPath(); ctx.moveTo(-138, -170); ctx.lineTo(138, 42); ctx.stroke();
     }
     ctx.restore();
   }
 
   // ----------------------------------------------------------------------------
-  // S02E02 第二季 18 镜组件（严格逐镜对应 incoming-s02/s02e02-mohole/storyboard.md）
+  // S02E02 第二季高密度视觉重构（v3 · 彻底告别「黑海 + 细竖线」，全面拉齐并超越 S02E01 v5）
+  // 公共舞台与地质分层纹理引擎：模糊压暗卫星底 + 居中烟熏玻璃主舞台 + 动态海浪/水深标尺/沉积泥层/玄武岩纹理/地幔微光
   // ----------------------------------------------------------------------------
-
-  // 镜1（探针1）：0.0-8.92s · 正俯视特写 · 异常物开场（不下锚的钻探船停在3570米海面，金线垂入海底183米）
-  DRAW.mohole_s2_hook = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), ySea = 305, yBed = 640, yBot = 845;
-    // 海面与海底界线（轻柔细线直叠真实海洋卫星底图，无厚暗面板）
+  function mhStageBg(p, t, dimAlpha) {
+    mhBg(p, t);
+    var da = dimAlpha != null ? dimAlpha : 0.36;
     ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.2; ctx.setLineDash([10, 8]);
-    ctx.beginPath(); ctx.moveTo(220, yBed); ctx.lineTo(1680, yBed); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.moveTo(220, yBed); ctx.lineTo(1680, yBed); ctx.stroke();
+    var rg = ctx.createRadialGradient(W * 0.50, H * 0.50, 120, W * 0.50, H * 0.50, W * 0.68);
+    rg.addColorStop(0, "rgba(6,13,26," + (da * 0.72).toFixed(2) + ")");
+    rg.addColorStop(1, "rgba(4,10,20," + Math.min(0.68, da + 0.22).toFixed(2) + ")");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // 确定性地质分层纹理绘制器（零闪烁）：海面波浪 + 蓝绿海水带 + 沉积泥点纹 + 灰黑玄武岩斜纹/颗粒 + 橙红地幔微光
+  function mhGeoLayers(x, y, w, h, opts, t) {
+    opts = opts || {};
+    var ySea = Math.round(y + h * (opts.seaFrac != null ? opts.seaFrac : 0.16));
+    var ySed = Math.round(y + h * (opts.sedFrac != null ? opts.sedFrac : 0.54));
+    var yBas = Math.round(y + h * (opts.basFrac != null ? opts.basFrac : 0.65));
+    var yMoho = Math.round(y + h * (opts.mohoFrac != null ? opts.mohoFrac : 0.83));
+
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.clip();
+
+    // 1. 天空/海面上方微光带
+    var skyG = ctx.createLinearGradient(0, y, 0, ySea);
+    skyG.addColorStop(0, "rgba(10,22,40,0.72)");
+    skyG.addColorStop(1, "rgba(15,38,62,0.58)");
+    ctx.fillStyle = skyG; ctx.fillRect(x, y, w, ySea - y);
+
+    // 2. 蓝绿渐变海水带（带柔和深水光照束）
+    var seaG = ctx.createLinearGradient(0, ySea, 0, ySed);
+    seaG.addColorStop(0, "rgba(14,116,144,0.62)");
+    seaG.addColorStop(0.55, "rgba(12,74,110,0.72)");
+    seaG.addColorStop(1, "rgba(8,47,73,0.84)");
+    ctx.fillStyle = seaG; ctx.fillRect(x, ySea, w, ySed - ySea);
+
+    // 海面动态波浪线
+    ctx.strokeStyle = "rgba(103,232,249,0.82)"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (var dx = 0; dx <= w; dx += 12) {
+      var wy = ySea + Math.sin(dx * 0.032 + t * 2.4) * 3.8 + Math.cos(dx * 0.017 - t * 1.6) * 2.0;
+      if (dx === 0) ctx.moveTo(x + dx, wy); else ctx.lineTo(x + dx, wy);
+    }
+    ctx.stroke();
+
+    // 3. 海底沉积泥层（暖棕灰渐变 + 确定性颗粒点纹）
+    var sedG = ctx.createLinearGradient(0, ySed, 0, yBas);
+    sedG.addColorStop(0, "#4B4237");
+    sedG.addColorStop(1, "#3B342D");
+    ctx.fillStyle = sedG; ctx.fillRect(x, ySed, w, yBas - ySed);
+    for (var s = 0; s < 95; s++) {
+      var sx = x + rnd(s * 13 + 7) * w;
+      var sy = ySed + 4 + rnd(s * 19 + 3) * Math.max(4, yBas - ySed - 8);
+      ctx.fillStyle = s % 2 === 0 ? "rgba(214,195,165,0.22)" : "rgba(15,23,42,0.34)";
+      ctx.beginPath(); ctx.arc(sx, sy, 1.2 + rnd(s * 7) * 1.8, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(214,195,165,0.45)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x, ySed); ctx.lineTo(x + w, ySed); ctx.stroke();
+
+    // 4. 灰黑玄武岩洋壳层（深石板灰 + 斜向晶理纹理 + 矿粒斑点）
+    var basG = ctx.createLinearGradient(0, yBas, 0, yMoho);
+    basG.addColorStop(0, "#2B3544");
+    basG.addColorStop(0.65, "#1E293B");
+    basG.addColorStop(1, "#3B2428");
+    ctx.fillStyle = basG; ctx.fillRect(x, yBas, w, yMoho - yBas);
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1.2;
+    for (var hx = -h; hx < w + h; hx += 26) {
+      ctx.beginPath(); ctx.moveTo(x + hx, yBas); ctx.lineTo(x + hx - (yMoho - yBas) * 0.65, yMoho); ctx.stroke();
+    }
+    for (var b = 0; b < 85; b++) {
+      var bx = x + rnd(b * 23 + 11) * w;
+      var by = yBas + 4 + rnd(b * 29 + 5) * Math.max(4, yMoho - yBas - 8);
+      ctx.fillStyle = b % 3 === 0 ? "rgba(103,232,249,0.14)" : "rgba(226,232,240,0.14)";
+      ctx.fillRect(bx, by, 2.2, 2.2);
+    }
+    ctx.strokeStyle = "rgba(148,163,184,0.42)"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(x, yBas); ctx.lineTo(x + w, yBas); ctx.stroke();
     ctx.setLineDash([]);
-    aralHaloText("海底（水深 3,570 m）", 230, yBed - 22, "800 20px " + FONT, KS2.ink, "left", "middle", 6.5, KS2.halo);
+
+    // 5. 底部橙红微光地幔带 + 发光莫霍面界线
+    var manG = ctx.createLinearGradient(0, yMoho, 0, y + h);
+    manG.addColorStop(0, "#B91C1C");
+    manG.addColorStop(0.45, "#DC2626");
+    manG.addColorStop(1, "#EA580C");
+    ctx.fillStyle = manG; ctx.fillRect(x, yMoho, w, y + h - yMoho);
+    var glowA = 0.24 + 0.08 * Math.sin(t * 2.0);
+    var mg = ctx.createLinearGradient(0, yMoho - 28, 0, yMoho + 28);
+    mg.addColorStop(0, "rgba(251,146,60,0)");
+    mg.addColorStop(0.5, "rgba(251,146,60," + glowA.toFixed(2) + ")");
+    mg.addColorStop(1, "rgba(251,146,60,0)");
+    ctx.fillStyle = mg; ctx.fillRect(x, yMoho - 28, w, 56);
+
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 2.8; ctx.setLineDash([12, 7]);
+    ctx.beginPath(); ctx.moveTo(x, yMoho); ctx.lineTo(x + w, yMoho); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 6. 左侧水深/深度标尺（0m -> 3,570m -> 莫霍面，清晰可读不裁切）
+    if (opts.showRuler !== false) {
+      var rx = x + 16;
+      ctx.strokeStyle = "rgba(226,232,240,0.38)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(rx, ySea); ctx.lineTo(rx, yMoho); ctx.stroke();
+      var ticks = [
+        { yy: ySea, txt: "0 m 海面", col: "#BAE6FD" },
+        { yy: Math.round(lerp(ySea, ySed, 0.5)), txt: "1,800 m", col: "rgba(186,230,253,0.75)" },
+        { yy: ySed, txt: "3,570 m 海底", col: "#FDE047" },
+        { yy: yMoho, txt: "莫霍面", col: "#FDE047" }
+      ];
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ticks.forEach(function (tk) {
+        ctx.strokeStyle = tk.col; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(rx, tk.yy); ctx.lineTo(rx + 10, tk.yy); ctx.stroke();
+        ctx.font = "800 15px " + FONT; ctx.fillStyle = tk.col;
+        ctx.fillText(tk.txt, rx + 15, tk.yy);
+      });
+    }
+
+    // 右下层级小标
+    if (opts.showLayerNames !== false) {
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.font = "700 16px " + FONT;
+      ctx.fillStyle = "rgba(186,230,253,0.88)"; ctx.fillText("深海水层（3,570 m）", x + w - 18, Math.round((ySea + ySed) * 0.5));
+      ctx.fillStyle = "#E7D5BA"; ctx.fillText("海底沉积泥层", x + w - 18, Math.round((ySed + yBas) * 0.5));
+      ctx.fillStyle = "#CBD5E1"; ctx.fillText("致密玄武岩洋壳", x + w - 18, Math.round((yBas + yMoho) * 0.5));
+      ctx.font = "900 18px " + FONT; ctx.fillStyle = "#FEF08A";
+      ctx.fillText("炽热地幔（人类从未触达）", x + w - 18, Math.round((yMoho + y + h) * 0.52));
+    }
+
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.20)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.stroke();
     ctx.restore();
 
-    // 巨型钻探船占满横屏主视觉（宽比例突出）+ 无锚标志 + 金线从船身直垂海底并钻进 183m
-    mhShipProfile(cx, ySea, 1.48, { thrusterPulse: true, t: t });
-    var grow = easeOutCubic(seg(p, 0.14, 0.78));
-    var yDrilled = lerp(ySea + 12, yBed + 66, grow);
-    // 垂入海水与海底的金线 + 向下延续的青线未达段
-    ks2Shaft(cx, ySea + 12, yBot, (yDrilled - (ySea + 12)) / (yBot - (ySea + 12)), 1.0, {
-      bitScale: 1.24, rotSec: t * 2.0
-    });
+    return { ySea: ySea, ySed: ySed, yBas: yBas, yMoho: yMoho };
+  }
 
-    // 唯一标注（锁屏整数坐标；3,570 与 183 各仅出现一次！）
-    ks2Callout({ x: cx + 110, y: ySea - 24 }, 1140, 215, "不下锚的船，为什么停在这里？", "钻头只钻进海底 183 米", KS2.gold, ease(seg(p, 0.08, 0.24)));
-    ks2DepthHud({ label: "CUSS I 试钻作业", value: "无锚悬停", sub: "金线已钻 · 青线未达莫霍面", progress01: grow * 0.18, accent: KS2.gold });
-    mhChrome();
-  };
+  // ============================================================================
+  // 镜1（1_1 · 00:00-00:05.57）：黄金 3 秒满屏反差暴击 → 急速切进 CUSS I
+  // ============================================================================
+  DRAW.mohole_s2_hook = function (p, t) {
+    mhStageBg(p, t, p < 0.56 ? 0.52 : 0.34);
 
-  // 镜2：8.92-12.10s · 推近看细节 · 想钻穿的，却是整个地壳
-  DRAW.mohole_s2_target_crust = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), ySea = 250, yBot = 845;
-    mhShipProfile(cx, ySea, 1.15, { thrusterPulse: true, t: t });
-    var tgt = easeOutCubic(seg(p, 0.08, 0.78));
-    var shaft = ks2Shaft(cx, ySea + 12, yBot, 0.22, lerp(0.32, 1.0, tgt), { bitScale: 1.25, rotSec: t * 2.2 });
+    // 00:00-00:03.2（p < 0.58）：居中双大块冲击排版（总宽 78%）
+    var phase1A = 1 - ease(seg(p, 0.54, 0.64));
+    if (phase1A > 0.02) {
+      ctx.save(); ctx.globalAlpha = phase1A;
+      var cw = 720, ch = 460, gap = 56;
+      var xL = Math.round((W - (cw * 2 + gap)) / 2), xR = xL + cw + gap, cy = 240;
 
-    // 底部亮起莫霍面目标界线
-    var ma = ease(seg(p, 0.25, 0.75));
-    if (ma > 0.02) {
-      ctx.save(); ctx.globalAlpha = ma;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 6.8; ctx.setLineDash([14, 8]);
-      ctx.beginPath(); ctx.moveTo(260, yBot); ctx.lineTo(1640, yBot); ctx.stroke();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(260, yBot); ctx.lineTo(1640, yBot); ctx.stroke();
-      ctx.setLineDash([]);
-      aralHaloText("莫霍面 · 地壳底界", 270, yBot - 24, "900 22px " + FONT, KS2.cyan, "left", "middle", 7.0, KS2.halo);
+      // 顶部冲击眉标
+      var topW = 640, topX = Math.round((W - topW) / 2);
+      kolaFrostedPanel(topX, 118, topW, 66, { mode: "dark", alpha: 0.72, blur: 10, radius: 12, accentCol: MH_COL.gold, sideBar: "top" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 28px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("1961 · 人类首次深海穿透地壳计划", W / 2, 152);
+
+      // 左卡：红金巨型滚动数字「5,700 万美元」+ 预算满格红金条
+      var rollMoney = Math.round(lerp(0, 5700, easeOutCubic(seg(p, 0.04, 0.38))));
+      kolaFrostedPanel(xL, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.48 });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 24px " + FONT; ctx.fillStyle = "#FCA5A5";
+      ctx.fillText("实际烧掉经费", xL + 44, cy + 56);
+      ctx.font = "900 84px " + FONT; ctx.fillStyle = "#FDE047";
+      ctx.fillText(fmt(rollMoney) + " 万", xL + 44, cy + 168);
+      ctx.font = "900 40px " + FONT; ctx.fillStyle = "#FCA5A5";
+      ctx.fillText("美元（1960s 巨资）", xL + 44, cy + 242);
+
+      // 满格预算红金进度条
+      var bx = xL + 44, by = cy + 312, bw = cw - 88, bh = 34;
+      ctx.fillStyle = "rgba(255,255,255,0.10)";
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+      var barFill = bw * easeOutCubic(seg(p, 0.05, 0.42));
+      var bg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      bg.addColorStop(0, "#F59E0B"); bg.addColorStop(1, "#EF4444");
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(bx, by, Math.max(12, barFill), bh, 8); ctx.fill();
+      ctx.font = "800 20px " + FONT; ctx.fillStyle = "#FEF08A";
+      ctx.fillText("预算爆表 · 国会最终叫停", bx, by + 64);
+
+      // 右卡：亮青对比「海底仅 183 米」+ 几乎为 0% 的进度条 + 红圈局部放大那米粒大一截！
+      var rollDepth = Math.round(lerp(0, 183, easeOutCubic(seg(p, 0.14, 0.46))));
+      kolaFrostedPanel(xR, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.10 });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 24px " + FONT; ctx.fillStyle = MH_COL.cyan;
+      ctx.fillText("留下的实际钻深", xR + 44, cy + 56);
+      ctx.font = "900 84px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("仅 " + fmt(rollDepth) + " 米", xR + 44, cy + 168);
+      ctx.font = "800 26px " + FONT; ctx.fillStyle = "#BAE6FD";
+      ctx.fillText("距地幔莫霍面（5,000–10,000 m）还差 >95%", xR + 44, cy + 242);
+
+      // 几乎为 0% 的极细金点 + 红色放大镜圈特写那米粒大一截
+      var rbx = xR + 44, rby = cy + 312, rbw = cw - 88, rbh = 34;
+      ctx.fillStyle = "rgba(103,232,249,0.14)";
+      ctx.beginPath(); ctx.roundRect(rbx, rby, rbw, rbh, 8); ctx.fill();
+      ctx.strokeStyle = "rgba(103,232,249,0.35)"; ctx.lineWidth = 1.4; ctx.stroke();
+      // 真实比例 183 / 7000 ≈ 2.6%
+      var sliverW = Math.max(8, Math.round(rbw * 0.026));
+      ctx.fillStyle = "#FDE047";
+      ctx.beginPath(); ctx.roundRect(rbx, rby, sliverW, rbh, 4); ctx.fill();
+      // 局部红圈放大脉冲锁死在米粒大一截上
+      var pulse = (t * 1.4) % 1;
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(rbx + sliverW * 0.5, rby + rbh * 0.5, 28, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,77,109," + (0.75 * (1 - pulse)).toFixed(2) + ")"; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(rbx + sliverW * 0.5, rby + rbh * 0.5, 28 + pulse * 26, 0, 7); ctx.stroke();
+      ctx.font = "900 20px " + FONT; ctx.fillStyle = "#FCA5A5";
+      ctx.fillText("← 只钻进米粒大一截（< 3%）", rbx + 44, rby + rbh * 0.5);
+      ctx.font = "800 20px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText("目标：钻穿整层大洋地壳", rbx, rby + 64);
+
       ctx.restore();
     }
-    ks2Callout({ x: cx, y: shaft.yTgt }, 1185, 535, "目标：钻穿地壳", "穿过整层洋壳 · 直抵地幔边界", KS2.cyan, ease(seg(p, 0.12, 0.38)));
-    ks2DepthHud({ label: "终极目标", value: "地幔界线", sub: "青线：未钻达地壳厚度", progress01: 0.04, accent: KS2.cyan });
+
+    // 00:03.2-00:05.57（p >= 0.56）：急速拉远切进 CUSS I 作业船 + 完整分层剖面 + 右下角提问磨砂卡
+    var phase2A = ease(seg(p, 0.56, 0.72));
+    if (phase2A > 0.02) {
+      ctx.save(); ctx.globalAlpha = phase2A;
+      var wx = 170, wy = 112, ww = 1580, wh = 760;
+      kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.64, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+      var geo = mhGeoLayers(wx + 24, wy + 24, ww - 48, wh - 48, { seaFrac: 0.24, sedFrac: 0.62, basFrac: 0.74, mohoFrac: 0.88 }, t);
+      var shipX = Math.round(wx + ww * 0.44);
+      mhShipProfile(shipX, geo.ySea - 4, 1.32, { thrusterPulse: true, t: t });
+      var dive = easeOutCubic(seg(p, 0.62, 0.96));
+      ks2Shaft(shipX, geo.ySea + 6, geo.yMoho, lerp(0.20, 0.62, dive), 1.0, { bitScale: 1.18, rotSec: t * 2.2 });
+      mhFrostedCallout({ x: shipX + 110, y: geo.ySea - 20 }, 1045, 595, "不下锚的船，凭什么停在 3,570 米深海？", "无锚悬停 · 钻头只钻进海底 183 米", MH_COL.gold, phase2A);
+      ctx.restore();
+    }
+
     mhChrome();
   };
 
-  // 镜3（探针2）：12.10-23.43s · 拉远交代 · 状态对比（左太平洋大洋地壳 5-10km vs 右下加利福尼亚大陆地壳 35km，与真实地貌严格对齐！）
+  // ============================================================================
+  // 镜2（1_2 · 00:05.57-00:13.74）& 镜3（2_1 · 00:13.74-00:18.34）：
+  // 占屏 65% 深色磨砂垂直地质剖面窗 + 尺度参照（约 60 层楼）+ 右侧 3 枚依次点亮的高对比标签卡
+  // ============================================================================
+  function mhVerticalGeoStage(p, t, opts) {
+    mhStageBg(p, t, 0.36);
+    var wx = 96, wy = 112, ww = 1220, wh = 770; // 占屏宽 63.5%
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.66, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.16 });
+
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(opts.winTitle || "大洋深钻垂直地质剖面", wx + 26, wy + 34);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText(opts.winSub || "目标：穿透洋壳 · 触达莫霍面", wx + ww - 26, wy + 34);
+    ctx.restore();
+
+    var geo = mhGeoLayers(wx + 22, wy + 62, ww - 44, wh - 84, { seaFrac: 0.19, sedFrac: 0.56, basFrac: 0.68, mohoFrac: 0.85 }, t);
+    var sx = Math.round(wx + ww * 0.48);
+    mhShipProfile(sx, geo.ySea - 4, 0.96, { thrusterPulse: true, t: t });
+    var drillFrac = opts.drillFrac != null ? opts.drillFrac : lerp(0.45, 0.62, easeOutCubic(seg(p, 0.10, 0.82)));
+    var shaft = ks2Shaft(sx, geo.ySea + 6, geo.yMoho, drillFrac, 1.0, { bitScale: 1.16, rotSec: t * 2.0 });
+
+    // 尺度小参照：183 m ≈ 约 60 层楼
+    var refY = Math.round(geo.ySed + 34);
+    ctx.save();
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 2.0; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(sx + 24, refY); ctx.lineTo(sx + 105, refY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    mhTagPill("实钻 183 m ≈ 约 60 层楼高", sx + 108, refY, MH_COL.gold, "left");
+
+    // 右侧 3 枚按旁白节奏依次点亮的高对比磨砂标签卡（绝不在空海面飘细线！）
+    var cx = wx + ww + 28, cw = W - cx - 72;
+    var cards = opts.cards || [
+      { num: "01", title: "地震波断层", sub: "大地震源头压在这层壳下", col: MH_COL.red, t0: 0.06 },
+      { num: "02", title: "海底找油找矿", sub: "深海油气与矿产全在洋壳", col: MH_COL.gold, t0: 0.34 },
+      { num: "03", title: "地壳下界线", sub: "穿透地壳 · 直抵地幔莫霍面", col: MH_COL.cyan, t0: 0.62 }
+    ];
+    cards.forEach(function (cd, idx) {
+      var cy = wy + 34 + idx * 246;
+      var ch = 216;
+      var active = opts.allLit ? 1.0 : ease(seg(p, cd.t0, cd.t0 + 0.18));
+      var alpha = 0.28 + 0.72 * active;
+      ctx.save(); ctx.globalAlpha = alpha;
+      kolaFrostedPanel(cx, cy, cw, ch, {
+        mode: "dark", alpha: 0.70, blur: 10, radius: 14,
+        accentCol: cd.col, sideBar: "left",
+        heatGlow: cd.col === MH_COL.red ? 0.28 : 0.06
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 18px Consolas,monospace"; ctx.fillStyle = cd.col;
+      ctx.fillText("FOCUS // " + cd.num, cx + 26, cy + 40);
+      ctx.font = "900 32px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(cd.title, cx + 26, cy + 96);
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText(cd.sub, cx + 26, cy + 154);
+      ctx.restore();
+    });
+
+    mhChrome();
+  }
+
+  DRAW.mohole_s2_target_crust = function (p, t) {
+    mhVerticalGeoStage(p, t, {
+      winTitle: "人类想看清地球内部 · 目标直指莫霍面",
+      winSub: "大船未建 · 钱已花光 · 里面仍未看到",
+      cards: [
+        { num: "01", title: "钱已花光", sub: "二期经费失控 · 巨型船未建成", col: MH_COL.red, t0: 0.08 },
+        { num: "02", title: "深海实钻", sub: "仅留下海底 183 m 试验岩芯", col: MH_COL.gold, t0: 0.36 },
+        { num: "03", title: "地壳下界线", sub: "地幔至今未被人类钻头触达", col: MH_COL.cyan, t0: 0.62 }
+      ]
+    });
+  };
+
+  DRAW.mohole_s2_today_stakes = function (p, t) {
+    mhVerticalGeoStage(p, t, {
+      winTitle: "地震 · 油气 · 矿产 — 全压在脚下这层壳上",
+      winSub: "三道现实硬题绕不开地壳探测",
+      drillFrac: 0.60,
+      allLit: false,
+      cards: [
+        { num: "01", title: "地震波断层", sub: "地震机理与板块俯冲压在壳底", col: MH_COL.red, t0: 0.04 },
+        { num: "02", title: "海底找油找矿", sub: "深海能源与矿床分布取决于洋壳", col: MH_COL.gold, t0: 0.28 },
+        { num: "03", title: "地壳下界线", sub: "摸清莫霍面，才算读懂地球外壳", col: MH_COL.cyan, t0: 0.56 }
+      ]
+    });
+  };
+
+  // ============================================================================
+  // 镜4（2_2 · 00:18.34-00:28.30）：大洋 vs 大陆地壳对比（加厚岩层颗粒/斜线纹理 + 中间「3–6 倍」动态厚度对比箭头）
+  // ============================================================================
   DRAW.mohole_s2_crust_compare = function (p, t) {
-    ks2Bg(p);
-    var yTop = 265, yMantleLand = 775, ySeaBed = 415, yMantleOcean = 535;
-    var xMid = Math.round(W * 0.50);
-    var a1 = ease(seg(p, 0.06, 0.28));
-    var a2 = ease(seg(p, 0.34, 0.58));
+    mhStageBg(p, t, 0.30);
+    var a1 = ease(seg(p, 0.04, 0.24));
+    var a2 = ease(seg(p, 0.22, 0.44));
+    var aMid = ease(seg(p, 0.38, 0.62));
 
-    ctx.save();
-    // 右侧大陆地壳厚带（~35km，严丝合缝叠在右侧下加利福尼亚/北美大陆之上！）
+    // 左卡：大洋地壳 5–10 km（带完整海水/泥层/玄武岩斜纹/地幔热流）
+    var lx = 88, ly = 138, lw = 680, lh = 610;
+    if (a2 > 0.02) {
+      ctx.save(); ctx.globalAlpha = a2;
+      kolaFrostedPanel(lx, ly, lw, lh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.14 });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 26px " + FONT; ctx.fillStyle = MH_COL.cyan;
+      ctx.fillText("大洋地壳 · 最薄 5–10 km", lx + 26, ly + 36);
+      var lgeo = mhGeoLayers(lx + 22, ly + 64, lw - 44, lh - 86, { seaFrac: 0.16, sedFrac: 0.42, basFrac: 0.50, mohoFrac: 0.64, showRuler: false }, t);
+      var xShip = lx + 170;
+      mhShipProfile(xShip, lgeo.ySea - 4, 0.64, { thrusterPulse: true, t: t });
+      var dive = easeOutCubic(seg(p, 0.35, 0.85));
+      ks2Shaft(xShip, lgeo.ySea + 4, lgeo.yMoho + 18, lerp(0.18, 0.68, dive), 1.0, { bitScale: 1.02, rotSec: t * 2.0 });
+      ctx.restore();
+    }
+
+    // 右卡：大陆地壳 35 km（带斜线花岗岩/变质岩厚层纹理 + 底部炽热地幔微光）
+    var rx = 1152, ry = 138, rw = 680, rh = 610;
     if (a1 > 0.02) {
-      ctx.globalAlpha = a1;
-      var lg = ctx.createLinearGradient(0, yTop, 0, yMantleLand);
-      lg.addColorStop(0, "rgba(51,65,85,0.40)");
-      lg.addColorStop(0.82, "rgba(30,41,59,0.48)");
-      lg.addColorStop(1, "rgba(180,83,9,0.42)");
-      ctx.fillStyle = lg;
-      ctx.fillRect(xMid + 30, yTop, W - xMid - 210, yMantleLand - yTop);
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.6;
-      ctx.beginPath(); ctx.moveTo(xMid + 30, yTop); ctx.lineTo(W - 180, yTop); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(xMid + 30, yTop); ctx.lineTo(W - 180, yTop); ctx.stroke();
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4; ctx.setLineDash([10, 7]);
-      ctx.beginPath(); ctx.moveTo(xMid + 30, yMantleLand); ctx.lineTo(W - 180, yMantleLand); ctx.stroke();
-      ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.moveTo(xMid + 30, yMantleLand); ctx.lineTo(W - 180, yMantleLand); ctx.stroke();
+      ctx.save(); ctx.globalAlpha = a1;
+      kolaFrostedPanel(rx, ry, rw, rh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.24 });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 26px " + FONT; ctx.fillStyle = MH_COL.gold;
+      ctx.fillText("大陆地壳 · 厚约 35 km", rx + 26, ry + 36);
+
+      var rix = rx + 22, riy = ry + 64, riw = rw - 44, rih = rh - 86;
+      var rySurf = riy + 24, ryMoho = riy + Math.round(rih * 0.82);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(rix, riy, riw, rih, 10); ctx.clip();
+      var lcg = ctx.createLinearGradient(0, rySurf, 0, ryMoho);
+      lcg.addColorStop(0, "#475569"); lcg.addColorStop(0.55, "#334155"); lcg.addColorStop(1, "#5C2D22");
+      ctx.fillStyle = lcg; ctx.fillRect(rix, rySurf, riw, ryMoho - rySurf);
+      // 大陆岩壳斜向岩理 + 粗颗粒纹理
+      ctx.strokeStyle = "rgba(226,232,240,0.11)"; ctx.lineWidth = 1.4;
+      for (var hx = -rih; hx < riw + rih; hx += 22) {
+        ctx.beginPath(); ctx.moveTo(rix + hx, rySurf); ctx.lineTo(rix + hx - (ryMoho - rySurf) * 0.55, ryMoho); ctx.stroke();
+      }
+      for (var g = 0; g < 110; g++) {
+        ctx.fillStyle = g % 2 === 0 ? "rgba(253,224,71,0.14)" : "rgba(15,23,42,0.28)";
+        ctx.fillRect(rix + rnd(g * 17) * riw, rySurf + 6 + rnd(g * 23) * (ryMoho - rySurf - 12), 2.5, 2.5);
+      }
+      // 底部炽热红橙地幔
+      var lmg = ctx.createLinearGradient(0, ryMoho, 0, riy + rih);
+      lmg.addColorStop(0, "#B91C1C"); lmg.addColorStop(1, "#EA580C");
+      ctx.fillStyle = lmg; ctx.fillRect(rix, ryMoho, riw, riy + rih - ryMoho);
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(rix, rySurf); ctx.lineTo(rix + riw, rySurf); ctx.stroke();
+      ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 2.8; ctx.setLineDash([12, 7]);
+      ctx.beginPath(); ctx.moveTo(rix, ryMoho); ctx.lineTo(rix + riw, ryMoho); ctx.stroke();
       ctx.setLineDash([]);
-      aralHaloText("大陆地壳（极厚）", xMid + 55, yTop + 34, "900 24px " + FONT, KS2.ink, "left", "middle", 7.0, KS2.halo);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 28px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("厚重大陆岩壳（约 35 公里）", rix + riw / 2, Math.round((rySurf + ryMoho) * 0.46));
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText("从陆地直钻地幔，难度与成本成倍飙升", rix + riw / 2, Math.round((rySurf + ryMoho) * 0.60));
+      ctx.font = "900 21px " + FONT; ctx.fillStyle = "#FEF08A";
+      ctx.fillText("地幔（深埋地下 ~35 km）", rix + riw / 2, Math.round((ryMoho + riy + rih) * 0.54));
+      ctx.restore();
+      ctx.restore();
     }
 
-    // 左侧大洋海水 + 薄洋壳带（~5-10km，严丝合缝叠在左侧太平洋之上！）
-    if (a2 > 0.02) {
-      ctx.globalAlpha = a2;
-      ctx.fillStyle = "rgba(3,105,161,0.28)";
-      ctx.fillRect(180, yTop + 26, xMid - 210, ySeaBed - (yTop + 26));
-      ctx.fillStyle = "rgba(15,23,42,0.46)";
-      ctx.fillRect(180, ySeaBed, xMid - 210, yMantleOcean - ySeaBed);
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.6; ctx.setLineDash([10, 7]);
-      ctx.beginPath(); ctx.moveTo(180, yMantleOcean); ctx.lineTo(xMid - 30, yMantleOcean); ctx.stroke();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(180, yMantleOcean); ctx.lineTo(xMid - 30, yMantleOcean); ctx.stroke();
+    // 中间动态「3–6 倍」厚度对比双箭头 + 发光徽章，填满卡片间空白！
+    if (aMid > 0.02) {
+      var mx = W / 2, myTop = 300, myBot = 620;
+      var growM = easeOutCubic(seg(p, 0.40, 0.72));
+      var curBot = lerp(myTop + 40, myBot, growM);
+      ctx.save(); ctx.globalAlpha = aMid;
+      // 左侧薄壳参考虚线 & 右侧厚壳参考虚线汇聚到中轴
+      ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(lx + lw, 460); ctx.lineTo(mx - 12, 460); ctx.stroke();
+      ctx.strokeStyle = MH_COL.gold;
+      ctx.beginPath(); ctx.moveTo(rx, curBot); ctx.lineTo(mx + 12, curBot); ctx.stroke();
       ctx.setLineDash([]);
-      aralHaloText("大洋海水", 205, yTop + 62, "800 20px " + FONT, KS2.ink, "left", "middle", 6.5, KS2.halo);
-      aralHaloText("大洋地壳（最薄）", 205, ySeaBed + 36, "900 24px " + FONT, KS2.cyan, "left", "middle", 7.0, KS2.halo);
-      aralHaloText("地幔（距海底最近）", 205, yMantleOcean + 36, "900 22px " + FONT, KS2.goldText, "left", "middle", 6.8, KS2.halo);
-    }
-    ctx.globalAlpha = 1;
-    // 纵向比例压缩说明（第二季红线必标）
-    aralHaloText("注：地壳纵向比例压缩示意", 184, yMantleLand + 32, "800 16px " + FONT, KS2.ink, "left", "middle", 6.0, KS2.halo);
-    ctx.restore();
+      // 垂直双向粗箭头
+      ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.moveTo(mx, myTop); ctx.lineTo(mx, curBot); ctx.stroke();
+      ctx.fillStyle = "#FDE047";
+      ctx.beginPath(); ctx.moveTo(mx, myTop - 10); ctx.lineTo(mx - 11, myTop + 10); ctx.lineTo(mx + 11, myTop + 10); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(mx, curBot + 10); ctx.lineTo(mx - 11, curBot - 10); ctx.lineTo(mx + 11, curBot - 10); ctx.closePath(); ctx.fill();
 
-    // 在左侧太平洋薄洋壳上放置钻探船与下探金/青线（x=720，与左下方主标注右缘彻底错开零穿越）
-    if (a2 > 0.02) {
-      var xShip = 720;
-      mhShipProfile(xShip, yTop + 24, 0.72, { t: t });
-      var dive = easeOutCubic(seg(p, 0.45, 0.88));
-      ks2Shaft(xShip, yTop + 30, yMantleOcean + 20, lerp(0.05, 0.56, dive), 1.0, { bitScale: 1.05, rotSec: t * 2.0 });
+      // 居中「3–6 倍」磨砂发光徽章
+      var bw = 276, bh = 114, bx = Math.round(mx - bw / 2), by = 385;
+      kolaFrostedPanel(bx, by, bw, bh, { mode: "dark", alpha: 0.82, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.22 });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FDE047";
+      ctx.fillText("厚 3–6 倍", mx, by + 46);
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = "#67E8F9";
+      ctx.fillText("从海里挖最划算", mx, by + 88);
+      ctx.restore();
     }
 
-    // 唯一主标注（35公里、5-10公里全屏只出现这一次！右缘约 650 < 720，引线零穿越文字）
-    ks2Callout({ x: 720, y: yMantleOcean }, 185, 660, "陆地 35 公里 / 大洋 5–10 公里", "想摸到地幔，从海里下手最划算", KS2.cyan, ease(seg(p, 0.22, 0.44)));
-    ks2DepthHud({ label: "路线选择", value: "大洋下钻", sub: "避开厚陆壳 · 走最薄窗口", progress01: 0.25, accent: KS2.cyan });
+    mhFrostedCallout(null, 520, 778, "陆地 35 公里 / 大洋 5–10 公里", "想摸到地幔，从海里下手最划算 · 注：纵向比例压缩示意", MH_COL.cyan, ease(seg(p, 0.20, 0.42)));
     mhChrome();
   };
 
-  // 镜4：23.43-33.40s · 沿路线平移跟随 · 莫霍面（1909年地震波听出，谁也没摸过下面岩石）
+  // ============================================================================
+  // 镜5（2_3 · 00:28.30-00:39.51）：横向宽幅 75% 地质剖面 · 1909 地震波折射加速「听出莫霍面」
+  // ============================================================================
   DRAW.mohole_s2_moho_1909 = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), yTop = 185, yMoho = 670, yBot = 820;
-    // 莫霍面波速突变界线 + 折射地震波弧线
+    mhStageBg(p, t, 0.40);
+    var ww = 1480, wh = 730, wx = Math.round((W - ww) / 2), wy = 128; // 占屏宽 77%
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.18 });
+
     ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.2; ctx.setLineDash([14, 9]);
-    ctx.beginPath(); ctx.moveTo(190, yMoho); ctx.lineTo(1720, yMoho); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.4;
-    ctx.beginPath(); ctx.moveTo(190, yMoho); ctx.lineTo(1720, yMoho); ctx.stroke();
-    ctx.setLineDash([]);
-    // 地震波传播与在莫霍面折射提速的动态波弧
-    for (var i = 0; i < 4; i++) {
-      var ph = (t * 0.36 + i * 0.25) % 1;
-      var rr = 40 + ph * 460;
-      ctx.globalAlpha = (1 - ph) * 0.78;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.6;
-      ctx.beginPath(); ctx.arc(cx - 260, yTop + 40, rr, 0.12, Math.PI * 0.56); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(cx - 260, yTop + 40, rr, 0.12, Math.PI * 0.56); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    aralHaloText("地壳", 210, yMoho - 34, "900 24px " + FONT, KS2.ink, "left", "middle", 6.8, KS2.halo);
-    aralHaloText("地幔（人类从未取到实物岩石）", 210, yMoho + 38, "900 24px " + FONT, KS2.goldText, "left", "middle", 6.8, KS2.halo);
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("1909 · 地震波折射加速「听出」莫霍面", wx + 28, wy + 38);
+    ctx.textAlign = "right";
+    ctx.font = "800 20px Consolas,monospace"; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("Vp: ~6.5 km/s → 8.1 km/s", wx + ww - 28, wy + 38);
     ctx.restore();
 
-    var dive = easeOutCubic(seg(p, 0.08, 0.82));
-    ks2Shaft(cx, yTop, yMoho, lerp(0.08, 0.30, dive), 1.0, { bitScale: 1.18, rotSec: t * 1.8 });
+    var ix = wx + 24, iy = wy + 68, iw = ww - 48, ih = wh - 92;
+    var geo = mhGeoLayers(ix, iy, iw, ih, { seaFrac: 0.12, sedFrac: 0.24, basFrac: 0.34, mohoFrac: 0.66, showRuler: false, showLayerNames: false }, t);
 
-    ks2Callout({ x: cx, y: yMoho }, 1185, 455, "莫霍面 · 1909 年听出", "地震波速突变界线 · 从未钻穿取样", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "证据点 01", value: "地震波界线", sub: "地壳 / 地幔分界", progress01: 0.15, accent: KS2.cyan });
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 10); ctx.clip();
+
+    // 左侧震源脉冲点 + 监测台站
+    var epiX = ix + 150, epiY = geo.yBas + 40;
+    var staX = ix + iw - 170, staY = geo.ySea + 10;
+    var refX1 = ix + 480, refX2 = ix + iw - 420, mohoY = geo.yMoho;
+
+    // 1. 震源慢速蓝弧（地壳内直达波 ~6.5 km/s）
+    for (var i = 0; i < 5; i++) {
+      var ph = (t * 0.42 + i * 0.20) % 1;
+      var rr = 22 + ph * 430;
+      ctx.strokeStyle = "rgba(103,232,249," + (0.72 * (1 - ph)).toFixed(2) + ")";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(epiX, epiY, rr, -0.35, Math.PI * 0.48); ctx.stroke();
+    }
+
+    // 2. 穿过地壳直达波路径（慢速青蓝虚线）
+    var wProg = easeOutCubic(seg(p, 0.08, 0.78));
+    ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 3.2; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(epiX, epiY);
+    ctx.lineTo(lerp(epiX, staX, Math.min(1, wProg * 0.85)), lerp(epiY, staY, Math.min(1, wProg * 0.85)));
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // 3. 莫霍面折射加速路径（接触界线瞬间提速，亮金橙高能波弧 ~8.1 km/s！）
+    var s1 = clamp(wProg * 3.0, 0, 1);
+    var s2 = clamp(wProg * 3.0 - 1.0, 0, 1);
+    var s3 = clamp(wProg * 3.0 - 2.0, 0, 1);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(253,224,71,0.35)"; ctx.lineWidth = 10.0;
+    ctx.beginPath();
+    ctx.moveTo(epiX, epiY);
+    ctx.lineTo(lerp(epiX, refX1, s1), lerp(epiY, mohoY, s1));
+    if (s2 > 0) ctx.lineTo(lerp(refX1, refX2, s2), mohoY);
+    if (s3 > 0) ctx.lineTo(lerp(refX2, staX, s3), lerp(mohoY, staY, s3));
+    ctx.stroke();
+
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 4.2;
+    ctx.stroke();
+
+    // 沿莫霍面高速奔跑的金橙波前脉冲
+    if (s2 > 0.05) {
+      for (var k = 0; k < 4; k++) {
+        var fp = (t * 0.85 + k * 0.25) % 1;
+        var fx = lerp(refX1, refX2, fp);
+        ctx.strokeStyle = "rgba(251,146,60," + (0.85 * (1 - fp * 0.5)).toFixed(2) + ")";
+        ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.arc(fx, mohoY, 16 + (fp * 28), -Math.PI * 0.85, -Math.PI * 0.15); ctx.stroke();
+      }
+    }
+
+    // 震源红点 + 接收台站青点
+    ctx.fillStyle = "#FF4D6D"; ctx.beginPath(); ctx.arc(epiX, epiY, 11, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = "#67E8F9"; ctx.beginPath(); ctx.arc(staX, staY, 10, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.4; ctx.stroke();
+
+    // 清晰中文注释（锁死整数坐标）
+    mhTagPill("地震波震源", epiX, epiY - 36, MH_COL.red, "center");
+    mhTagPill("地表地震仪（先收到折射快波）", staX - 18, staY + 34, MH_COL.cyan, "right");
+    mhTagPill("地壳慢波 · ~6.5 km/s", Math.round((epiX + staX) * 0.48), geo.yBas + 68, MH_COL.cyan, "center");
+    mhTagPill("莫霍面瞬间加速折射 · ~8.1 km/s", Math.round((refX1 + refX2) * 0.5), mohoY - 34, MH_COL.gold, "center");
+    mhTagPill("地幔岩石 · 1909 至今从未摸过实物", Math.round(ix + iw * 0.5), Math.round((mohoY + iy + ih) * 0.56), MH_COL.red, "center");
+
+    ctx.restore();
     mhChrome();
   };
 
-  // 镜5：33.40-45.72s · 拉远交代 · 1957 提出莫霍计划，NSF 先给 15,000 美元
+  // ============================================================================
+  // 镜6（3_1 · 00:39.51-00:49.68）：1957 华盛顿 NSF 拨款 $15,000 → 跨北美飞线至瓜达卢佩岛
+  // ============================================================================
   DRAW.mohole_s2_nsf_1957 = function (p, t) {
-    ks2Bg(p);
-    var pOrigin = mapProject(MOHOLE_LAJOLLA);
+    mhBg(p, t);
+    var pDC = mapProject(MOHOLE_DC);
     var pGuad = mapProject(MOHOLE_GUAD);
-    // 起点脉冲 + 向南规划的青色虚线航路
-    var lp = easeOutCubic(seg(p, 0.20, 0.78));
+    var lp = easeOutCubic(seg(p, 0.14, 0.80));
+    var ctrlX = (pDC.x + pGuad.x) * 0.5, ctrlY = Math.min(pDC.y, pGuad.y) - 135;
+
     ctx.save();
-    for (var i = 0; i < 2; i++) {
-      var ph = (t * 0.45 + i * 0.5) % 1;
-      ctx.globalAlpha = (1 - ph) * 0.78;
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(pOrigin.x, pOrigin.y, 12 + ph * 48, 0, 7); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 6.2; ctx.setLineDash([12, 8]);
-    ctx.beginPath(); ctx.moveTo(pOrigin.x, pOrigin.y);
-    ctx.lineTo(lerp(pOrigin.x, pGuad.x, lp), lerp(pOrigin.y, pGuad.y, lp)); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.0;
-    ctx.beginPath(); ctx.moveTo(pOrigin.x, pOrigin.y);
-    ctx.lineTo(lerp(pOrigin.x, pGuad.x, lp), lerp(pOrigin.y, pGuad.y, lp)); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pOrigin.x, pOrigin.y, 10, 0, 7); ctx.fill();
-    ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pOrigin.x, pOrigin.y, 6.4, 0, 7); ctx.fill();
-    ctx.restore();
-
-    ks2Callout(pOrigin, 1140, 290, "1957 · 先给 15,000 美元", "美国国家科学基金会启动可行性研究", KS2.gold, ease(seg(p, 0.14, 0.36)));
-    ks2DepthHud({ label: "项目提案", value: "莫霍计划", sub: "美国西岸 · 斯克里普斯出发", progress01: 0.08, accent: KS2.gold });
-    mhChrome();
-  };
-
-  // 镜6：45.72-57.20s · 沿路线平移跟随 · 1961 春 CUSS I 开到墨西哥瓜达卢佩岛附近
-  DRAW.mohole_s2_guadalupe_1961 = function (p, t) {
-    ks2Bg(p);
-    var pStart = mapProject(MOHOLE_LAJOLLA);
-    var pSite = mapProject(MOHOLE_GUAD);
-    var u = easeOutCubic(seg(p, 0.08, 0.76));
-    var sx = lerp(pStart.x, pSite.x, u), sy = lerp(pStart.y, pSite.y, u);
-
-    // 金色实线已走航线 + 瓜达卢佩岛定位点
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.2;
-    ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(sx, sy); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 4.6;
-    ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(sx, sy); ctx.stroke();
-    // 目标站点圆点脉冲
+    // 起点华盛顿脉冲
     for (var i = 0; i < 2; i++) {
       var ph = (t * 0.5 + i * 0.5) % 1;
-      ctx.globalAlpha = (1 - ph) * 0.75;
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(pSite.x, pSite.y, 10 + ph * 42, 0, 7); ctx.stroke();
+      ctx.globalAlpha = (1 - ph) * 0.82;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(pDC.x, pDC.y, 12 + ph * 46, 0, 7); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.restore();
-    mhShipProfile(sx, sy - 8, 0.72, { thrusterPulse: true, t: t });
 
-    ks2Callout(pSite, 1140, 320, "1961 · 瓜达卢佩岛附近", "28.88°N, 118.28°W · 不能抛锚的深海", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "证据点 02 · 就位", value: "3,570 m", sub: "墨西哥太平洋外海水深", progress01: 0.22, accent: KS2.gold });
-    mhChrome();
+    // 跨北美抛物飞线（华盛顿 NSF → 瓜达卢佩外海）
+    var steps = 40;
+    var nEnd = Math.max(2, Math.round(lp * steps));
+    var drawArc = function (col, lw, dash) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash); else ctx.setLineDash([]);
+      ctx.beginPath();
+      for (var k = 0; k <= nEnd; k++) {
+        var u = k / steps;
+        var ax = (1 - u) * (1 - u) * pDC.x + 2 * (1 - u) * u * ctrlX + u * u * pGuad.x;
+        var ay = (1 - u) * (1 - u) * pDC.y + 2 * (1 - u) * u * ctrlY + u * u * pGuad.y;
+        if (k === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    drawArc("rgba(8,15,28,0.68)", 9.0, null);
+    drawArc(MH_COL.gold, 4.2, [12, 7]);
+
+    // 飞线前沿亮点
+    var uNow = nEnd / steps;
+    var curX = (1 - uNow) * (1 - uNow) * pDC.x + 2 * (1 - uNow) * uNow * ctrlX + uNow * uNow * pGuad.x;
+    var curY = (1 - uNow) * (1 - uNow) * pDC.y + 2 * (1 - uNow) * uNow * ctrlY + uNow * uNow * pGuad.y;
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(curX, curY, 8.5, 0, 7); ctx.fill();
+    ctx.fillStyle = MH_COL.cyan; ctx.beginPath(); ctx.arc(curX, curY, 4.8, 0, 7); ctx.fill();
+
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pDC.x, pDC.y, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pDC.x, pDC.y, 6.2, 0, 7); ctx.fill();
+    ctx.restore();
+
+    mhTagPill("华盛顿 · NSF 首笔拨款 $15,000", pDC.x - 16, pDC.y - 34, MH_COL.gold, "right");
+    if (lp > 0.72) mhTagPill("瓜达卢佩外海目标点", pGuad.x + 18, pGuad.y + 28, MH_COL.cyan, "left");
+
+    mhFrostedCallout(pDC, 1140, 620, "1957 · 先给 15,000 美元", "美国国家科学基金会启动莫霍计划可行性研究", MH_COL.gold, ease(seg(p, 0.10, 0.30)));
+    mhFrostedHud({ label: "项目提案 · 1957", value: "$15,000", sub: "小钱起步 · 跨北美奔赴太平洋", progress01: lp, accent: MH_COL.gold });
+    mhChrome("38.90°N, 77.04°W → 28.88°N, 118.28°W");
   };
 
-  // 镜7（探针3）：57.20-67.20s · 推近看细节 · 约束可视化（四台推进器+声呐浮标+180米半径圈内修正）
-  DRAW.mohole_s2_dynamic_pos = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.46), cy = Math.round(H * 0.52);
-    var R = 215; // 180米半径定位圆圈
-    // 四个水下声呐浮标 + 声呐同心波纹 + 180m 允许漂移边界圈
+  // ============================================================================
+  // 镜7（3_2 · 00:49.68-00:57.03）：1961 抵达瓜达卢佩岛 + 雷达脉冲环 + 右侧磨砂任务简报卡
+  // ============================================================================
+  DRAW.mohole_s2_guadalupe_1961 = function (p, t) {
+    mhBg(p, t);
+    var pStart = mapProject(MOHOLE_LAJOLLA);
+    var pSite = mapProject(MOHOLE_GUAD);
+    var u = easeOutCubic(seg(p, 0.06, 0.68));
+    var sx = lerp(pStart.x, pSite.x, u), sy = lerp(pStart.y, pSite.y, u);
+
     ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 6.2; ctx.setLineDash([12, 8]);
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.0;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(8,15,28,0.68)"; ctx.lineWidth = 9.0;
+    ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(sx, sy); ctx.stroke();
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(sx, sy); ctx.stroke();
 
-    // 半径尺标
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.6;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+    // 瓜达卢佩岛落地多环雷达脉冲
+    for (var i = 0; i < 3; i++) {
+      var ph = (t * 0.55 + i * 0.33) % 1;
+      ctx.globalAlpha = (1 - ph) * 0.82;
+      ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(pSite.x, pSite.y, 14 + ph * 96, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pSite.x, pSite.y, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = MH_COL.red; ctx.beginPath(); ctx.arc(pSite.x, pSite.y, 5.2, 0, 7); ctx.fill();
+    ctx.restore();
+    mhShipProfile(sx, sy - 8, 0.78, { thrusterPulse: true, t: t });
 
-    // 4 处水下声呐信标与回波
-    var buoys = [[cx - 255, cy - 170], [cx + 255, cy - 170], [cx - 255, cy + 170], [cx + 255, cy + 170]];
-    buoys.forEach(function (b, idx) {
-      for (var k = 0; k < 2; k++) {
-        var ph = (t * 0.55 + idx * 0.25 + k * 0.5) % 1;
-        ctx.globalAlpha = (1 - ph) * 0.72;
-        ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(b[0], b[1], 10 + ph * 86, 0, 7); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(b[0], b[1], 8.5, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.cyan; ctx.beginPath(); ctx.arc(b[0], b[1], 5.2, 0, 7); ctx.fill();
+    // 右侧大号磨砂任务简报卡（时间 / 水深 3,570 m / 无锚船 CUSS I）
+    var bx = 1190, by = 188, bw = 640, bh = 410;
+    var ba = ease(seg(p, 0.14, 0.34));
+    ctx.save(); ctx.globalAlpha = ba;
+    kolaFrostedPanel(bx, by, bw, bh, { mode: "dark", alpha: 0.72, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("MISSION BRIEF // 1961 SPRING", bx + 32, by + 40);
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("瓜达卢佩岛外海就位", bx + 32, by + 92);
+    var rows = [
+      ["作业坐标", "28.88°N, 118.28°W（太平洋）", MH_COL.cyan],
+      ["实测水深", "3,570 米（完全无法抛锚）", MH_COL.gold],
+      ["作业平台", "改装钻探驳船 CUSS I", "#FFFFFF"],
+      ["核心任务", "验证无锚深海钻探可行性", "#BAE6FD"]
+    ];
+    rows.forEach(function (rw, idx) {
+      var ry = by + 162 + idx * 58;
+      ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.moveTo(bx + 32, ry - 26); ctx.lineTo(bx + bw - 32, ry - 26); ctx.stroke();
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#94A3B8";
+      ctx.fillText(rw[0], bx + 32, ry);
+      ctx.font = "900 22px " + FONT; ctx.fillStyle = rw[2];
+      ctx.fillText(rw[1], bx + 156, ry);
     });
     ctx.restore();
 
-    // 船身受海浪扰动但被推进器拉回圆心附近（平稳低频，零抖动）
-    var driftX = Math.sin(t * 1.15) * 34;
-    var driftY = Math.cos(t * 0.85) * 22;
-    mhShipTopDown(cx, cy, 1.18, t, driftX, driftY);
-
-    ks2Callout({ x: cx + R, y: cy }, 1185, 360, "无锚定位 · 半径约 180 米", "四台舷外推进器 + 水下声呐实时纠偏", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "动力定位雏形", value: "四推进器", sub: "无锚固硬钉在深海海面", progress01: 0.35, accent: KS2.cyan });
+    mhFrostedHud({ label: "证据点 02 · 就位", value: "3,570 m", sub: "墨西哥太平洋外海深水区", progress01: u, accent: MH_COL.gold });
     mhChrome();
   };
 
-  // 镜8（探针4）：67.20-78.64s · 正俯视特写 · 真实影像一插（CUSS I 1961实拍+来源）+ 金线抵达183米玄武岩定格
-  DRAW.mohole_s2_core_183m = function (p, t) {
-    ks2Bg(p);
-    var x = Math.round(W * 0.53), yTop = 195, yBot = 845;
-    var ySed = lerp(yTop, yBot, 170 / 260);
-    var y183 = lerp(yTop, yBot, 183 / 260);
-    var grow = easeOutCubic(seg(p, 0.08, 0.72));
-    var dNow = lerp(0, 183, grow);
-    var locked = p >= 0.72;
-
-    // 沉积物层(0-170m) + 坚硬玄武岩层(170-183m) 轻柔羽化岩带提示（无白卡/无硬切块）
-    ctx.save();
-    var gBas = ctx.createRadialGradient(x, y183 + 18, 16, x, y183 + 18, 220);
-    gBas.addColorStop(0, "rgba(15,23,42,0.56)");
-    gBas.addColorStop(0.65, "rgba(15,23,42,0.22)");
-    gBas.addColorStop(1, "rgba(15,23,42,0)");
-    ctx.fillStyle = gBas;
-    ctx.beginPath(); ctx.ellipse(x, y183 + 18, 220, 62, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.6; ctx.setLineDash([10, 7]);
-    ctx.beginPath(); ctx.moveTo(x - 190, ySed); ctx.lineTo(x + 190, ySed); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(x - 190, ySed); ctx.lineTo(x + 190, ySed); ctx.stroke();
-    ctx.setLineDash([]);
-    aralHaloText("远古沉积物", x - 28, (yTop + ySed) * 0.52, "800 20px " + FONT, KS2.ink, "right", "middle", 6.5, KS2.halo);
-    aralHaloText("坚硬玄武岩", x - 28, y183 + 6, "900 22px " + FONT, KS2.goldText, "right", "middle", 6.8, KS2.halo);
-    ctx.restore();
-
-    // 左侧真实影像一插：CUSS I 1961 年航拍实拍（原尺寸无模糊拉伸 + 明确档案来源标注）
-    var pa = ease(seg(p, 0.12, 0.34));
-    if (pa > 0.02 && MOHOLE_CUSS_IMG) {
-      var px = 115, py = 260, pw = 290, ph = Math.round(pw * (MOHOLE_CUSS_IMG.height / MOHOLE_CUSS_IMG.width));
-      ctx.save(); ctx.globalAlpha = pa;
-      ctx.fillStyle = "rgba(11,25,44,0.86)";
-      ctx.fillRect(px - 6, py - 6, pw + 12, ph + 44);
-      ctx.drawImage(MOHOLE_CUSS_IMG, px, py, pw, ph);
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.4;
-      ctx.strokeRect(px - 6, py - 6, pw + 12, ph + 44);
-      ctx.font = "700 16px " + FONT; ctx.fillStyle = "#F8FAFC";
-      ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.fillText("实拍：CUSS I（1961 · NAS 档案）", px + 4, py + ph + 19);
-      ctx.restore();
-    }
-
-    mhShipProfile(x, yTop - 6, 0.58, { t: t });
-    var shaft = ks2Shaft(x, yTop, yBot, (dNow / 260), 1.0, { bitScale: 1.24, rotSec: locked ? 0 : t * 2.2 });
-    if (locked) {
-      var rp = easeOutCubic(seg(p, 0.72, 0.94));
-      ctx.save(); ctx.globalAlpha = 1 - rp * 0.65;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.2;
-      ctx.beginPath(); ctx.arc(shaft.x, shaft.yBit + 10, 26 + rp * 30, 0, 7); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(shaft.x, shaft.yBit + 10, 26 + rp * 30, 0, 7); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 唯一标注（183 与 13 全屏只出现这一次！）
-    ks2Callout({ x: shaft.x + 18, y: y183 }, 1180, 520, "183 米 · 最后 13 米玄武岩", "五口试验孔 · 首次深海取到洋壳岩芯", KS2.gold, ease(seg(p, 0.20, 0.42)));
-    ks2DepthHud({ label: "证据点 03 · 试钻定格", value: "五孔达标", sub: "穿透远古沉积物触及玄武岩", progress01: grow * 0.70, accent: KS2.gold, locked: locked });
-    mhChrome();
-  };
-
-  // 镜9：78.64-87.91s · 拉远交代 · 约150万美元 + 肯尼迪贺电，但金线只是莫霍面路程的一小截
-  DRAW.mohole_s2_jfk_150w = function (p, t) {
-    ks2Bg(p);
-    var x = Math.round(W * 0.48), yTop = 205, yBot = 845;
-    mhShipProfile(x, yTop - 6, 0.64, { t: t });
-    // 强烈视觉反差：金线只占顶端极小一截(183m)，青线长长向下悬往 5,000m+ 莫霍面！
-    var shaft = ks2Shaft(x, yTop, yBot, 0.09, 1.0, { sealedCap: true });
-    ctx.save();
-    aralHaloText("已钻 183 m（仅一小截）", x + 32, shaft.yBit, "800 20px " + FONT, KS2.goldText, "left", "middle", 6.5, KS2.halo);
-    aralHaloText("下方数公里通向莫霍面（未钻）", x + 32, yBot - 10, "800 20px " + FONT, KS2.cyan, "left", "middle", 6.5, KS2.halo);
-    ctx.restore();
-
-    ks2Callout({ x: x, y: yTop - 16 }, 1150, 290, "约 150 万美元 · 总统贺电", "1961.04 肯尼迪致电称「历史里程碑」", KS2.gold, ease(seg(p, 0.14, 0.36)));
-    ks2DepthHud({ label: "一期试钻验证", value: "深海可钻", sub: "但离地幔还差得太远", progress01: 0.06, accent: KS2.gold, locked: true });
-    mhChrome();
-  };
-
-  // 镜10：87.91-98.56s · 推近看细节 · 约束可视化（几公里海水层 + 几公里硬岩层挡在钻头前方 + 巨型平台虚线蓝图）
+  // ============================================================================
+  // 镜8（3_3 · 00:57.03-01:08.07）：二期门槛工程对比舞台（左 CUSS I vs 中双层障碍墙 vs 右巨型平台蓝图）
+  // ============================================================================
   DRAW.mohole_s2_barrier_rock = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), ySea = 250, yRock = 515, yBot = 845;
-    mhPlatformDashed(cx, ySea - 12, 0.72, ease(seg(p, 0.16, 0.46)), false);
+    mhStageBg(p, t, 0.42);
+    var ww = 1560, wh = 735, wx = Math.round((W - ww) / 2), wy = 122; // 占屏宽 81%
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.22 });
 
-    // 钻头前方双阻挡层：蓝色深水压力阻挡带 + 暗红高阻硬岩层（自然羽化，零硬切白卡）
-    var ba = ease(seg(p, 0.24, 0.58));
-    if (ba > 0.02) {
-      ctx.save(); ctx.globalAlpha = ba;
-      // 海水深压波纹弧
-      for (var k = 0; k < 3; k++) {
-        var yy = ySea + 75 + k * 54;
-        ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4;
-        ctx.beginPath();
-        for (var dx = -210; dx <= 210; dx += 20) {
-          var wy = yy + Math.sin(dx * 0.03 + t * 2.0 + k) * 6;
-          if (dx === -210) ctx.moveTo(cx + dx, wy); else ctx.lineTo(cx + dx, wy);
-        }
-        ctx.stroke();
-        ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.6;
-        ctx.stroke();
-      }
-      // 硬岩晶格阻挡带
-      var rg = ctx.createRadialGradient(cx, yRock + 120, 20, cx, yRock + 120, 260);
-      rg.addColorStop(0, "rgba(185,28,28,0.44)");
-      rg.addColorStop(0.6, "rgba(30,41,59,0.42)");
-      rg.addColorStop(1, "rgba(30,41,59,0)");
-      ctx.fillStyle = rg;
-      ctx.beginPath(); ctx.ellipse(cx, yRock + 120, 270, 120, 0, 0, 7); ctx.fill();
-      for (var r = 0; r < 3; r++) {
-        var ry = yRock + 45 + r * 58;
-        ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 180, ry); ctx.lineTo(cx - 60, ry - 12);
-        ctx.lineTo(cx + 60, ry + 12); ctx.lineTo(cx + 180, ry);
-        ctx.stroke();
-      }
-      aralHaloText("数公里深海水柱", cx - 235, ySea + 135, "800 22px " + FONT, KS2.cyan, "right", "middle", 6.5, KS2.halo);
-      aralHaloText("数公里致密硬岩", cx - 235, yRock + 110, "900 22px " + FONT, KS2.crimsonText, "right", "middle", 6.8, KS2.halo);
-      ctx.restore();
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("从试验到实战：横在眼前的深海与硬岩双门槛", wx + 28, wy + 38);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.red;
+    ctx.fillText("想拿地幔样品 · 必须跨过整层大洋壳", wx + ww - 28, wy + 38);
+    ctx.restore();
+
+    var iy = wy + 74, ih = wh - 102;
+    // 左栏：一期试验船 CUSS I（已完成 183m）
+    var c1x = wx + 26, c1w = 430;
+    kolaFrostedPanel(c1x, iy, c1w, ih, { mode: "dark", alpha: 0.56, blur: 6, radius: 12, accentCol: MH_COL.gold, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 22px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("一期试验船 · CUSS I", c1x + c1w / 2, iy + 36);
+    ctx.font = "700 17px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("已完成深海验货：183 m", c1x + c1w / 2, iy + 68);
+    ctx.restore();
+    mhShipProfile(c1x + c1w / 2, iy + 225, 0.88, { thrusterPulse: true, t: t });
+    ks2Shaft(c1x + c1w / 2, iy + 235, iy + ih - 50, 0.24, 1.0, { bitScale: 1.05, rotSec: t * 1.8 });
+    mhTagPill("已验证 · 183 m 样品", c1x + c1w / 2, iy + ih - 32, MH_COL.gold, "center");
+
+    // 中栏：数公里深海高压 + 坚硬玄武岩双层障碍墙 + 压力/温度上升提示
+    var c2x = c1x + c1w + 22, c2w = 576;
+    var geo = mhGeoLayers(c2x, iy, c2w, ih, { seaFrac: 0.14, sedFrac: 0.48, basFrac: 0.56, mohoFrac: 0.86, showRuler: false, showLayerNames: false }, t);
+    ctx.save();
+    // 深水高压双向挤压箭头 + 高阻玄武岩锯齿防线
+    for (var k = 0; k < 3; k++) {
+      var wyLine = Math.round(lerp(geo.ySea + 38, geo.ySed - 28, k / 2));
+      ctx.strokeStyle = "rgba(103,232,249,0.68)"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(c2x + 30, wyLine); ctx.lineTo(c2x + c2w - 30, wyLine); ctx.stroke();
     }
+    mhTagPill("障碍 1 · 数公里深海高压水柱", c2x + c2w / 2, Math.round((geo.ySea + geo.ySed) * 0.5), MH_COL.cyan, "center");
+    for (var r = 0; r < 3; r++) {
+      var ryLine = Math.round(lerp(geo.yBas + 28, geo.yMoho - 28, r / 2));
+      ctx.strokeStyle = "rgba(255,122,144,0.82)"; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(c2x + 36, ryLine); ctx.lineTo(c2x + c2w * 0.35, ryLine - 12);
+      ctx.lineTo(c2x + c2w * 0.65, ryLine + 12); ctx.lineTo(c2x + c2w - 36, ryLine);
+      ctx.stroke();
+    }
+    mhTagPill("障碍 2 · 数公里致密玄武岩硬岩", c2x + c2w / 2, Math.round((geo.yBas + geo.yMoho) * 0.48), MH_COL.red, "center");
+    // 底部压力 & 温度上升双仪条
+    var gx0 = c2x + 24, gy0 = geo.yMoho + 22, gbw = Math.round((c2w - 64) / 2);
+    var pRise = easeOutCubic(seg(p, 0.16, 0.72));
+    [["深水/岩层压力 ↑", MH_COL.cyan, gx0], ["地层温度飙升 ↑", MH_COL.red, gx0 + gbw + 16]].forEach(function (gItem) {
+      ctx.fillStyle = "rgba(10,18,30,0.78)";
+      ctx.beginPath(); ctx.roundRect(gItem[2], gy0, gbw, 48, 8); ctx.fill();
+      ctx.fillStyle = gItem[1];
+      ctx.beginPath(); ctx.roundRect(gItem[2] + 10, gy0 + 32, Math.round((gbw - 20) * (0.25 + 0.70 * pRise)), 7, 3); ctx.fill();
+      ctx.font = "800 15px " + FONT; ctx.fillStyle = "#F8FAFC"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(gItem[0], gItem[2] + 10, gy0 + 16);
+    });
+    ctx.restore();
 
-    var shaft = ks2Shaft(cx, ySea + 20, yBot, 0.14, 1.0, { bitScale: 1.24, rotSec: t * 0.8, heatGlow: 0.45 });
-    ks2Callout({ x: cx + 120, y: yRock + 60 }, 1180, 500, "还差几公里海水 + 硬岩", "须先造全新巨型深水钻探平台", KS2.crimson, ease(seg(p, 0.18, 0.40)));
-    ks2DepthHud({ label: "二期工程门槛", value: "平台未建", sub: "海深 + 硬岩双重阻挡", progress01: 0.08, accent: KS2.crimson });
+    // 右栏：二期规划巨型钻探平台（虚线蓝图态 + 造价暴涨标牌）
+    var c3x = c2x + c2w + 22, c3w = wx + ww - 26 - c3x;
+    kolaFrostedPanel(c3x, iy, c3w, ih, { mode: "dark", alpha: 0.56, blur: 6, radius: 12, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.26 });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 22px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("二期巨型钻探平台", c3x + c3w / 2, iy + 36);
+    ctx.font = "700 17px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("仅停留在虚线蓝图态", c3x + c3w / 2, iy + 68);
+    ctx.restore();
+    mhPlatformDashed(c3x + c3w / 2, iy + 325, 0.88, ease(seg(p, 0.14, 0.42)), false);
+    // 造价暴涨红金标牌
+    var tbx = c3x + 28, tby = iy + ih - 122, tbw = c3w - 56, tbh = 94;
+    kolaFrostedPanel(tbx, tby, tbw, tbh, { mode: "dark", alpha: 0.80, blur: 6, radius: 10, accentCol: MH_COL.red, sideBar: "left" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 17px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("工程造价预警", tbx + 20, tby + 28);
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("预算一路暴涨近十倍", tbx + 20, tby + 64);
+    ctx.restore();
+
     mhChrome();
   };
 
-  // 镜11：98.56-107.12s · 沿路线平移跟随 · 1965 正式钻探点选在夏威夷毛伊岛以北
+  // ============================================================================
+  // 镜9（4_1 · 01:08.07-01:17.09）：俯视动力定位放大至占屏 60% + 海流箭头 + 声呐回波 + 实时偏移仪表
+  // ============================================================================
+  DRAW.mohole_s2_dynamic_pos = function (p, t) {
+    mhStageBg(p, t, 0.34);
+    var ww = 1160, wh = 750, wx = Math.round((W - ww) / 2) - 120, wy = 118; // 占屏宽 60.4%
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.60, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
+
+    var cx = Math.round(wx + ww * 0.50), cy = Math.round(wy + wh * 0.53);
+    var R = 258; // 放大后的 180m 定位圆圈
+
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(wx + 16, wy + 58, ww - 32, wh - 74, 10); ctx.clip();
+    // 柔和海面雷达同心网格
+    var radBg = ctx.createRadialGradient(cx, cy, 30, cx, cy, R + 120);
+    radBg.addColorStop(0, "rgba(14,116,144,0.22)");
+    radBg.addColorStop(0.75, "rgba(10,25,44,0.12)");
+    radBg.addColorStop(1, "rgba(10,25,44,0)");
+    ctx.fillStyle = radBg; ctx.fillRect(wx, wy, ww, wh);
+
+    // 1. 半透明海流动态箭头（自左上向右下持续冲击船体）
+    for (var fi = 0; fi < 6; fi++) {
+      var fp = (t * 0.38 + fi * 0.17) % 1;
+      var fx = lerp(wx + 40, wx + ww - 60, fp);
+      var fy = wy + 120 + (fi % 3) * 210 + Math.sin(fp * 6 + fi) * 18;
+      ctx.strokeStyle = "rgba(186,230,253," + (0.34 * Math.sin(fp * Math.PI)).toFixed(2) + ")";
+      ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.moveTo(fx - 46, fy - 12); ctx.lineTo(fx, fy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx - 12, fy - 10); ctx.lineTo(fx, fy); ctx.lineTo(fx - 10, fy + 8); ctx.stroke();
+    }
+
+    // 2. 180 米允许漂移边界圆 + 十字雷达线
+    ctx.strokeStyle = "rgba(103,232,249,0.22)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - R - 30, cy); ctx.lineTo(cx + R + 30, cy); ctx.moveTo(cx, cy - R - 30); ctx.lineTo(cx, cy + R + 30); ctx.stroke();
+
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 3.2; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3. 四角海底声呐浮标 + 实时打回船底的声呐波束线与回波圆环
+    var driftX = Math.sin(t * 1.25) * 32;
+    var driftY = Math.cos(t * 0.92) * 22;
+    var shipX = cx + driftX, shipY = cy + driftY;
+    var buoys = [[cx - 320, cy - 210], [cx + 320, cy - 210], [cx - 320, cy + 210], [cx + 320, cy + 210]];
+    buoys.forEach(function (b, idx) {
+      // 声呐打回船底的亮青波束虚线
+      ctx.strokeStyle = "rgba(103,232,249,0.34)"; ctx.lineWidth = 1.8; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(shipX, shipY); ctx.stroke();
+      ctx.setLineDash([]);
+      for (var k = 0; k < 2; k++) {
+        var ph = (t * 0.62 + idx * 0.25 + k * 0.5) % 1;
+        ctx.strokeStyle = "rgba(103,232,249," + (0.76 * (1 - ph)).toFixed(2) + ")";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(b[0], b[1], 10 + ph * 96, 0, 7); ctx.stroke();
+      }
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(b[0], b[1], 9, 0, 7); ctx.fill();
+      ctx.fillStyle = MH_COL.cyan; ctx.beginPath(); ctx.arc(b[0], b[1], 5.5, 0, 7); ctx.fill();
+    });
+    ctx.restore();
+
+    // 标题栏
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("全球首套无锚动力定位 · 四推进器实时纠偏", wx + 28, wy + 34);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("海流冲击 ↔ 四角反推喷流", wx + ww - 28, wy + 34);
+    ctx.restore();
+
+    // 放大至 1.48x 的俯视 CUSS I
+    mhShipTopDown(cx, cy, 1.48, t, driftX, driftY);
+
+    // 右侧实时跳动偏移仪表卡
+    var rx = wx + ww + 26, ry = 188, rw = W - rx - 72;
+    var curDriftM = Math.round(118 + 38 * Math.abs(Math.sin(t * 1.25)));
+    kolaFrostedPanel(rx, ry, rw, 230, { mode: "dark", alpha: 0.72, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = "#94A3B8";
+    ctx.fillText("实时偏移监测", rx + 26, ry + 38);
+    ctx.font = "900 44px Consolas,monospace"; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("≤ 180 m", rx + 26, ry + 96);
+    ctx.font = "800 20px Consolas,monospace"; ctx.fillStyle = "#FDE047";
+    ctx.fillText("当前偏移：" + curDriftM + " m", rx + 26, ry + 150);
+    ctx.font = "700 17px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("四台大型舷外推进器 + 水下声呐", rx + 26, ry + 194);
+    ctx.restore();
+
+    mhFrostedCallout({ x: cx + R, y: cy }, rx, 465, "不抛锚也能钉在深海", "四推进器实时反推抵消风浪漂移", MH_COL.gold, ease(seg(p, 0.14, 0.34)));
+    mhChrome();
+  };
+
+  // ============================================================================
+  // 镜10（4_2 · 01:17.09-01:25.89）：第一大记忆点！居中大幅 CUSS I 实拍档案展板（Ken Burns 缓慢推镜）+ 右侧 5 孔/183m/13m 玄武岩芯卡
+  // ============================================================================
+  DRAW.mohole_s2_core_183m = function (p, t) {
+    mhStageBg(p, t, 0.44);
+    var grow = easeOutCubic(seg(p, 0.08, 0.76));
+    var kbScale = lerp(1.00, 1.09, easeOutCubic(seg(p, 0.0, 1.0)));
+
+    // 左侧/居中大幅磨砂展板（占屏宽 57%）
+    var fx = 88, fy = 118, fw = 1090, fh = 745;
+    kolaFrostedPanel(fx, fy, fw, fh, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top" });
+
+    var px = fx + 22, py = fy + 22, pw = fw - 44, ph = fh - 86;
+    if (MOHOLE_CUSS_IMG) {
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.clip();
+      // 深色档案底衬 + contain 完整保留原图比例（绝不裁切钻塔顶部，温和 Ken Burns 推镜）
+      ctx.fillStyle = "#09111E";
+      ctx.fillRect(px, py, pw, ph);
+      var kbContain = lerp(1.00, 1.04, easeOutCubic(seg(p, 0.0, 1.0)));
+      var fitScale = Math.min(pw / MOHOLE_CUSS_IMG.width, ph / MOHOLE_CUSS_IMG.height) * kbContain;
+      var dw = MOHOLE_CUSS_IMG.width * fitScale;
+      var dh = MOHOLE_CUSS_IMG.height * fitScale;
+      var dx = px + (pw - dw) * 0.5;
+      var dy = py + (ph - dh) * 0.5;
+      ctx.drawImage(MOHOLE_CUSS_IMG, dx, dy, dw, dh);
+      // 底部轻暗渐变托起角标文字
+      var capG = ctx.createLinearGradient(0, py + ph - 72, 0, py + ph);
+      capG.addColorStop(0, "rgba(8,15,28,0)"); capG.addColorStop(1, "rgba(8,15,28,0.72)");
+      ctx.fillStyle = capG; ctx.fillRect(px, py + ph - 72, pw, 72);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 22px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("实拍：CUSS I（1961 · NSF / NAS 档案）", px + 8, fy + fh - 32);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("GUADALUPE SITE · 3,570 m", px + pw - 8, fy + fh - 32);
+    ctx.restore();
+
+    // 右侧竖排紧凑数据卡（5 口试验孔进度槽 + 最深 183 m + 最后 13 m 玄武岩岩芯圆柱示意）
+    var rx = fx + fw + 28, rw = W - rx - 72;
+
+    // 卡 1：5 口试验孔进度槽依次点亮
+    kolaFrostedPanel(rx, fy, rw, 210, { mode: "dark", alpha: 0.70, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "left" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("一期试钻进展", rx + 26, fy + 36);
+    ctx.font = "900 32px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("5 口试验孔全部达标", rx + 26, fy + 82);
+    var litCount = Math.min(5, Math.max(1, Math.ceil(grow * 5)));
+    var slotW = Math.round((rw - 52 - 4 * 12) / 5);
+    for (var s = 0; s < 5; s++) {
+      var sx = rx + 26 + s * (slotW + 12), sy = fy + 126;
+      var isLit = s < litCount;
+      ctx.fillStyle = isLit ? (s === 4 ? MH_COL.gold : MH_COL.cyan) : "rgba(255,255,255,0.12)";
+      ctx.beginPath(); ctx.roundRect(sx, sy, slotW, 44, 8); ctx.fill();
+      ctx.textAlign = "center"; ctx.font = "900 18px Consolas,monospace";
+      ctx.fillStyle = isLit ? "#0F172A" : "#94A3B8";
+      ctx.fillText("EM-" + (s + 1), sx + slotW / 2, sy + 23);
+    }
+    ctx.restore();
+
+    // 卡 2：最深 183 m
+    var c2y = fy + 234;
+    kolaFrostedPanel(rx, c2y, rw, 200, { mode: "dark", alpha: 0.70, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "left" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("海底以下最深进尺", rx + 26, c2y + 38);
+    ctx.font = "900 62px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText(Math.round(lerp(0, 183, grow)) + " 米", rx + 26, c2y + 106);
+    ctx.font = "700 19px " + FONT; ctx.fillStyle = "#E2E8F0";
+    ctx.fillText("首次穿透 170 m 远古深海沉积物", rx + 26, c2y + 164);
+    ctx.restore();
+
+    // 卡 3：最后 13 m 玄武岩岩芯（带写实岩芯圆柱示意）
+    var c3y = c2y + 224, c3h = fy + fh - c3y;
+    kolaFrostedPanel(rx, c3y, rw, c3h, { mode: "dark", alpha: 0.72, blur: 10, radius: 14, accentCol: MH_COL.red, sideBar: "left", heatGlow: 0.22 });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("底部硬岩突破", rx + 26, c3y + 38);
+    ctx.font = "900 38px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("最后 13 米玄武岩", rx + 26, c3y + 88);
+    ctx.font = "700 18px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("人类首次在大洋深底钻出洋壳岩芯", rx + 26, c3y + 136);
+    // 写实岩芯圆柱水平示意图（沉积物段 + 深灰玄武岩硬芯段）
+    var crx = rx + 26, cry = c3y + 182, crw = rw - 52, crh = 54;
+    var splitX = crx + Math.round(crw * 0.62);
+    var cg1 = ctx.createLinearGradient(0, cry, 0, cry + crh);
+    cg1.addColorStop(0, "#78716C"); cg1.addColorStop(0.5, "#A8A29E"); cg1.addColorStop(1, "#44403C");
+    ctx.fillStyle = cg1; ctx.beginPath(); ctx.roundRect(crx, cry, splitX - crx, crh, [10, 0, 0, 10]); ctx.fill();
+    var cg2 = ctx.createLinearGradient(0, cry, 0, cry + crh);
+    cg2.addColorStop(0, "#334155"); cg2.addColorStop(0.45, "#64748B"); cg2.addColorStop(1, "#0F172A");
+    ctx.fillStyle = cg2; ctx.beginPath(); ctx.roundRect(splitX, cry, crx + crw - splitX, crh, [0, 10, 10, 0]); ctx.fill();
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(crx, cry, crw, crh, 10); ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = "800 16px " + FONT; ctx.fillStyle = "#0F172A";
+    ctx.fillText("沉积物 170 m", (crx + splitX) / 2, cry + crh / 2 + 1);
+    ctx.fillStyle = "#FDE047";
+    ctx.fillText("玄武岩 13 m", (splitX + crx + crw) / 2, cry + crh / 2 + 1);
+    ctx.restore();
+
+    mhChrome();
+  };
+
+  // ============================================================================
+  // 镜11（4_3 · 01:25.89-01:35.39 · 全新组件）：占屏 72% 动态侧视剖面「船在晃，钻杆就弯」（严禁复用俯视图！）
+  // ============================================================================
+  DRAW.mohole_s2_pipe_bend = function (p, t) {
+    mhStageBg(p, t, 0.38);
+    var ww = 1380, wh = 755, wx = Math.round((W - ww) / 2), wy = 114; // 占屏宽 71.9%
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.16 });
+
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("动力定位为什么是突破：海面差一米 · 海底难对准", wx + 28, wy + 36);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.red;
+    ctx.fillText("3,570 米超长钻杆柔性弯曲风险", wx + ww - 28, wy + 36);
+    ctx.restore();
+
+    var ix = wx + 24, iy = wy + 64, iw = ww - 48, ih = wh - 86;
+    var geo = mhGeoLayers(ix, iy, iw, ih, { seaFrac: 0.21, sedFrac: 0.78, basFrac: 0.87, mohoFrac: 0.96, showLayerNames: false }, t);
+
+    // 顶部海浪带动 CUSS I 左右摇晃（平滑正弦低频摇摆）
+    var holeX = Math.round(ix + iw * 0.48);
+    var sway = Math.sin(t * 2.1) * 74;
+    var shipX = holeX + sway;
+    var yTop = geo.ySea + 6, yBed = geo.ySed;
+
+    // 船身摇晃双向红色偏移警示箭头
+    ctx.save();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.moveTo(holeX - 110, geo.ySea - 62); ctx.lineTo(holeX + 110, geo.ySea - 62); ctx.stroke();
+    ctx.fillStyle = "#FF4D6D";
+    ctx.beginPath(); ctx.moveTo(holeX - 122, geo.ySea - 62); ctx.lineTo(holeX - 104, geo.ySea - 70); ctx.lineTo(holeX - 104, geo.ySea - 54); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(holeX + 122, geo.ySea - 62); ctx.lineTo(holeX + 104, geo.ySea - 70); ctx.lineTo(holeX + 104, geo.ySea - 54); ctx.closePath(); ctx.fill();
+    mhTagPill("风浪摇晃偏移", holeX, geo.ySea - 94, MH_COL.red, "center");
+
+    // 基准垂直参考线（理想无偏移轴线）
+    ctx.strokeStyle = "rgba(103,232,249,0.34)"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(holeX, yTop); ctx.lineTo(holeX, yBed); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3,570 米超长钻杆明显的柔和 S 形弯曲摆动（贝塞尔三次曲线）
+    var cp1x = shipX + sway * 0.28, cp1y = lerp(yTop, yBed, 0.34);
+    var cp2x = holeX - sway * 0.22, cp2y = lerp(yTop, yBed, 0.68);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,77,109,0.32)"; ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.moveTo(shipX, yTop); ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, holeX, yBed + 38); ctx.stroke();
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 6.2;
+    ctx.beginPath(); ctx.moveTo(shipX, yTop); ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, holeX, yBed + 38); ctx.stroke();
+
+    // 钻杆中段受力弯曲警示标注（无孤立无标签短红线）
+    var midY = Math.round(lerp(yTop, yBed, 0.46));
+    mhTagPill("3,570 m 钻杆受弯 · 随时折断", ix + iw - 36, midY, MH_COL.red, "right");
+
+    // 底部海底极小目标孔 + 右下局部放大镜特写圈！
+    ctx.fillStyle = "#0F172A"; ctx.beginPath(); ctx.ellipse(holeX, yBed + 2, 16, 6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 2.6; ctx.stroke();
+
+    // 放大镜圆框（居中偏右下方）
+    var magX = ix + iw - 230, magY = yBed - 66, magR = 104;
+    ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(holeX + 18, yBed); ctx.lineTo(magX - magR, magY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(magX, magY, magR, 0, 7); ctx.fillStyle = "#0B1628"; ctx.fill(); ctx.clip();
+    // 放大镜内海底孔口 + 轻微倾斜对准的钻杆
+    ctx.fillStyle = "#3B342D"; ctx.fillRect(magX - magR, magY + 18, magR * 2, magR);
+    ctx.fillStyle = "#0F172A"; ctx.fillRect(magX - 18, magY + 18, 36, magR);
+    ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 2.6;
+    ctx.strokeRect(magX - 18, magY + 18, 36, magR);
+    // 倾斜钻杆插入孔口
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 8.5;
+    ctx.beginPath(); ctx.moveTo(magX + sway * 0.25, magY - magR); ctx.lineTo(magX, magY + 54); ctx.stroke();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 2.4; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(magX, magY - magR); ctx.lineTo(magX, magY + 54); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(magX, magY, magR, 0, 7); ctx.stroke();
+    mhTagPill("海底极小孔口特写", magX, magY + magR + 22, MH_COL.cyan, "center");
+
+    ctx.restore();
+    // 摇摆的 CUSS I 船体
+    mhShipProfile(shipX, geo.ySea - 4, 1.05, { thrusterPulse: true, t: t });
+    mhChrome();
+  };
+
+  // ============================================================================
+  // 镜12（5_1 · 01:35.39-01:42.51）：150 万美元 · 肯尼迪复古电报/公文质感磨砂卡
+  // ============================================================================
+  DRAW.mohole_s2_jfk_150w = function (p, t) {
+    mhStageBg(p, t, 0.36);
+    // 左半屏：183 m / 3,570 m 成果紧凑小柱卡
+    var lx = 96, ly = 148, lw = 520, lh = 660;
+    kolaFrostedPanel(lx, ly, lw, lh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("一期试钻成果", lx + 26, ly + 38);
+    ctx.restore();
+    var geo = mhGeoLayers(lx + 22, ly + 66, lw - 44, lh - 88, { seaFrac: 0.22, sedFrac: 0.66, basFrac: 0.78, mohoFrac: 0.90, showLayerNames: false }, t);
+    var sx = Math.round(lx + lw * 0.54);
+    mhShipProfile(sx, geo.ySea - 4, 0.72, { t: t });
+    ks2Shaft(sx, geo.ySea + 6, geo.yMoho, 0.66, 1.0, { sealedCap: true });
+    mhTagPill("已钻 183 m", sx + 22, geo.yBas - 4, MH_COL.gold, "left");
+
+    // 右半屏：大号复古电报/白宫公文质感磨砂卡（情绪抬高一格，为预算爆炸蓄力！）
+    var rx = 665, ry = 148, rw = 1155, rh = 660;
+    var aTele = ease(seg(p, 0.08, 0.32));
+    ctx.save(); ctx.globalAlpha = aTele;
+    kolaFrostedPanel(rx, ry, rw, rh, { mode: "dark", alpha: 0.76, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.14 });
+    // 复古电报双线内边框
+    ctx.strokeStyle = "rgba(253,224,71,0.36)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(rx + 24, ry + 26, rw - 48, rh - 52, 10); ctx.stroke();
+
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = "#FDE047";
+    ctx.fillText("THE WHITE HOUSE · WESTERN UNION TELEGRAM · APRIL 1961", rx + 56, ry + 68);
+    ctx.strokeStyle = "rgba(253,224,71,0.28)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(rx + 56, ry + 94); ctx.lineTo(rx + rw - 56, ry + 94); ctx.stroke();
+
+    ctx.font = "900 46px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("1961.04 美国总统肯尼迪贺电", rx + 56, ry + 162);
+
+    // 复古引文条
+    ctx.fillStyle = "rgba(253,224,71,0.12)";
+    ctx.beginPath(); ctx.roundRect(rx + 56, ry + 224, rw - 112, 134, 10); ctx.fill();
+    ctx.fillStyle = MH_COL.gold;
+    ctx.fillRect(rx + 56, ry + 224, 6, 134);
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FEF08A";
+    ctx.fillText("「深海钻探的历史性科学里程碑」", rx + 88, ry + 276);
+    ctx.font = "700 22px " + FONT; ctx.fillStyle = "#E2E8F0";
+    ctx.fillText("证明人类首次能在 3,570 米无锚深海稳定取芯", rx + 88, ry + 324);
+
+    // 底部亮眼低成本反差标牌
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#94A3B8";
+    ctx.fillText("一期全部花费", rx + 56, ry + 430);
+    ctx.font = "900 72px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("仅约 150 万美元", rx + 56, ry + 516);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#BAE6FD";
+    ctx.fillText("花小钱办大事 · 但正式工程放大后，画风彻底反转 →", rx + 56, ry + 586);
+    ctx.restore();
+
+    mhChrome();
+  };
+
+  // ============================================================================
+  // 镜13（5_2 · 01:42.51-01:55.37）：占屏 72% 同尺对比「0 口穿透」· 183m vs 5,000-10,000m（差距 >95%）
+  // ============================================================================
+  DRAW.mohole_s2_unbroken_moho = function (p, t) {
+    mhStageBg(p, t, 0.40);
+    var ww = 1380, wh = 755, wx = Math.round((W - ww) / 2), wy = 114;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.20 });
+
+    // 顶部冷峻大字印记「0 口穿透」
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("183 米只是样品，不是终点 · 同比例尺真实差距", wx + 28, wy + 38);
+    // 右上冷峻印章
+    var sx0 = wx + ww - 228, sy0 = wy + 14;
+    ctx.fillStyle = "rgba(185,28,28,0.28)";
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(sx0, sy0, 200, 48, 8); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("0 口穿透", sx0 + 100, sy0 + 25);
+    ctx.restore();
+
+    var ix = wx + 24, iy = wy + 72, iw = ww - 48, ih = wh - 96;
+    var geo = mhGeoLayers(ix, iy, iw, ih, { seaFrac: 0.16, sedFrac: 0.28, basFrac: 0.34, mohoFrac: 0.86, showRuler: false, showLayerNames: false }, t);
+
+    // 同一把垂直标尺：海底 0 m → 实际 183 m（真实极小金段）→ 5,000-10,000 m 莫霍面！
+    var axisX = Math.round(ix + iw * 0.34);
+    var y0 = geo.ySed, yTarget = geo.yMoho;
+    var y183 = y0 + 22; // 真实比例下仅占 3% 的极小一截
+    mhShipProfile(axisX, geo.ySea - 4, 0.78, { t: t });
+
+    // 钻杆金线只走过极小一截 183m，下方漫长青线直抵莫霍面
+    ks2Shaft(axisX, geo.ySea + 6, yTarget, (y183 - geo.ySea) / (yTarget - geo.ySea), 1.0, { bitScale: 1.05, rotSec: 0 });
+
+    // 左侧真实刻度标尺（0m / 183m / 5,000m / 10,000m）
+    ctx.save();
+    var rX = ix + 48;
+    ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(rX, y0); ctx.lineTo(rX, yTarget); ctx.stroke();
+    [[y0, "0 m 海底", "#BAE6FD", 0], [y183, "183 m（实钻终点）", "#FDE047", 0], [Math.round(lerp(y0, yTarget, 0.5)), "5,000 m", "#CBD5E1", 0], [yTarget, "5,000–10,000 m 莫霍面", "#FF7A90", -18]].forEach(function (tk) {
+      ctx.strokeStyle = tk[2]; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(rX, tk[0]); ctx.lineTo(rX + 14, tk[0]); ctx.stroke();
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = tk[2];
+      ctx.fillText(tk[1], rX + 20, tk[0] + tk[3]);
+    });
+
+    // 右侧红色虚线大框：标注「未达莫霍面（差距 >95%）」
+    var boxX = axisX + 95, boxY = y183 + 10, boxW = ix + iw - boxX - 36, boxH = yTarget - y183 - 18;
+    ctx.fillStyle = "rgba(185,28,28,0.16)";
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 2.8; ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 12); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("未达莫霍面", boxX + boxW / 2, boxY + boxH * 0.36);
+    ctx.font = "900 54px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("差距 > 95%", boxX + boxW / 2, boxY + boxH * 0.56);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#E2E8F0";
+    ctx.fillText("先验一孔再扩，是探矿也是工程的铁律", boxX + boxW / 2, boxY + boxH * 0.76);
+    ctx.restore();
+
+    mhChrome();
+  };
+
+  // ============================================================================
+  // 镜14（5_3 · 01:55.37-02:01.74）：跨太平洋飞线至夏威夷毛伊岛以北（22.30°N, 156.10°W）
+  // ============================================================================
   DRAW.mohole_s2_maui_1965 = function (p, t) {
-    ks2Bg(p);
+    mhBg(p, t);
     var pGuad = mapProject(MOHOLE_GUAD);
     var pMaui = mapProject(MOHOLE_MAUI);
-    var lp = easeOutCubic(seg(p, 0.10, 0.74));
+    var lp = easeOutCubic(seg(p, 0.08, 0.72));
     var mx = lerp(pGuad.x, pMaui.x, lp), my = lerp(pGuad.y, pMaui.y, lp);
 
     ctx.save();
     ctx.lineCap = "round";
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.4; ctx.setLineDash([14, 9]);
+    ctx.strokeStyle = "rgba(8,15,28,0.68)"; ctx.lineWidth = 9.0; ctx.setLineDash([14, 9]);
     ctx.beginPath(); ctx.moveTo(pGuad.x, pGuad.y); ctx.lineTo(mx, my); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 4.0;
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(pGuad.x, pGuad.y); ctx.lineTo(mx, my); ctx.stroke();
     ctx.setLineDash([]);
 
-    // 毛伊岛以北正式钻探点脉冲
-    for (var i = 0; i < 2; i++) {
-      var ph = (t * 0.5 + i * 0.5) % 1;
-      ctx.globalAlpha = (1 - ph) * 0.78;
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 12 + ph * 46, 0, 7); ctx.stroke();
+    for (var i = 0; i < 3; i++) {
+      var ph = (t * 0.55 + i * 0.33) % 1;
+      ctx.globalAlpha = (1 - ph) * 0.82;
+      ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 14 + ph * 86, 0, 7); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 10, 0, 7); ctx.fill();
-    ctx.fillStyle = KS2.cyan; ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 6.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = MH_COL.red; ctx.beginPath(); ctx.arc(pMaui.x, pMaui.y, 6, 0, 7); ctx.fill();
     ctx.restore();
 
-    ks2Callout(pMaui, 1140, 290, "1965 · 毛伊岛以北", "二期正式选址夏威夷外海 · 图纸不断膨胀", KS2.cyan, ease(seg(p, 0.16, 0.38)));
-    ks2DepthHud({ label: "证据点 04 · 选址", value: "夏威夷以北", sub: "预算随方案一路飙升", progress01: 0.45, accent: KS2.cyan });
-    mhChrome();
+    mhFrostedCallout(pMaui, 1130, 260, "1965 · 选址夏威夷毛伊岛以北", "正式工程一放大 · 图纸与预算瞬间失控", MH_COL.cyan, ease(seg(p, 0.14, 0.36)));
+    mhFrostedHud({ label: "二期正式选址", value: "毛伊岛以北", sub: "22.30°N, 156.10°W · 夏威夷外海", progress01: lp, accent: MH_COL.cyan });
+    mhChrome("22.30°N, 156.10°W · 毛伊岛以北");
   };
 
-  // 镜12：107.12-117.54s · 推近看细节 · 预算失控（1,400万 → 超1.2亿美元，已花5,700万，船仍虚线）
+  // ============================================================================
+  // 镜15（6_1 · 02:01.74-02:10.30）：预算失控满屏主角（左面积图拉满+高速滚动暴涨 vs 右 0% 死锁红条+放大蓝图）
+  // ============================================================================
   DRAW.mohole_s2_budget_surge = function (p, t) {
-    ks2Bg(p);
-    // 右上方悬空未建成巨型平台虚线蓝图
-    mhPlatformDashed(1410, 395, 0.74, ease(seg(p, 0.12, 0.36)), false);
-    ctx.save();
-    aralHaloText("巨型钻探平台（未建成）", 1410, 468, "800 20px " + FONT, KS2.sub, "center", "middle", 6.5, KS2.halo);
-    ctx.restore();
+    mhStageBg(p, t, 0.42);
+    var lp = easeOutCubic(seg(p, 0.08, 0.72));
 
-    // 地图上直接生长的三级预算失控折线节点（无白卡、无数据墙）
-    var nodes = [
-      { x: 260, y: 740, lbl: "最初估算", val: "约 1,400 万", col: KS2.gold, t0: 0.08, t1: 0.24 },
-      { x: 640, y: 585, lbl: "船未建成已花", val: "约 5,700 万", col: KS2.crimson, t0: 0.48, t1: 0.66 },
-      { x: 1020, y: 315, lbl: "后期估算飙至", val: "超 1.2 亿美元", col: KS2.crimson, t0: 0.26, t1: 0.46 }
-    ];
-    var lp = easeOutCubic(seg(p, 0.10, 0.56));
+    // 左大卡：面积图拉满 + 顶部高速滚动暴涨计数器（1,400万 → 5,700万 → 1.2亿）
+    var gx = 84, gy = 118, gw = 1110, gh = 750;
+    kolaFrostedPanel(gx, gy, gw, gh, { mode: "dark", alpha: 0.72, blur: 10, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.36 });
+
     ctx.save();
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    // 升势主线 1400万 -> 5700万 -> 1.2亿
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 20px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("二期工程预算暴涨曲线（美元）", gx + 32, gy + 38);
+
+    // 顶部高速滚动暴涨数字
+    var curBudget = lp < 0.5 ? lerp(1400, 5700, lp * 2) : lerp(5700, 12000, (lp - 0.5) * 2);
+    var budgetStr = curBudget >= 10000 ? ("超 " + (curBudget / 10000).toFixed(1) + " 亿美元") : ("约 " + fmt(Math.round(curBudget)) + " 万美元");
+    ctx.font = "900 58px " + FONT; ctx.fillStyle = lp > 0.5 ? "#FF4D6D" : "#FDE047";
+    ctx.fillText(budgetStr, gx + 32, gy + 98);
+
+    // 面积折线图区
+    var xL = gx + 68, xR = gx + gw - 62, yB = gy + gh - 74, yT = gy + 168;
+    ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1.2;
+    for (var gi = 0; gi <= 4; gi++) {
+      var gyLine = Math.round(lerp(yB, yT, gi / 4));
+      ctx.beginPath(); ctx.moveTo(xL, gyLine); ctx.lineTo(xR, gyLine); ctx.stroke();
+    }
+
+    var nodes = [
+      { x: Math.round(lerp(xL, xR, 0.08)), y: Math.round(lerp(yB, yT, 0.12)), lbl: "最初估算", val: "约 1,400 万", col: MH_COL.gold, t0: 0.06, t1: 0.20, ox: 0, oy: -44 },
+      { x: Math.round(lerp(xL, xR, 0.50)), y: Math.round(lerp(yB, yT, 0.48)), lbl: "船未造已花", val: "约 5,700 万", col: MH_COL.red, t0: 0.34, t1: 0.50, ox: 120, oy: 44 },
+      { x: Math.round(lerp(xL, xR, 0.90)), y: Math.round(lerp(yB, yT, 0.92)), lbl: "后期估算飙至", val: "超 1.2 亿美元", col: MH_COL.red, t0: 0.56, t1: 0.72, ox: -86, oy: -12 }
+    ];
     var seg1 = clamp(lp * 2, 0, 1), seg2 = clamp(lp * 2 - 1, 0, 1);
-    var drawPath = function (col, lw) {
-      ctx.strokeStyle = col; ctx.lineWidth = lw;
+    var p1x = lerp(nodes[0].x, nodes[1].x, seg1), p1y = lerp(nodes[0].y, nodes[1].y, seg1);
+    var p2x = lerp(nodes[1].x, nodes[2].x, seg2), p2y = lerp(nodes[1].y, nodes[2].y, seg2);
+
+    if (lp > 0.02) {
+      var areaG = ctx.createLinearGradient(0, yT, 0, yB);
+      areaG.addColorStop(0, "rgba(239,68,68,0.42)");
+      areaG.addColorStop(1, "rgba(239,68,68,0.04)");
+      ctx.fillStyle = areaG;
       ctx.beginPath();
-      ctx.moveTo(nodes[0].x, nodes[0].y);
-      ctx.lineTo(lerp(nodes[0].x, nodes[1].x, seg1), lerp(nodes[0].y, nodes[1].y, seg1));
-      if (seg2 > 0.01) ctx.lineTo(lerp(nodes[1].x, nodes[2].x, seg2), lerp(nodes[1].y, nodes[2].y, seg2));
-      ctx.stroke();
-    };
-    drawPath(KS2.lineHalo, 11.0);
-    drawPath(KS2.crimson, 5.2);
+      ctx.moveTo(nodes[0].x, yB); ctx.lineTo(nodes[0].x, nodes[0].y); ctx.lineTo(p1x, p1y);
+      if (seg2 > 0.01) { ctx.lineTo(p2x, p2y); ctx.lineTo(p2x, yB); } else { ctx.lineTo(p1x, yB); }
+      ctx.closePath(); ctx.fill();
+    }
+
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 5.4;
+    ctx.beginPath(); ctx.moveTo(nodes[0].x, nodes[0].y); ctx.lineTo(p1x, p1y);
+    if (seg2 > 0.01) ctx.lineTo(p2x, p2y);
+    ctx.stroke();
 
     nodes.forEach(function (nd) {
       var a = ease(seg(p, nd.t0, nd.t1));
       if (a <= 0.02) return;
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(nd.x, nd.y, 13, 0, 7); ctx.fill();
-      ctx.fillStyle = nd.col; ctx.beginPath(); ctx.arc(nd.x, nd.y, 8, 0, 7); ctx.fill();
-      aralHaloText(nd.val, nd.x, nd.y - 34, "900 30px " + FONT, nd.col === KS2.crimson ? KS2.crimsonText : KS2.goldText, "center", "middle", 7.8, KS2.halo);
-      aralHaloText(nd.lbl, nd.x, nd.y + 30, "800 19px " + FONT, KS2.ink, "center", "middle", 6.2, KS2.halo);
+      ctx.save(); ctx.globalAlpha = a;
+      if (Math.abs(nd.ox) > 20 || Math.abs(nd.oy) > 36) {
+        ctx.strokeStyle = "rgba(255,255,255,0.36)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(nd.x, nd.y); ctx.lineTo(nd.x + nd.ox * 0.55, nd.y + nd.oy * 0.65); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(nd.x, nd.y, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = nd.col; ctx.beginPath(); ctx.arc(nd.x, nd.y, 6.8, 0, 7); ctx.fill();
+      var tx = Math.round(nd.x + nd.ox), ty = Math.round(nd.y + nd.oy);
+      ctx.textAlign = nd.ox < -20 ? "right" : (nd.ox > 20 ? "left" : "center");
+      ctx.textBaseline = "middle";
+      ctx.font = "900 32px " + FONT; ctx.fillStyle = nd.col;
+      ctx.fillText(nd.val, tx, ty - 16);
+      ctx.font = "800 19px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText(nd.lbl, tx, ty + 18);
+      ctx.restore();
     });
-    ctx.globalAlpha = 1;
     ctx.restore();
 
-    ks2Callout({ x: nodes[2].x, y: nodes[2].y }, 1140, 620, "预算失控 · 船仍未建成", "从可行性研究一路膨胀近十倍", KS2.crimson, ease(seg(p, 0.22, 0.42)));
-    ks2DepthHud({ label: "二期造船进度", value: "0%", sub: "预算大幅超支引发国会质疑", progress01: 0.0, accent: KS2.crimson, locked: true });
-    mhChrome();
+    // 右侧大卡：「船体建造进度：0%」死锁红条 + 放大蓝图线框
+    var rx = gx + gw + 28, rw = W - rx - 72;
+    kolaFrostedPanel(rx, gy, rw, gh, { mode: "dark", alpha: 0.72, blur: 10, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.34 });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 20px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("巨型平台实建进度", rx + 32, gy + 42);
+    ctx.font = "900 72px Consolas,monospace"; ctx.fillStyle = "#FF4D6D";
+    ctx.fillText("0%", rx + 32, gy + 114);
+    // 死锁红条
+    ctx.fillStyle = "rgba(255,77,109,0.16)";
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.roundRect(rx + 32, gy + 170, rw - 64, 34, 8); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = "900 18px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("LOCKED · 船体未下水", rx + rw / 2, gy + 188);
+    ctx.restore();
+
+    // 放大蓝图线框
+    mhPlatformDashed(rx + rw / 2, gy + 540, 1.18, 0.92, false);
+    mhTagPill("毛伊岛以北 · 蓝图空转", rx + rw / 2, gy + gh - 42, MH_COL.cyan, "center");
+
+    mhChrome("22.30°N, 156.10°W · 毛伊岛以北");
   };
 
-  // 镜13（探针5）：117.54-127.59s · 拉远交代 · 1966 国会断供（金线止于183m，青线悬空，虚线平台消散）
+  // ============================================================================
+  // 镜16（6_2 · 02:10.30-02:14.39）：1966 终止瞬间！倾斜大红章「叫停 · 停供」伴随微震砸在正中，对比 5,700 万 / 183 m
+  // ============================================================================
   DRAW.mohole_s2_cancel_1966 = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.46), yTop = 215, yBot = 845;
-    // 虚线巨型平台随国会断供逐渐消散并打红杠
-    var fadeOut = 1 - ease(seg(p, 0.35, 0.85)) * 0.58;
-    mhPlatformDashed(cx + 390, 350, 0.68, fadeOut, p > 0.22);
+    var slam = seg(p, 0.22, 0.36);
+    var shakeMag = (p >= 0.22 && p <= 0.44) ? (1 - (p - 0.22) / 0.22) * 7.5 : 0;
+    var shX = Math.round(Math.sin(t * 72) * shakeMag);
+    var shY = Math.round(Math.cos(t * 64) * shakeMag * 0.7);
 
-    // 左侧瓜达卢佩全剖面：金线永久封存于 183m，青线悬空无人走完
-    mhShipProfile(cx, yTop - 6, 0.62, { t: t });
-    var shaft = ks2Shaft(cx, yTop, yBot, 0.14, 1.0, { sealedCap: true });
     ctx.save();
-    aralHaloText("金线止于 183 m", cx - 28, shaft.yBit, "900 22px " + FONT, KS2.goldText, "right", "middle", 6.8, KS2.halo);
-    aralHaloText("青线悬空（未达莫霍面）", cx - 28, yBot - 16, "900 22px " + FONT, KS2.cyan, "right", "middle", 6.8, KS2.halo);
+    ctx.translate(shX, shY);
+    mhStageBg(p, t, 0.46);
+
+    // 居中高潮痛感对比主舞台
+    var ww = 1440, wh = 680, wx = Math.round((W - ww) / 2), wy = 148;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.74, blur: 12, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.44 });
+
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("1966 · 美国国会正式拒绝继续拨款", W / 2, wy + 52);
+
+    // 左右强烈对比账单（向两侧拉开，为下方正中红章留足呼吸空间，零压字）
+    var mid = W / 2;
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("累计已花", mid - 410, wy + 150);
+    ctx.font = "900 78px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("5,700 万", mid - 410, wy + 236);
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("美元（巨型船仍未建成）", mid - 410, wy + 304);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(mid, wy + 115); ctx.lineTo(mid, wy + 340); ctx.stroke();
+
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("最终实钻深度", mid + 410, wy + 150);
+    ctx.font = "900 78px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("183 米", mid + 410, wy + 236);
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#BAE6FD";
+    ctx.fillText("地幔莫霍面未能触达", mid + 410, wy + 304);
     ctx.restore();
 
-    ks2Callout({ x: cx + 390, y: 350 }, 1140, 560, "1966 · 国会断供", "地幔没摸到 · 巨型钻探船也没建成", KS2.crimson, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "项目叫停", value: "1966 终止", sub: "美国国会拒绝继续拨款", progress01: 0.10, accent: KS2.crimson, locked: true });
-    mhChrome();
-  };
+    // 底部消散的虚线平台轮廓（极淡 0.18 透明度，确保正中红章干净无杂乱）
+    mhPlatformDashed(W / 2, wy + 575, 0.85, 0.18, true);
 
-  // 镜14：127.59-136.90s · 沿路线平移跟随 · 183米没白钻，技术被深海钻探计划接了过去
-  DRAW.mohole_s2_tech_handoff = function (p, t) {
-    ks2Bg(p);
-    var x0 = 420, yTop = 210, y183 = 445, yBot = 820;
-    mhShipProfile(x0, yTop - 6, 0.58, { t: t });
-    ks2Shaft(x0, yTop, yBot, (y183 - yTop) / (yBot - yTop), 1.0, { sealedCap: true });
-
-    // 从 183m 节点向右分叉生长出新的金色技术延续线（动力定位+深海钻探转交 DSDP）
-    var bp = easeOutCubic(seg(p, 0.14, 0.78));
-    var xEnd = lerp(x0 + 40, 1460, bp);
-    var yEnd = lerp(y183, 355, bp);
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 11.4;
-    ctx.beginPath(); ctx.moveTo(x0, y183);
-    ctx.quadraticCurveTo(lerp(x0, xEnd, 0.5), y183 + 24, xEnd, yEnd); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 6.2;
-    ctx.beginPath(); ctx.moveTo(x0, y183);
-    ctx.quadraticCurveTo(lerp(x0, xEnd, 0.5), y183 + 24, xEnd, yEnd); ctx.stroke();
-    // 随金线传递的动力定位精密圆徽标
-    ctx.fillStyle = KS2.hudBg; ctx.beginPath(); ctx.arc(xEnd, yEnd, 22, 0, 7); ctx.fill();
-    ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(xEnd, yEnd, 8, 0, 7); ctx.stroke();
-    ctx.restore();
-
-    ks2Callout({ x: xEnd, y: yEnd }, 1040, 565, "技术被接了过去", "动力定位 + 深海钻探 → 深海钻探计划", KS2.gold, ease(seg(p, 0.22, 0.44)));
-    ks2DepthHud({ label: "证据点 05 · 遗产", value: "183 m 没白钻", sub: "核心技术直接继承", progress01: bp, accent: KS2.gold });
-    mhChrome();
-  };
-
-  // 镜15：136.90-145.80s · 拉远交代 · 1968 格洛玛挑战者号全球各大洋钻芯，读懂海底扩张
-  DRAW.mohole_s2_glomar_1968 = function (p, t) {
-    ks2Bg(p);
-    // 全球大洋 DSDP 典型钻探航线与岩芯取样点（大西洋中脊、加勒比、东太平洋、西非外海）
-    var sites = [
-      [-92.5, 25.0], [-74.0, 28.5], [-45.0, 26.0], [-30.0, 14.0],
-      [-24.0, -12.0], [-42.0, -24.0], [-110.0, 16.0], [-140.0, 10.0]
-    ];
-    var pts = sites.map(function (ll) { return mapProject(ll); });
-    var prog = easeOutCubic(seg(p, 0.08, 0.78));
-    var nShow = Math.max(1, Math.ceil(prog * pts.length));
-
-    ctx.save();
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    // 大洋航迹金线
-    if (nShow >= 2) {
-      var drawTrack = function (col, lw) {
-        ctx.strokeStyle = col; ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (var i = 1; i < nShow; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
-      };
-      drawTrack(KS2.lineHalo, 7.6);
-      drawTrack(KS2.gold, 3.6);
+    // 砸落红闪
+    if (p >= 0.22 && p <= 0.42) {
+      var flashA = 0.24 * (1 - (p - 0.22) / 0.20);
+      ctx.fillStyle = "rgba(239,68,68," + flashA.toFixed(2) + ")";
+      ctx.fillRect(0, 0, W, H);
     }
-    // 依次点亮大洋岩芯钻探点
-    for (var j = 0; j < nShow; j++) {
-      var pt = pts[j];
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 9.5, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.8, 0, 7); ctx.fill();
-      if (j === 2 || j === 3) {
-        // 大西洋中脊两侧对称扩张小箭头提示
-        ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.0;
-        ctx.beginPath(); ctx.moveTo(pt.x - 36, pt.y); ctx.lineTo(pt.x - 14, pt.y);
-        ctx.moveTo(pt.x + 14, pt.y); ctx.lineTo(pt.x + 36, pt.y); ctx.stroke();
-        ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.0; ctx.stroke();
+
+    // 正中偏下倾斜大红章「国会停供 · 叫停」砸落（与上方 5,700 万 / 183 米 彻底零遮挡！）
+    if (p >= 0.20) {
+      var stScale = lerp(2.15, 1.0, easeOutCubic(slam));
+      var stA = clamp((p - 0.20) / 0.08, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = stA;
+      ctx.translate(W / 2, wy + 480);
+      ctx.rotate(-0.10);
+      ctx.scale(stScale, stScale);
+      ctx.fillStyle = "rgba(127,29,29,0.92)";
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 7.0;
+      ctx.beginPath(); ctx.roundRect(-245, -72, 490, 144, 14); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(254,202,202,0.75)"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.roundRect(-231, -58, 462, 116, 8); ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 62px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("国会停供 · 叫停", 0, -4);
+      ctx.font = "800 19px Consolas,monospace"; ctx.fillStyle = "#FECACA";
+      ctx.fillText("PROJECT MOHOLE TERMINATED · 1966", 0, 42);
+      ctx.restore();
+    }
+
+    ctx.restore();
+    mhChrome("22.30°N, 156.10°W · 毛伊岛以北");
+  };
+
+  // ============================================================================
+  // 镜17（6_3 · 02:14.39-02:25.49）：1968 格洛玛挑战者号全球取芯（纯海面经巴拿马运河绕行，绝不斜穿南美大陆，避开左下成果卡）
+  // ============================================================================
+  DRAW.mohole_s2_glomar_1968 = function (p, t) {
+    mhBg(p, t);
+    // 主线：大西洋深海取芯（墨西哥湾 → 西大西洋 → 大西洋中脊 → 佛得角海盆 → 南大西洋扩张带）
+    var atlSites = [
+      { ll: [-91.0, 24.8], name: "墨西哥湾 · 航次 1", align: "right", ox: -14, oy: -26 },
+      { ll: [-73.5, 27.5], name: "西大西洋" },
+      { ll: [-45.0, 26.0], name: "大西洋中脊", align: "left", ox: 16, oy: -22, cyan: true },
+      { ll: [-30.0, 12.0], name: "佛得角海盆" },
+      { ll: [-22.0, -14.0], name: "南大西洋扩张带", align: "left", ox: 16, oy: 0 }
+    ];
+    // 太平洋支线：自加勒比海经巴拿马运河纯海面进入东太平洋/中太平洋（所有航点严格在卡片上方 y<540，绝不穿陆地、绝不被卡片压住！）
+    var pacSites = [
+      { ll: [-91.0, 24.8] },
+      { ll: [-82.5, 19.0] },
+      { ll: [-79.9, 9.0], name: "巴拿马运河", align: "left", ox: 14, oy: 24 },
+      { ll: [-98.0, 14.5], name: "东太平洋洋隆", align: "left", ox: 14, oy: -26 },
+      { ll: [-122.0, 24.0], name: "中太平洋取芯", align: "right", ox: -16, oy: -22, cyan: true }
+    ];
+    var atlPts = atlSites.map(function (s) { return { pt: mapProject(s.ll), s: s }; });
+    var pacPts = pacSites.map(function (s) { return { pt: mapProject(s.ll), s: s }; });
+    var prog = easeOutCubic(seg(p, 0.06, 0.80));
+    var nAtl = Math.max(1, Math.ceil(prog * atlPts.length));
+    var nPac = Math.max(1, Math.ceil(clamp((prog - 0.18) / 0.82, 0, 1) * pacPts.length));
+
+    function drawOceanTrack(arr, count, col) {
+      if (count < 2) return;
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(8,15,28,0.68)"; ctx.lineWidth = 8.4;
+      ctx.beginPath(); ctx.moveTo(arr[0].pt.x, arr[0].pt.y);
+      for (var i = 1; i < count; i++) ctx.lineTo(arr[i].pt.x, arr[i].pt.y);
+      ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 4.0;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawOceanTrack(atlPts, nAtl, MH_COL.gold);
+    drawOceanTrack(pacPts, nPac, MH_COL.cyan);
+
+    function drawNodes(arr, count, dotCol) {
+      ctx.save();
+      for (var j = 0; j < count; j++) {
+        var it = arr[j];
+        if (j === count - 1) {
+          var ph = (t * 0.7) % 1;
+          ctx.strokeStyle = "rgba(103,232,249," + (0.85 * (1 - ph)).toFixed(2) + ")"; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 12 + ph * 34, 0, 7); ctx.stroke();
+        }
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 9.0, 0, 7); ctx.fill();
+        ctx.fillStyle = dotCol; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 5.6, 0, 7); ctx.fill();
+        if (it.s.name && it.s.align) {
+          mhTagPill(it.s.name, it.pt.x + (it.s.ox || 0), it.pt.y + (it.s.oy || 0), it.s.cyan ? MH_COL.cyan : MH_COL.gold, it.s.align);
+        }
+      }
+      ctx.restore();
+    }
+    drawNodes(atlPts, nAtl, MH_COL.gold);
+    if (prog > 0.20) drawNodes(pacPts, nPac, MH_COL.cyan);
+
+    // 左下角简洁成果磨砂卡（y=615..855，与太平洋航点 y<520 彻底错开零压盖）
+    var bx = 84, by = 615, bw = 580, bh = 236;
+    kolaFrostedPanel(bx, by, bw, bh, { mode: "dark", alpha: 0.74, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "left" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("DSDP 全球深海钻探成果", bx + 28, by + 36);
+    ctx.font = "900 30px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("1968 · 格洛玛挑战者号接棒", bx + 28, by + 84);
+    ctx.font = "800 21px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("✓ 全球大洋钻取海底岩芯", bx + 28, by + 142);
+    ctx.font = "800 21px " + FONT; ctx.fillStyle = "#FEF08A";
+    ctx.fillText("✓ 直接验证海底扩张与板块构造", bx + 28, by + 190);
+    ctx.restore();
+
+    mhFrostedHud({ label: "深海钻探计划", value: "全球取芯", sub: "动力定位与深海钻探活了下来", progress01: prog, accent: MH_COL.gold });
+    mhChrome("大西洋 / 太平洋 · DSDP 全球航迹");
+  };
+
+  // ============================================================================
+  // 镜18（6_4 · 02:25.49-02:40.21）：双节点传承连线舞台（左莫霍计划 1961 → 金色能量流 → 右 DSDP 1968）
+  // ============================================================================
+  DRAW.mohole_s2_tech_handoff = function (p, t) {
+    mhStageBg(p, t, 0.42);
+    var ww = 1520, wh = 680, wx = Math.round((W - ww) / 2), wy = 148;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top" });
+
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("莫霍面至今没穿过，不等于白花钱", W / 2, wy + 56);
+    ctx.restore();
+
+    // 左节点：莫霍计划（1961 · 动力定位 + 深海钻探）
+    var cw = 520, ch = 350, cy = wy + 132;
+    var xL = wx + 56, xR = wx + ww - 56 - cw;
+    kolaFrostedPanel(xL, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 8, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("1961 · PHASE 1 LEGACY", xL + 30, cy + 40);
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("莫霍计划", xL + 30, cy + 92);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("• 全球首套无锚动力定位", xL + 30, cy + 166);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#FEF08A";
+    ctx.fillText("• 3,570 m 深海钻探与取芯", xL + 30, cy + 216);
+    ctx.font = "700 19px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("一期验证仅花约 150 万美元", xL + 30, cy + 286);
+    ctx.restore();
+
+    // 右节点：深海钻探计划（DSDP · 1968 格洛玛挑战者号）
+    var rA = ease(seg(p, 0.24, 0.48));
+    ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * rA;
+    kolaFrostedPanel(xR, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 8, radius: 14, accentCol: MH_COL.cyan, sideBar: "top" });
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("1968 · DEEP SEA DRILLING", xR + 30, cy + 40);
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("深海钻探计划 DSDP", xR + 30, cy + 92);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("• 格洛玛挑战者号全球取芯", xR + 30, cy + 166);
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#BAE6FD";
+    ctx.fillText("• 完整拼出海底扩张证据链", xR + 30, cy + 216);
+    ctx.font = "700 19px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("改写现代板块构造与地球科学", xR + 30, cy + 286);
+    ctx.restore();
+
+    // 中间金色能量传承流线 + 奔跑粒子
+    var fx0 = xL + cw + 12, fx1 = xR - 12, fy = cy + ch / 2;
+    var fp = easeOutCubic(seg(p, 0.12, 0.56));
+    ctx.save();
+    ctx.strokeStyle = "rgba(253,224,71,0.28)"; ctx.lineWidth = 14; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(fx0, fy); ctx.lineTo(lerp(fx0, fx1, fp), fy); ctx.stroke();
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.moveTo(fx0, fy); ctx.lineTo(lerp(fx0, fx1, fp), fy); ctx.stroke();
+    // 箭头
+    if (fp > 0.88) {
+      ctx.fillStyle = MH_COL.gold;
+      ctx.beginPath(); ctx.moveTo(fx1 + 4, fy); ctx.lineTo(fx1 - 16, fy - 12); ctx.lineTo(fx1 - 16, fy + 12); ctx.closePath(); ctx.fill();
+    }
+    // 动态金色能量粒子
+    for (var k = 0; k < 5; k++) {
+      var u = (t * 0.72 + k * 0.20) % 1;
+      if (u <= fp) {
+        var px = lerp(fx0, fx1, u);
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(px, fy, 6.2, 0, 7); ctx.fill();
+        ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(px, fy, 11, 0, 7); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
       }
     }
+    mhTagPill("核心技术直接继承", (fx0 + fx1) / 2, fy - 42, MH_COL.gold, "center");
     ctx.restore();
 
-    ks2Callout(pts[2], 1120, 260, "1968 · 格洛玛挑战者号", "在各大洋钻取岩芯 · 验证海底扩张", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "深海钻探计划", value: "全球取芯", sub: "改写板块构造与地球史", progress01: prog, accent: KS2.gold });
-    mhChrome();
-  };
-
-  // 镜16：145.80-154.60s · 推近看细节 · 今天谈地震、海底资源、深部能源依然绕不开这层壳
-  DRAW.mohole_s2_today_stakes = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.46), ySea = 260, yBed = 560, yBot = 835;
-    mhShipProfile(cx, ySea, 0.72, { t: t });
-    ks2Shaft(cx, ySea + 10, yBot, 0.42, 1.0, { bitScale: 1.15, rotSec: 0, heatGlow: 0.45 });
-
-    // 三组直接锚定海底地壳的现实关联细节点（克制写实，零白卡）
-    var tags = [
-      { x: cx - 260, y: yBed + 30, txt: "地震断层机理", col: KS2.crimson, t0: 0.08 },
-      { x: cx - 210, y: yBed + 125, txt: "海底矿产资源", col: KS2.cyan, t0: 0.24 },
-      { x: cx - 240, y: yBed + 220, txt: "深部地热能源", col: KS2.gold, t0: 0.40 }
-    ];
+    // 底部结论磨砂横条：验证一孔 vs 建成巨型平台是两笔钱
+    var bW = ww - 112, bX = wx + 56, bY = cy + ch + 38;
+    kolaFrostedPanel(bX, bY, bW, 96, { mode: "dark", alpha: 0.76, blur: 8, radius: 12, accentCol: MH_COL.red, sideBar: "left" });
     ctx.save();
-    tags.forEach(function (tg) {
-      var a = ease(seg(p, tg.t0, tg.t0 + 0.20));
-      if (a <= 0.02) return;
-      ctx.globalAlpha = a;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.4; ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.moveTo(cx - 10, tg.y); ctx.lineTo(tg.x + 12, tg.y); ctx.stroke();
-      ctx.strokeStyle = tg.col; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(cx - 10, tg.y); ctx.lineTo(tg.x + 12, tg.y); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(tg.x + 12, tg.y, 7.5, 0, 7); ctx.fill();
-      ctx.fillStyle = tg.col; ctx.beginPath(); ctx.arc(tg.x + 12, tg.y, 4.5, 0, 7); ctx.fill();
-      aralHaloText(tg.txt, tg.x - 4, tg.y, "900 24px " + FONT, KS2.ink, "right", "middle", 7.0, KS2.halo);
-    });
-    ctx.globalAlpha = 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FEF08A";
+    ctx.fillText("验证一孔（150 万）与建成巨型平台（5,700 万+）是两笔钱，混在一起必然失控", W / 2, bY + 49);
     ctx.restore();
 
-    ks2Callout({ x: cx + 10, y: yBed + 110 }, 1145, 440, "地震 / 资源 / 能源绕不开", "脚下这层地壳什么样，至今仍是硬题", KS2.cyan, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "今日关联", value: "三道硬题", sub: "全绕不开深部地壳探测", progress01: 0.65, accent: KS2.cyan });
     mhChrome();
   };
 
-  // 镜17：154.60-163.35s · 正俯视特写 · 六十多年过去仍无钻孔穿过莫霍面，至今只开了个头
-  DRAW.mohole_s2_unbroken_moho = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), yTop = 195, yBot = 835;
-    mhShipProfile(cx, yTop - 6, 0.66, { t: t });
-    var shaft = ks2Shaft(cx, yTop, yBot, 0.18, 1.0, { bitScale: 1.32, rotSec: 0 });
-
-    // 底部完好无损的莫霍面界线
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.4; ctx.setLineDash([14, 9]);
-    ctx.beginPath(); ctx.moveTo(220, yBot); ctx.lineTo(1680, yBot); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.6;
-    ctx.beginPath(); ctx.moveTo(220, yBot); ctx.lineTo(1680, yBot); ctx.stroke();
-    ctx.setLineDash([]);
-    aralHaloText("莫霍面 · 六十余年仍未被钻穿", cx + 38, yBot - 24, "900 22px " + FONT, KS2.cyan, "left", "middle", 7.0, KS2.halo);
-    ctx.restore();
-
-    ks2Callout({ x: shaft.x + 18, y: shaft.yBit + 8 }, 1165, 360, "至今没人钻穿", "最薄的那层地壳，至今只钻开了个头", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "历史现状", value: "0 口穿透", sub: "1961 至今 · 莫霍面仍在下方", progress01: 0.05, accent: KS2.gold, locked: true });
-    mhChrome();
-  };
-
-  // 镜18（探针6）：163.35-178.55s · 拉远交代 · 闭环站队帧（钻探船+金青全剖面+账单落锤+左右站队锚定）
+  // ============================================================================
+  // 镜19（7_1 · 02:40.21-02:54.04）：结尾双选 CTA（对称深色磨砂烟熏玻璃卡，总宽拉大至 78% 压得住屏）
+  // ============================================================================
   DRAW.mohole_s2_closing_loop = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.50), yTop = 318, yBot = 845;
-    // 1. 中央 CUSS I 钻探船 + 全程剖面（金线183m + 青线直指莫霍面）+ 向右延伸的深海钻探金线分叉
-    mhShipProfile(cx, yTop - 6, 0.72, { t: t });
-    var shaft = ks2Shaft(cx, yTop, yBot, 0.24, 1.0, { sealedCap: true });
-    // 右侧技术遗产分叉金线（呼应右站队：先投深海钻探）
-    var brA = ease(seg(p, 0.18, 0.42));
-    if (brA > 0.02) {
-      ctx.save(); ctx.globalAlpha = brA; ctx.lineCap = "round";
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.0;
-      ctx.beginPath(); ctx.moveTo(cx, shaft.yBit); ctx.lineTo(cx + 210, shaft.yBit + 56); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 4.6;
-      ctx.beginPath(); ctx.moveTo(cx, shaft.yBit); ctx.lineTo(cx + 210, shaft.yBit + 56); ctx.stroke();
-      ctx.restore();
-    }
+    mhStageBg(p, t, 0.32);
+    aralRadarPin(MOHOLE_GUAD, AK.crimsonLine, t, 1.0);
 
-    // 2. 顶部居中无卡账单句（5,700万 与 183米 全屏只出现这一次！）
-    var billA = ease(seg(p, 0.06, 0.24));
+    var billA = ease(seg(p, 0.05, 0.20));
     if (billA > 0.02) {
       ctx.save(); ctx.globalAlpha = billA;
-      var billStr = "约 5,700 万美元 · 183 米 · 一整套深海钻探本事";
+      var qTxt = "六十多年没有一口钻孔穿过莫霍面 · 换作你拍板";
       ctx.font = "900 36px " + FONT;
-      var lineW = Math.round(ctx.measureText(billStr).width * 0.74);
-      var by = 82;
-      aralHaloText(billStr, W / 2, by + 26, "900 36px " + FONT, KS2.ink, "center", "middle", 8.5, "rgba(252,249,242,0.95)");
-      ctx.fillStyle = KS2.lineHalo;
-      ctx.fillRect(Math.round((W - lineW) / 2) - 2, by + 53, lineW + 4, 6.5);
-      ctx.fillStyle = KS2.gold;
-      ctx.fillRect(Math.round((W - lineW) / 2), by + 54.5, lineW, 3.5);
+      var qw = Math.round(ctx.measureText(qTxt).width + 92);
+      var qx = Math.round((W - qw) / 2), qy = 118;
+      kolaFrostedPanel(qx, qy, qw, 78, { mode: "dark", alpha: 0.70, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(qTxt, W / 2, qy + 40);
       ctx.restore();
     }
 
-    // 3. 左右站队锚定（去白卡/去OPTION卡，引线零交叉！）
-    var stA = ease(seg(p, 0.26, 0.48));
-    ks2Callout({ x: cx - 10, y: lerp(shaft.yBit, yBot, 0.62) }, 145, 535, "继续砸钱钻穿地壳", "直面数亿预算与极端深海硬岩", KS2.crimson, stA);
-    ks2Callout({ x: cx + 210, y: shaft.yBit + 56 }, 1320, 535, "先投深海钻探", "立刻拿岩芯 · 读懂海底扩张", KS2.cyan, stA);
-
-    // 4. 左上角常驻终局 HUD（不重复 5,700万 / 183米）
-    ks2DepthHud({
-      label: "莫霍计划终局",
-      value: "1961–1966",
-      sub: "金线止步 · 青线仍通向莫霍面",
-      progress01: 0.18,
-      accent: KS2.gold,
-      locked: true
+    // 总宽 710*2 + 76 = 1496 px（占 1920 的 77.9%！）
+    ep12ChoiceCards({
+      leftAlpha: ease(seg(p, 0.18, 0.34)),
+      rightAlpha: ease(seg(p, 0.26, 0.42)),
+      ctaAlpha: ease(seg(p, 0.36, 0.52)),
+      y: 315,
+      cw: 710,
+      ch: 300,
+      gap: 76,
+      titleFs: 86,
+      leftKicker: "砸钱摸地幔",
+      leftTitle: "「穿」",
+      leftSub: "直面数亿预算 · 死磕穿透莫霍面",
+      rightKicker: "见效更快的深海钻探",
+      rightTitle: "「探」",
+      rightSub: "先拿全球岩芯 · 读懂海底扩张",
+      ctaText: "钻「穿」还是先钻「探」· 评论只打一字",
+      ctaY: 745
     });
+
     mhChrome();
-  };
-
+  };
+
   // ============================================================================
   // S02E03 《深海钻探 Deep Sea Drilling》第二季新规则模块（统一引擎一处实现 · 2026-12-27）
   // 跟随主角：岩芯（钻探船为载体，金线=已钻站位/实测证据链，青线=水下/磁条带推测）

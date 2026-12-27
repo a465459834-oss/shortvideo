@@ -510,6 +510,7 @@
     "mohole_s2_nsf_1957": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "mohole_s2_guadalupe_1961": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "mohole_s2_dynamic_pos": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
+    "mohole_s2_pipe_bend": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "mohole_s2_core_183m": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "mohole_s2_jfk_150w": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },
     "mohole_s2_barrier_rock": { "family": "mohole_season2", "renderer": "scene_kit.js", "params": ["title", "big", "sub", "accent", "chapter", "tag"] },

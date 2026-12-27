@@ -164,12 +164,13 @@ def prewarm_tiles(cfg: dict, shots: list, tile_cache_dir: Path,
             lv += 1.0
         z_levels.add(max(1, min(15, int(math.floor(z_min + zoom_comp)))))
         z_levels.add(max(1, min(15, int(math.ceil(z_max + zoom_comp)))))
+        z_levels.add(max(1, min(15, int(math.ceil(z_max + zoom_comp)) + 1)))
 
         shot_tiles = set()
         for zi in sorted(z_levels):
-            # 在该缩放级，按镜头起止轨迹采样 5 个点，覆盖 3168×1782 画幅 + 1 瓦片安全边距
-            half_tx = max(2, int(math.ceil((snap_w / 256.0) * 0.5)) + 1)
-            half_ty = max(2, int(math.ceil((snap_h / 256.0) * 0.5)) + 1)
+            # 在该缩放级，按镜头起止轨迹采样，覆盖 3168×1782 画幅 + 2 瓦片安全边距（杜绝左/底边缘漏瓦片）
+            half_tx = max(3, int(math.ceil((snap_w / 256.0) * 0.5)) + 2)
+            half_ty = max(3, int(math.ceil((snap_h / 256.0) * 0.5)) + 2)
             # 采样点限制在该 zoom 区间内，避免大跨度镜头在不需要的高缩放级预热无关远点
             sample_us = []
             for k in range(11):
@@ -402,8 +403,9 @@ def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
     gw_ratio = gw / max(1, len(px))
 
     reasons = []
+    edge_bad_block = None
     if is_map_shot:
-        is_deep_ocean = (15.0 <= roi_luma <= 55.0 and gw_ratio <= 0.10 and roi_std >= 6.0)
+        is_deep_ocean = (15.0 <= roi_luma <= 55.0 and gw_ratio <= 0.10 and roi_std >= 3.5)
         if roi_std < BLANK_CHECK_SPEC["map_min_roi_std"] and not is_deep_ocean:
             reasons.append(f"roi_std={roi_std:.1f}<{BLANK_CHECK_SPEC['map_min_roi_std']}")
         if roi_luma > BLANK_CHECK_SPEC["map_max_roi_luma_lowstd"] and roi_std < BLANK_CHECK_SPEC["map_lowstd_ceiling"]:
@@ -412,6 +414,23 @@ def detect_blank_frame(img_bytes: bytes, is_map_shot: bool = True) -> tuple:
             reasons.append(f"grey_white_ratio={gw_ratio:.2f}>{BLANK_CHECK_SPEC['map_max_grey_white_ratio']}")
         if roi_luma < BLANK_CHECK_SPEC["map_min_roi_luma"]:
             reasons.append(f"black_frame(luma={roi_luma:.1f})")
+        # 边缘分块漏瓦片巡检（拦截左侧竖列白块与底部灰白渐变坏瓦片，避开顶部水印条 y<8% 与底部字幕条 y>94%）
+        bx_edges = [0, 32, 64, 96, 128, 160]
+        by_edges = [8, 34, 60, 84]
+        for r_i in range(len(by_edges) - 1):
+            for c_i in range(len(bx_edges) - 1):
+                blk_rgb = im_rgb.crop((bx_edges[c_i], by_edges[r_i], bx_edges[c_i + 1], by_edges[r_i + 1]))
+                blk_px = list(blk_rgb.get_flattened_data() if hasattr(blk_rgb, "get_flattened_data") else blk_rgb.getdata())
+                blk_gw = sum(1 for (r, g, b) in blk_px if (0.299 * r + 0.587 * g + 0.114 * b) >= 220.0 and (max(r, g, b) - min(r, g, b)) <= 22)
+                blk_ratio = blk_gw / max(1, len(blk_px))
+                blk_std = float(ImageStat.Stat(blk_rgb.convert("L")).stddev[0])
+                if blk_ratio >= 0.48 and blk_std < 18.0:
+                    edge_bad_block = f"r{r_i}c{c_i}(gw={blk_ratio:.2f},std={blk_std:.1f})"
+                    break
+            if edge_bad_block:
+                break
+        if edge_bad_block:
+            reasons.append(f"edge_missing_tile({edge_bad_block})")
     else:
         if roi_std < BLANK_CHECK_SPEC["profile_min_roi_std"]:
             reasons.append(f"profile_flat(std={roi_std:.1f})")
