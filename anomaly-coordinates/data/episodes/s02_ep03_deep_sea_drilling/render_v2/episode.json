@@ -30,12 +30,25 @@
       "sub_bottom": 990
     }
   },
-  "build_tag": "season2_v2_audio",
+  "build_tag": "season2_v3_dense",
   "xfade_sec": 0.35,
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
   "bgm_gain_db": -10.5,
   "bgm_fade_out_s": 0.45,
+  "bgm_hush_windows": [
+    { "start_s": 93.0, "end_s": 95.8 }
+  ],
+  "sfx_cues": [
+    { "at_s": 0.25,  "type": "whoosh_reveal",  "gain_db": -9.0 },
+    { "at_s": 8.90,  "type": "seismic_rumble", "gain_db": -7.5 },
+    { "at_s": 30.80, "type": "sonar_ping",     "gain_db": -9.5 },
+    { "at_s": 62.60, "type": "drill_pulse",    "gain_db": -9.0 },
+    { "at_s": 85.40, "type": "sonar_ping",     "gain_db": -9.0 },
+    { "at_s": 93.10, "type": "crystal_chime",  "gain_db": -10.0 },
+    { "at_s": 117.70,"type": "stamp_slam",     "gain_db": -5.5 },
+    { "at_s": 157.00,"type": "whoosh_reveal",  "gain_db": -9.5 }
+  ],
   "shots": [
     {
       "id": "1-1",

@@ -1,13 +1,13 @@
 {
   "episode": "s02_ep01_kola_borehole",
   "title": "科拉超深钻孔",
-  "version": "season2_v3",
-  "audio": "../audio/s02e01_narration_v3.mp3",
-  "subtitles": "audio/s02e01_narration_v3_subtitles.srt",
-  "source_srt": "../audio/s02e01_narration_v3.srt",
+  "version": "final_20261227_v2",
+  "audio": "audio/s02e01_narration_final_20261227_v2.mp3",
+  "subtitles": "audio/s02e01_final_v2.srt",
+  "source_srt": "audio/s02e01_final_v2.srt",
   "fps": 60,
-  "total_duration_ms": 177470,
-  "voice": "东方浩然 2.0 (v3 阿聆评审通过)",
+  "total_duration_ms": 178390,
+  "voice": "东方浩然 (2026-12-27 老板定稿 v2)",
   "loudness_target": {
     "integrated_lufs": -14.0,
     "true_peak_dbtp": -1.0
@@ -16,404 +16,350 @@
     {
       "index": 1,
       "start_ms": 120,
-      "end_ms": 1634,
-      "text": "盯住这个钻头。"
+      "end_ms": 2603,
+      "text": "钻到12,262米，"
     },
     {
       "index": 2,
-      "start_ms": 1634,
-      "end_ms": 5093,
-      "text": "它往地下垂直钻了12,262米，"
+      "start_ms": 2603,
+      "end_ms": 5086,
+      "text": "石头自己把洞堵上了。"
     },
     {
       "index": 3,
-      "start_ms": 5093,
-      "end_ms": 7688,
-      "text": "最后逼停它的，不是传说，"
+      "start_ms": 5086,
+      "end_ms": 7321,
+      "text": "人类挖得最深的洞，"
     },
     {
       "index": 4,
-      "start_ms": 7688,
-      "end_ms": 9851,
-      "text": "是岩石自己开始流动。"
+      "start_ms": 7321,
+      "end_ms": 11294,
+      "text": "不是钻头不够硬，是地下太热太挤，"
     },
     {
       "index": 5,
-      "start_ms": 10131,
-      "end_ms": 11470,
-      "text": "跟着它往下走。"
+      "start_ms": 11294,
+      "end_ms": 15267,
+      "text": "石头软得像面团，把钻头活活夹住。"
     },
     {
       "index": 6,
-      "start_ms": 11470,
-      "end_ms": 13957,
-      "text": "人类离地心最近的一次远征，"
+      "start_ms": 15267,
+      "end_ms": 18247,
+      "text": "以后挖地下热水、找能源，"
     },
     {
       "index": 7,
-      "start_ms": 13957,
-      "end_ms": 15871,
-      "text": "输的不是钻头不够硬，"
+      "start_ms": 18247,
+      "end_ms": 20482,
+      "text": "温度绕不过这个洞。"
     },
     {
       "index": 8,
-      "start_ms": 15871,
-      "end_ms": 17401,
-      "text": "而是脚下的岩石，"
+      "start_ms": 20762,
+      "end_ms": 23667,
+      "text": "井在北极圈边缘的科拉半岛，"
     },
     {
       "index": 9,
-      "start_ms": 17401,
-      "end_ms": 19123,
-      "text": "根本不按教科书长，"
+      "start_ms": 23667,
+      "end_ms": 26571,
+      "text": "1970年5月24日开钻，"
     },
     {
       "index": 10,
-      "start_ms": 19123,
-      "end_ms": 20845,
-      "text": "温度也不按预测涨。"
-    },
-    {
-      "index": 11,
-      "start_ms": 21125,
-      "end_ms": 23224,
-      "text": "1970年5月24日，"
-    },
-    {
-      "index": 12,
-      "start_ms": 23224,
-      "end_ms": 26276,
-      "text": "苏联在北极圈边缘的科拉半岛开钻，"
-    },
-    {
-      "index": 13,
-      "start_ms": 26276,
-      "end_ms": 27612,
+      "start_ms": 26571,
+      "end_ms": 28135,
       "text": "井名SG-3，"
     },
     {
+      "index": 11,
+      "start_ms": 28135,
+      "end_ms": 30593,
+      "text": "目标先定7,000米。"
+    },
+    {
+      "index": 12,
+      "start_ms": 30593,
+      "end_ms": 34168,
+      "text": "四年后换上乌拉尔机械15,000"
+    },
+    {
+      "index": 13,
+      "start_ms": 34168,
+      "end_ms": 37743,
+      "text": "型钻机，目标抬到15,000米，"
+    },
+    {
       "index": 14,
-      "start_ms": 27612,
-      "end_ms": 30092,
-      "text": "最初目标只有7,000米。"
+      "start_ms": 37743,
+      "end_ms": 39530,
+      "text": "要钻穿大陆地壳。"
     },
     {
       "index": 15,
-      "start_ms": 30092,
-      "end_ms": 34289,
-      "text": "四年后换上乌拉尔机械15,000型专用钻机，"
+      "start_ms": 39810,
+      "end_ms": 41686,
+      "text": "教科书先被打脸。"
     },
     {
       "index": 16,
-      "start_ms": 34289,
-      "end_ms": 36960,
-      "text": "目标直接抬到15,000米，"
+      "start_ms": 41686,
+      "end_ms": 45437,
+      "text": "书上说7,000米下花岗岩变玄武"
     },
     {
       "index": 17,
-      "start_ms": 36960,
-      "end_ms": 38677,
-      "text": "誓要钻穿大陆地壳。"
+      "start_ms": 45437,
+      "end_ms": 47313,
+      "text": "岩，钻头扎过去，"
     },
     {
       "index": 18,
-      "start_ms": 38957,
-      "end_ms": 41813,
-      "text": "教科书说，7,000米之下，"
+      "start_ms": 47313,
+      "end_ms": 49657,
+      "text": "提上来的还是花岗岩。"
     },
     {
       "index": 19,
-      "start_ms": 41813,
-      "end_ms": 43853,
-      "text": "花岗岩会变成玄武岩。"
+      "start_ms": 49657,
+      "end_ms": 51768,
+      "text": "高压把岩石变了性，"
     },
     {
       "index": 20,
-      "start_ms": 43853,
-      "end_ms": 46302,
-      "text": "可钻头扎破7,000米，"
+      "start_ms": 51768,
+      "end_ms": 54347,
+      "text": "预测的岩层根本没出现。"
     },
     {
       "index": 21,
-      "start_ms": 46302,
-      "end_ms": 49566,
-      "text": "提上来的全是花岗岩，没有玄武岩。"
+      "start_ms": 54627,
+      "end_ms": 56687,
+      "text": "为什么非钻穿地壳？"
     },
     {
       "index": 22,
-      "start_ms": 49566,
-      "end_ms": 52831,
-      "text": "高压把花岗岩变了性。6公里深处，"
+      "start_ms": 56687,
+      "end_ms": 58518,
+      "text": "地壳下面是地幔，"
     },
     {
       "index": 23,
-      "start_ms": 52831,
-      "end_ms": 56095,
-      "text": "还钻出了远古浮游生物的微体化石。"
+      "start_ms": 58518,
+      "end_ms": 61723,
+      "text": "摸到它就能验证地球内部模型。"
     },
     {
       "index": 24,
-      "start_ms": 56095,
-      "end_ms": 58339,
-      "text": "返出的泥浆像沸腾一样，"
+      "start_ms": 62003,
+      "end_ms": 66568,
+      "text": "6公里深处还钻出远古浮游生物微体"
     },
     {
       "index": 25,
-      "start_ms": 58339,
-      "end_ms": 60176,
-      "text": "还带着异常的氢气。"
+      "start_ms": 66568,
+      "end_ms": 69707,
+      "text": "化石，返出泥浆像沸腾，"
     },
     {
       "index": 26,
-      "start_ms": 60456,
-      "end_ms": 63736,
-      "text": "钻头继续往下，纪录一路刷新，"
+      "start_ms": 69707,
+      "end_ms": 71704,
+      "text": "带着异常氢气。"
     },
     {
       "index": 27,
-      "start_ms": 63736,
-      "end_ms": 66080,
-      "text": "温度却涨得不讲道理。"
+      "start_ms": 71704,
+      "end_ms": 76269,
+      "text": "1979年突破9,583米拿下世"
     },
     {
       "index": 28,
-      "start_ms": 66080,
-      "end_ms": 69360,
-      "text": "1979年突破9,583米，"
+      "start_ms": 76269,
+      "end_ms": 77410,
+      "text": "界第一，"
     },
     {
       "index": 29,
-      "start_ms": 69360,
-      "end_ms": 71938,
-      "text": "拿下世界第一。十年后，"
+      "start_ms": 77410,
+      "end_ms": 81975,
+      "text": "十年后第三孔定格12,262米。"
     },
     {
       "index": 30,
-      "start_ms": 71938,
-      "end_ms": 74984,
-      "text": "第三孔定格12,262米，"
+      "start_ms": 82255,
+      "end_ms": 84922,
+      "text": "化石和氢气为什么重要？"
     },
     {
       "index": 31,
-      "start_ms": 74984,
-      "end_ms": 77561,
-      "text": "垂深纪录至今无人能破。"
+      "start_ms": 84922,
+      "end_ms": 87831,
+      "text": "它们说明深部不是死石头，"
     },
     {
       "index": 32,
-      "start_ms": 77841,
-      "end_ms": 79430,
-      "text": "可1992年，"
+      "start_ms": 87831,
+      "end_ms": 91467,
+      "text": "流体和生命痕迹能藏到几公里下。"
     },
     {
       "index": 33,
-      "start_ms": 79430,
-      "end_ms": 82380,
-      "text": "第四孔钻到11,882米，"
+      "start_ms": 91747,
+      "end_ms": 93634,
+      "text": "温度却不听话。"
     },
     {
       "index": 34,
-      "start_ms": 82380,
-      "end_ms": 85784,
-      "text": "温度飙到180度，远高于预期。"
+      "start_ms": 93634,
+      "end_ms": 97947,
+      "text": "1992年第四孔11,882米已"
     },
     {
       "index": 35,
-      "start_ms": 85784,
-      "end_ms": 89416,
-      "text": "德国的超深孔只钻到9,101米，"
+      "start_ms": 97947,
+      "end_ms": 99564,
+      "text": "达180度，"
     },
     {
       "index": 36,
-      "start_ms": 89416,
-      "end_ms": 92820,
-      "text": "温度就超过260度。更深的孔，"
+      "start_ms": 99564,
+      "end_ms": 103877,
+      "text": "德国超深孔9,101米就超过26"
     },
     {
       "index": 37,
-      "start_ms": 92820,
-      "end_ms": 95543,
-      "text": "未必更热，全看地温梯度。"
+      "start_ms": 103877,
+      "end_ms": 106843,
+      "text": "0度。像家里钻地热井，"
     },
     {
       "index": 38,
-      "start_ms": 95823,
-      "end_ms": 99027,
-      "text": "高温高压下，岩石像塑料一样流动，"
+      "start_ms": 106843,
+      "end_ms": 111156,
+      "text": "越深不一定越划算，先看地温梯度。"
     },
     {
       "index": 39,
-      "start_ms": 99027,
-      "end_ms": 101631,
-      "text": "刚钻开的井壁瞬间回弹合拢。"
+      "start_ms": 111436,
+      "end_ms": 114569,
+      "text": "真正逼停的不是深度纪录。"
     },
     {
       "index": 40,
-      "start_ms": 101631,
-      "end_ms": 104235,
-      "text": "1984年咬断5公里钻杆，"
+      "start_ms": 114569,
+      "end_ms": 117963,
+      "text": "高温高压下岩石像塑料流动，"
     },
     {
       "index": 41,
-      "start_ms": 104235,
-      "end_ms": 106237,
-      "text": "1990年再次断钻。"
+      "start_ms": 117963,
+      "end_ms": 120835,
+      "text": "刚钻开的井壁回弹合拢，"
     },
     {
       "index": 42,
-      "start_ms": 106237,
-      "end_ms": 108240,
-      "text": "人类钻得最深的地方，"
+      "start_ms": 120835,
+      "end_ms": 124229,
+      "text": "1984年咬断5公里钻杆，"
     },
     {
       "index": 43,
-      "start_ms": 108240,
-      "end_ms": 109842,
-      "text": "输给的不是硬度，"
+      "start_ms": 124229,
+      "end_ms": 126839,
+      "text": "1990年再次断钻。"
     },
     {
       "index": 44,
-      "start_ms": 109842,
-      "end_ms": 111645,
-      "text": "是岩石自己会流动。"
-    },
-    {
-      "index": 45,
-      "start_ms": 111925,
-      "end_ms": 115273,
+      "start_ms": 127119,
+      "end_ms": 130851,
       "text": "1992年第四孔因高温停工，"
     },
     {
+      "index": 45,
+      "start_ms": 130851,
+      "end_ms": 134582,
+      "text": "1994年8月经费耗尽封存。"
+    },
+    {
       "index": 46,
-      "start_ms": 115273,
-      "end_ms": 118143,
-      "text": "1994年8月经费耗尽，"
+      "start_ms": 134582,
+      "end_ms": 137780,
+      "text": "金线停在12,262米，"
     },
     {
       "index": 47,
-      "start_ms": 118143,
-      "end_ms": 121970,
-      "text": "第五孔停钻封存。钻头停在了这里，"
+      "start_ms": 137780,
+      "end_ms": 141778,
+      "text": "青线15,000米再没人走完。"
     },
     {
       "index": 48,
-      "start_ms": 121970,
-      "end_ms": 125319,
-      "text": "金线到此为止，前面那截青线，"
+      "start_ms": 141778,
+      "end_ms": 146043,
+      "text": "2008年卡塔尔水平井总长12,"
     },
     {
       "index": 49,
-      "start_ms": 125319,
-      "end_ms": 126754,
-      "text": "再没人走完。"
+      "start_ms": 146043,
+      "end_ms": 150307,
+      "text": "289米，垂深只有1,387米。"
     },
     {
       "index": 50,
-      "start_ms": 127034,
-      "end_ms": 128449,
-      "text": "2008年，"
+      "start_ms": 150587,
+      "end_ms": 153205,
+      "text": "井口关了，温度、压力、"
     },
     {
       "index": 51,
-      "start_ms": 128449,
-      "end_ms": 133876,
-      "text": "卡塔尔一口水平井以12,289米刷新总长纪录，"
+      "start_ms": 153205,
+      "end_ms": 155585,
+      "text": "岩石流动的问题还在，"
     },
     {
       "index": 52,
-      "start_ms": 133876,
-      "end_ms": 136708,
-      "text": "可垂深只有1,387米。"
+      "start_ms": 155585,
+      "end_ms": 158203,
+      "text": "下一个钻深的人绕不过。"
     },
     {
       "index": 53,
-      "start_ms": 136708,
-      "end_ms": 140247,
-      "text": "论垂直深钻，科拉至今无人超越。"
+      "start_ms": 158483,
+      "end_ms": 162116,
+      "text": "12公里只划破地壳约三分之一，"
     },
     {
       "index": 54,
-      "start_ms": 140527,
-      "end_ms": 141828,
-      "text": "这12公里，"
+      "start_ms": 162116,
+      "end_ms": 164780,
+      "text": "不到地球半径千分之二。"
     },
     {
       "index": 55,
-      "start_ms": 141828,
-      "end_ms": 144865,
-      "text": "也只划破了地壳的约三分之一，"
-    },
-    {
-      "index": 56,
-      "start_ms": 144865,
-      "end_ms": 147467,
-      "text": "不到地球半径的千分之二。"
-    },
-    {
-      "index": 57,
-      "start_ms": 147467,
-      "end_ms": 149853,
+      "start_ms": 164780,
+      "end_ms": 167444,
       "text": "探测器已飞进星际空间，"
     },
     {
-      "index": 58,
-      "start_ms": 149853,
-      "end_ms": 153106,
-      "text": "我们却凿不穿脚下几十公里岩石。"
+      "index": 56,
+      "start_ms": 167444,
+      "end_ms": 171319,
+      "text": "我们凿不穿脚下岩石。换作你拍板："
     },
     {
-      "index": 59,
-      "start_ms": 153106,
-      "end_ms": 155926,
-      "text": "今天想钻地热、探深部能源，"
-    },
-    {
-      "index": 60,
-      "start_ms": 155926,
-      "end_ms": 158963,
-      "text": "绕不开的还是这道坎：越往下，"
-    },
-    {
-      "index": 61,
-      "start_ms": 158963,
-      "end_ms": 160481,
-      "text": "岩石越不听话。"
-    },
-    {
-      "index": 62,
-      "start_ms": 160761,
-      "end_ms": 162968,
-      "text": "20多年，一口井，"
-    },
-    {
-      "index": 63,
-      "start_ms": 162968,
-      "end_ms": 164930,
-      "text": "12,262米，"
-    },
-    {
-      "index": 64,
-      "start_ms": 164930,
-      "end_ms": 168854,
-      "text": "账单厚到经费耗尽。如果是你掌舵，"
-    },
-    {
-      "index": 65,
-      "start_ms": 168854,
-      "end_ms": 171306,
+      "index": 57,
+      "start_ms": 171319,
+      "end_ms": 173741,
       "text": "温度失控、钻杆频断，"
     },
     {
-      "index": 66,
-      "start_ms": 171306,
-      "end_ms": 173759,
-      "text": "你会继续砸钱往下钻，"
-    },
-    {
-      "index": 67,
-      "start_ms": 173759,
-      "end_ms": 175966,
-      "text": "还是及时封存止损？"
+      "index": 58,
+      "start_ms": 173741,
+      "end_ms": 176890,
+      "text": "还继续「钻」，还是「停」？"
     }
   ],
   "scenes": [
@@ -421,253 +367,253 @@
       "id": "1-1",
       "segment": 1,
       "type": "kola_s2_hook",
-      "title": "钻到 12,262 米，为什么停下？",
-      "motion": "正俯视特写",
+      "title": "12,262米 · 石头堵洞",
+      "motion": "正俯视特写→缓慢拉远",
       "cue_from": 1,
-      "cue_to": 4,
+      "cue_to": 2,
       "start_ms": 0,
-      "end_ms": 9990,
-      "duration_ms": 9990,
+      "end_ms": 5086,
+      "duration_ms": 5086,
       "html": "scenes/scene.html?shot=1-1",
-      "narration": "盯住这个钻头。它往地下垂直钻了12,262米，最后逼停它的，不是传说，是岩石自己开始流动。"
+      "narration": "钻到12,262米，石头自己把洞堵上了。"
     },
     {
       "id": "1-2",
       "segment": 1,
-      "type": "kola_s2_locate",
-      "title": "科拉半岛 · 北极圈边缘",
+      "type": "kola_s2_heat_squeeze",
+      "title": "太热太挤",
       "motion": "拉远交代",
-      "cue_from": 5,
-      "cue_to": 10,
-      "start_ms": 9990,
-      "end_ms": 20985,
-      "duration_ms": 10995,
+      "cue_from": 3,
+      "cue_to": 5,
+      "start_ms": 5086,
+      "end_ms": 15267,
+      "duration_ms": 10181,
       "html": "scenes/scene.html?shot=1-2",
-      "narration": "跟着它往下走。人类离地心最近的一次远征，输的不是钻头不够硬，而是脚下的岩石，根本不按教科书长，温度也不按预测涨。"
+      "narration": "人类挖得最深的洞，不是钻头不够硬，是地下太热太挤，石头软得像面团，把钻头活活夹住。"
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "type": "kola_s2_geothermal",
+      "title": "挖地下热水先算温度",
+      "motion": "推近看细节",
+      "cue_from": 6,
+      "cue_to": 7,
+      "start_ms": 15267,
+      "end_ms": 20500,
+      "duration_ms": 5233,
+      "html": "scenes/scene.html?shot=1-3",
+      "narration": "以后挖地下热水、找能源，温度绕不过这个洞。"
     },
     {
       "id": "2-1",
       "segment": 2,
-      "type": "kola_s2_spud_1970",
-      "title": "1970 开钻 · 目标 7,000 米",
-      "motion": "推近看细节",
-      "cue_from": 11,
-      "cue_to": 14,
-      "start_ms": 20985,
-      "end_ms": 30092,
-      "duration_ms": 9107,
+      "type": "kola_s2_locate",
+      "title": "科拉半岛 SG-3",
+      "motion": "沿路线平移跟随",
+      "cue_from": 8,
+      "cue_to": 10,
+      "start_ms": 20500,
+      "end_ms": 28135,
+      "duration_ms": 7635,
       "html": "scenes/scene.html?shot=2-1",
-      "narration": "1970年5月24日，苏联在北极圈边缘的科拉半岛开钻，井名SG-3，最初目标只有7,000米。"
+      "narration": "井在北极圈边缘的科拉半岛，1970年5月24日开钻，井名SG-3，"
     },
     {
       "id": "2-2",
       "segment": 2,
       "type": "kola_s2_target_15k",
-      "title": "目标抬到 15,000 米",
-      "motion": "沿路线平移跟随",
-      "cue_from": 15,
-      "cue_to": 17,
-      "start_ms": 30092,
-      "end_ms": 38817,
-      "duration_ms": 8725,
+      "title": "目标 15,000米",
+      "motion": "沿井筒下移跟随",
+      "cue_from": 11,
+      "cue_to": 14,
+      "start_ms": 28135,
+      "end_ms": 39530,
+      "duration_ms": 11395,
       "html": "scenes/scene.html?shot=2-2",
-      "narration": "四年后换上乌拉尔机械15,000型专用钻机，目标直接抬到15,000米，誓要钻穿大陆地壳。"
+      "narration": "目标先定7,000米。四年后换上乌拉尔机械15,000型钻机，目标抬到15,000米，要钻穿大陆地壳。"
     },
     {
       "id": "2-3",
       "segment": 2,
       "type": "kola_s2_basalt_falsify",
-      "title": "7,000 米：没有玄武岩",
-      "motion": "沿路线平移跟随",
-      "cue_from": 18,
-      "cue_to": 21,
-      "start_ms": 38817,
-      "end_ms": 49566,
-      "duration_ms": 10749,
-      "html": "scenes/scene.html?shot=2-3",
-      "narration": "教科书说，7,000米之下，花岗岩会变成玄武岩。可钻头扎破7,000米，提上来的全是花岗岩，没有玄武岩。"
-    },
-    {
-      "id": "2-4",
-      "segment": 2,
-      "type": "kola_s2_fossil_6km",
-      "title": "6 公里 · 远古化石",
+      "title": "预期玄武岩 ✕ / 实测花岗岩",
       "motion": "推近看细节",
-      "cue_from": 22,
-      "cue_to": 23,
-      "start_ms": 49566,
-      "end_ms": 56095,
-      "duration_ms": 6529,
-      "html": "scenes/scene.html?shot=2-4",
-      "narration": "高压把花岗岩变了性。6公里深处，还钻出了远古浮游生物的微体化石。"
-    },
-    {
-      "id": "2-5",
-      "segment": 2,
-      "type": "kola_s2_boiling_mud",
-      "title": "泥浆带氢气",
-      "motion": "正俯视特写",
-      "cue_from": 24,
-      "cue_to": 25,
-      "start_ms": 56095,
-      "end_ms": 60316,
-      "duration_ms": 4221,
-      "html": "scenes/scene.html?shot=2-5",
-      "narration": "返出的泥浆像沸腾一样，还带着异常的氢气。"
+      "cue_from": 15,
+      "cue_to": 20,
+      "start_ms": 39530,
+      "end_ms": 54347,
+      "duration_ms": 14817,
+      "html": "scenes/scene.html?shot=2-3",
+      "narration": "教科书先被打脸。书上说7,000米下花岗岩变玄武岩，钻头扎过去，提上来的还是花岗岩。高压把岩石变了性，预测的岩层根本没出现。"
     },
     {
       "id": "3-1",
       "segment": 3,
-      "type": "kola_s2_record_1979",
-      "title": "1979 · 9,583 米 世界第一",
-      "motion": "沿路线平移跟随",
-      "cue_from": 26,
-      "cue_to": 29,
-      "start_ms": 60316,
-      "end_ms": 71938,
-      "duration_ms": 11622,
+      "type": "kola_s2_crust_third",
+      "title": "地壳之下是地幔",
+      "motion": "拉远交代",
+      "cue_from": 21,
+      "cue_to": 23,
+      "start_ms": 54347,
+      "end_ms": 61723,
+      "duration_ms": 7376,
       "html": "scenes/scene.html?shot=3-1",
-      "narration": "钻头继续往下，纪录一路刷新，温度却涨得不讲道理。1979年突破9,583米，拿下世界第一。十年后，"
+      "narration": "为什么非钻穿地壳？地壳下面是地幔，摸到它就能验证地球内部模型。"
     },
     {
       "id": "3-2",
       "segment": 3,
-      "type": "kola_s2_record_12262",
-      "title": "12,262 米 · 垂深纪录",
+      "type": "kola_s2_fossil_6km",
+      "title": "6公里 · 化石+氢气",
       "motion": "推近看细节",
-      "cue_from": 30,
-      "cue_to": 31,
-      "start_ms": 71938,
-      "end_ms": 77701,
-      "duration_ms": 5763,
+      "cue_from": 24,
+      "cue_to": 26,
+      "start_ms": 61723,
+      "end_ms": 71704,
+      "duration_ms": 9981,
       "html": "scenes/scene.html?shot=3-2",
-      "narration": "第三孔定格12,262米，垂深纪录至今无人能破。"
+      "narration": "6公里深处还钻出远古浮游生物微体化石，返出泥浆像沸腾，带着异常氢气。"
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "type": "kola_s2_record_12262",
+      "title": "12,262米 定格",
+      "motion": "沿井筒下移跟随",
+      "cue_from": 27,
+      "cue_to": 29,
+      "start_ms": 71704,
+      "end_ms": 81975,
+      "duration_ms": 10271,
+      "html": "scenes/scene.html?shot=3-3",
+      "narration": "1979年突破9,583米拿下世界第一，十年后第三孔定格12,262米。"
     },
     {
       "id": "4-1",
       "segment": 4,
-      "type": "kola_s2_heat_180c",
-      "title": "180℃ · 远高于预期",
-      "motion": "推近看细节",
-      "cue_from": 32,
-      "cue_to": 34,
-      "start_ms": 77701,
-      "end_ms": 85784,
-      "duration_ms": 8083,
+      "type": "kola_s2_deep_fluid",
+      "title": "深部不是死石头",
+      "motion": "平移跟随",
+      "cue_from": 30,
+      "cue_to": 32,
+      "start_ms": 81975,
+      "end_ms": 91467,
+      "duration_ms": 9492,
       "html": "scenes/scene.html?shot=4-1",
-      "narration": "可1992年，第四孔钻到11,882米，温度飙到180度，远高于预期。"
+      "narration": "化石和氢气为什么重要？它们说明深部不是死石头，流体和生命痕迹能藏到几公里下。"
     },
     {
       "id": "4-2",
       "segment": 4,
-      "type": "kola_s2_germany_ktb",
-      "title": "德国 9,101 米 · 260℃",
-      "motion": "拉远交代",
-      "cue_from": 35,
-      "cue_to": 37,
-      "start_ms": 85784,
-      "end_ms": 95683,
-      "duration_ms": 9899,
+      "type": "kola_s2_heat_180c",
+      "title": "11,882米 · 180度",
+      "motion": "推近看细节",
+      "cue_from": 33,
+      "cue_to": 35,
+      "start_ms": 91467,
+      "end_ms": 99564,
+      "duration_ms": 8097,
       "html": "scenes/scene.html?shot=4-2",
-      "narration": "德国的超深孔只钻到9,101米，温度就超过260度。更深的孔，未必更热，全看地温梯度。"
-    },
-    {
-      "id": "4-3",
-      "segment": 4,
-      "type": "kola_s2_plastic_rock",
-      "title": "岩石像塑料流动",
-      "motion": "正俯视特写",
-      "cue_from": 38,
-      "cue_to": 39,
-      "start_ms": 95683,
-      "end_ms": 101631,
-      "duration_ms": 5948,
-      "html": "scenes/scene.html?shot=4-3",
-      "narration": "高温高压下，岩石像塑料一样流动，刚钻开的井壁瞬间回弹合拢。"
-    },
-    {
-      "id": "4-4",
-      "segment": 4,
-      "type": "kola_s2_pipe_break",
-      "title": "1984 · 咬断 5 公里钻杆",
-      "motion": "沿路线平移跟随",
-      "cue_from": 40,
-      "cue_to": 44,
-      "start_ms": 101631,
-      "end_ms": 111785,
-      "duration_ms": 10154,
-      "html": "scenes/scene.html?shot=4-4",
-      "narration": "1984年咬断5公里钻杆，1990年再次断钻。人类钻得最深的地方，输给的不是硬度，是岩石自己会流动。"
+      "narration": "温度却不听话。1992年第四孔11,882米已达180度，"
     },
     {
       "id": "5-1",
       "segment": 5,
-      "type": "kola_s2_gold_cyan",
-      "title": "金线到此为止",
-      "motion": "拉远交代",
-      "cue_from": 45,
-      "cue_to": 49,
-      "start_ms": 111785,
-      "end_ms": 126894,
-      "duration_ms": 15109,
+      "type": "kola_s2_germany_ktb",
+      "title": "德国 9,101米 · 超260度",
+      "motion": "平移跟随→拉远",
+      "cue_from": 36,
+      "cue_to": 37,
+      "start_ms": 99564,
+      "end_ms": 106843,
+      "duration_ms": 7279,
       "html": "scenes/scene.html?shot=5-1",
-      "narration": "1992年第四孔因高温停工，1994年8月经费耗尽，第五孔停钻封存。钻头停在了这里，金线到此为止，前面那截青线，再没人走完。"
+      "narration": "德国超深孔9,101米就超过260度。像家里钻地热井，"
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "type": "kola_s2_gradient_home",
+      "title": "越深不一定越划算",
+      "motion": "正俯视特写",
+      "cue_from": 38,
+      "cue_to": 38,
+      "start_ms": 106843,
+      "end_ms": 111156,
+      "duration_ms": 4313,
+      "html": "scenes/scene.html?shot=5-2",
+      "narration": "越深不一定越划算，先看地温梯度。"
     },
     {
       "id": "6-1",
       "segment": 6,
-      "type": "kola_s2_qatar_compare",
-      "title": "总长 12,289 · 垂深 1,387",
-      "motion": "拉远交代",
-      "cue_from": 50,
-      "cue_to": 53,
-      "start_ms": 126894,
-      "end_ms": 140387,
-      "duration_ms": 13493,
+      "type": "kola_s2_pipe_break",
+      "title": "井壁合拢 · 钻杆被咬断",
+      "motion": "推近看细节",
+      "cue_from": 39,
+      "cue_to": 43,
+      "start_ms": 111156,
+      "end_ms": 126839,
+      "duration_ms": 15683,
       "html": "scenes/scene.html?shot=6-1",
-      "narration": "2008年，卡塔尔一口水平井以12,289米刷新总长纪录，可垂深只有1,387米。论垂直深钻，科拉至今无人超越。"
+      "narration": "真正逼停的不是深度纪录。高温高压下岩石像塑料流动，刚钻开的井壁回弹合拢，1984年咬断5公里钻杆，1990年再次断钻。"
     },
     {
       "id": "6-2",
       "segment": 6,
-      "type": "kola_s2_crust_third",
-      "title": "只划破地壳约 1/3",
+      "type": "kola_s2_gold_cyan",
+      "title": "金线12,262 / 青线15,000未达",
       "motion": "拉远交代",
-      "cue_from": 54,
-      "cue_to": 56,
-      "start_ms": 140387,
-      "end_ms": 147467,
-      "duration_ms": 7080,
+      "cue_from": 44,
+      "cue_to": 47,
+      "start_ms": 126839,
+      "end_ms": 141778,
+      "duration_ms": 14939,
       "html": "scenes/scene.html?shot=6-2",
-      "narration": "这12公里，也只划破了地壳的约三分之一，不到地球半径的千分之二。"
+      "narration": "1992年第四孔因高温停工，1994年8月经费耗尽封存。金线停在12,262米，青线15,000米再没人走完。"
     },
     {
       "id": "6-3",
       "segment": 6,
-      "type": "kola_s2_geothermal",
-      "title": "地热 · 深部能源绕不开",
-      "motion": "推近看细节",
-      "cue_from": 57,
-      "cue_to": 61,
-      "start_ms": 147467,
-      "end_ms": 160621,
-      "duration_ms": 13154,
+      "type": "kola_s2_qatar_compare",
+      "title": "总长12,289 · 垂深1,387",
+      "motion": "平移跟随→拉远",
+      "cue_from": 48,
+      "cue_to": 49,
+      "start_ms": 141778,
+      "end_ms": 150307,
+      "duration_ms": 8529,
       "html": "scenes/scene.html?shot=6-3",
-      "narration": "探测器已飞进星际空间，我们却凿不穿脚下几十公里岩石。今天想钻地热、探深部能源，绕不开的还是这道坎：越往下，岩石越不听话。"
+      "narration": "2008年卡塔尔水平井总长12,289米，垂深只有1,387米。"
     },
     {
       "id": "7-1",
       "segment": 7,
-      "type": "kola_s2_closing_loop",
-      "title": "继续砸钱 / 封存止损",
-      "motion": "拉远交代",
-      "cue_from": 62,
-      "cue_to": 67,
-      "start_ms": 160621,
-      "end_ms": 177470,
-      "duration_ms": 16849,
+      "type": "kola_s2_three_barriers",
+      "title": "温度 · 压力 · 岩石流动",
+      "motion": "推近看细节",
+      "cue_from": 50,
+      "cue_to": 52,
+      "start_ms": 150307,
+      "end_ms": 158203,
+      "duration_ms": 7896,
       "html": "scenes/scene.html?shot=7-1",
-      "narration": "20多年，一口井，12,262米，账单厚到经费耗尽。如果是你掌舵，温度失控、钻杆频断，你会继续砸钱往下钻，还是及时封存止损？"
+      "narration": "井口关了，温度、压力、岩石流动的问题还在，下一个钻深的人绕不过。"
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "type": "kola_s2_closing_loop",
+      "title": "换作你拍板：钻 / 停",
+      "motion": "拉远交代后停住",
+      "cue_from": 53,
+      "cue_to": 58,
+      "start_ms": 158203,
+      "end_ms": 178390,
+      "duration_ms": 20187,
+      "html": "scenes/scene.html?shot=7-2",
+      "narration": "12公里只划破地壳约三分之一，不到地球半径千分之二。探测器已飞进星际空间，我们凿不穿脚下岩石。换作你拍板：温度失控、钻杆频断，还继续「钻」，还是「停」？"
     }
   ]
 }

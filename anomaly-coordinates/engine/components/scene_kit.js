@@ -7254,10 +7254,157 @@
     SCS_SITES: [[115.4, 18.9], [116.2, 18.2], [114.6, 17.5], [115.8, 16.4], [113.8, 15.1], [111.9, 12.6]]
   };
 
-  function dsdpChrome() {
+  // ============================================================================
+  // 第二季通用视听升级组件（对齐 Azureolith 拆解指南：冷底暖光晕 + 动态粒子层 + 轻震屏红章 + 档案大图 2s 呼吸口）
+  // 供 S02E03–S02E12 统一复用
+  // ============================================================================
+  function s2ColdMapBg(p, t, dimAlpha) {
+    // 真实卫星底图 + 冷灰蓝高对比压暗径向光晕（低饱和冷底，让暖金/亮青/警报红视觉重心一眼炸出）
+    drawMapBg(p);
+    aralVignette();
+    var da = dimAlpha != null ? dimAlpha : 0.34;
     ctx.save();
-    aralHaloText("超级工程 · 深海钻探", 72, 24, "900 20px " + FONT, KS2.ink, "left", "middle", 6.5, KS2.halo);
-    aralHaloText("30.0°S, 14.0°W · DSDP LEG 3", W - 72, 24, "800 18px Consolas,monospace", KS2.goldText, "right", "middle", 6.5, KS2.halo);
+    // 轻度冷蓝电影色罩
+    ctx.fillStyle = "rgba(8,22,42," + (da * 0.55).toFixed(2) + ")";
+    ctx.fillRect(0, 0, W, H);
+    var rg = ctx.createRadialGradient(W * 0.50, H * 0.50, 120, W * 0.50, H * 0.50, W * 0.68);
+    rg.addColorStop(0, "rgba(6,14,28," + (da * 0.48).toFixed(2) + ")");
+    rg.addColorStop(1, "rgba(4,10,22," + Math.min(0.68, da + 0.24).toFixed(2) + ")");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // 轻量确定性 Canvas 动态粒子层（零内存开销、零闪烁、不拖慢 60fps）
+  // mode: "bubbles" | "magma" | "currents" | "sparks"
+  function s2Particles(mode, x, y, w, h, t, count) {
+    var n = count || 28;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    for (var i = 0; i < n; i++) {
+      var seed = i * 17 + 5;
+      var spd = 0.22 + rnd(seed + 1) * 0.38;
+      var phase = (t * spd + rnd(seed + 2)) % 1;
+      if (mode === "bubbles") {
+        var bx = x + rnd(seed + 3) * w + Math.sin(t * 1.8 + i) * 10;
+        var by = lerp(y + h, y, phase);
+        var br = 2.0 + rnd(seed + 4) * 4.5;
+        ctx.strokeStyle = "rgba(103,232,249," + (0.62 * Math.sin(phase * Math.PI)).toFixed(2) + ")";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.stroke();
+      } else if (mode === "magma") {
+        var mx = x + w * 0.5 + (rnd(seed + 3) - 0.5) * w * (0.25 + phase * 0.65);
+        var my = lerp(y + h, y, phase);
+        var mr = 2.2 + rnd(seed + 4) * 3.8;
+        ctx.fillStyle = "rgba(251,146,60," + (0.78 * (1 - phase)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+      } else if (mode === "currents") {
+        var cx = lerp(x, x + w, phase);
+        var cy = y + rnd(seed + 3) * h + Math.sin(phase * 6.2 + i) * 12;
+        ctx.strokeStyle = "rgba(186,230,253," + (0.38 * Math.sin(phase * Math.PI)).toFixed(2) + ")";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx - 34, cy); ctx.lineTo(cx, cy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 9, cy - 5); ctx.lineTo(cx, cy); ctx.lineTo(cx - 9, cy + 5); ctx.stroke();
+      } else if (mode === "sparks") {
+        var ang = rnd(seed + 3) * Math.PI * 2;
+        var dist = phase * Math.min(w, h) * 0.45;
+        var sx = x + w * 0.5 + Math.cos(ang) * dist;
+        var sy = y + h * 0.5 + Math.sin(ang) * dist;
+        ctx.fillStyle = "rgba(253,224,71," + (0.85 * (1 - phase)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(sx, sy, 2.2 + (1 - phase) * 2.5, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 高潮红章砸落 + 轻震屏偏移计算器（杜绝过度晃动，衰减干净利落）
+  function s2ShakeOffset(p, t, slamStart, dur, maxPx) {
+    var d = dur || 0.20, amp = maxPx || 7.0;
+    if (p < slamStart || p > slamStart + d) return { x: 0, y: 0, flash: 0 };
+    var decay = 1 - (p - slamStart) / d;
+    return {
+      x: Math.round(Math.sin(t * 74) * amp * decay),
+      y: Math.round(Math.cos(t * 62) * amp * 0.72 * decay),
+      flash: 0.22 * decay
+    };
+  }
+
+  function s2ShockStamp(cx, cy, mainTxt, subTxt, p, slamStart, angleRad, accentHex) {
+    if (p < slamStart - 0.02) return;
+    var u = seg(p, slamStart, slamStart + 0.14);
+    var sc = lerp(2.05, 1.0, easeOutCubic(u));
+    var al = clamp((p - (slamStart - 0.02)) / 0.07, 0, 1);
+    var col = accentHex || "#FF4D6D";
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.rotate(angleRad != null ? angleRad : -0.10);
+    ctx.scale(sc, sc);
+    ctx.font = "900 54px " + FONT;
+    var tw = Math.max(380, Math.round(ctx.measureText(mainTxt).width + 86));
+    var th = subTxt ? 132 : 96;
+    ctx.fillStyle = "rgba(127,29,29,0.92)";
+    ctx.strokeStyle = col; ctx.lineWidth = 6.2;
+    ctx.beginPath(); ctx.roundRect(-tw / 2, -th / 2, tw, th, 14); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(254,202,202,0.75)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.roundRect(-tw / 2 + 12, -th / 2 + 12, tw - 24, th - 24, 8); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 54px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(mainTxt, 0, subTxt ? -12 : 2);
+    if (subTxt) {
+      ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = "#FECACA";
+      ctx.fillText(subTxt, 0, 36);
+    }
+    ctx.restore();
+  }
+
+  // 情绪骤停档案大图模板（contain 保全构图 + 极微弱 Ken Burns 1.00→1.03 防 Domino-Gate 重复帧红线）
+  function s2ArchiveHero(img, x, y, w, h, caption, badge, p, accentCol) {
+    kolaFrostedPanel(x, y, w, h, { mode: "dark", alpha: 0.74, blur: 12, radius: 16, accentCol: accentCol || MH_COL.gold, sideBar: "top" });
+    var px = x + 22, py = y + 22, pw = w - 44, ph = h - 84;
+    if (img) {
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.clip();
+      ctx.fillStyle = "#08101C"; ctx.fillRect(px, py, pw, ph);
+      var kb = lerp(1.00, 1.035, easeOutCubic(clamp(p, 0, 1)));
+      var sc = Math.min(pw / img.width, ph / img.height) * kb;
+      var dw = img.width * sc, dh = img.height * sc;
+      ctx.drawImage(img, px + (pw - dw) * 0.5, py + (ph - dh) * 0.5, dw, dh);
+      var cg = ctx.createLinearGradient(0, py + ph - 64, 0, py + ph);
+      cg.addColorStop(0, "rgba(8,15,28,0)"); cg.addColorStop(1, "rgba(8,15,28,0.72)");
+      ctx.fillStyle = cg; ctx.fillRect(px, py + ph - 64, pw, 64);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 21px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(caption || "", px + 6, y + h - 30);
+    if (badge) {
+      ctx.textAlign = "right";
+      ctx.font = "800 17px Consolas,monospace"; ctx.fillStyle = accentCol || MH_COL.gold;
+      ctx.fillText(badge, px + pw - 6, y + h - 30);
+    }
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // S02E03 《深海钻探 Deep Sea Drilling》v3 高密度烟熏玻璃 + Azureolith 视听升级版
+  // ============================================================================
+  function dsdpChrome(coordLabel) {
+    ctx.save();
+    aralHaloText("超级工程 · 深海钻探", 72, 24, "900 20px " + FONT, AK.ink, "left", "middle", 6.5, KS2.halo);
+    aralHaloText(coordLabel || "30.0°S, 14.0°W · DSDP LEG 3", W - 72, 24, "800 18px Consolas,monospace", AK.amber, "right", "middle", 6.5, KS2.halo);
+    var barX = 72, barY = 48, barW = W - 144;
+    ctx.fillStyle = "rgba(15,23,42,0.22)";
+    ctx.fillRect(barX, barY, barW, 3);
+    var totalDur = (window.EPISODE && window.EPISODE.total_duration_s) || 174.83;
+    var prog = clamp((GT0 + CUR_SEC) / totalDur, 0, 1);
+    ctx.fillStyle = AK.hudGold;
+    ctx.fillRect(barX, barY, barW * prog, 3);
     ctx.restore();
   }
 
@@ -7281,35 +7428,30 @@
       ctx.setLineDash([]);
     };
     ctx.save();
-    drawPass(KS2.lineHalo, lw + 4.8);
+    drawPass("rgba(6,13,26,0.72)", lw + 4.8);
     drawPass(col, lw);
     ctx.restore();
   }
 
-  // 写实不锈钢深海岩芯筒+层状沉积岩芯模型（非卡通贴纸）
+  // 写实不锈钢深海岩芯筒+层状沉积岩芯模型
   function dsdpCoreBarrel(cx, cy, sc, opts) {
     opts = opts || {};
     var h = opts.height || 360, w = opts.width || 62;
     var hiBase = opts.highlightBase || 0;
     var layerLit = opts.layerLit == null ? 1 : opts.layerLit;
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(Math.round(cx), Math.round(cy));
     ctx.scale(sc, sc);
+    var halo = ctx.createRadialGradient(0, 0, 20, 0, 0, h * 0.65);
+    halo.addColorStop(0, "rgba(6,13,26,0.45)"); halo.addColorStop(1, "rgba(6,13,26,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, h * 0.65, 0, 7); ctx.fill();
 
-    // 柔投影 + 暖白外轮廓
-    ctx.fillStyle = "rgba(11,25,44,0.34)";
-    ctx.beginPath(); ctx.roundRect(-w / 2 + 8, -h / 2 + 8, w, h, 14); ctx.fill();
-    ctx.fillStyle = KS2.lineHalo;
-    ctx.beginPath(); ctx.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 16); ctx.fill();
-
-    // 不锈钢套筒外框
     var casingG = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
     casingG.addColorStop(0, "#334155"); casingG.addColorStop(0.28, "#CBD5E1");
     casingG.addColorStop(0.55, "#64748B"); casingG.addColorStop(1, "#1E293B");
-    ctx.fillStyle = casingG; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 2.0;
+    ctx.fillStyle = casingG; ctx.strokeStyle = "rgba(226,232,240,0.72)"; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 12); ctx.fill(); ctx.stroke();
 
-    // 剖开观察窗内的真实感沉积层理（自上而下年代递增）
     var ix = -w * 0.36, iw = w * 0.72, iy = -h * 0.42, ih = h * 0.84;
     var strata = [
       { f: 0.14, c: "#C7BEB0" }, { f: 0.15, c: "#9B9387" },
@@ -7320,663 +7462,822 @@
     var curY = iy;
     strata.forEach(function (st, idx) {
       var sh = ih * st.f;
-      ctx.fillStyle = st.c;
-      ctx.fillRect(ix, curY, iw, sh + 0.6);
-      // 细层理纹路
+      ctx.fillStyle = st.c; ctx.fillRect(ix, curY, iw, sh + 0.6);
       ctx.strokeStyle = "rgba(15,23,42,0.22)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(ix, curY + sh * 0.5); ctx.lineTo(ix + iw, curY + sh * 0.5); ctx.stroke();
       if (layerLit > idx / strata.length && opts.climatePulse) {
-        ctx.fillStyle = idx % 2 === 0 ? "rgba(251,191,36,0.22)" : "rgba(12,94,116,0.24)";
+        ctx.fillStyle = idx % 2 === 0 ? "rgba(253,224,71,0.26)" : "rgba(103,232,249,0.28)";
         ctx.fillRect(ix, curY, iw, sh);
       }
       curY += sh;
     });
-    // 最底层沉积物微体化石高亮带
     if (hiBase > 0.02) {
       var by = iy + ih * 0.85, bh = ih * 0.15;
-      ctx.fillStyle = "rgba(251,191,36," + (0.45 * hiBase).toFixed(2) + ")";
+      ctx.fillStyle = "rgba(253,224,71," + (0.48 * hiBase).toFixed(2) + ")";
       ctx.fillRect(ix, by, iw, bh);
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.6;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6;
       ctx.strokeRect(ix - 2, by - 1, iw + 4, bh + 2);
     }
-    // 观察窗金属刻度尺
     ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.6;
     ctx.strokeRect(ix, iy, iw, ih);
-    for (var k = 0; k <= 8; k++) {
-      var ty = iy + (ih * k / 8);
-      ctx.strokeStyle = "#F8FAFC"; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(ix + iw + 2, ty); ctx.lineTo(ix + iw + (k % 2 === 0 ? 8 : 5), ty); ctx.stroke();
-    }
-    // 顶部提手环与底部岩芯抓爪
-    ctx.fillStyle = KS2.gold; ctx.fillRect(-w * 0.42, -h / 2 + 5, w * 0.84, 7);
-    ctx.fillStyle = KS2.gold; ctx.fillRect(-w * 0.42, h / 2 - 12, w * 0.84, 7);
+    ctx.fillStyle = MH_COL.gold; ctx.fillRect(-w * 0.42, -h / 2 + 5, w * 0.84, 7);
+    ctx.fillStyle = MH_COL.gold; ctx.fillRect(-w * 0.42, h / 2 - 12, w * 0.84, 7);
     ctx.restore();
   }
 
-  // 镜1（探针1）：0.0-8.59s · 正俯视特写 · 南大西洋拼图轮廓 + 岩芯筒特写压前景
+  // ----------------------------------------------------------------------------
+  // 镜1（1_1 · 00:00-00:06.29）：黄金 3 秒反差暴击「你指甲长多少，大陆就漂多少 · 约 2.5 厘米/年」
+  // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_hook = function (p, t) {
-    ks2Bg(p);
-    var prog = easeOutCubic(seg(p, 0.06, 0.70));
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, prog, KS2.gold, 4.2);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, prog, KS2.gold, 4.2);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, prog, KS2.cyan, 3.2, [10, 7]);
+    s2ColdMapBg(p, t, p < 0.54 ? 0.44 : 0.26);
+    var prog = easeOutCubic(seg(p, 0.04, 0.85));
+    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, prog, MH_COL.gold, 4.0);
+    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, prog, MH_COL.gold, 4.0);
+    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, prog, MH_COL.cyan, 3.4, [10, 7]);
 
-    // 岩芯筒特写稳锚画面中左，随口播从大西洋底缓缓提起定格
-    var lift = easeOutCubic(seg(p, 0.04, 0.56));
-    var coreX = Math.round(W * 0.47), coreY = Math.round(lerp(610, 515, lift));
-    dsdpCoreBarrel(coreX, coreY, 1.18, { highlightBase: ease(seg(p, 0.42, 0.82)) });
+    // 前 3.4 秒居中强聚焦双卡暴击（占屏 78%）
+    var p1A = 1 - ease(seg(p, 0.56, 0.68));
+    if (p1A > 0.02) {
+      ctx.save(); ctx.globalAlpha = p1A;
+      var topW = 700, topX = Math.round((W - topW) / 2);
+      kolaFrostedPanel(topX, 118, topW, 66, { mode: "dark", alpha: 0.74, blur: 10, radius: 12, accentCol: MH_COL.gold, sideBar: "top" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 30px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("你指甲长多少，大陆就漂多少", W / 2, 152);
 
-    ks2Callout({ x: coreX + 36, y: coreY - 95 }, 1170, 255, "大陆，真的会漂移吗？", "一根从大西洋底拔出的岩芯", KS2.gold, ease(seg(p, 0.12, 0.30)));
-    ks2DepthHud({ label: "异常物 · 深海岩芯", value: "南大西洋", sub: "金线已证实 · 青线水下推测", progress01: prog * 0.15, accent: KS2.gold });
-    dsdpChrome();
-  };
+      var cw = 700, ch = 415, gap = 56;
+      var xL = Math.round((W - (cw * 2 + gap)) / 2), xR = xL + cw + gap, cy = 248;
 
-  // 镜2：8.59-17.43s · 拉远交代 · 1912 魏格纳发现南美与非洲海岸拼图+化石对位
-  DRAW.dsdp_s2_wegener_1912 = function (p, t) {
-    ks2Bg(p);
-    var pSA = DSDP_GEO.SA_COAST.map(function (ll) { return mapProject(ll); });
-    var pAF = DSDP_GEO.AF_COAST.map(function (ll) { return mapProject(ll); });
-    var pull = easeOutCubic(seg(p, 0.16, 0.72));
-
-    // 原海岸轮廓细虚线 + 向中线靠拢的金色拼合虚影轮廓
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, 1.0, KS2.gold, 4.0);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, 1.0, KS2.gold, 4.0);
-    ctx.save();
-    var shift = 115 * pull;
-    ctx.globalAlpha = 0.72 * pull;
-    [ [pSA, shift], [pAF, -shift] ].forEach(function (pair) {
-      var arr = pair[0], dx = pair[1];
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.4; ctx.setLineDash([8, 6]);
-      ctx.beginPath(); arr.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x + dx, q.y); else ctx.lineTo(q.x + dx, q.y); }); ctx.stroke();
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 3.2;
-      ctx.beginPath(); arr.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x + dx, q.y); else ctx.lineTo(q.x + dx, q.y); }); ctx.stroke();
-      ctx.setLineDash([]);
-    });
-    // 跨海化石对位连线（2 条细金虚线）
-    var fa = ease(seg(p, 0.48, 0.76));
-    if (fa > 0.02) {
-      ctx.globalAlpha = fa;
-      [[[-41.0, -22.9], [14.5, -23.0]], [[-48.5, -27.5], [16.5, -28.8]]].forEach(function (pair) {
-        var a = mapProject(pair[0]), b = mapProject(pair[1]);
-        ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.8; ctx.setLineDash([7, 5]);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.setLineDash([]);
-      });
-    }
-    ctx.restore();
-
-    var midPt = mapProject([-14.0, -22.0]);
-    ks2Callout(midPt, 1185, 270, "1912 拼图", "南美东岸与非洲西岸轮廓及化石对位", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "证据点 01", value: "魏格纳假说", sub: "海岸拼合 + 跨洋化石吻合", progress01: 0.12, accent: KS2.gold });
-    dsdpChrome();
-  };
-
-  // 镜3：17.43-24.96s · 推近看细节 · 推力在哪？没有机制被学界晾了几十年
-  DRAW.dsdp_s2_no_mechanism = function (p, t) {
-    ks2Bg(p);
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, 1.0, KS2.gold, 3.6);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, 1.0, KS2.gold, 3.6);
-    var cMid = mapProject([-14.0, -23.0]);
-    var push = easeOutCubic(seg(p, 0.14, 0.65));
-
-    // 青色推测箭头从洋中向两岸推，但在中途被阻力横杠截停
-    ctx.save();
-    [-1, 1].forEach(function (dir) {
-      var x0 = cMid.x + dir * 24;
-      var x1 = cMid.x + dir * lerp(36, 210, push);
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.4; ctx.setLineDash([12, 8]);
-      ctx.beginPath(); ctx.moveTo(x0, cMid.y); ctx.lineTo(x1, cMid.y); ctx.stroke();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 4.0; ctx.stroke();
-      ctx.setLineDash([]);
-      // 截停竖杠
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.4;
-      ctx.beginPath(); ctx.moveTo(x1, cMid.y - 28); ctx.lineTo(x1, cMid.y + 28); ctx.stroke();
-      ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.6; ctx.stroke();
-    });
-    aralHaloText("？", cMid.x, cMid.y - 6, "900 58px " + FONT, KS2.cyan, "center", "middle", 8.0, KS2.halo);
-    ctx.restore();
-
-    ks2Callout(cMid, 1185, 310, "推力在哪？", "说不清驱动机制 · 被学界搁置数十年", KS2.cyan, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "关键约束", value: "缺少机制", sub: "青线：尚无证实动力来源", progress01: 0.18, accent: KS2.cyan });
-    dsdpChrome();
-  };
-
-  // 镜4（探针2）：24.96-31.92s · 沿路线平移跟随 · 洋中脊两侧磁条带青线左右对称生长
-  DRAW.dsdp_s2_mag_stripes = function (p, t) {
-    ks2Bg(p);
-    var grow = easeOutCubic(seg(p, 0.08, 0.78));
-    var ridgePts = DSDP_GEO.MID_RIDGE.map(function (ll) { return mapProject(ll); });
-
-    // 洋中脊两侧对称磁极性条带（青线水下推测色 + 暖白描边，随旁白由内向外逐对亮起）
-    var offsets = [34, 72, 114, 160, 212];
-    ctx.save();
-    offsets.forEach(function (off, idx) {
-      var a = ease(seg(grow, idx * 0.15, idx * 0.15 + 0.35));
-      if (a <= 0.02) return;
-      ctx.globalAlpha = a;
-      [-1, 1].forEach(function (dir) {
-        var col = idx % 2 === 0 ? KS2.cyan : KS2.blue;
-        var lw = idx % 2 === 0 ? 7.0 : 4.2;
-        ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = lw + 3.8; ctx.lineCap = "round";
-        ctx.beginPath();
-        ridgePts.forEach(function (q, i) {
-          if (i === 0) ctx.moveTo(q.x + dir * off, q.y); else ctx.lineTo(q.x + dir * off, q.y);
-        });
-        ctx.stroke();
-        ctx.strokeStyle = col; ctx.lineWidth = lw;
-        ctx.stroke();
-      });
-    });
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1.0, KS2.crimson, 4.4);
-
-    var mid = ridgePts[2];
-    ks2Callout(mid, 1185, 315, "磁条带对称", "洋中脊两侧如一盘拉开的磁带（示意）", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "证据点 02", value: "海底磁异常", sub: "洋中脊两侧镜像对称", progress01: 0.28, accent: KS2.cyan });
-    dsdpChrome();
-  };
-
-  // 镜5：31.92-40.71s · 正俯视特写 · 1963 机制剖面叠地图（新地壳诞生→锁磁→双向推开）
-  DRAW.dsdp_s2_ridge_1963 = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), yRidge = 490, yBase = 720;
-    var spread = easeOutCubic(seg(p, 0.10, 0.80));
-
-    ctx.save();
-    // 软羽化地幔上涌剖面（直接叠在卫星海脊上，无硬切白卡）
-    var mg = ctx.createRadialGradient(cx, yBase - 40, 20, cx, yBase - 40, 260);
-    mg.addColorStop(0, "rgba(185,28,28,0.68)");
-    mg.addColorStop(0.55, "rgba(180,83,9,0.34)");
-    mg.addColorStop(1, "rgba(180,83,9,0)");
-    ctx.fillStyle = mg;
-    ctx.beginPath(); ctx.ellipse(cx, yBase - 40, 270, 125, 0, 0, 7); ctx.fill();
-
-    // 岩浆上涌箭头
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.0; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(cx, yBase); ctx.lineTo(cx, yRidge + 16); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 4.6; ctx.stroke();
-
-    // 两侧对称拉开的青色新地壳条块
-    for (var k = 0; k < 4; k++) {
-      var dist = 30 + k * 76 + spread * 44;
-      [-1, 1].forEach(function (dir) {
-        var bx = cx + dir * dist - (dir > 0 ? 0 : 54);
-        ctx.fillStyle = k % 2 === 0 ? "rgba(12,94,116,0.78)" : "rgba(3,105,161,0.62)";
-        ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 2.4;
-        ctx.fillRect(bx, yRidge - 24, 54, 48); ctx.strokeRect(bx, yRidge - 24, 54, 48);
-        // 磁极小箭头（正/反交替）
-        var mx = bx + 27, my = yRidge;
-        ctx.strokeStyle = "#F8FAFC"; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(mx, my + (k % 2 === 0 ? 12 : -12)); ctx.lineTo(mx, my + (k % 2 === 0 ? -12 : 12)); ctx.stroke();
-      });
-    }
-    // 双向外推青色箭头
-    [-1, 1].forEach(function (dir) {
-      var x0 = cx + dir * 48, x1 = cx + dir * 355;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.4;
-      ctx.beginPath(); ctx.moveTo(x0, yRidge - 56); ctx.lineTo(x1, yRidge - 56); ctx.stroke();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.4; ctx.stroke();
-    });
-    aralHaloText("注：洋中脊扩张剖面示意", 210, yBase + 66, "800 16px " + FONT, KS2.ink, "left", "middle", 6.0, KS2.halo);
-    ctx.restore();
-
-    ks2Callout({ x: cx, y: yRidge }, 1180, 260, "新地壳诞生", "1963 假说：冷却锁住磁场，再推向两边", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "扩张假说", value: "双向推开", sub: "青线：尚待下钻实测验证", progress01: 0.34, accent: KS2.cyan });
-    dsdpChrome();
-  };
-
-  // 镜6：40.71-56.25s · 拉远交代 · 可证伪预测：越远越老？一排待钻点位亮起
-  DRAW.dsdp_s2_predict_chain = function (p, t) {
-    ks2Bg(p);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1.0, KS2.crimson, 3.6, [10, 7]);
-    var pts = DSDP_GEO.LEG3_STATIONS.map(function (st) { return mapProject(st.ll); });
-    var prog = easeOutCubic(seg(p, 0.12, 0.78));
-
-    // 青线预测横剖面连线 + 一排待钻点位亮起（不求一口最深，只求一排孔成证据链）
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.4; ctx.setLineDash([12, 8]);
-    ctx.beginPath(); pts.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); }); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 4.0; ctx.stroke();
-    ctx.setLineDash([]);
-
-    var nLit = Math.max(1, Math.ceil(prog * pts.length));
-    for (var i = 0; i < nLit; i++) {
-      var pt = pts[i];
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 11.5, 0, 7); ctx.fill();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.2; ctx.stroke();
-      aralHaloText("?", pt.x, pt.y - 26, "900 20px Consolas,monospace", KS2.cyan, "center", "middle", 5.5, KS2.halo);
-    }
-    ctx.restore();
-
-    ks2Callout(pts[4], 1160, 260, "越远越老？", "不求一口最深 · 一排孔排成证据链", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "可证伪预测", value: "待钻证据链", sub: "青线：横穿洋中脊一排站位", progress01: 0.40, accent: KS2.cyan });
-    dsdpChrome();
-  };
-
-  // 镜7（探针3）：56.25-63.66s · 沿路线平移跟随 · 1968 格洛玛挑战者号横穿洋中脊，金线随站位生长
-  DRAW.dsdp_s2_leg3_1968 = function (p, t) {
-    ks2Bg(p);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1.0, KS2.crimson, 3.4, [10, 7]);
-    // 航线由西向东横穿南大西洋中脊，画面严格遵循左→右横向展开
-    var route = DSDP_GEO.LEG3_STATIONS.slice();
-    var pts = route.map(function (s) { return mapProject(s.ll); });
-    var prog = easeOutCubic(seg(p, 0.06, 0.82));
-    var totalSeg = pts.length - 1;
-    var exact = prog * totalSeg, full = Math.floor(exact), frac = exact - full;
-    var curX = full < totalSeg ? lerp(pts[full].x, pts[full + 1].x, frac) : pts[totalSeg].x;
-    var curY = full < totalSeg ? lerp(pts[full].y, pts[full + 1].y, frac) : pts[totalSeg].y;
-
-    ctx.save();
-    // 已钻站位金色实线
-    var drawGold = function (col, lw) {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-      for (var i = 1; i <= full && i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.lineTo(curX, curY); ctx.stroke();
-    };
-    drawGold(KS2.lineHalo, 10.0);
-    drawGold(KS2.gold, 5.0);
-    for (var j = 0; j <= Math.min(full, pts.length - 1); j++) {
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pts[j].x, pts[j].y, 10.5, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pts[j].x, pts[j].y, 6.5, 0, 7); ctx.fill();
-    }
-    ctx.restore();
-
-    // 钻探船载体（复用写实钻探船小模型）
-    mhShipProfile(curX, curY - 12, 0.56, { thrusterPulse: true, t: t });
-
-    ks2Callout({ x: curX, y: curY }, 1170, 275, "1968 下钻", "格洛玛·挑战者号 Leg 3 横穿洋中脊", KS2.gold, ease(seg(p, 0.06, 0.22)));
-    ks2DepthHud({ label: "南大西洋取芯", value: (Math.min(8, full + 1)) + " / 8 站", sub: "金线：已钻站位实测点", progress01: prog, accent: KS2.gold });
-    dsdpChrome();
-  };
-
-  // 镜8（探针4）：63.66-71.40s · 推近看细节 · 真实影像一插（南大西洋岩芯实拍 AWI + 化石层高亮）
-  DRAW.dsdp_s2_core_fossil = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.55), cy = 505;
-    // 左侧真实影像一插：南大西洋真实深海沉积岩芯照片（明确来源标注）
-    var pa = ease(seg(p, 0.03, 0.16));
-    if (pa > 0.02 && DSDP_CORE_IMG) {
-      var px = 112, py = 240, pw = 470, ph = Math.round(pw * (DSDP_CORE_IMG.height / DSDP_CORE_IMG.width));
-      ctx.save(); ctx.globalAlpha = pa;
-      ctx.fillStyle = "rgba(11,25,44,0.88)";
-      ctx.fillRect(px - 6, py - 6, pw + 12, ph + 46);
-      ctx.drawImage(DSDP_CORE_IMG, px, py, pw, ph);
-      // 最底层沉积物高亮框（对应“最底层沉积物里的微体化石”）
-      var ba = ease(seg(p, 0.32, 0.58));
-      if (ba > 0.02) {
-        ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 3.6;
-        ctx.strokeRect(px + 6, py + ph - 58, pw - 12, 50);
-        ctx.fillStyle = "rgba(251,191,36,0.22)";
-        ctx.fillRect(px + 6, py + ph - 58, pw - 12, 50);
-      }
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.4;
-      ctx.strokeRect(px - 6, py - 6, pw + 12, ph + 46);
-      ctx.font = "700 15px " + FONT; ctx.fillStyle = "#F8FAFC";
+      // 左卡：大西洋每年变宽约 2.5 厘米
+      var valNow = lerp(0, 2.5, easeOutCubic(seg(p, 0.06, 0.42)));
+      kolaFrostedPanel(xL, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.22 });
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.fillText("实拍：南大西洋岩芯（AWI · H. Grobe · CC BY 3.0）", px + 4, py + ph + 20);
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = MH_COL.gold;
+      ctx.fillText("南大西洋扩张实测速率", xL + 42, cy + 54);
+      ctx.font = "900 84px " + FONT; ctx.fillStyle = "#FDE047";
+      ctx.fillText("约 " + valNow.toFixed(1) + " 厘米", xL + 42, cy + 164);
+      ctx.font = "900 34px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText("每年变宽（≈ 指甲生长速度）", xL + 42, cy + 236);
+      // 双向扩张标尺动画条
+      var bx = xL + 42, by = cy + 308, bw = cw - 84;
+      ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.beginPath(); ctx.roundRect(bx, by, bw, 28, 6); ctx.fill();
+      var halfFill = Math.round((bw * 0.46) * easeOutCubic(seg(p, 0.08, 0.48)));
+      ctx.fillStyle = MH_COL.gold;
+      ctx.beginPath(); ctx.roundRect(bx + bw / 2 - halfFill, by, halfFill * 2, 28, 6); ctx.fill();
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = "#FEF08A";
+      ctx.fillText("← 南美洲西移                 非洲东移 →", bx + 20, by + 56);
+
+      // 右卡：翻案铁证（海底一根石头芯）
+      kolaFrostedPanel(xR, cy, cw, ch, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = MH_COL.cyan;
+      ctx.fillText("被嘲笑几十年的假说如何翻案？", xR + 42, cy + 54);
+      ctx.font = "900 54px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("靠海底一根石头芯", xR + 42, cy + 160);
+      ctx.font = "800 24px " + FONT; ctx.fillStyle = "#BAE6FD";
+      ctx.fillText("1968 格洛玛·挑战者号 · 南大西洋实钻", xR + 42, cy + 232);
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText("把「大陆漂移」从拼图猜想变成铁板实测", xR + 42, cy + 318);
       ctx.restore();
     }
 
-    // 中央写实岩芯筒 + 底层微体化石科研线稿局部放大
-    dsdpCoreBarrel(cx, cy, 1.08, { highlightBase: ease(seg(p, 0.24, 0.60)) });
-    var fa = ease(seg(p, 0.34, 0.58));
-    if (fa > 0.02) {
-      var fx = cx + 165, fy = cy + 125;
-      ctx.save(); ctx.globalAlpha = fa;
-      ctx.fillStyle = KS2.hudBg; ctx.beginPath(); ctx.arc(fx, fy, 52, 0, 7); ctx.fill();
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.2; ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.4; ctx.stroke();
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.0; ctx.beginPath();
-      for (var i = 0; i <= 64; i++) {
-        var th = (i / 64) * Math.PI * 4.5, rr = 3 + i * 0.52;
-        var qx = fx + Math.cos(th) * rr, qy = fy + Math.sin(th) * rr;
-        if (i === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
-      }
-      ctx.stroke();
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.0; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(cx + 34, cy + 125); ctx.lineTo(fx - 52, fy); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.0; ctx.stroke();
-      ctx.setLineDash([]);
+    // 后半程迅速切入南大西洋全图 + 洋中脊双向外移脉冲
+    var p2A = ease(seg(p, 0.58, 0.74));
+    if (p2A > 0.02) {
+      var midPt = mapProject([-14.0, -28.0]);
+      ctx.save(); ctx.globalAlpha = p2A;
+      s2Particles("currents", 420, 200, 1080, 620, t, 22);
+      ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.moveTo(midPt.x - 16, midPt.y); ctx.lineTo(midPt.x - 125, midPt.y);
+      ctx.moveTo(midPt.x + 16, midPt.y); ctx.lineTo(midPt.x + 125, midPt.y); ctx.stroke();
+      mhFrostedCallout(midPt, 1140, 290, "大西洋每年变宽约 2.5 厘米", "洋中脊持续向外扩张", MH_COL.gold, p2A);
       ctx.restore();
     }
 
-    ks2Callout({ x: cx + 32, y: cy + 125 }, 1185, 315, "化石定年龄", "最底层沉积物微体化石：离脊越远越老", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "证据点 03", value: "微体化石", sub: "底界年龄梯度实测", progress01: 0.55, accent: KS2.gold });
     dsdpChrome();
   };
 
-  // 镜9：71.40-79.29s · 拉远交代 · 左右对称·重合（青线磁年龄与金线实测重合，青转金落锤！）
-  DRAW.dsdp_s2_symmetry_match = function (p, t) {
-    ks2Bg(p);
-    var ridgePt = mapProject([-14.1, -28.0]);
-    var pts = DSDP_GEO.LEG3_STATIONS.map(function (st) {
-      var q = mapProject(st.ll);
-      return { x: q.x, y: q.y, age: st.age };
+  // ----------------------------------------------------------------------------
+  // 镜4（2_1 · 00:17.1-00:23.9）：1912 魏格纳拼图（冷底高对比海岸线 + 跨洋化石对应连线 + 右侧简报卡）
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_wegener_1912 = function (p, t) {
+    s2ColdMapBg(p, t, 0.24);
+    var u = easeOutCubic(seg(p, 0.06, 0.72));
+    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, u, MH_COL.cyan, 4.8);
+    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, u, MH_COL.cyan, 4.8);
+
+    // 3 组跨南大西洋古生物化石对应连线
+    var pairs = [
+      [[-36.5, -9.5], [10.0, -1.5]],
+      [[-40.5, -21.0], [13.2, -12.5]],
+      [[-51.5, -31.5], [16.8, -26.5]]
+    ];
+    var lp = easeOutCubic(seg(p, 0.24, 0.80));
+    ctx.save();
+    pairs.forEach(function (pr, idx) {
+      var a = mapProject(pr[0]), b = mapProject(pr[1]);
+      var ex = lerp(a.x, b.x, lp), ey = lerp(a.y, b.y, lp);
+      ctx.strokeStyle = "rgba(6,13,26,0.65)"; ctx.lineWidth = 6.2; ctx.setLineDash([10, 7]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = idx === 1 ? MH_COL.gold : MH_COL.cyan; ctx.lineWidth = 2.8;
+      ctx.stroke(); ctx.setLineDash([]);
+      [a, b].forEach(function (pt) {
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 8, 0, 7); ctx.fill();
+        ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.8, 0, 7); ctx.fill();
+      });
     });
-    // 实测化石年龄 V 形对称剖面直接长在地图上方（距洋中脊越远越老），青色磁年龄预测线与金色实测重合
-    var baseY = 580;
-    var mergeP = easeOutCubic(seg(p, 0.18, 0.72));
-    var curvePts = pts.map(function (q) { return { x: q.x, y: baseY - q.age * 3.8, age: q.age }; });
+    ctx.restore();
+
+    mhFrostedCallout(mapProject([-14.0, -16.0]), 1140, 210, "1912 · 魏格纳大陆漂移说", "南美与非洲海岸线严丝合缝 · 化石也对得上", MH_COL.cyan, ease(seg(p, 0.12, 0.34)));
+    mhFrostedHud({ label: "证据起点 · 1912", value: "海岸拼图", sub: "但还拿不出推动大陆的物理机制", progress01: u, accent: MH_COL.cyan });
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜5（2_2 · 00:23.9-00:30.7）：缺少机制（半合青线轮廓 + 缺失推力警示）
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_no_mechanism = function (p, t) {
+    s2ColdMapBg(p, t, 0.34);
+    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, 1, MH_COL.cyan, 3.6, [10, 7]);
+    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, 1, MH_COL.cyan, 3.6, [10, 7]);
+
+    var wx = 420, wy = 240, ww = 1080, wh = 460;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.24 });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 20px Consolas,monospace"; ctx.fillStyle = MH_COL.red;
+    ctx.fillText("MECHANISM MISSING · 1912–1950s", W / 2, wy + 52);
+    ctx.font = "900 46px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("说不清什么力量推动大陆", W / 2, wy + 138);
+    ctx.font = "800 26px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("没有动力机制 · 拼图被学界晾了几十年", W / 2, wy + 210);
+    // 中央消散的虚线推力箭头 + 大问号
+    var fade = 0.35 + 0.45 * Math.abs(Math.sin(t * 2.0));
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 3.6; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(W / 2 - 220, wy + 335); ctx.lineTo(W / 2 - 75, wy + 335);
+    ctx.moveTo(W / 2 + 75, wy + 335); ctx.lineTo(W / 2 + 220, wy + 335); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.font = "900 68px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("？", W / 2, wy + 338);
+    ctx.restore();
+
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜6（2_3 · 00:30.7-00:37.6）& 镜11（4_1 · 01:10.2-01:25.3）：
+  // 占屏 76% 宽幅深海磁条带对称剖面（岩浆涌升粒子 + 黑白正反磁性条形码镜像展开！）
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_mag_stripes = function (p, t) {
+    s2ColdMapBg(p, t, 0.40);
+    var ww = 1480, wh = 735, wx = Math.round((W - ww) / 2), wy = 122;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.24 });
 
     ctx.save();
-    // 垂直中脊参考线
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.0; ctx.setLineDash([8, 6]);
-    ctx.beginPath(); ctx.moveTo(ridgePt.x, 260); ctx.lineTo(ridgePt.x, 760); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("海底磁性条带 · 像一盘从洋中脊拉开的对称磁带", wx + 28, wy + 38);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("正向磁场（金亮） / 反向磁场（深蓝）镜像对称", wx + ww - 28, wy + 38);
+    ctx.restore();
+
+    var ix = wx + 24, iy = wy + 70, iw = ww - 48, ih = wh - 94;
+    var midX = Math.round(ix + iw * 0.50);
+    var ySea = iy + 64, yCrustTop = iy + 220, yCrustBot = iy + 455;
+
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 10); ctx.clip();
+    // 深海海水层
+    var seaG = ctx.createLinearGradient(0, iy, 0, yCrustTop);
+    seaG.addColorStop(0, "rgba(10,32,56,0.75)"); seaG.addColorStop(1, "rgba(8,47,73,0.88)");
+    ctx.fillStyle = seaG; ctx.fillRect(ix, iy, iw, yCrustTop - iy);
+    // 底部炽热地幔
+    var manG = ctx.createLinearGradient(0, yCrustBot, 0, iy + ih);
+    manG.addColorStop(0, "#B91C1C"); manG.addColorStop(1, "#EA580C");
+    ctx.fillStyle = manG; ctx.fillRect(ix, yCrustBot, iw, iy + ih - yCrustBot);
+
+    // 镜像对称磁性条带（随时间自洋中脊向两侧同步平推展开！）
+    var spread = easeOutCubic(seg(p, 0.04, 0.85));
+    var stripeW = 58;
+    var nBands = 11;
+    var drift = (t * 22) % (stripeW * 2);
+    for (var s = 0; s < nBands; s++) {
+      var dist0 = s * stripeW * spread;
+      var bw = stripeW * spread;
+      var isNormal = (s % 2 === 0);
+      var col = isNormal ? "rgba(253,224,71,0.82)" : "rgba(15,35,62,0.92)";
+      var strokeC = isNormal ? "rgba(254,240,138,0.9)" : "rgba(103,232,249,0.45)";
+      // 左侧条带
+      ctx.fillStyle = col; ctx.fillRect(midX - dist0 - bw, yCrustTop, bw, yCrustBot - yCrustTop);
+      ctx.strokeStyle = strokeC; ctx.lineWidth = 1.2; ctx.strokeRect(midX - dist0 - bw, yCrustTop, bw, yCrustBot - yCrustTop);
+      // 右侧对称镜像条带
+      ctx.fillStyle = col; ctx.fillRect(midX + dist0, yCrustTop, bw, yCrustBot - yCrustTop);
+      ctx.strokeRect(midX + dist0, yCrustTop, bw, yCrustBot - yCrustTop);
+
+      // 磁极小箭头（N↑ / S↓）
+      if (bw > 28 && s < 7) {
+        ctx.font = "900 18px Consolas,monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = isNormal ? "#0F172A" : "#67E8F9";
+        var sym = isNormal ? "N↑" : "S↓";
+        ctx.fillText(sym, midX - dist0 - bw * 0.5, (yCrustTop + yCrustBot) * 0.5);
+        ctx.fillText(sym, midX + dist0 + bw * 0.5, (yCrustTop + yCrustBot) * 0.5);
+      }
+    }
+
+    // 中央洋中脊火山岩浆上涌口 + 炽热岩浆粒子
+    var plumeG = ctx.createRadialGradient(midX, yCrustBot, 10, midX, yCrustTop + 40, 140);
+    plumeG.addColorStop(0, "rgba(253,224,71,0.95)");
+    plumeG.addColorStop(0.45, "rgba(239,68,68,0.85)");
+    plumeG.addColorStop(1, "rgba(239,68,68,0)");
+    ctx.fillStyle = plumeG;
+    ctx.beginPath(); ctx.moveTo(midX - 54, yCrustBot + 20); ctx.lineTo(midX - 18, yCrustTop - 16);
+    ctx.lineTo(midX + 18, yCrustTop - 16); ctx.lineTo(midX + 54, yCrustBot + 20); ctx.closePath(); ctx.fill();
+    s2Particles("magma", midX - 110, yCrustTop - 20, 220, yCrustBot - yCrustTop + 60, t, 26);
+    s2Particles("bubbles", ix, iy, iw, yCrustTop - iy, t, 22);
+
+    // 两侧扩张粗箭头
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 4.0;
+    ctx.beginPath(); ctx.moveTo(midX - 55, yCrustTop - 48); ctx.lineTo(midX - 240, yCrustTop - 48);
+    ctx.moveTo(midX + 55, yCrustTop - 48); ctx.lineTo(midX + 240, yCrustTop - 48); ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.moveTo(midX - 256, yCrustTop - 48); ctx.lineTo(midX - 234, yCrustTop - 58); ctx.lineTo(midX - 234, yCrustTop - 38); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(midX + 256, yCrustTop - 48); ctx.lineTo(midX + 234, yCrustTop - 58); ctx.lineTo(midX + 234, yCrustTop - 38); ctx.closePath(); ctx.fill();
+
+    mhTagPill("洋中脊裂谷 · 新岩浆上涌冷却", midX, yCrustTop - 94, MH_COL.red, "center");
+    mhTagPill("← 向西推开（左镜像）", midX - 310, yCrustTop - 48, MH_COL.cyan, "right");
+    mhTagPill("向东推开（右镜像）→", midX + 310, yCrustTop - 48, MH_COL.cyan, "left");
+    mhTagPill("炽热软流圈岩浆持续补给", midX, Math.round((yCrustBot + iy + ih) * 0.54), MH_COL.gold, "center");
+    ctx.restore();
+
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜7（2_4 · 00:37.6-00:46.3）：1963 算出新地壳诞生、冷却锁磁场、推向两边
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_ridge_1963 = function (p, t) {
+    DRAW.dsdp_s2_mag_stripes(p, t);
+    mhFrostedHud({ label: "1963 理论突破", value: "Vine–Matthews", sub: "冷却锁住磁场 · 推向洋脊两侧", progress01: easeOutCubic(p), accent: MH_COL.cyan });
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜8/9（3_1/3_2 · 00:46.3-01:02.4）：可检验预测「离洋中脊越远，海底越老」
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_predict_chain = function (p, t) {
+    s2ColdMapBg(p, t, 0.36);
+    var ww = 1460, wh = 700, wx = Math.round((W - ww) / 2), wy = 138;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
+
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("最硬的可检验预测：离洋中脊越远，海底越老", wx + 32, wy + 44);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("只差下钻取芯实测验证", wx + ww - 32, wy + 44);
+
+    // 渐变年龄色带（中脊 0 Ma → 两侧 20 Ma → 40 Ma → 70 Ma）
+    var xL = wx + 70, xR = wx + ww - 70, mid = W / 2, yBar = wy + 340, bh = 88;
+    var gL = ctx.createLinearGradient(mid, 0, xL, 0);
+    gL.addColorStop(0, "#EF4444"); gL.addColorStop(0.35, "#F59E0B"); gL.addColorStop(0.7, "#0EA5E9"); gL.addColorStop(1, "#1E3A8A");
+    ctx.fillStyle = gL; ctx.beginPath(); ctx.roundRect(xL, yBar, mid - xL, bh, [10, 0, 0, 10]); ctx.fill();
+    var gR = ctx.createLinearGradient(mid, 0, xR, 0);
+    gR.addColorStop(0, "#EF4444"); gR.addColorStop(0.35, "#F59E0B"); gR.addColorStop(0.7, "#0EA5E9"); gR.addColorStop(1, "#1E3A8A");
+    ctx.fillStyle = gR; ctx.beginPath(); ctx.roundRect(mid, yBar, xR - mid, bh, [0, 10, 10, 0]); ctx.fill();
+
+    // 洋中脊中心线 + 预测刻度点
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 3.4; ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.moveTo(mid, wy + 115); ctx.lineTo(mid, wy + wh - 65); ctx.stroke();
     ctx.setLineDash([]);
 
-    // 青线预测折线（随 mergeP 退淡转为金线）
-    ctx.globalAlpha = lerp(0.95, 0.25, mergeP);
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 5.0; ctx.setLineDash([10, 7]);
-    ctx.beginPath();
-    curvePts.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x, q.y - 8); else ctx.lineTo(q.x, q.y - 8); });
-    ctx.stroke(); ctx.setLineDash([]);
-
-    // 金线实测折线（青转金落锤！）
-    ctx.globalAlpha = ease(seg(p, 0.10, 0.45));
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.beginPath(); curvePts.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); }); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 5.6; ctx.stroke();
-
-    curvePts.forEach(function (q) {
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(q.x, q.y, 10, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, 7); ctx.fill();
-    });
-    aralHaloText("洋中脊（最年轻）", ridgePt.x, 785, "800 20px " + FONT, KS2.crimsonText, "center", "middle", 6.5, KS2.halo);
-    ctx.restore();
-
-    ks2Callout(curvePts[1], 1165, 250, "左右对称 · 重合", "实测化石年龄 = 磁条带预测 · 青转金", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "实测落锤", value: "海底扩张证实", sub: "从推测青线变为实测金线", progress01: 0.65, accent: KS2.gold, locked: mergeP > 0.7 });
-    dsdpChrome();
-  };
-
-  // 镜10：79.29-88.94s · 拉远交代 · 全球洋壳年龄上限 ≤ 约2亿年，老端沉入海沟
-  DRAW.dsdp_s2_age_200ma = function (p, t) {
-    ks2Bg(p);
-    var prog = easeOutCubic(seg(p, 0.08, 0.78));
-    // 大西洋洋壳年龄渐变色带示意（脊部暗红年轻 → 中部琥珀 → 边缘深青老端沉入海沟）
-    var bands = [
-      { ll: [[-15, -35], [-14, -15], [-28, 0], [-42, 22], [-30, 42]], col: KS2.crimson, w: 8 },
-      { ll: [[-26, -34], [-25, -14], [-38, 2], [-52, 22], [-40, 42]], col: KS2.gold, w: 6 },
-      { ll: [[ -4, -34], [ -3, -14], [-18, 2], [-32, 22], [-20, 42]], col: KS2.gold, w: 6 },
-      { ll: [[-38, -32], [-36, -12], [-48, 4], [-64, 22], [-54, 40]], col: KS2.cyan, w: 5 },
-      { ll: [[  6, -32], [  7, -12], [ -8, 4], [-20, 22], [-10, 40]], col: KS2.cyan, w: 5 }
+    var prog = easeOutCubic(seg(p, 0.10, 0.80));
+    var ticks = [
+      { f: 0.0, txt: "0 Ma（最新）" },
+      { f: 0.30, txt: "~20 Ma" },
+      { f: 0.62, txt: "~45 Ma" },
+      { f: 0.92, txt: "~70 Ma（最老？）" }
     ];
-    bands.forEach(function (b) { dsdpDrawGeoPolyline(b.ll, prog, b.col, b.w); });
+    ticks.forEach(function (tk) {
+      if (tk.f > prog + 0.05) return;
+      [mid - tk.f * (mid - xL), mid + tk.f * (xR - mid)].forEach(function (tx, side) {
+        if (tk.f === 0 && side === 1) return;
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(tx, yBar + bh / 2, 9, 0, 7); ctx.fill();
+        ctx.fillStyle = MH_COL.cyan; ctx.beginPath(); ctx.arc(tx, yBar + bh / 2, 5, 0, 7); ctx.fill();
+        ctx.textAlign = "center"; ctx.font = "900 22px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
+        ctx.fillText(tk.txt, tx, yBar - 28);
+      });
+    });
 
-    // 西缘海沟俯冲回收示意箭头
-    var trPt = mapProject([-66, 20]);
-    ctx.save();
-    aralHaloText("老洋壳沉入海沟", trPt.x - 16, trPt.y + 38, "800 20px " + FONT, KS2.cyan, "right", "middle", 6.5, KS2.halo);
-    aralHaloText("注：全球洋壳年龄色带示意", 120, 815, "800 16px " + FONT, KS2.ink, "left", "middle", 6.0, KS2.halo);
+    // 底部结论双卡
+    mhTagPill("← 魏格纳拼图（无机制：巧合？）", wx + 44, wy + wh - 54, MH_COL.red, "left");
+    mhTagPill("磁条带预测 + 岩芯实测 = 铁证闭环 →", wx + ww - 44, wy + wh - 54, MH_COL.gold, "right");
     ctx.restore();
 
-    ks2Callout(mapProject([-34, 12]), 1170, 275, "≤ 约 2 亿年", "海底不断翻新 · 没有一块老过约 2 亿年", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "证据点 04", value: "洋壳翻新", sub: "老洋壳在俯冲带沉回地幔", progress01: 0.72, accent: KS2.gold });
     dsdpChrome();
   };
 
-  // 镜11：88.94-101.83s · 沿路线平移跟随 · 大西洋每年变宽约 2.5 厘米 + 板块推挤带（地震海啸）
-  DRAW.dsdp_s2_spread_quakes = function (p, t) {
-    ks2Bg(p);
-    var mid = mapProject([-25, -4]);
-    var pW = mapProject([-44, -6]), pE = mapProject([4, -6]);
-    var expand = easeOutCubic(seg(p, 0.08, 0.74));
+  // ----------------------------------------------------------------------------
+  // 镜10（3_3 · 01:02.4-01:10.2）：莫霍没走通换打法「不求一口最深，一排孔排成证据链」
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_reentry_5980 = function (p, t) {
+    s2ColdMapBg(p, t, 0.38);
+    var ww = 1480, wh = 735, wx = Math.round((W - ww) / 2), wy = 122;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 16, accentCol: MH_COL.gold, sideBar: "top" });
 
     ctx.save();
-    // 两岸缓慢外扩金线箭头
-    [pW, pE].forEach(function (pt, idx) {
-      var dir = idx === 0 ? -1 : 1;
-      var x0 = mid.x + dir * 28, x1 = lerp(x0, pt.x, expand);
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.0; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x0, mid.y); ctx.lineTo(x1, mid.y); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 4.6; ctx.stroke();
-      // 箭头尖
-      ctx.beginPath(); ctx.moveTo(x1 - dir * 16, mid.y - 10); ctx.lineTo(x1, mid.y); ctx.lineTo(x1 - dir * 16, mid.y + 10); ctx.stroke();
-    });
-    // 后半段点亮南美西岸安第斯俯冲推挤带（地震海啸源头）
-    var qa = ease(seg(p, 0.48, 0.78));
-    if (qa > 0.02) {
-      ctx.globalAlpha = qa;
-      dsdpDrawGeoPolyline([[-78, 4], [-80, -6], [-76, -15], [-72, -26], [-74, -36]], qa, KS2.crimson, 4.4);
-      var qPt = mapProject([-76, -15]);
-      for (var k = 0; k < 2; k++) {
-        var ph = (t * 0.65 + k * 0.5) % 1;
-        ctx.globalAlpha = qa * (1 - ph) * 0.82;
-        ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(qPt.x, qPt.y, 12 + ph * 54, 0, 7); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("换打法：不求一口钻穿地壳，横向一排孔排成证据链", wx + 28, wy + 38);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("深海钻探计划 DSDP 新战略", wx + ww - 28, wy + 38);
+    ctx.restore();
+
+    var ix = wx + 24, iy = wy + 70, iw = ww - 48, ih = wh - 94;
+    var geo = mhGeoLayers(ix, iy, iw, ih, { seaFrac: 0.20, sedFrac: 0.56, basFrac: 0.70, mohoFrac: 0.88, showRuler: false, showLayerNames: false }, t);
+    s2Particles("bubbles", ix, geo.ySea, iw, geo.ySed - geo.ySea, t, 26);
+
+    // 左侧消散的旧策略：单口深钻莫霍面（灰暗虚线打叉）
+    var oldX = ix + 185;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = MH_COL.red; ctx.lineWidth = 3.2; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(oldX, geo.ySea + 12); ctx.lineTo(oldX, geo.yMoho); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    mhTagPill("旧思路：单孔直穿地幔（叫停）", oldX, geo.ySea - 30, MH_COL.red, "center");
+
+    // 右侧新策略：横向 7 口连续钻孔依次点亮连成金色证据链！
+    var prog = easeOutCubic(seg(p, 0.10, 0.82));
+    var nHoles = 7;
+    var lit = Math.max(1, Math.ceil(prog * nHoles));
+    var x0 = ix + 450, x1 = ix + iw - 90;
+    ctx.save();
+    for (var h = 0; h < nHoles; h++) {
+      var hx = Math.round(lerp(x0, x1, h / (nHoles - 1)));
+      var isLit = h < lit;
+      var hBot = geo.yBas + 24;
+      ctx.strokeStyle = isLit ? MH_COL.gold : "rgba(103,232,249,0.28)";
+      ctx.lineWidth = isLit ? 4.4 : 2.2;
+      ctx.beginPath(); ctx.moveTo(hx, geo.ySea + 8); ctx.lineTo(hx, hBot); ctx.stroke();
+      if (isLit) {
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(hx, hBot, 7.5, 0, 7); ctx.fill();
+        ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(hx, hBot, 4.5, 0, 7); ctx.fill();
       }
-      ctx.globalAlpha = qa;
-      aralHaloText("板块推挤带（地震/海啸源头）", qPt.x + 28, qPt.y + 42, "800 20px " + FONT, KS2.crimsonText, "left", "middle", 6.5, KS2.halo);
+    }
+    // 顶部移动的钻探船 + 连接海底所有取芯点的金色证据链
+    var shipX = lerp(x0, x1, prog);
+    mhShipProfile(shipX, geo.ySea - 4, 0.68, { thrusterPulse: true, t: t });
+    if (lit >= 2) {
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(x0, geo.yBas + 24);
+      ctx.lineTo(lerp(x0, x1, (lit - 1) / (nHoles - 1)), geo.yBas + 24); ctx.stroke();
+    }
+    mhTagPill("新打法：横跨洋中脊一排钻孔 → 完整年龄证据链", Math.round((x0 + x1) * 0.5), geo.yMoho - 34, MH_COL.gold, "center");
+    ctx.restore();
+
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜12（4_2 · 01:25.3-01:33.0）：1968 格洛玛·挑战者号横穿南大西洋洋中脊，一站站下钻
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_leg3_1968 = function (p, t) {
+    s2ColdMapBg(p, t, 0.24);
+    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.6, [12, 7]);
+    var pts = DSDP_GEO.LEG3_SITES.map(function (s) { return { pt: mapProject(s.ll), s: s }; });
+    var prog = easeOutCubic(seg(p, 0.08, 0.84));
+    var nShow = Math.max(1, Math.ceil(prog * pts.length));
+
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (nShow >= 2) {
+      ctx.strokeStyle = "rgba(6,13,26,0.72)"; ctx.lineWidth = 9.0;
+      ctx.beginPath(); ctx.moveTo(pts[0].pt.x, pts[0].pt.y);
+      for (var i = 1; i < nShow; i++) ctx.lineTo(pts[i].pt.x, pts[i].pt.y);
+      ctx.stroke();
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.4;
+      ctx.stroke();
+    }
+    for (var j = 0; j < nShow; j++) {
+      var it = pts[j];
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 9.5, 0, 7); ctx.fill();
+      ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 5.8, 0, 7); ctx.fill();
+      if (j === 0 || j === 3 || j === pts.length - 1) {
+        mhTagPill("站位 " + it.s.name + " · " + it.s.age + " Ma", it.pt.x, it.pt.y + (j === 3 ? 34 : -32), MH_COL.gold, "center");
+      }
     }
     ctx.restore();
 
-    ks2Callout(mid, 1170, 265, "约 2.5 厘米/年", "大西洋仍在变宽 · 与指甲生长速度相近", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "脚下的地图", value: "仍在移动", sub: "板块边界 = 地震与海啸源头", progress01: 0.76, accent: KS2.gold });
+    var curIdx = Math.min(pts.length - 1, nShow - 1);
+    mhShipProfile(pts[curIdx].pt.x, pts[curIdx].pt.y - 16, 0.66, { thrusterPulse: true, t: t });
+
+    mhFrostedCallout(pts[3].pt, 1140, 210, "1968 · 格洛玛·挑战者号", "Leg 3 航次横穿南大西洋洋中脊 · 一站站下钻", MH_COL.gold, ease(seg(p, 0.14, 0.34)));
+    mhFrostedHud({ label: "DSDP 第 3 航次", value: "1968 实钻", sub: "南纬 30° 横穿大西洋中脊", progress01: prog, accent: MH_COL.gold });
     dsdpChrome();
   };
 
-  // 镜12：101.83-110.84s · 拉远交代 · 15年 · 624站位 · 1092孔 · 超97公里岩芯
-  DRAW.dsdp_s2_dsdp_ledger = function (p, t) {
-    ks2Bg(p);
-    var globalSites = [
-      [-90, 24], [-72, 32], [-45, 28], [-32, 48], [-22, 18], [-14, -28], [-38, -24], [8, -22],
-      [56, 12], [68, -16], [88, 6], [108, -12], [116, 16], [142, 34], [156, 14], [168, -24],
-      [-156, 20], [-140, 2], [-118, 28], [-104, 12], [-86, -12], [-128, -32], [18, -38], [42, -26]
+  // ----------------------------------------------------------------------------
+  // 镜3（1_3）& 镜13（4_3 · 01:33.0-01:38.8）：情绪骤停 2 秒档案大图！
+  // 居中大幅 AWI 南大西洋真实岩芯照（contain 保全 + 微弱 Ken Burns 1.00→1.035 防重复帧）+ 右侧真实微体化石显微镜放大镜！
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_core_fossil = function (p, t) {
+    s2ColdMapBg(p, t, 0.48);
+
+    // 左侧大幅高清档案展板（占屏宽 57%）
+    var fx = 84, fy = 116, fw = 1090, fh = 748;
+    s2ArchiveHero(
+      DSDP_CORE_IMG, fx, fy, fw, fh,
+      "实拍：南大西洋洋壳沉积岩芯（AWI · H. Grobe · CC BY 3.0）",
+      "DSDP LEG 3 · CORE ARCHIVE",
+      p, MH_COL.gold
+    );
+
+    // 右侧：写实微体化石显微镜放大镜（复用高质量浮游微体化石与气泡动画，彻底替代简陋小旋涡！）+ 年龄递增卡
+    var rx = fx + fw + 28, rw = W - rx - 72;
+    kolaFrostedPanel(rx, fy, rw, 430, { mode: "dark", alpha: 0.72, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("岩芯最底层微体化石定年", rx + 26, fy + 36);
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("离脊越远，化石越古老", rx + 26, fy + 80);
+    ctx.restore();
+    // 显微放大镜视野（居中于右卡下半区）
+    kolaFossilMagnifier(fx + fw - 40, fy + fh - 160, Math.round(rx + rw * 0.50), fy + 266, 128, t, ease(seg(p, 0.08, 0.32)));
+
+    // 右下年龄实测阶梯卡
+    var c2y = fy + 454, c2h = fy + fh - c2y;
+    kolaFrostedPanel(rx, c2y, rw, c2h, { mode: "dark", alpha: 0.72, blur: 10, radius: 16, accentCol: MH_COL.gold, sideBar: "left" });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("南大西洋实测年龄梯度", rx + 26, c2y + 38);
+    var rows = [
+      ["洋中脊中心", "0–11 Ma（极年轻）", MH_COL.red],
+      ["中脊中段", "24–39 Ma（对称递增）", MH_COL.gold],
+      ["远离洋中脊", "48–67 Ma（显著变老）", MH_COL.cyan]
     ];
-    var prog = easeOutCubic(seg(p, 0.06, 0.80));
+    rows.forEach(function (rwItem, idx) {
+      var ry = c2y + 96 + idx * 62;
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText(rwItem[0], rx + 26, ry);
+      ctx.font = "900 22px " + FONT; ctx.fillStyle = rwItem[2];
+      ctx.fillText(rwItem[1], rx + 168, ry);
+    });
+    ctx.restore();
+
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜15（5_2 · 01:52.7-02:01.6）：全场高潮收藏闭环帧！
+  // 左右两侧岩芯年龄对称重合（青线预测转金线实测）+ 轻震屏砸落大红章「实测证实 · 海底扩张」
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_symmetry_match = function (p, t) {
+    var shk = s2ShakeOffset(p, t, 0.56, 0.22, 7.0);
+    ctx.save();
+    ctx.translate(shk.x, shk.y);
+    s2ColdMapBg(p, t, 0.42);
+
+    var ww = 1500, wh = 735, wx = Math.round((W - ww) / 2), wy = 122;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.26 });
+
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("左右对称重合：海底扩张从推测变成实测", wx + 32, wy + 42);
+    ctx.textAlign = "right";
+    ctx.font = "800 19px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("青线（磁条带预测） ≡ 金线（岩芯实测年龄）", wx + ww - 32, wy + 42);
+
+    // 对称 V 型实测年龄图（横轴：距洋中脊距离 km；纵轴：底层化石年龄 Ma）
+    var gx0 = wx + 86, gx1 = wx + ww - 86, gyTop = wy + 110, gyBot = wy + wh - 110;
+    var midX = Math.round((gx0 + gx1) * 0.5);
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2;
+    for (var g = 0; g <= 4; g++) {
+      var yy = Math.round(lerp(gyBot, gyTop, g / 4));
+      ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke();
+      ctx.textAlign = "right"; ctx.font = "700 16px Consolas,monospace"; ctx.fillStyle = "#94A3B8";
+      ctx.fillText((g * 20) + " Ma", gx0 - 12, yy);
+    }
+    // 洋中脊对称中轴
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.0; ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.moveTo(midX, gyTop); ctx.lineTo(midX, gyBot); ctx.stroke();
+    ctx.setLineDash([]);
+    mhTagPill("洋中脊对称轴（0 Ma）", midX, gyBot + 36, MH_COL.red, "center");
+
+    // 磁条带青色理论预测 V 线
+    ctx.strokeStyle = "rgba(103,232,249,0.55)"; ctx.lineWidth = 5.0; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.moveTo(gx0 + 30, gyTop + 26); ctx.lineTo(midX, gyBot - 12); ctx.lineTo(gx1 - 30, gyTop + 26); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 7 组真实 Leg 3 岩芯实测金点沿对称 V 线逐个落点重合！
+    var pts = [
+      { f: -0.88, age: 67, lbl: "Site 21 · 67Ma" },
+      { f: -0.56, age: 40, lbl: "Site 20 · 40Ma" },
+      { f: -0.26, age: 24, lbl: "Site 19 · 24Ma" },
+      { f: 0.0,   age: 11, lbl: "Site 16 · 11Ma" },
+      { f: 0.26,  age: 24, lbl: "Site 15 · 24Ma" },
+      { f: 0.56,  age: 39, lbl: "Site 14 · 39Ma" },
+      { f: 0.88,  age: 66, lbl: "Site 18 · 66Ma" }
+    ];
+    var prog = easeOutCubic(seg(p, 0.06, 0.54));
+    var coords = pts.map(function (pt) {
+      return {
+        x: Math.round(midX + pt.f * (midX - gx0 - 30)),
+        y: Math.round(lerp(gyBot - 12, gyTop + 26, pt.age / 72)),
+        lbl: pt.lbl
+      };
+    });
+    // 金线连结实测点
+    var nShow = Math.max(1, Math.ceil(prog * coords.length));
+    if (nShow >= 2) {
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 5.4;
+      ctx.beginPath(); ctx.moveTo(coords[0].x, coords[0].y);
+      for (var i = 1; i < nShow; i++) ctx.lineTo(coords[i].x, coords[i].y);
+      ctx.stroke();
+    }
+    for (var j = 0; j < nShow; j++) {
+      var c = coords[j];
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(c.x, c.y, 6.8, 0, 7); ctx.fill();
+      if (j === 0 || j === 2 || j === 4 || j === 6) {
+        ctx.textAlign = "center"; ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = "#FEF08A";
+        ctx.fillText(c.lbl, c.x, c.y - 26);
+      }
+    }
+    ctx.restore();
+
+    if (shk.flash > 0.01) {
+      ctx.fillStyle = "rgba(239,68,68," + shk.flash.toFixed(2) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+    s2ShockStamp(W / 2, wy + 245, "实测证实 · 海底扩张", "MAGNETIC PREDICTION = CORE AGE", p, 0.56, -0.08, "#FF4D6D");
+
+    ctx.restore();
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜16（5_3 · 02:01.6-02:08.9）：大洋地壳没有一块超过约 2 亿年（海底循环翻新）
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_age_200ma = function (p, t) {
+    s2ColdMapBg(p, t, 0.36);
+    var ww = 1460, wh = 680, wx = Math.round((W - ww) / 2), wy = 148;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.18 });
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 30px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("大洋地壳 ≤ 约 2 亿年 · 海底像传送带持续翻新", wx + 32, wy + 46);
+
+    var bx = wx + 64, bw = ww - 128;
+    // 大陆地壳 ~40 亿年 vs 大洋地壳 ≤ 2 亿年 强烈柱状反差
+    var grow = easeOutCubic(seg(p, 0.08, 0.64));
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("大陆古老地壳（最老可达 ~40 亿年）", bx, wy + 145);
+    ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.beginPath(); ctx.roundRect(bx, wy + 175, bw, 56, 10); ctx.fill();
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(bx, wy + 175, Math.round(bw * grow), 56, 10); ctx.fill();
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#F8FAFC"; ctx.fillText("~40 亿年", bx + 24, wy + 204);
+
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("全部大洋地壳（无一超过约 2 亿年 · 仅大陆 1/20！）", bx, wy + 305);
+    ctx.fillStyle = "rgba(103,232,249,0.12)"; ctx.beginPath(); ctx.roundRect(bx, wy + 335, bw, 56, 10); ctx.fill();
+    var ocW = Math.max(110, Math.round(bw * 0.08 * grow));
+    ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.roundRect(bx, wy + 335, ocW, 56, 10); ctx.fill();
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FDE047"; ctx.fillText("≤ 约 2 亿年（海沟俯冲回收）", bx + ocW + 24, wy + 364);
+
+    // 底部传送带循环示意图
+    var cy = wy + 525;
+    s2Particles("currents", bx, cy - 35, bw, 70, t, 20);
+    mhTagPill("洋中脊不断诞生新壳 →", bx, cy, MH_COL.red, "left");
+    mhTagPill("← 旧洋壳在海沟俯冲回地幔", bx + bw, cy, MH_COL.cyan, "right");
+    ctx.restore();
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜2（1_2）& 镜14（5_1）：脚下地面是传送带 · 约 2.5 厘米/年 · 地震是卡住抖一下
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_spread_quakes = function (p, t) {
+    s2ColdMapBg(p, t, 0.34);
+    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.gold, 3.6, [12, 7]);
+    s2Particles("currents", 160, 180, 1600, 700, t, 26);
+
+    var wx = 260, wy = 195, ww = 1400, wh = 560;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.68, blur: 10, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.20 });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 20px Consolas,monospace"; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("TECTONIC CONVEYOR BELT · 2.5 CM / YEAR", W / 2, wy + 52);
+    ctx.font = "900 48px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("脚下地面不是静止舞台，而是慢速传送带", W / 2, wy + 135);
+    ctx.font = "900 62px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("2.5 厘米/年 × 几千万年 = 整片大洋", W / 2, wy + 255);
+    ctx.font = "800 28px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("板块边缘偶尔卡住再猛地错动 → 就是地震与海啸", W / 2, wy + 365);
+    // 震波脉冲圆
+    for (var i = 0; i < 3; i++) {
+      var ph = (t * 0.8 + i * 0.33) % 1;
+      ctx.strokeStyle = "rgba(255,77,109," + (0.75 * (1 - ph)).toFixed(2) + ")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(W / 2, wy + 465, 14 + ph * 95, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = "#FF4D6D"; ctx.beginPath(); ctx.arc(W / 2, wy + 465, 9, 0, 7); ctx.fill();
+    ctx.restore();
+    dsdpChrome();
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜17（6_1 · 02:08.9-02:17.2）：15 年 624 站位 1,092 孔 97 公里岩芯（全球站位网 + 底部大号账单卡）
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_dsdp_ledger = function (p, t) {
+    s2ColdMapBg(p, t, 0.24);
+    var globalSites = [
+      [-91, 25], [-73, 28], [-45, 26], [-24, -12], [-14, -30],
+      [62, 10], [88, -8], [116, 18], [142, 32], [-156, 22], [-105, 14], [-135, -18]
+    ];
+    var prog = easeOutCubic(seg(p, 0.06, 0.78));
     var nShow = Math.max(1, Math.ceil(prog * globalSites.length));
     ctx.save();
     for (var i = 0; i < nShow; i++) {
       var pt = mapProject(globalSites[i]);
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 7.5, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 8.5, 0, 7); ctx.fill();
+      ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.2, 0, 7); ctx.fill();
+      if (i === nShow - 1) {
+        var ph = (t * 0.8) % 1;
+        ctx.strokeStyle = "rgba(103,232,249," + (0.85 * (1 - ph)).toFixed(2) + ")"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 + ph * 34, 0, 7); ctx.stroke();
+      }
     }
     ctx.restore();
 
-    ks2Callout(mapProject([-14, -28]), 1165, 275, "超 97 公里岩芯", "15 年 · 624 站位 · 1,092 孔（DSDP）", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "挑战者号总账", value: "1968–1983", sub: "除北冰洋外遍布全球大洋", progress01: prog, accent: KS2.gold });
-    dsdpChrome();
+    // 底部横向 4 格大号磨砂成绩单（占屏 84%，数字依次滚动点亮）
+    var bw = 1600, bh = 210, bx = Math.round((W - bw) / 2), by = 640;
+    kolaFrostedPanel(bx, by, bw, bh, { mode: "dark", alpha: 0.76, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top" });
+    var cols = [
+      { k: "持续作业", v: Math.round(lerp(0, 15, prog)) + " 年", sub: "1968–1983", col: MH_COL.cyan },
+      { k: "全球钻探站位", v: fmt(Math.round(lerp(0, 624, prog))) + " 个", sub: "覆盖各大洋盆", col: MH_COL.gold },
+      { k: "累计钻孔", v: fmt(Math.round(lerp(0, 1092, prog))) + " 口", sub: "系统性取芯链", col: "#FFFFFF" },
+      { k: "取回岩芯总长", v: Math.round(lerp(0, 97, prog)) + " 公里+", sub: "写进地球史教科书", col: MH_COL.gold }
+    ];
+    ctx.save();
+    var colW = bw / 4;
+    cols.forEach(function (c, idx) {
+      var cx = Math.round(bx + colW * idx + colW * 0.5);
+      if (idx > 0) {
+        ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(bx + colW * idx, by + 34); ctx.lineTo(bx + colW * idx, by + bh - 34); ctx.stroke();
+      }
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = "#CBD5E1"; ctx.fillText(c.k, cx, by + 48);
+      ctx.font = "900 50px " + FONT; ctx.fillStyle = c.col; ctx.fillText(c.v, cx, by + 112);
+      ctx.font = "700 17px " + FONT; ctx.fillStyle = "#94A3B8"; ctx.fillText(c.sub, cx, by + 168);
+    });
+    ctx.restore();
+
+    dsdpChrome("全球大洋 · DSDP 15 年钻探网");
   };
 
-  // 镜13：110.84-126.00s · 沿路线平移跟随 · 1985 乔迪斯决心号接棒，1998 开进南海中国加入
+  // ----------------------------------------------------------------------------
+  // 镜18（6_2 · 02:17.2-02:25.5）：1985 乔迪斯·决心号接棒，1998 开进南海中国加入（真实南海坐标！）
+  // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_scs_1998 = function (p, t) {
-    ks2Bg(p);
+    s2ColdMapBg(p, t, 0.22);
     var pts = DSDP_GEO.SCS_SITES.map(function (ll) { return mapProject(ll); });
-    var prog = easeOutCubic(seg(p, 0.12, 0.80));
-    var totalSeg = pts.length - 1, exact = prog * totalSeg, full = Math.floor(exact), frac = exact - full;
-    var sx = full < totalSeg ? lerp(pts[full].x, pts[full + 1].x, frac) : pts[totalSeg].x;
-    var sy = full < totalSeg ? lerp(pts[full].y, pts[full + 1].y, frac) : pts[totalSeg].y;
-
-    dsdpDrawGeoPolyline(DSDP_GEO.SCS_SITES, prog, KS2.gold, 4.6);
+    var prog = easeOutCubic(seg(p, 0.08, 0.78));
+    var nShow = Math.max(1, Math.ceil(prog * pts.length));
     ctx.save();
-    for (var i = 0; i <= Math.min(full, pts.length - 1); i++) {
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 10, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 6, 0, 7); ctx.fill();
+    if (nShow >= 2) {
+      ctx.strokeStyle = "rgba(6,13,26,0.70)"; ctx.lineWidth = 8.4;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < nShow; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.2; ctx.stroke();
+    }
+    for (var j = 0; j < nShow; j++) {
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pts[j].x, pts[j].y, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pts[j].x, pts[j].y, 5.5, 0, 7); ctx.fill();
     }
     ctx.restore();
-    mhShipProfile(sx, sy - 10, 0.54, { thrusterPulse: true, t: t });
+    mhShipProfile(pts[nShow - 1].x, pts[nShow - 1].y - 16, 0.68, { thrusterPulse: true, t: t });
 
-    ks2Callout(pts[1], 1165, 275, "1998 南海", "乔迪斯·决心号接棒 · 中国正式加入 ODP", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "证据点 05 · 南海", value: "1985 → 1998", sub: "ODP 184 航次 · 国际大洋发现计划", progress01: prog, accent: KS2.gold });
-    dsdpChrome();
+    mhFrostedCallout(pts[0], 1120, 220, "1998 · 决心号开进南海", "1985 乔迪斯·决心号接棒 · 中国正式加入 ODP", MH_COL.gold, ease(seg(p, 0.12, 0.34)));
+    mhFrostedHud({ label: "ODP 184 航次", value: "1998 南海", sub: "中国科学家主导南海首次深海钻探", progress01: prog, accent: MH_COL.gold });
+    dsdpChrome("18.5°N, 115.8°E · 南海 ODP 184");
   };
 
-  // 镜14：126.00-132.93s · 正俯视特写 · 岩芯层理特写叠南海地图，气候账本逐层点亮
+  // ----------------------------------------------------------------------------
+  // 镜19（6_3 · 02:25.5-02:36.8）：南海岩芯读远古气候（占屏 74% 磨砂沉积层气候剖面 + 真实南海坐标！）
+  // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_climate_layers = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.46), cy = 505;
-    var lit = easeOutCubic(seg(p, 0.08, 0.80));
-    dsdpCoreBarrel(cx, cy, 1.24, { climatePulse: true, layerLit: lit, highlightBase: lit });
+    s2ColdMapBg(p, t, 0.36);
+    var ww = 1420, wh = 730, wx = Math.round((W - ww) / 2), wy = 122;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 12, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
 
-    // 右侧直接长在地图上的气候年代读层细标（无白卡）
-    var items = [
-      { dy: -130, txt: "暖期 · 海平面上升", col: KS2.crimsonText, t0: 0.14 },
-      { dy:  -30, txt: "冰期 · 海平面下降", col: KS2.cyan,        t0: 0.32 },
-      { dy:   70, txt: "季风与古海洋温度", col: KS2.goldText,    t0: 0.50 },
-      { dy:  165, txt: "沉积层一层一层可数", col: KS2.ink,       t0: 0.66 }
-    ];
     ctx.save();
-    items.forEach(function (it) {
-      var a = ease(seg(p, it.t0, it.t0 + 0.18));
-      if (a <= 0.02) return;
-      ctx.globalAlpha = a;
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.moveTo(cx + 46, cy + it.dy); ctx.lineTo(cx + 128, cy + it.dy); ctx.stroke();
-      ctx.strokeStyle = it.col; ctx.lineWidth = 2.0; ctx.stroke();
-      aralHaloText(it.txt, cx + 138, cy + it.dy, "900 22px " + FONT, it.col, "left", "middle", 6.8, KS2.halo);
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("深海岩芯里的「远古气候账本」", wx + 32, wy + 40);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("沉积层微体化石 + 氧同位素化学信号", wx + ww - 32, wy + 40);
+    ctx.restore();
+
+    // 左侧放大写实岩芯筒 + 动态气泡
+    var coreX = wx + 220, coreY = wy + 405;
+    s2Particles("bubbles", wx + 40, wy + 90, 360, 600, t, 20);
+    dsdpCoreBarrel(coreX, coreY, 1.42, { height: 390, width: 78, climatePulse: true, layerLit: easeOutCubic(seg(p, 0.08, 0.80)) });
+
+    // 右侧远古海温 & 海平面波动曲线卡片
+    var gx = wx + 430, gy = wy + 96, gw = ww - 470, gh = 590;
+    kolaFrostedPanel(gx, gy, gw, gh, { mode: "dark", alpha: 0.56, blur: 6, radius: 14, accentCol: MH_COL.gold, sideBar: "left" });
+    ctx.save();
+    var cProg = easeOutCubic(seg(p, 0.10, 0.82));
+    var x0 = gx + 54, x1 = gx + gw - 46, yMid = gy + 240;
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2;
+    for (var gi = -2; gi <= 2; gi++) {
+      ctx.beginPath(); ctx.moveTo(x0, yMid + gi * 56); ctx.lineTo(x1, yMid + gi * 56); ctx.stroke();
+    }
+    // 冰期-间冰期古海温/海平面波浪曲线
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    var steps = 60, nEnd = Math.max(2, Math.round(steps * cProg));
+    for (var k = 0; k <= nEnd; k++) {
+      var u = k / steps;
+      var px = lerp(x0, x1, u);
+      var py = yMid - Math.sin(u * Math.PI * 5.2) * 74 - Math.cos(u * Math.PI * 2.1) * 26;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 3 组层级解码指标卡
+    var cards = [
+      { t: "暖期 · 海平面上升", d: "氧同位素偏轻 · 冰川融化", c: MH_COL.red },
+      { t: "冰期 · 海平面下降", d: "微体化石喜冷种爆发", c: MH_COL.cyan },
+      { t: "季风与碳循环", d: "南海百万年气候连续档案", c: MH_COL.gold }
+    ];
+    cards.forEach(function (cd, idx) {
+      var cy = gy + 410 + idx * 54;
+      ctx.fillStyle = cd.c; ctx.fillRect(x0, cy - 12, 5, 24);
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 22px " + FONT; ctx.fillStyle = cd.c; ctx.fillText(cd.t, x0 + 18, cy);
+      ctx.font = "700 19px " + FONT; ctx.fillStyle = "#CBD5E1"; ctx.fillText(cd.d, x0 + 248, cy);
     });
     ctx.restore();
 
-    ks2Callout({ x: cx - 38, y: cy - 110 }, 1185, 255, "气候账本", "远古温度与海平面封存在沉积层里", KS2.gold, ease(seg(p, 0.12, 0.30)));
-    ks2DepthHud({ label: "证据点 06", value: "古气候记录", sub: "南海沉积层逐层可读", progress01: lit, accent: KS2.gold });
-    dsdpChrome();
+    dsdpChrome("18.5°N, 115.8°E · 南海 ODP 184");
   };
 
-  // 镜15（探针5）：132.93-148.91s · 推近看细节 · 约束可视化（船面稳住 + 几千米青线钻杆找回海底原孔）
-  DRAW.dsdp_s2_reentry_5980 = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.47), ySea = 250, yBed = 655, yBot = 845;
-    // 海底重返漏斗锥（Re-entry Cone）+ 声呐引导细波
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.4; ctx.setLineDash([10, 7]);
-    ctx.beginPath(); ctx.moveTo(220, yBed); ctx.lineTo(1660, yBed); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.setLineDash([]);
+  // ----------------------------------------------------------------------------
+  // 兼容旧组件名：retire_2024 / total_400km
+  // ----------------------------------------------------------------------------
+  DRAW.dsdp_s2_retire_2024 = function (p, t) { DRAW.dsdp_s2_closing_loop(p, t); };
+  DRAW.dsdp_s2_total_400km = function (p, t) { DRAW.dsdp_s2_dsdp_ledger(p, t); };
 
-    // 重返漏斗锥金属剖面
-    ctx.fillStyle = KS2.lineHalo;
-    ctx.beginPath(); ctx.moveTo(cx - 34, yBed - 22); ctx.lineTo(cx + 34, yBed - 22); ctx.lineTo(cx + 10, yBed + 6); ctx.lineTo(cx - 10, yBed + 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#334155"; ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(cx - 30, yBed - 20); ctx.lineTo(cx + 30, yBed - 20); ctx.lineTo(cx + 8, yBed + 4); ctx.lineTo(cx - 8, yBed + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // 声呐导引圈
-    for (var k = 0; k < 2; k++) {
-      var ph = (t * 0.55 + k * 0.5) % 1;
-      ctx.globalAlpha = (1 - ph) * 0.78;
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(cx, yBed - 14, 14 + ph * 64, 0, 7); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    aralHaloText("海底重返漏斗锥", cx - 44, yBed - 18, "800 20px " + FONT, KS2.ink, "right", "middle", 6.5, KS2.halo);
-    ctx.restore();
-
-    // 水上稳船 + 水下数千米青线钻杆精准回插原孔并向海底下钻
-    mhShipProfile(cx, ySea, 0.96, { thrusterPulse: true, t: t });
-    var downP = easeOutCubic(seg(p, 0.12, 0.80));
-    var yTip = lerp(ySea + 120, yBot - 16, downP);
-    // 水中段青线（水下段），进孔后转金线实钻海底以下
-    ctx.save();
-    ctx.lineCap = "round";
-    var yWaterEnd = Math.min(yTip, yBed);
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.4;
-    ctx.beginPath(); ctx.moveTo(cx, ySea + 12); ctx.lineTo(cx, yWaterEnd); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 4.6; ctx.stroke();
-    if (yTip > yBed) {
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.6;
-      ctx.beginPath(); ctx.moveTo(cx, yBed); ctx.lineTo(cx, yTip); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 5.4; ctx.stroke();
-    }
-    ctx.restore();
-    ks2DrillBit(cx, yTip + 4, 1.14, t * 2.0, 0);
-
-    // 唯一标注（5,980 与 2,111 全屏只在此出现一次！）
-    ks2Callout({ x: cx + 18, y: yBed - 12 }, 1165, 430, "5,980 米水深 · 找回原孔", "海底之下最深 2,111 米 · 动力定位+重返锥", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "工程极限", value: "深海重返", sub: "几千米钻杆穿针引线", progress01: downP, accent: KS2.cyan });
-    dsdpChrome();
-  };
-
-  // 镜16：148.91-156.76s · 拉远交代 · 2024 退役 · 运行约 7,200 万美元/年
-  DRAW.dsdp_s2_retire_2024 = function (p, t) {
-    ks2Bg(p);
-    var pA = mapProject([-14, -28]), pB = mapProject([-45, 24]), pPort = mapProject([-80, 26]);
-    dsdpDrawGeoPolyline([[-14, -28], [-32, -8], [-45, 24], [-80, 26]], 1.0, KS2.gold, 4.4);
-    var fade = 1 - ease(seg(p, 0.35, 0.85)) * 0.45;
-    ctx.save(); ctx.globalAlpha = fade;
-    mhShipProfile(pPort.x, pPort.y - 12, 0.68, { t: t });
-    ctx.restore();
-
-    // 终点停航红圈
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 6.2;
-    ctx.beginPath(); ctx.arc(pPort.x, pPort.y, 18, 0, 7); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.restore();
-
-    // 7,200 万美元全屏只在此出现一次！
-    ks2Callout(pPort, 1140, 290, "2024 退役 · 约 7,200 万美元/年", "伙伴出资减少 · 乔迪斯·决心号停航", KS2.crimson, ease(seg(p, 0.12, 0.32)));
-    ks2DepthHud({ label: "账单落点", value: "运行终止", sub: "每一米岩芯都是钱堆出来的", progress01: 1.0, accent: KS2.crimson, locked: true });
-    dsdpChrome();
-  };
-
-  // 镜17：156.76-164.01s · 拉远交代 · 四百多公里岩芯 vs 卫星遥测只看海面
-  DRAW.dsdp_s2_total_400km = function (p, t) {
-    ks2Bg(p);
-    var sites = [
-      [-90, 24], [-68, 30], [-42, 24], [-28, 44], [-18, 12], [-14, -28], [-36, -24], [8, -22],
-      [56, 10], [72, -18], [92, 6], [116, 16], [142, 34], [158, 10], [-156, 20], [-118, 28]
-    ];
-    ctx.save();
-    sites.forEach(function (ll) {
-      var pt = mapProject(ll);
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 7.2, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, 7); ctx.fill();
-    });
-    // 顶部青色卫星扫描弧（只能看海面，读不到海底年龄）
-    var sy = 225;
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4; ctx.setLineDash([10, 8]);
-    ctx.beginPath(); ctx.moveTo(260, sy); ctx.lineTo(1660, sy); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.setLineDash([]);
-    aralHaloText("卫星遥测：只看海面，读不到海底年龄", W / 2, sy - 24, "800 22px " + FONT, KS2.cyan, "center", "middle", 6.8, KS2.halo);
-    ctx.restore();
-
-    dsdpCoreBarrel(Math.round(W * 0.48), 555, 0.96, { highlightBase: 1.0 });
-    ks2Callout({ x: Math.round(W * 0.48) + 34, y: 515 }, 1165, 430, "四百多公里岩芯", "几十年全球深海钻探合计取回", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "总岩芯账本", value: "实测不可替代", sub: "DSDP + ODP + IODP 合计", progress01: 1.0, accent: KS2.gold, locked: true });
-    dsdpChrome();
-  };
-
-  // 镜18（探针6）：164.01-174.10s · 拉远交代 · 闭环帧（南大西洋两岸拼图+洋中脊+站位金线+顶账单+左右站队）
+  // ----------------------------------------------------------------------------
+  // 镜20（7_1 · 02:36.8-02:54.8）：2024 决心号退役 · 每年 7,200 万美元 · 占屏 78% 对称烟熏玻璃「养」/「停」双卡
+  // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_closing_loop = function (p, t) {
-    ks2Bg(p);
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, 1.0, KS2.gold, 3.8);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, 1.0, KS2.gold, 3.8);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1.0, KS2.crimson, 3.6, [10, 7]);
-    var pts = DSDP_GEO.LEG3_STATIONS.map(function (st) { return mapProject(st.ll); });
-    dsdpDrawGeoPolyline(DSDP_GEO.LEG3_STATIONS.map(function (st) { return st.ll; }), 1.0, KS2.gold, 4.6);
-    ctx.save();
-    pts.forEach(function (pt) {
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 9.5, 0, 7); ctx.fill();
-      ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.8, 0, 7); ctx.fill();
-    });
-    ctx.restore();
+    s2ColdMapBg(p, t, 0.34);
+    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.2, [10, 7]);
 
-    // 顶部居中无卡账单句
-    var billA = ease(seg(p, 0.03, 0.14));
-    if (billA > 0.02) {
-      ctx.save(); ctx.globalAlpha = billA;
-      var billStr = "四百多公里岩芯 · 读地球日记还是停船省钱？";
-      ctx.font = "900 36px " + FONT;
-      var lineW = Math.round(ctx.measureText(billStr).width * 0.74);
-      var by = 82;
-      aralHaloText(billStr, W / 2, by + 26, "900 36px " + FONT, KS2.ink, "center", "middle", 8.5, "rgba(252,249,242,0.95)");
-      ctx.fillStyle = KS2.lineHalo;
-      ctx.fillRect(Math.round((W - lineW) / 2) - 2, by + 53, lineW + 4, 6.5);
-      ctx.fillStyle = KS2.gold;
-      ctx.fillRect(Math.round((W - lineW) / 2), by + 54.5, lineW, 3.5);
+    var topA = ease(seg(p, 0.05, 0.20));
+    if (topA > 0.02) {
+      ctx.save(); ctx.globalAlpha = topA;
+      var qTxt = "2024 决心号退役 · 每年 7,200 万美元 · 换作你拍板";
+      ctx.font = "900 34px " + FONT;
+      var qw = Math.round(ctx.measureText(qTxt).width + 88);
+      var qx = Math.round((W - qw) / 2), qy = 116;
+      kolaFrostedPanel(qx, qy, qw, 76, { mode: "dark", alpha: 0.72, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(qTxt, W / 2, qy + 39);
       ctx.restore();
     }
 
-    // 左右站队锚定（去 OPTION 白卡，引线零交叉）
-    var stA = ease(seg(p, 0.22, 0.44));
-    ks2Callout(pts[1], 140, 560, "花大钱养钻探船", "拿一手岩芯 · 读地球的日记", KS2.gold, stA);
-    ks2Callout(pts[6], 1340, 560, "停船省钱靠遥测", "省下高额经费 · 只看海面推测", KS2.cyan, stA);
+    // 占屏 78% 对称深色磨砂烟熏玻璃双卡（严格对齐分镜表：养船还是停船 · 评论只打一字）
+    ep12ChoiceCards({
+      leftAlpha: ease(seg(p, 0.16, 0.32)),
+      rightAlpha: ease(seg(p, 0.24, 0.40)),
+      ctaAlpha: ease(seg(p, 0.34, 0.50)),
+      y: 312,
+      cw: 710,
+      ch: 300,
+      gap: 76,
+      titleFs: 86,
+      leftKicker: "继续下钻读海底",
+      leftTitle: "「养」",
+      leftSub: "每年 7,200 万美元 · 拿一手海底岩芯",
+      rightKicker: "靠卫星遥测省钱",
+      rightTitle: "「停」",
+      rightSub: "省下高额船费 · 但卫星读不到海底年龄",
+      ctaText: "继续「养」船还是「停」船 · 评论只打一字",
+      ctaY: 742
+    });
 
-    ks2DepthHud({ label: "深海钻探闭环", value: "1968–2024", sub: "南大西洋证据链全程一图看全", progress01: 1.0, accent: KS2.gold, locked: true });
     dsdpChrome();
   };
 

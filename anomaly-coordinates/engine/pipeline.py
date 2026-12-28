@@ -682,19 +682,55 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
         fade_in_s = float(cfg.get("bgm_fade_in_s", 0.8))
         fade_out_s = float(cfg.get("bgm_fade_out_s", 0.45))
         fade_st = max(0.0, total_sec - fade_out_s)
-        log(f"[BGM] 统一引擎混音：{bgm_path.name} gain={bgm_gain_db:+.1f}dB fade_out={fade_out_s:.2f}s")
+
+        # 情绪骤停 BGM 留白窗口（如档案大图 2 秒收声呼吸口）
+        hush_wins = cfg.get("bgm_hush_windows") or []
+        hush_expr = ""
+        if hush_wins:
+            conds = "+".join(
+                f"between(t,{float(w['start_s']):.3f},{float(w['end_s']):.3f})"
+                for w in hush_wins
+            )
+            hush_expr = f",volume='if(gt({conds},0),0.08,1.0)':eval=frame"
+
+        # 关键节点程序化短音效（声呐/重击/地震闷响/钻探/电报/发现提示）
+        sfx_cues = cfg.get("sfx_cues") or []
+        sfx_inputs = []
+        sfx_filters = []
+        sfx_labels = []
+        if sfx_cues:
+            from .sfx_synth import ensure_sfx_wav
+            sfx_dir = build_dir / "sfx"
+            for idx, cue in enumerate(sfx_cues):
+                wav_p = ensure_sfx_wav(cue["type"], sfx_dir)
+                in_idx = 2 + idx
+                delay_ms = max(0, int(round(float(cue["at_s"]) * 1000.0)))
+                gain_db = float(cue.get("gain_db", -8.0))
+                lbl = f"sfx{idx}"
+                sfx_inputs.extend(["-i", str(wav_p)])
+                sfx_filters.append(
+                    f"[{in_idx}:a]aformat=sample_rates=44100:channel_layouts=stereo,"
+                    f"volume={gain_db:+.1f}dB,adelay={delay_ms}|{delay_ms}[{lbl}];"
+                )
+                sfx_labels.append(f"[{lbl}]")
+
+        log(f"[BGM] 统一引擎混音：{bgm_path.name} gain={bgm_gain_db:+.1f}dB fade_out={fade_out_s:.2f}s"
+            + (f" sfx={len(sfx_cues)}" if sfx_cues else "")
+            + (f" hush={len(hush_wins)}" if hush_wins else ""))
+        mix_inputs = 2 + len(sfx_labels)
         fc_audio = (
             "[0:a]aformat=sample_rates=44100:channel_layouts=stereo,asplit=2[vo_main][vo_sc];"
             f"[1:a]aloop=loop=-1:size=2e+09,atrim=0:{total_sec:.4f},asetpts=PTS-STARTPTS,"
             f"aformat=sample_rates=44100:channel_layouts=stereo,volume={bgm_gain_db:+.1f}dB,"
             f"afade=t=in:st=0:d={fade_in_s:.2f},"
-            f"afade=t=out:st={fade_st:.4f}:d={fade_out_s:.4f}:curve=qsin[bgm_env];"
+            f"afade=t=out:st={fade_st:.4f}:d={fade_out_s:.4f}:curve=qsin{hush_expr}[bgm_env];"
             "[bgm_env][vo_sc]sidechaincompress=threshold=0.03:ratio=2.8:attack=30:release=320:makeup=1[bgm_duck];"
-            "[vo_main][bgm_duck]amix=inputs=2:duration=longest:normalize=0,"
+            + "".join(sfx_filters)
+            + f"[vo_main][bgm_duck]{''.join(sfx_labels)}amix=inputs={mix_inputs}:duration=longest:normalize=0,"
             "alimiter=limit=0.84:level=disabled,loudnorm=I=-14:TP=-1.0:LRA=7[aout]"
         )
         subprocess.run([FFMPEG, "-y", "-v", "error",
-                        "-i", str(narration), "-i", str(bgm_path),
+                        "-i", str(narration), "-i", str(bgm_path), *sfx_inputs,
                         "-filter_complex", fc_audio, "-map", "[aout]",
                         "-t", f"{total_sec:.4f}", "-ar", "44100", "-ac", "2",
                         "-c:a", "aac", "-b:a", "192k", str(final_audio)], check=True)

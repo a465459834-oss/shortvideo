@@ -5,9 +5,15 @@
   "profile": "landscape_180s",
   "theme": "bright",
   "media_checked": true,
-  "overall_status": "PASS",
+  "overall_status": "BLOCKED",
   "internal_errors": [],
-  "red_failures": [],
+  "red_failures": [
+    {
+      "rule_id": "RED_FRAME_TIMING",
+      "stage": 3,
+      "message": "检测到连续重复帧尖峰 run=89"
+    }
+  ],
   "yellow_warnings": [
     {
       "rule_id": "Y-CV-06",
@@ -19,11 +25,11 @@
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 177.47,
-    "loudness_lufs": -14.14,
+    "duration_s": 178.39,
+    "loudness_lufs": -14.13,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 355
+    "header_edge_violations": 357
   },
   "raw_measurements": {
     "ebur128_parsed": true,
