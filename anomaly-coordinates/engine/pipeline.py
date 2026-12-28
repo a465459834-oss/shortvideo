@@ -64,6 +64,9 @@ def get_snap_scale(cfg: dict) -> float:
 
 
 def shot_needs_map(shot: dict) -> bool:
+    comp = str(shot.get("component", ""))
+    if comp.startswith("piper_ab_"):
+        return False
     return True
 
 
@@ -268,6 +271,10 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
     stage = build_dir / "stage"
     stage.mkdir(parents=True, exist_ok=True)
     shutil.copy(ENGINE_DIR / "components" / "scene_kit.js", stage / "scene_kit.js")
+    webgl_kit = ENGINE_DIR / "components" / "webgl_3d_kit.js"
+    has_webgl_kit = webgl_kit.exists()
+    if has_webgl_kit:
+        shutil.copy(webgl_kit, stage / "webgl_3d_kit.js")
     base = Path(cfg["_dir"])
     for dest_name, rel_src in (cfg.get("stage_assets") or {}).items():
         src = Path(rel_src) if Path(rel_src).is_absolute() else (base / rel_src)
@@ -310,15 +317,21 @@ def prepare_stage(cfg: dict, build_dir: Path) -> Path:
         "window.EPISODE = " + json.dumps(ep_meta, ensure_ascii=False, indent=2) + ";\n"
         "window.SHOTS = " + json.dumps(shots, ensure_ascii=False, indent=2) + ";\n",
         encoding="utf-8")
+    need_maplibre = any(shot_needs_map(s) for s in cfg["shots"])
+    maplibre_tags = (
+        '<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">'
+        '<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'
+    ) if need_maplibre else ""
+    webgl_tag = '<script src="webgl_3d_kit.js"></script>' if has_webgl_kit else ""
     (stage / "scene.html").write_text(
         '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
         f'<title>{cfg["title"]}</title>'
-        '<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'
+        f'{maplibre_tags}'
         '<style>html,body{margin:0;padding:0;'
-        'background:#F4F6F9;overflow:hidden}canvas{display:block}'
+        'background:#08121E;overflow:hidden}canvas{display:block}'
         '.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}</style></head>'
         '<body><canvas id="stage"></canvas>'
-        '<script src="shots.js"></script>'
+        f'<script src="shots.js"></script>{webgl_tag}'
         '<script src="scene_kit.js"></script></body></html>', encoding="utf-8")
     return stage
 

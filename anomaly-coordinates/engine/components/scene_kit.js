@@ -53,6 +53,7 @@
   var IS_ITAIPU_S2 = (cfg.type || "").indexOf("itaipu_s2_") === 0;
   var IS_ASWAN_S2 = (cfg.type || "").indexOf("aswan_s2_") === 0;
   var IS_PIPER_S2 = (cfg.type || "").indexOf("piper_s2_") === 0;
+  var IS_PIPER_AB = (cfg.type || "").indexOf("piper_ab_") === 0;
   var IS_DEEPWATER_S2 = (cfg.type || "").indexOf("deepwater_s2_") === 0;
   var IS_BRENT_S2 = (cfg.type || "").indexOf("brent_s2_") === 0;
   var IS_S2_DOC = IS_ARAL || IS_KOLA_S2 || IS_MOHOLE_S2 || IS_DSDP_S2 || IS_CHUNNEL_S2 || IS_SEIKAN_S2 || IS_AQUA_S2 || IS_TGD_S2 || IS_ITAIPU_S2 || IS_ASWAN_S2 || IS_PIPER_S2 || IS_DEEPWATER_S2 || IS_BRENT_S2;
@@ -497,7 +498,14 @@
       piper_s2_casualties_167:  { c0: [-0.40, 58.28], c1: [-0.52, 58.22], z0: 6.85, z1: 6.55 }, // 镜15 正俯视特写（平静海面原址圆圈·严肃伤亡数字）
       piper_s2_cullen_106:      { c0: [-1.40, 57.60], c1: [-1.85, 57.28], z0: 6.55, z1: 7.05 }, // 镜16 推近看细节（阿伯丁听证180天·库伦报告106条建议）
       piper_s2_safety_case:     { c0: [-0.65, 58.35], c1: [-0.35, 58.48], z0: 6.45, z1: 6.15 }, // 镜17 拉远交代（HSE独立监管与安全案例制度）
-      piper_s2_closing_loop:    { c0: [-0.75, 58.05], c1: [-0.85, 58.00], z0: 6.25, z1: 6.05 }  // 镜18 拉远交代（阿伯丁+原址+三条管网闭环站队帧）
+      piper_s2_closing_loop:    { c0: [-0.75, 58.05], c1: [-0.85, 58.00], z0: 6.25, z1: 6.05 }, // 镜18 拉远交代
+      piper_ab_hook:            { c0: [-0.25, 58.35], c1: [-0.10, 58.42], z0: 7.45, z1: 7.15 },
+      piper_ab_permits:         { c0: [-0.55, 58.22], c1: [-0.42, 58.28], z0: 6.80, z1: 7.05 },
+      piper_ab_explosion:       { c0: [-0.50, 58.25], c1: [-0.36, 58.30], z0: 6.90, z1: 7.20 },
+      piper_ab_tartan:          { c0: [-0.05, 58.36], c1: [ 0.22, 58.46], z0: 7.20, z1: 7.50 },
+      piper_ab_collapse:        { c0: [-0.35, 58.58], c1: [ 0.05, 58.42], z0: 7.00, z1: 7.25 },
+      piper_ab_silence:         { c0: [ 0.25, 58.467], c1: [ 0.25, 58.467], z0: 7.00, z1: 7.00 },
+      piper_ab_closing:         { c0: [-0.75, 58.05], c1: [-0.85, 58.00], z0: 6.25, z1: 6.05 } // AB 闭环站队帧
     };
     var s = CAMS[type] || CAMS.piper_s2_hook;
     var t01 = clamp(p, 0, 1);
@@ -4148,8 +4156,8 @@
     ctx.restore();
   }
 
-  // 复用 map_v4_s03.html 的「6km 显微放大镜 + 浮游微体化石与气泡动画」
-  function kolaFossilMagnifier(srcX, srcY, cx, cy, r, t, alpha) {
+  // 复用 map_v4_s03.html 的「显微放大镜 + 浮游微体化石与气泡动画」（支持自定义底标，供 S02E01/E03 复用）
+  function kolaFossilMagnifier(srcX, srcY, cx, cy, r, t, alpha, caption) {
     if (alpha <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = clamp(alpha, 0, 1);
@@ -4198,7 +4206,7 @@
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
     ctx.strokeStyle = "#67E8F9"; ctx.lineWidth = 3.2; ctx.stroke();
     ctx.font = "900 20px " + FONT; ctx.fillStyle = "#67E8F9"; ctx.textAlign = "center";
-    ctx.fillText("6 km 微体化石 + 异常氢气", cx, cy + r + 26);
+    ctx.fillText(caption || "6 km 微体化石 + 异常氢气", cx, cy + r + 26);
     ctx.restore();
   }
 
@@ -5569,9 +5577,12 @@
     });
     // 中央钻探井架（柔和金属桁架）
     ks2Derrick(0, -14, 0.72, 1.0);
-    ctx.font = "800 11px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("CUSS I", -56, -6);
+    var shipLabel = (opts.shipName !== undefined) ? opts.shipName : "CUSS I";
+    if (shipLabel) {
+      ctx.font = "800 11px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(shipLabel, -56, -6);
+    }
     ctx.restore();
   }
 
@@ -7491,9 +7502,15 @@
   DRAW.dsdp_s2_hook = function (p, t) {
     s2ColdMapBg(p, t, p < 0.54 ? 0.44 : 0.26);
     var prog = easeOutCubic(seg(p, 0.04, 0.85));
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, prog, MH_COL.gold, 4.0);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, prog, MH_COL.gold, 4.0);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, prog, MH_COL.cyan, 3.4, [10, 7]);
+    var p2A = ease(seg(p, 0.58, 0.74));
+    // 前半程全屏双卡层下隐藏地图折线与虚线，避免穿卡；后半程切入全图时平滑浮现
+    if (p2A > 0.02) {
+      ctx.save(); ctx.globalAlpha = p2A;
+      dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, prog, MH_COL.gold, 4.0);
+      dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, prog, MH_COL.gold, 4.0);
+      dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, prog, MH_COL.cyan, 3.4, [10, 7]);
+      ctx.restore();
+    }
 
     // 前 3.4 秒居中强聚焦双卡暴击（占屏 78%）
     var p1A = 1 - ease(seg(p, 0.56, 0.68));
@@ -7542,7 +7559,6 @@
     }
 
     // 后半程迅速切入南大西洋全图 + 洋中脊双向外移脉冲
-    var p2A = ease(seg(p, 0.58, 0.74));
     if (p2A > 0.02) {
       var midPt = mapProject([-14.0, -28.0]);
       ctx.save(); ctx.globalAlpha = p2A;
@@ -7594,12 +7610,10 @@
   };
 
   // ----------------------------------------------------------------------------
-  // 镜5（2_2 · 00:23.9-00:30.7）：缺少机制（半合青线轮廓 + 缺失推力警示）
+  // 镜5（2_2 · 00:23.9-00:30.7）：缺少机制（干净冷底地图 + 居中缺失推力警示）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_no_mechanism = function (p, t) {
-    s2ColdMapBg(p, t, 0.34);
-    dsdpDrawGeoPolyline(DSDP_GEO.SA_COAST, 1, MH_COL.cyan, 3.6, [10, 7]);
-    dsdpDrawGeoPolyline(DSDP_GEO.AF_COAST, 1, MH_COL.cyan, 3.6, [10, 7]);
+    s2ColdMapBg(p, t, 0.36);
 
     var wx = 420, wy = 240, ww = 1080, wh = 460;
     kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.red, sideBar: "top", heatGlow: 0.24 });
@@ -7628,9 +7642,79 @@
 
   // ----------------------------------------------------------------------------
   // 镜6（2_3 · 00:30.7-00:37.6）& 镜11（4_1 · 01:10.2-01:25.3）：
-  // 占屏 76% 宽幅深海磁条带对称剖面（岩浆涌升粒子 + 黑白正反磁性条形码镜像展开！）
+  // 2_3：占屏 76% 宽幅深海磁条带对称剖面；4_1：俯视南大西洋卫星图直叠平行磁条带 + 右侧磁场翻转解码卡（去重！）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_mag_stripes = function (p, t) {
+    if (shotId === "4-1") {
+      s2ColdMapBg(p, t, 0.24);
+      // 在南大西洋卫星海面直接绘制沿洋中脊对称展开的平行磁条带俯视图
+      var ridgePts = DSDP_GEO.MID_RIDGE.map(function (ll) { return mapProject(ll); });
+      var spread = easeOutCubic(seg(p, 0.06, 0.80));
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var offsets = [-135, -96, -58, -24, 24, 58, 96, 135];
+      offsets.forEach(function (dx, idx) {
+        var isPos = (idx % 2 === 0);
+        var ox = dx * spread;
+        ctx.strokeStyle = isPos ? "rgba(253,224,71,0.58)" : "rgba(56,189,248,0.44)";
+        ctx.lineWidth = isPos ? 16 : 12;
+        ctx.beginPath();
+        ridgePts.forEach(function (pt, k) {
+          if (k === 0) ctx.moveTo(pt.x + ox, pt.y); else ctx.lineTo(pt.x + ox, pt.y);
+        });
+        ctx.stroke();
+      });
+      // 中央洋中脊火红裂谷线
+      ctx.strokeStyle = MH_COL.red; ctx.lineWidth = 4.2; ctx.setLineDash([12, 7]);
+      ctx.beginPath();
+      ridgePts.forEach(function (pt, k) { if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+
+      // 右侧磨砂解码卡（地磁翻转条形码原理）
+      var rx = 1140, ry = 152, rw = 690, rh = 650;
+      kolaFrostedPanel(rx, ry, rw, rh, { mode: "dark", alpha: 0.74, blur: 12, radius: 16, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.20 });
+      ctx.save();
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+      ctx.fillText("海底磁异常俯视扫描 · BARCODE", rx + 32, ry + 42);
+      ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("地球磁场每隔几十万年翻转", rx + 32, ry + 94);
+      ctx.font = "700 21px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText("新岩浆冷却瞬间把当时的南北极「焊死」在岩石里", rx + 32, ry + 148);
+
+      // 地磁翻转时间轴迷你条形码
+      var bx = rx + 32, by = ry + 206, bw = rw - 64, bh = 86;
+      var bands = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1];
+      var segW = bw / bands.length;
+      bands.forEach(function (b, bi) {
+        ctx.fillStyle = b ? "rgba(253,224,71,0.85)" : "rgba(15,35,62,0.92)";
+        ctx.fillRect(bx + bi * segW, by, segW - 2, bh);
+        ctx.font = "900 16px Consolas,monospace"; ctx.textAlign = "center";
+        ctx.fillStyle = b ? "#0F172A" : "#67E8F9";
+        ctx.fillText(b ? "N" : "S", bx + bi * segW + segW * 0.5, by + bh * 0.5);
+      });
+      ctx.textAlign = "left";
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = "#FEF08A";
+      ctx.fillText("← 更古老（远离洋脊）                    最新（洋脊中心）→", bx, by + bh + 28);
+
+      var bullets = [
+        ["正反条带成对出现", "洋脊左右两边像镜像一样严丝合缝", MH_COL.gold],
+        ["天然地质时钟", "按磁极倒转年表可直接推算海底年龄", MH_COL.cyan],
+        ["只差最后一步", "钻出最底层岩石，看实测年龄是否吻合", MH_COL.red]
+      ];
+      bullets.forEach(function (it, idx) {
+        var iy = ry + 382 + idx * 82;
+        ctx.fillStyle = it[2]; ctx.fillRect(rx + 32, iy - 14, 5, 36);
+        ctx.font = "900 22px " + FONT; ctx.fillStyle = it[2]; ctx.fillText(it[0], rx + 50, iy - 2);
+        ctx.font = "700 19px " + FONT; ctx.fillStyle = "#E2E8F0"; ctx.fillText(it[1], rx + 50, iy + 26);
+      });
+      ctx.restore();
+      mhFrostedHud({ label: "海底条形码", value: "磁场翻转", sub: "洋中脊两侧镜像对称分布", progress01: spread, accent: MH_COL.cyan });
+      dsdpChrome();
+      return;
+    }
+
     s2ColdMapBg(p, t, 0.40);
     var ww = 1480, wh = 735, wx = Math.round((W - ww) / 2), wy = 122;
     kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.24 });
@@ -7687,15 +7771,15 @@
       }
     }
 
-    // 中央洋中脊火山岩浆上涌口 + 炽热岩浆粒子
-    var plumeG = ctx.createRadialGradient(midX, yCrustBot, 10, midX, yCrustTop + 40, 140);
-    plumeG.addColorStop(0, "rgba(253,224,71,0.95)");
-    plumeG.addColorStop(0.45, "rgba(239,68,68,0.85)");
+    // 中央洋中脊火山岩浆上涌口 + 炽热岩浆粒子（缩窄下移尖端，避免压住两侧 N↑ 黄条底边）
+    var plumeG = ctx.createRadialGradient(midX, yCrustBot + 24, 6, midX, yCrustBot - 18, 76);
+    plumeG.addColorStop(0, "rgba(253,224,71,0.92)");
+    plumeG.addColorStop(0.48, "rgba(239,68,68,0.80)");
     plumeG.addColorStop(1, "rgba(239,68,68,0)");
     ctx.fillStyle = plumeG;
-    ctx.beginPath(); ctx.moveTo(midX - 54, yCrustBot + 20); ctx.lineTo(midX - 18, yCrustTop - 16);
-    ctx.lineTo(midX + 18, yCrustTop - 16); ctx.lineTo(midX + 54, yCrustBot + 20); ctx.closePath(); ctx.fill();
-    s2Particles("magma", midX - 110, yCrustTop - 20, 220, yCrustBot - yCrustTop + 60, t, 26);
+    ctx.beginPath(); ctx.moveTo(midX - 24, yCrustBot + 22); ctx.lineTo(midX - 8, yCrustTop + 34);
+    ctx.lineTo(midX + 8, yCrustTop + 34); ctx.lineTo(midX + 24, yCrustBot + 22); ctx.closePath(); ctx.fill();
+    s2Particles("magma", midX - 80, yCrustTop + 10, 160, yCrustBot - yCrustTop + 30, t, 24);
     s2Particles("bubbles", ix, iy, iw, yCrustTop - iy, t, 22);
 
     // 两侧扩张粗箭头
@@ -7716,17 +7800,98 @@
   };
 
   // ----------------------------------------------------------------------------
-  // 镜7（2_4 · 00:37.6-00:46.3）：1963 算出新地壳诞生、冷却锁磁场、推向两边
+  // 镜7（2_4 · 00:37.6-00:46.3）：1963 Vine–Matthews 假说三步推演（岩浆上涌→冷却锁磁→推向两侧，与 2_3 彻底区分且零压字）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_ridge_1963 = function (p, t) {
-    DRAW.dsdp_s2_mag_stripes(p, t);
-    mhFrostedHud({ label: "1963 理论突破", value: "Vine–Matthews", sub: "冷却锁住磁场 · 推向洋脊两侧", progress01: easeOutCubic(p), accent: MH_COL.cyan });
+    s2ColdMapBg(p, t, 0.38);
+    var ww = 1480, wh = 720, wx = Math.round((W - ww) / 2), wy = 130;
+    kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.cyan, sideBar: "top", heatGlow: 0.22 });
+
+    ctx.save();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("1963 理论突破：海底是一台天然「磁带录音机」", wx + 32, wy + 44);
+    ctx.textAlign = "right";
+    ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("VINE–MATTHEWS HYPOTHESIS · 1963", wx + ww - 32, wy + 44);
+
+    // 三张横向递进步骤卡（依次点亮）
+    var prog = easeOutCubic(seg(p, 0.06, 0.84));
+    var steps = [
+      { n: "01", title: "岩浆涌出裂谷", sub: "1200℃ 炽热玄武岩浆\n从洋中脊海底裂口上涌", col: MH_COL.red, icon: "▲" },
+      { n: "02", title: "冷却锁住磁场", sub: "温度降过居里点瞬间\n铁磁性矿物对齐当年地磁极", col: MH_COL.gold, icon: "N↑" },
+      { n: "03", title: "同步推向两边", sub: "后续新岩浆不断挤入\n旧地壳像磁带向东西两侧平移", col: MH_COL.cyan, icon: "⇄" }
+    ];
+    var gap = 36, cw = Math.round((ww - 64 - gap * 2) / 3), ch = 430, cy = wy + 108;
+    steps.forEach(function (st, idx) {
+      var cx = wx + 32 + idx * (cw + gap);
+      var lit = ease(seg(prog, idx * 0.24, idx * 0.24 + 0.30));
+      kolaFrostedPanel(cx, cy, cw, ch, { mode: "dark", alpha: 0.62, blur: 6, radius: 14, accentCol: st.col, sideBar: "top", heatGlow: idx === 0 ? 0.26 : 0.10 });
+      ctx.save();
+      ctx.globalAlpha = lerp(0.38, 1.0, lit);
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 20px Consolas,monospace"; ctx.fillStyle = st.col;
+      ctx.fillText("STEP " + st.n, cx + 28, cy + 40);
+      // 中央视觉徽标圆
+      ctx.fillStyle = "rgba(15,23,42,0.85)"; ctx.strokeStyle = st.col; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.arc(cx + cw / 2, cy + 160, 62, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.font = "900 44px " + FONT; ctx.fillStyle = st.col;
+      ctx.fillText(st.icon, cx + cw / 2, cy + 162);
+      ctx.font = "900 30px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(st.title, cx + cw / 2, cy + 276);
+      var lines = st.sub.split("\n");
+      ctx.font = "700 21px " + FONT; ctx.fillStyle = "#CBD5E1";
+      lines.forEach(function (ln, li) { ctx.fillText(ln, cx + cw / 2, cy + 332 + li * 34); });
+      ctx.restore();
+      if (idx < 2) {
+        ctx.fillStyle = MH_COL.gold; ctx.font = "900 28px " + FONT; ctx.textAlign = "center";
+        ctx.fillText("→", cx + cw + gap / 2, cy + 160);
+      }
+    });
+
+    // 底部总结条
+    s2Particles("magma", wx + 180, wy + wh - 135, ww - 360, 90, t, 18);
+    mhTagPill("推论：只要海底在扩张，对称磁条带就必然对应对称的岩石年龄", W / 2, wy + wh - 72, MH_COL.gold, "center");
+    ctx.restore();
+    dsdpChrome();
   };
 
   // ----------------------------------------------------------------------------
   // 镜8/9（3_1/3_2 · 00:46.3-01:02.4）：可检验预测「离洋中脊越远，海底越老」
+  // 3_1：横向对称年龄光谱卡；3_2：南大西洋卫星实图辐射待钻靶点 + 右侧预测卡（彻底打破连镜重复！）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_predict_chain = function (p, t) {
+    if (shotId === "3-2") {
+      s2ColdMapBg(p, t, 0.24);
+      dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.8, [10, 6]);
+      var prog2 = easeOutCubic(seg(p, 0.06, 0.80));
+      var targets = [
+        { ll: [-14.0, -29.5], lbl: "0 Ma · 裂谷中心", col: MH_COL.red,  dy:  48 },
+        { ll: [-21.5, -29.0], lbl: "~20 Ma",         col: MH_COL.gold, dy: -40 },
+        { ll: [ -6.5, -29.0], lbl: "~20 Ma",         col: MH_COL.gold, dy: -40 },
+        { ll: [-31.0, -28.5], lbl: "~50 Ma（更老）",  col: MH_COL.cyan, dy:  44 },
+        { ll: [  3.0, -28.5], lbl: "~50 Ma（更老）",  col: MH_COL.cyan, dy:  44 }
+      ];
+      var nT = Math.max(1, Math.ceil(prog2 * targets.length));
+      ctx.save();
+      for (var ti = 0; ti < nT; ti++) {
+        var tp = mapProject(targets[ti].ll);
+        var ph = (t * 0.9 + ti * 0.2) % 1;
+        ctx.strokeStyle = targets[ti].col; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, 12 + ph * 22, 0, 7); ctx.stroke();
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(tp.x, tp.y, 8.5, 0, 7); ctx.fill();
+        ctx.fillStyle = targets[ti].col; ctx.beginPath(); ctx.arc(tp.x, tp.y, 5.2, 0, 7); ctx.fill();
+        mhTagPill(targets[ti].lbl, tp.x, tp.y + targets[ti].dy, targets[ti].col, "center");
+      }
+      ctx.restore();
+
+      mhFrostedCallout(mapProject([-14.0, -29.5]), 1140, 210, "离洋中脊越远，海底必须越老", "一旦实钻年龄对称递增，大陆漂移就成铁板事实", MH_COL.cyan, ease(seg(p, 0.10, 0.32)));
+      mhFrostedHud({ label: "关键检验 · PREDICTION", value: "对称变老", sub: "沿南纬 30° 东西两侧同步取芯", progress01: prog2, accent: MH_COL.cyan });
+      dsdpChrome();
+      return;
+    }
+
     s2ColdMapBg(p, t, 0.36);
     var ww = 1460, wh = 700, wx = Math.round((W - ww) / 2), wy = 138;
     kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.70, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
@@ -7748,9 +7913,12 @@
     gR.addColorStop(0, "#EF4444"); gR.addColorStop(0.35, "#F59E0B"); gR.addColorStop(0.7, "#0EA5E9"); gR.addColorStop(1, "#1E3A8A");
     ctx.fillStyle = gR; ctx.beginPath(); ctx.roundRect(mid, yBar, xR - mid, bh, [0, 10, 10, 0]); ctx.fill();
 
-    // 洋中脊中心线 + 预测刻度点
+    // 洋中脊中心线 + 预测刻度点（中心虚线避开 0 Ma 胶囊，零压字）
     ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 3.4; ctx.setLineDash([10, 6]);
-    ctx.beginPath(); ctx.moveTo(mid, wy + 115); ctx.lineTo(mid, wy + wh - 65); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(mid, wy + 115); ctx.lineTo(mid, yBar - 58);
+    ctx.moveTo(mid, yBar + bh + 12); ctx.lineTo(mid, wy + wh - 65);
+    ctx.stroke();
     ctx.setLineDash([]);
 
     var prog = easeOutCubic(seg(p, 0.10, 0.80));
@@ -7766,8 +7934,12 @@
         if (tk.f === 0 && side === 1) return;
         ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(tx, yBar + bh / 2, 9, 0, 7); ctx.fill();
         ctx.fillStyle = MH_COL.cyan; ctx.beginPath(); ctx.arc(tx, yBar + bh / 2, 5, 0, 7); ctx.fill();
-        ctx.textAlign = "center"; ctx.font = "900 22px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
-        ctx.fillText(tk.txt, tx, yBar - 28);
+        if (tk.f === 0) {
+          mhTagPill(tk.txt, tx, yBar - 32, MH_COL.red, "center");
+        } else {
+          ctx.textAlign = "center"; ctx.font = "900 22px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
+          ctx.fillText(tk.txt, tx, yBar - 28);
+        }
       });
     });
 
@@ -7830,7 +8002,7 @@
     }
     // 顶部移动的钻探船 + 连接海底所有取芯点的金色证据链
     var shipX = lerp(x0, x1, prog);
-    mhShipProfile(shipX, geo.ySea - 4, 0.68, { thrusterPulse: true, t: t });
+    mhShipProfile(shipX, geo.ySea - 4, 0.68, { thrusterPulse: true, t: t, shipName: "GLOMAR" });
     if (lit >= 2) {
       ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.moveTo(x0, geo.yBas + 24);
@@ -7848,7 +8020,7 @@
   DRAW.dsdp_s2_leg3_1968 = function (p, t) {
     s2ColdMapBg(p, t, 0.24);
     dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.6, [12, 7]);
-    var pts = DSDP_GEO.LEG3_SITES.map(function (s) { return { pt: mapProject(s.ll), s: s }; });
+    var pts = DSDP_GEO.LEG3_STATIONS.map(function (s) { return { pt: mapProject(s.ll), s: s }; });
     var prog = easeOutCubic(seg(p, 0.08, 0.84));
     var nShow = Math.max(1, Math.ceil(prog * pts.length));
 
@@ -7867,13 +8039,13 @@
       ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 9.5, 0, 7); ctx.fill();
       ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(it.pt.x, it.pt.y, 5.8, 0, 7); ctx.fill();
       if (j === 0 || j === 3 || j === pts.length - 1) {
-        mhTagPill("站位 " + it.s.name + " · " + it.s.age + " Ma", it.pt.x, it.pt.y + (j === 3 ? 34 : -32), MH_COL.gold, "center");
+        mhTagPill("站位 " + it.s.name + " · " + it.s.age + " Ma", it.pt.x, it.pt.y + (j === 0 ? -32 : 36), MH_COL.gold, "center");
       }
     }
     ctx.restore();
 
     var curIdx = Math.min(pts.length - 1, nShow - 1);
-    mhShipProfile(pts[curIdx].pt.x, pts[curIdx].pt.y - 16, 0.66, { thrusterPulse: true, t: t });
+    mhShipProfile(pts[curIdx].pt.x, pts[curIdx].pt.y - 16, 0.66, { thrusterPulse: true, t: t, shipName: "GLOMAR" });
 
     mhFrostedCallout(pts[3].pt, 1140, 210, "1968 · 格洛玛·挑战者号", "Leg 3 航次横穿南大西洋洋中脊 · 一站站下钻", MH_COL.gold, ease(seg(p, 0.14, 0.34)));
     mhFrostedHud({ label: "DSDP 第 3 航次", value: "1968 实钻", sub: "南纬 30° 横穿大西洋中脊", progress01: prog, accent: MH_COL.gold });
@@ -7881,10 +8053,50 @@
   };
 
   // ----------------------------------------------------------------------------
-  // 镜3（1_3）& 镜13（4_3 · 01:33.0-01:38.8）：情绪骤停 2 秒档案大图！
-  // 居中大幅 AWI 南大西洋真实岩芯照（contain 保全 + 微弱 Ken Burns 1.00→1.035 防重复帧）+ 右侧真实微体化石显微镜放大镜！
+  // 镜3（1_3 · 00:11.6-00:17.1）& 镜13（4_3 · 01:33.0-01:38.8）：
+  // 1_3：开篇悬念「翻案靠海底一根石头芯」（写实岩芯筒 + 3 步悬念预告，不提前剧透 4_3 真实档案照！）
+  // 4_3：情绪骤停 2 秒档案大图（AWI 南大西洋真实岩芯照 + 微体化石显微镜放大镜 + 实测年龄梯度）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_core_fossil = function (p, t) {
+    if (shotId === "1-3") {
+      s2ColdMapBg(p, t, 0.42);
+      var ww = 1380, wh = 680, wx = Math.round((W - ww) / 2), wy = 148;
+      kolaFrostedPanel(wx, wy, ww, wh, { mode: "dark", alpha: 0.72, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.20 });
+
+      // 左侧：发光深海岩芯样本柱 + 气泡粒子
+      s2Particles("bubbles", wx + 40, wy + 70, 380, wh - 110, t, 22);
+      dsdpCoreBarrel(wx + 235, wy + 365, 1.48, { height: 390, width: 82, climatePulse: true, layerLit: easeOutCubic(seg(p, 0.08, 0.85)) });
+      mhTagPill("海底沉积岩芯样本", wx + 235, wy + wh - 46, MH_COL.gold, "center");
+
+      // 右侧：开篇三步翻案悬念卡
+      var rx = wx + 460, rw = ww - 500;
+      ctx.save();
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 20px " + FONT; ctx.fillStyle = MH_COL.gold;
+      ctx.fillText("半个世纪的科学悬案", rx, wy + 68);
+      ctx.font = "900 46px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("翻案靠海底一根石头芯", rx, wy + 132);
+
+      var items = [
+        { yr: "1912", t: "魏格纳提出大陆漂移", d: "被主流学界当成「天方夜谭」晾了半世纪", c: "#94A3B8" },
+        { yr: "1968", t: "格洛玛·挑战者号深海下钻", d: "横穿南大西洋中脊，从海底抓出一排沉积岩芯", c: MH_COL.cyan },
+        { yr: "铁证", t: "微体化石锁死海底年龄", d: "离洋中脊越远越老，板块构造一锤定音", c: MH_COL.gold }
+      ];
+      items.forEach(function (it, idx) {
+        var iy = wy + 228 + idx * 136;
+        var a = ease(seg(p, 0.08 + idx * 0.16, 0.28 + idx * 0.16));
+        ctx.save(); ctx.globalAlpha = lerp(0.32, 1.0, a);
+        kolaFrostedPanel(rx, iy, rw, 108, { mode: "dark", alpha: 0.62, blur: 6, radius: 12, accentCol: it.c, sideBar: "left" });
+        ctx.font = "900 28px Consolas,monospace"; ctx.fillStyle = it.c; ctx.fillText(it.yr, rx + 26, iy + 54);
+        ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FFFFFF"; ctx.fillText(it.t, rx + 132, iy + 36);
+        ctx.font = "700 19px " + FONT; ctx.fillStyle = "#CBD5E1"; ctx.fillText(it.d, rx + 132, iy + 74);
+        ctx.restore();
+      });
+      ctx.restore();
+      dsdpChrome();
+      return;
+    }
+
     s2ColdMapBg(p, t, 0.48);
 
     // 左侧大幅高清档案展板（占屏宽 57%）
@@ -7907,7 +8119,7 @@
     ctx.fillText("离脊越远，化石越古老", rx + 26, fy + 80);
     ctx.restore();
     // 显微放大镜视野（居中于右卡下半区）
-    kolaFossilMagnifier(fx + fw - 40, fy + fh - 160, Math.round(rx + rw * 0.50), fy + 266, 128, t, ease(seg(p, 0.08, 0.32)));
+    kolaFossilMagnifier(fx + fw - 40, fy + fh - 160, Math.round(rx + rw * 0.50), fy + 266, 128, t, ease(seg(p, 0.08, 0.32)), "海底底层微体化石定年");
 
     // 右下年龄实测阶梯卡
     var c2y = fy + 454, c2h = fy + fh - c2y;
@@ -8005,9 +8217,14 @@
       var c = coords[j];
       ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, 7); ctx.fill();
       ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(c.x, c.y, 6.8, 0, 7); ctx.fill();
-      if (j === 0 || j === 2 || j === 4 || j === 6) {
-        ctx.textAlign = "center"; ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = "#FEF08A";
-        ctx.fillText(c.lbl, c.x, c.y - 26);
+      if (j === 0) {
+        mhTagPill(c.lbl, c.x + 8, c.y - 38, MH_COL.gold, "center");
+      } else if (j === 2) {
+        mhTagPill(c.lbl, c.x - 24, c.y + 36, MH_COL.gold, "right");
+      } else if (j === 4) {
+        mhTagPill(c.lbl, c.x + 24, c.y + 36, MH_COL.gold, "left");
+      } else if (j === 6) {
+        mhTagPill(c.lbl, c.x - 8, c.y - 38, MH_COL.gold, "center");
       }
     }
     ctx.restore();
@@ -8060,11 +8277,62 @@
   };
 
   // ----------------------------------------------------------------------------
-  // 镜2（1_2）& 镜14（5_1）：脚下地面是传送带 · 约 2.5 厘米/年 · 地震是卡住抖一下
+  // 镜2（1_2）& 镜14（5_1）：
+  // 1_2：居中地震波脉冲卡（去掉底部穿出黄虚线）；5_1：左地图实景双向扩张箭头 + 右传送带速率卡（彻底去重！）
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_spread_quakes = function (p, t) {
-    s2ColdMapBg(p, t, 0.34);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.gold, 3.6, [12, 7]);
+    if (shotId === "5-1") {
+      s2ColdMapBg(p, t, 0.24);
+      dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.8, [12, 7]);
+      s2Particles("currents", 120, 160, 1000, 740, t, 24);
+      var prog5 = easeOutCubic(seg(p, 0.06, 0.78));
+      // 在大西洋中脊两侧绘制醒目双向拉裂箭头
+      var midA = mapProject([-14.0, -18.0]), midB = mapProject([-14.0, -32.0]);
+      ctx.save();
+      [midA, midB].forEach(function (mp) {
+        var len = Math.round(108 * prog5);
+        ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.6;
+        ctx.beginPath(); ctx.moveTo(mp.x - 16, mp.y); ctx.lineTo(mp.x - 16 - len, mp.y);
+        ctx.moveTo(mp.x + 16, mp.y); ctx.lineTo(mp.x + 16 + len, mp.y); ctx.stroke();
+        if (len > 30) {
+          ctx.fillStyle = MH_COL.gold;
+          ctx.beginPath(); ctx.moveTo(mp.x - 32 - len, mp.y); ctx.lineTo(mp.x - 12 - len, mp.y - 10); ctx.lineTo(mp.x - 12 - len, mp.y + 10); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(mp.x + 32 + len, mp.y); ctx.lineTo(mp.x + 12 + len, mp.y - 10); ctx.lineTo(mp.x + 12 + len, mp.y + 10); ctx.closePath(); ctx.fill();
+        }
+      });
+      ctx.restore();
+      mhTagPill("← 南美板块西移", midA.x - 125, midA.y - 34, MH_COL.cyan, "center");
+      mhTagPill("非洲板块东移 →", midA.x + 102, midA.y - 34, MH_COL.cyan, "center");
+
+      // 右侧磨砂大洋传送带速率卡
+      var rx = 1196, ry = 175, rw = 644, rh = 580;
+      kolaFrostedPanel(rx, ry, rw, rh, { mode: "dark", alpha: 0.74, blur: 12, radius: 16, accentCol: MH_COL.gold, sideBar: "top", heatGlow: 0.22 });
+      ctx.save();
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 18px " + FONT; ctx.fillStyle = MH_COL.cyan;
+      ctx.fillText("实测海底扩张速率 · 大洋传送带", rx + 34, ry + 44);
+      ctx.font = "900 72px " + FONT; ctx.fillStyle = "#FDE047";
+      ctx.fillText("约 2.5 厘米/年", rx + 34, ry + 136);
+      ctx.font = "800 24px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("单看像指甲生长，乘上几千万年就是整片大洋", rx + 34, ry + 214);
+      var rows5 = [
+        ["100 年", "拉开约 2.5 米", MH_COL.cyan],
+        ["100 万年", "拉开约 25 公里", MH_COL.gold],
+        ["1 亿年", "撕出 2,500 公里宽南大西洋", MH_COL.red]
+      ];
+      rows5.forEach(function (r5, idx) {
+        var yy = ry + 302 + idx * 82;
+        ctx.fillStyle = r5[2]; ctx.fillRect(rx + 34, yy - 14, 5, 32);
+        ctx.font = "900 24px Consolas,monospace"; ctx.fillStyle = r5[2]; ctx.fillText(r5[0], rx + 52, yy + 2);
+        ctx.font = "800 24px " + FONT; ctx.fillStyle = "#E2E8F0"; ctx.fillText(r5[1], rx + 210, yy + 2);
+      });
+      ctx.restore();
+      mhFrostedHud({ label: "板块传送带", value: "2.5 cm/年", sub: "南大西洋持续向外扩张", progress01: prog5, accent: MH_COL.gold });
+      dsdpChrome();
+      return;
+    }
+
+    s2ColdMapBg(p, t, 0.36);
     s2Particles("currents", 160, 180, 1600, 700, t, 26);
 
     var wx = 260, wy = 195, ww = 1400, wh = 560;
@@ -8112,6 +8380,17 @@
         ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 + ph * 34, 0, 7); ctx.stroke();
       }
     }
+    // 补 3 个主要大洋地名（深海暗描边 + 浅青字，避开底部 4 格账单卡）
+    [
+      { ll: [-34, 22], txt: "大 西 洋" },
+      { ll: [-142, 4], txt: "太 平 洋" },
+      { ll: [76, 4],   txt: "印 度 洋" }
+    ].forEach(function (oc) {
+      var op = mapProject(oc.ll);
+      if (op.x > 90 && op.x < W - 90 && op.y > 90 && op.y < 595) {
+        aralHaloText(oc.txt, op.x, op.y, "800 22px " + FONT, "rgba(186,230,253,0.88)", "center", "middle", 5.0, "rgba(6,13,26,0.88)");
+      }
+    });
     ctx.restore();
 
     // 底部横向 4 格大号磨砂成绩单（占屏 84%，数字依次滚动点亮）
@@ -8162,7 +8441,7 @@
       ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pts[j].x, pts[j].y, 5.5, 0, 7); ctx.fill();
     }
     ctx.restore();
-    mhShipProfile(pts[nShow - 1].x, pts[nShow - 1].y - 16, 0.68, { thrusterPulse: true, t: t });
+    mhShipProfile(pts[nShow - 1].x, pts[nShow - 1].y - 16, 0.68, { thrusterPulse: true, t: t, shipName: "JOIDES" });
 
     mhFrostedCallout(pts[0], 1120, 220, "1998 · 决心号开进南海", "1985 乔迪斯·决心号接棒 · 中国正式加入 ODP", MH_COL.gold, ease(seg(p, 0.12, 0.34)));
     mhFrostedHud({ label: "ODP 184 航次", value: "1998 南海", sub: "中国科学家主导南海首次深海钻探", progress01: prog, accent: MH_COL.gold });
@@ -8241,8 +8520,7 @@
   // 镜20（7_1 · 02:36.8-02:54.8）：2024 决心号退役 · 每年 7,200 万美元 · 占屏 78% 对称烟熏玻璃「养」/「停」双卡
   // ----------------------------------------------------------------------------
   DRAW.dsdp_s2_closing_loop = function (p, t) {
-    s2ColdMapBg(p, t, 0.34);
-    dsdpDrawGeoPolyline(DSDP_GEO.MID_RIDGE, 1, MH_COL.red, 3.2, [10, 7]);
+    s2ColdMapBg(p, t, 0.36);
 
     var topA = ease(seg(p, 0.05, 0.20));
     if (topA > 0.02) {
@@ -12806,6 +13084,876 @@
 
     ks2DepthHud({ label: "派珀闭环", value: isStance ? "安全抉择" : "46 亿英镑", sub: "阿伯丁 · 派珀原址 · 三条管网", progress01: 1.0, accent: KS2.gold, locked: true });
     piperChrome();
+  };
+
+  // =========================================================================
+  // S02E10 81s 悬疑实验版（build_tag: s02e10_ab_81s）原生 WebGL 3D 渲染与极简 HUD
+  // 零外部 CDN 依赖：直接驱动 window.WebGL3DKit.createPiperAlphaScene().renderAt(tSec)
+  // =========================================================================
+  var PIPER_AB_3D = null;
+  function getPiperAb3D() {
+    if (!PIPER_AB_3D && window.WebGL3DKit) {
+      PIPER_AB_3D = window.WebGL3DKit.createPiperAlphaScene({ width: W, height: H });
+    }
+    return PIPER_AB_3D;
+  }
+
+  function piperAbChrome() {
+    // HUD 克制原则：3D 主镜头期间仅保留极小左上水印与右上坐标时间戳，严禁大块磨砂框遮挡中央 3D 主角
+    ctx.save();
+    aralHaloText("超级工程 · 派珀·阿尔法", 44, 30, "800 18px " + FONT, "rgba(248,250,252,0.90)", "left", "middle", 4.5, "rgba(4,10,20,0.82)");
+    aralHaloText("58.467°N, 0.250°E", W - 44, 30, "700 17px Consolas,monospace", "rgba(251,191,36,0.88)", "right", "middle", 4.5, "rgba(4,10,20,0.82)");
+    ctx.restore();
+  }
+
+  function piperAbDraw3D(tGlobal, mode) {
+    var scene = getPiperAb3D();
+    if (!scene) {
+      ctx.fillStyle = "#08121E";
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    var glCanvas = scene.renderAt(tGlobal, mode);
+    ctx.drawImage(glCanvas, 0, 0, W, H);
+  }
+
+  function piperAbSmokedCard(x, y, w, h, opts) {
+    opts = opts || {};
+    var ix = Math.round(x), iy = Math.round(y), iw = Math.round(w), ih = Math.round(h);
+    var accentCol = opts.accent || "#F59E0B";
+    ctx.save();
+    ctx.fillStyle = opts.bg || "rgba(10, 20, 35, 0.84)";
+    ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, opts.radius || 8); ctx.fill();
+    ctx.strokeStyle = opts.border || "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(ix + 0.75, iy + 0.75, iw - 1.5, ih - 1.5, opts.radius || 8); ctx.stroke();
+    if (!opts.noStripe) {
+      ctx.fillStyle = accentCol;
+      ctx.fillRect(ix, iy + 6, 4.5, ih - 12);
+    }
+    ctx.restore();
+  }
+
+  function piperAbScreenShake2D(dtSec, maxPx) {
+    if (dtSec < 0 || dtSec > 0.28) return { dx: 0, dy: 0 };
+    var amp = (maxPx || 10) * Math.exp(-dtSec * 14.0);
+    return { dx: Math.sin(dtSec * 170.0) * amp, dy: Math.cos(dtSec * 224.0) * amp * 0.8 };
+  }
+
+  // =========================================================================
+  // S02E10 81s 纪录片镜头语言重构（00:00–01:01）：
+  //   - 无边框暗底磨砂短词 + 细引线 + 关键数字放大（彻底删除纸片人/粗边框/英文碎字）
+  //   - 顶部居中极简细线时间轴（高度 < 8%，22:00 后切警示暗红，跳时微闪+微震）
+  //   - 三层景深：远景夜海邻台灯点 -> 微距双泵拆阀/红斜线交班/误启白雾 -> 40°斜俯视①②③顺序起火 -> 宏观等深线海图三线倒灌 -> 低角度沉海
+  // =========================================================================
+  var PIPER_AB_TIMELINE = [
+    { t: 13.835, time: "18:00", sub: "白班拆阀" },
+    { t: 26.850, time: "21:45", sub: "B停误开A" },
+    { t: 34.500, time: "22:00", sub: "+0m 爆燃" },
+    { t: 42.988, time: "22:20", sub: "+20m 塔坦管破" },
+    { t: 50.347, time: "22:50", sub: "+50m 二次破裂" },
+    { t: 53.000, time: "23:20", sub: "+80m 三次破裂" },
+    { t: 55.000, time: "23:50", sub: "+110m 沉海" }
+  ];
+
+  function piperAbJumpShake(tG) {
+    var jumps = [42.988, 50.347, 53.000, 55.000];
+    var dx = 0, dy = 0;
+    for (var i = 0; i < jumps.length; i++) {
+      var dt = tG - jumps[i];
+      if (dt >= 0 && dt < 0.11) { // 2-3 帧微震（30fps 下 0.10s = 3 帧）
+        var amp = 7.5 * (1.0 - dt / 0.11);
+        dx += Math.sin(dt * 190.0 + i) * amp;
+        dy += Math.cos(dt * 240.0 + i) * amp * 0.7;
+      }
+    }
+    return { dx: dx, dy: dy };
+  }
+
+  function piperAbTopTimeline(tG) {
+    if (tG >= 61.535) return;
+    var isRed = tG >= 34.50;
+    var activeIdx = -1;
+    for (var i = 0; i < PIPER_AB_TIMELINE.length; i++) {
+      if (tG >= PIPER_AB_TIMELINE[i].t) activeIdx = i;
+    }
+    var mainCol = isRed ? "#EF4444" : "#F59E0B";
+    var glowCol = isRed ? "rgba(239, 68, 68, 0.75)" : "rgba(245, 158, 11, 0.72)";
+
+    // 顶部居中细线时间轴（高度 70px = 6.5% < 8%，无边框暗半透明底）
+    var bw = 1120, bh = 70;
+    var bx = Math.round((W - bw) * 0.5), by = 12;
+    ctx.save();
+    ctx.fillStyle = "rgba(6, 12, 22, 0.74)";
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+
+    var padX = 76;
+    var x0 = bx + padX, x1 = bx + bw - padX;
+    var lineY = by + 26;
+    var n = PIPER_AB_TIMELINE.length;
+    var stepX = (x1 - x0) / (n - 1);
+
+    // 底层细轨
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(x0, lineY); ctx.lineTo(x1, lineY); ctx.stroke();
+
+    // 已推进高亮细轨
+    if (activeIdx >= 0) {
+      var curX = x0 + activeIdx * stepX;
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(x0, lineY); ctx.lineTo(curX, lineY); ctx.stroke();
+    }
+
+    // 7 个关键时间节点
+    for (var k = 0; k < n; k++) {
+      var nd = PIPER_AB_TIMELINE[k];
+      var nx = x0 + k * stepX;
+      var isPast = k < activeIdx;
+      var isCur = k === activeIdx;
+      var dtJump = isCur ? (tG - nd.t) : 9.9;
+      var flash = (dtJump >= 0 && dtJump < 0.45) ? Math.exp(-dtJump * 6.0) : 0.0;
+
+      if (isCur) {
+        ctx.save();
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 12 + flash * 16;
+        ctx.fillStyle = mainCol;
+        ctx.beginPath(); ctx.arc(nx, lineY, 5.5 + flash * 3.5, 0, Math.PI * 2); ctx.fill();
+        if (flash > 0.05) {
+          ctx.strokeStyle = mainCol;
+          ctx.globalAlpha = flash * 0.85;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.arc(nx, lineY, 10 + (1 - flash) * 14, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = isPast ? mainCol : "rgba(148, 163, 184, 0.45)";
+        ctx.beginPath(); ctx.arc(nx, lineY, isPast ? 3.8 : 3.0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = isCur ? "900 17px Consolas,monospace" : "700 14px Consolas,monospace";
+      ctx.fillStyle = isCur ? "#FFFFFF" : (isPast ? "rgba(226, 232, 240, 0.78)" : "rgba(148, 163, 184, 0.52)");
+      ctx.fillText(nd.time, nx, lineY - 14);
+
+      ctx.font = isCur ? "800 15px " + FONT : "600 12px " + FONT;
+      ctx.fillStyle = isCur ? (isRed ? "#FCA5A5" : "#FDE68A") : (isPast ? "rgba(203, 213, 225, 0.62)" : "rgba(148, 163, 184, 0.42)");
+      ctx.fillText(nd.sub, nx, lineY + 24);
+    }
+    ctx.restore();
+  }
+
+  // 无边框暗底磨砂短词 + 细引线 + 大字主标（彻底告别粗边框荧光矩形）
+  function piperAbCleanCallout(anchorPt, lx, ly, bigText, subText, accentCol, alpha) {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "900 32px " + FONT;
+    var w1 = ctx.measureText(bigText).width;
+    ctx.font = "700 18px " + FONT;
+    var w2 = subText ? ctx.measureText(subText).width : 0;
+    var bw = Math.round(Math.max(w1, w2) + 38);
+    var bh = subText ? 78 : 50;
+    var bx = Math.round(clamp(lx, 80, W - 80 - bw));
+    var by = Math.round(clamp(ly, 98, 860 - bh));
+
+    if (anchorPt && anchorPt.visible !== false) {
+      var ax = anchorPt.x, ay = anchorPt.y;
+      var ex = ax < bx ? bx : (ax > bx + bw ? bx + bw : bx + bw * 0.5);
+      var ey = by + bh * 0.5;
+      var mx = ax < bx ? bx - 24 : (ax > bx + bw ? bx + bw + 24 : ax);
+      ctx.strokeStyle = accentCol || "#F59E0B";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, ey); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.fillStyle = accentCol || "#F59E0B";
+      ctx.beginPath(); ctx.arc(ax, ay, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 纯无边框暗底磨砂短词（左端极细 3px 引导色条）
+    ctx.fillStyle = "rgba(6, 13, 24, 0.80)";
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill();
+    ctx.fillStyle = accentCol || "#F59E0B";
+    ctx.fillRect(bx, by + 8, 3, bh - 16);
+
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 32px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText(bigText, bx + 18, subText ? by + 28 : by + bh * 0.5 + 1);
+    if (subText) {
+      ctx.font = "700 18px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText(subText, bx + 18, by + 58);
+    }
+    ctx.restore();
+  }
+
+  // 1. 开场前景暗浪花与水雾暗角（强化远/中/近三层纵深）
+  function piperAbForegroundSeaMist(tG) {
+    ctx.save();
+    // 底部与四角冷暗水雾暗角
+    var botG = ctx.createLinearGradient(0, H * 0.72, 0, H);
+    botG.addColorStop(0, "rgba(4, 10, 18, 0)");
+    botG.addColorStop(1, "rgba(3, 8, 16, 0.78)");
+    ctx.fillStyle = botG;
+    ctx.fillRect(0, H * 0.72, W, H * 0.28);
+
+    // 前景暗色滚浪剪影（左下与右下缓慢起伏，拉出近景纵深）
+    ctx.fillStyle = "rgba(5, 13, 24, 0.68)";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (var x = 0; x <= W; x += 48) {
+      var wave = Math.sin(x * 0.0045 + tG * 1.6) * 22 + Math.cos(x * 0.011 - tG * 2.1) * 10;
+      var edgeLift = Math.pow(Math.abs((x / W) - 0.5) * 2.0, 1.8) * 62;
+      ctx.lineTo(x, H - 36 - edgeLift + wave);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 2. 微距层（00:13.835–00:34.50）：双泵并排（泵B运行 / 泵A备用）+ 实体安全阀升起移走与松盖 + 极简工单红斜线 + 误启喷雾
+  function piperAbDrawMacroPumps(tG) {
+    // 压暗 3D 钢构背景作为纵深底图
+    piperAbDraw3D(14.5);
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 11, 20, 0.72)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    var isHandover = (tG >= 20.95 && tG < 26.85);
+    var isPumpBStop = (tG >= 26.85);
+    var isPumpAStart = (tG >= 30.65);
+    var isSpray = (tG >= 31.40 && tG < 34.50);
+
+    // 18:00 拆阀微推镜头（13.835 -> 20.95 缓慢推近泵 A 顶部阀口）
+    var push = (tG < 20.95) ? easeOutCubic(clamp((tG - 13.835) / 5.5, 0, 1)) : (isPumpAStart ? 0.55 : 0.0);
+    var camScale = lerp(1.0, 1.15, push);
+    var camTx = lerp(0, 130, push);
+    var camTy = lerp(0, 38, push);
+
+    ctx.save();
+    ctx.translate(W * 0.5 + camTx, H * 0.52 + camTy);
+    ctx.scale(camScale, camScale);
+    ctx.translate(-W * 0.5, -H * 0.52);
+
+    // 地面钢甲板透视横梁
+    ctx.fillStyle = "#0F1A29";
+    ctx.fillRect(0, 690, W, 390);
+    ctx.fillStyle = "#1E2D40";
+    ctx.fillRect(0, 684, W, 8);
+
+    // 泵 A（左：x = 640）与泵 B（右：x = 1280）共用的底部主进出总管
+    var pipeGrad = ctx.createLinearGradient(0, 610, 0, 668);
+    pipeGrad.addColorStop(0, "#1E293B");
+    pipeGrad.addColorStop(0.35, "#475569");
+    pipeGrad.addColorStop(0.75, "#1E293B");
+    pipeGrad.addColorStop(1, "#0B1220");
+    ctx.fillStyle = pipeGrad;
+    ctx.fillRect(280, 618, 1360, 48);
+
+    // 辅助函数：绘制高精度工业凝析油泵（带加强筋、法兰与状态灯）
+    function drawPumpUnit(cx, label, statusTxt, statusCol, isRunning, vibPx, dimFactor) {
+      var vx = vibPx ? Math.sin(tG * 95.0) * vibPx : 0;
+      var vy = vibPx ? Math.cos(tG * 121.0) * vibPx * 0.65 : 0;
+      ctx.save();
+      ctx.translate(cx + vx, 560 + vy);
+      if (dimFactor < 1.0) ctx.globalAlpha = dimFactor;
+
+      // 泵体底座支架
+      ctx.fillStyle = "#131F2F";
+      ctx.fillRect(-150, 96, 300, 32);
+      ctx.fillRect(-125, 45, 36, 55);
+      ctx.fillRect(89, 45, 36, 55);
+
+      // 主泵缸体（金属圆柱渐变）
+      var bodyG = ctx.createLinearGradient(0, -68, 0, 68);
+      bodyG.addColorStop(0, "#334155");
+      bodyG.addColorStop(0.28, "#64748B");
+      bodyG.addColorStop(0.65, "#263345");
+      bodyG.addColorStop(1, "#0F172A");
+      ctx.fillStyle = bodyG;
+      ctx.beginPath(); ctx.roundRect(-145, -62, 290, 124, 14); ctx.fill();
+
+      // 加强筋箍环与左右法兰盘
+      ctx.fillStyle = "#1E293B";
+      ctx.fillRect(-162, -74, 24, 148);
+      ctx.fillRect(138, -74, 24, 148);
+      ctx.fillStyle = "#475569";
+      for (var bi = -58; bi <= 58; bi += 29) {
+        ctx.fillRect(-167, bi - 5, 34, 10);
+        ctx.fillRect(133, bi - 5, 34, 10);
+      }
+
+      // 顶部压力出口立管（y = -62 -> -148）
+      var rG = ctx.createLinearGradient(-34, 0, 34, 0);
+      rG.addColorStop(0, "#1E293B");
+      rG.addColorStop(0.4, "#64748B");
+      rG.addColorStop(1, "#0F172A");
+      ctx.fillStyle = rG;
+      ctx.fillRect(-30, -148, 60, 88);
+      // 顶部法兰盘座
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(-54, -158, 108, 16);
+
+      // 泵体大字标识与状态指示灯（无粗框，干净高对比）
+      ctx.save();
+      if (isRunning) {
+        ctx.shadowColor = statusCol;
+        ctx.shadowBlur = 20;
+      }
+      ctx.fillStyle = statusCol;
+      ctx.beginPath(); ctx.arc(-96, 0, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 36px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText(label, -72, -10);
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = statusCol;
+      ctx.fillText(statusTxt, -72, 26);
+
+      // 运行态冷青流动脉冲条
+      if (isRunning) {
+        var fp = (tG * 1.4) % 1.0;
+        ctx.fillStyle = "rgba(34, 211, 238, 0.55)";
+        ctx.fillRect(-120 + fp * 210, 46, 36, 4);
+      }
+      ctx.restore();
+    }
+
+    // 绘制泵 B（右侧：18:00 期间冷青常亮运行，21:45 熄灭变暗红「停机」）
+    var pumpBDim = isHandover ? 0.30 : (tG < 20.95 ? 0.45 : (isPumpAStart ? 0.35 : 1.0));
+    drawPumpUnit(
+      1280, "泵 B",
+      isPumpBStop ? "停机" : "运行中",
+      isPumpBStop ? "#DC2626" : "#22D3EE",
+      !isPumpBStop, 0, pumpBDim
+    );
+    // 泵 B 顶部完整完好的安全阀
+    ctx.save();
+    ctx.globalAlpha = pumpBDim;
+    ctx.fillStyle = "#64748B";
+    ctx.fillRect(1280 - 24, 560 - 228, 48, 70);
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillRect(1280 - 38, 560 - 238, 76, 16);
+    ctx.restore();
+
+    // 绘制泵 A（左侧：18:00 备用暗态 -> 21:45 误启动亮起剧震）
+    var pumpADim = isHandover ? 0.30 : (isPumpBStop && !isPumpAStart ? 0.40 : 1.0);
+    drawPumpUnit(
+      640, "泵 A",
+      isPumpAStart ? "误启动" : "备用",
+      isPumpAStart ? "#EF4444" : "#64748B",
+      isPumpAStart, isPumpAStart ? 6.5 : 0, pumpADim
+    );
+
+    // === 泵 A 顶部核心机械动画：安全阀实体升起移走 -> 留下空口 -> 扣上未拧紧薄金属盖板（微缝红闪）===
+    var portX = 640, portY = 560 - 158;
+    var liftP = easeOutCubic(clamp((tG - 14.2) / 2.0, 0, 1));
+    var capDropP = easeOutCubic(clamp((tG - 16.0) / 1.1, 0, 1));
+
+    // 安全阀实体升起并向右上方淡出移走（13.8–16.6s）
+    if (liftP < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = (1.0 - ease(seg(liftP, 0.65, 1.0))) * pumpADim;
+      ctx.translate(portX + liftP * 95, portY - liftP * 135);
+      ctx.fillStyle = "#D97706";
+      ctx.fillRect(-26, -72, 52, 72);
+      ctx.fillStyle = "#F59E0B";
+      ctx.fillRect(-40, -84, 80, 16);
+      ctx.fillStyle = "#1E293B";
+      ctx.fillRect(-36, -12, 72, 12);
+      ctx.restore();
+    }
+
+    // 留下暗黑空口 + 扣上未拧紧的薄金属盲盖板（微倾留缝 + 红光泄漏闪烁）
+    if (liftP > 0.15) {
+      ctx.save();
+      ctx.globalAlpha = pumpADim;
+      // 空口暗槽
+      ctx.fillStyle = "#030712";
+      ctx.fillRect(portX - 28, portY - 4, 56, 10);
+
+      if (capDropP > 0.01) {
+        var capY = lerp(portY - 95, portY - 12, capDropP);
+        // 盖板微倾 4.5 度，清晰可见右侧未拧紧缝隙！
+        ctx.save();
+        ctx.translate(portX, capY);
+        ctx.rotate(-0.085);
+        ctx.fillStyle = "#CBD5E1";
+        ctx.fillRect(-52, -7, 104, 12);
+        ctx.fillStyle = "#64748B";
+        ctx.fillRect(-52, 2, 104, 3);
+        ctx.restore();
+
+        // 微缝红闪警示光（盖松后持续微闪，误启动后剧烈爆闪）
+        if (capDropP > 0.85 && !isHandover) {
+          var fl = 0.45 + 0.55 * Math.sin(tG * (isPumpAStart ? 18.0 : 6.5));
+          ctx.save();
+          ctx.shadowColor = "#EF4444";
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = "rgba(239, 68, 68, " + (0.65 * fl).toFixed(3) + ")";
+          ctx.fillRect(portX - 38, portY - 10, 76, 6);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 误启动高压白色气雾从松盖板缝隙猛烈喷出（31.4s–34.5s）
+    if (isSpray) {
+      var spA = clamp((tG - 31.40) / 0.35, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = spA;
+      for (var si = 0; si < 36; si++) {
+        var sSeed = si * 19.7 + 3.1;
+        var sLife = (tG * 4.2 + (Math.sin(sSeed) * 0.5 + 0.5)) % 1.0;
+        var spread = (Math.sin(sSeed * 3.1) * 0.5) * (26 + sLife * 170);
+        var rise = sLife * 240 + 8;
+        var sx = portX + spread + 10;
+        var sy = portY - 10 - rise;
+        var sRad = 12 + sLife * 46;
+        var g = ctx.createRadialGradient(sx, sy, 2, sx, sy, sRad);
+        g.addColorStop(0, "rgba(248, 250, 252, " + ((1 - sLife) * 0.82).toFixed(3) + ")");
+        g.addColorStop(0.5, "rgba(203, 224, 242, " + ((1 - sLife) * 0.38).toFixed(3) + ")");
+        g.addColorStop(1, "rgba(203, 224, 242, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(sx, sy, sRad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore(); // end macro camera transform
+
+    // 前景压暗管架景深遮挡（左右两侧暗色近景钢梁，拉出前后景空间层次）
+    ctx.save();
+    ctx.fillStyle = "rgba(4, 9, 16, 0.88)";
+    ctx.fillRect(0, 0, 68, H);
+    ctx.fillRect(W - 68, 0, 68, H);
+    ctx.fillRect(0, 92, 160, 26);
+    ctx.fillRect(W - 160, 92, 160, 26);
+    ctx.restore();
+
+    // === 阶段短词标注（同一时刻仅 1 个清晰主焦点，无纸片人）===
+    if (tG >= 15.8 && tG < 20.95) {
+      // 18:00 拆阀 · 盖松（00:17 验收帧）
+      var aVal = clamp((tG - 15.8) / 0.25, 0, 1);
+      piperAbCleanCallout({ x: 805, y: 405, visible: true }, 960, 265, "拆阀 · 盖松", "安全阀拆走 · 薄盖板未拧紧", "#EF4444", aVal);
+    } else if (isHandover) {
+      // 21:45 交班断档（00:24 验收帧）：左右景深叠层工单 + 中间干脆的红斜线切开，不画小人
+      var aHo = clamp((tG - 20.95) / 0.22, 0, 1) * clamp((26.85 - tG) / 0.22, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = aHo;
+      ctx.fillStyle = "rgba(4, 9, 18, 0.56)";
+      ctx.fillRect(0, 0, W, H);
+
+      var cw = 490, ch = 220, cy = 365;
+      var lx = 385, rx = W - 385 - cw;
+      // 左工单：18:00 拆阀单已收走
+      ctx.fillStyle = "rgba(10, 19, 34, 0.90)";
+      ctx.beginPath(); ctx.roundRect(lx, cy, cw, ch, 10); ctx.fill();
+      ctx.fillStyle = "#F59E0B"; ctx.fillRect(lx, cy, cw, 5);
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "900 44px Consolas,monospace"; ctx.fillStyle = "#F59E0B";
+      ctx.fillText("18:00", lx + 34, cy + 58);
+      ctx.font = "900 36px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("拆阀单已收走", lx + 34, cy + 122);
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#94A3B8";
+      ctx.fillText("白班拆下安全阀 · 工单带离现场", lx + 34, cy + 174);
+
+      // 右工单：21:45 检修单无记录
+      ctx.fillStyle = "rgba(10, 19, 34, 0.90)";
+      ctx.beginPath(); ctx.roundRect(rx, cy, cw, ch, 10); ctx.fill();
+      ctx.fillStyle = "#38BDF8"; ctx.fillRect(rx, cy, cw, 5);
+      ctx.font = "900 44px Consolas,monospace"; ctx.fillStyle = "#38BDF8";
+      ctx.fillText("21:45", rx + 34, cy + 58);
+      ctx.font = "900 36px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("检修单无记录", rx + 34, cy + 122);
+      ctx.font = "700 20px " + FONT; ctx.fillStyle = "#94A3B8";
+      ctx.fillText("夜班接手 · 无人知晓阀门缺失", rx + 34, cy + 174);
+
+      // 中间一道干脆的红斜线切开
+      ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "#EF4444";
+      ctx.lineWidth = 7.0;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 + 36, cy - 34);
+      ctx.lineTo(W * 0.5 - 36, cy + ch + 34);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 底部极简大字结论
+      ctx.fillStyle = "rgba(6, 12, 22, 0.82)";
+      ctx.beginPath(); ctx.roundRect(W * 0.5 - 120, cy + ch + 46, 240, 48, 6); ctx.fill();
+      ctx.textAlign = "center"; ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FCA5A5";
+      ctx.fillText("交接断档", W * 0.5, cy + ch + 70);
+      ctx.restore();
+    } else if (tG >= 26.85 && tG < 30.65) {
+      // 泵 B 停机
+      var aB = clamp((tG - 26.85) / 0.20, 0, 1);
+      piperAbCleanCallout({ x: 1280, y: 490, visible: true }, 1180, 245, "泵 B 停机", "21:45 运行泵突然跳停", "#EF4444", aB);
+    } else if (tG >= 30.65 && tG < 34.50) {
+      // 误启泵 A + 高压白雾猛烈喷出（00:33 验收帧）
+      var aA = clamp((tG - 30.65) / 0.20, 0, 1);
+      piperAbCleanCallout(
+        { x: 740, y: 405, visible: true }, 960, 245,
+        isSpray ? "高压气雾喷出" : "误启泵 A",
+        isSpray ? "凝析气冲破松盖板缝隙" : "夜班重启无安全阀备用泵",
+        "#EF4444", aA
+      );
+    }
+  }
+
+  // 3. 斜俯视剖面层标注（00:34.5–00:42.988 · 00:38 验收帧）：① 泵区喷火 -> ② 压缩模块爆燃 -> ③ 控制室失效
+  function piperAbObliqueCallouts(tG) {
+    var scene = getPiperAb3D();
+    if (!scene || !scene.projectPoint) return;
+    var pPump = scene.projectPoint([-3.2, 11.4, 6.4]);
+    var pComp = scene.projectPoint([-1.5, 13.8, 0.0]);
+    var pCtrl = scene.projectPoint([-11.2, 13.2, 4.5]);
+
+    var a1 = clamp((tG - 34.60) / 0.22, 0, 1);
+    var a2 = clamp((tG - 36.25) / 0.22, 0, 1);
+    var a3 = clamp((tG - 37.55) / 0.22, 0, 1);
+
+    piperAbCleanCallout(pPump, 1180, 620, "① 泵区喷火", "法兰泄漏瞬间点燃", "#F59E0B", a1);
+    piperAbCleanCallout(pComp, 1220, 260, "② 压缩模块爆燃", "高压气爆闪扩张", "#EF4444", a2);
+    piperAbCleanCallout(pCtrl, 130, 320, "③ 控制室失效", "窗灯骤灭 · 指挥瘫痪", "#EF4444", a3);
+  }
+
+  // 4. 宏观海图层（00:42.988–00:55.0 · 22:20–23:20 · 00:46 & 00:52 验收帧）：
+  //    暗色北海等深线海图 + 派珀中心火点逐级放大 + 三条海底管线依次爆红 + 高密度发光箭头倒灌
+  function piperAbDrawSeaChart(tG) {
+    var sh = piperAbJumpShake(tG);
+    ctx.save();
+    ctx.translate(sh.dx, sh.dy);
+
+    // 1) 暗色北海深海渐变底图
+    var bgG = ctx.createRadialGradient(W * 0.56, H * 0.50, 60, W * 0.56, H * 0.50, W * 0.72);
+    bgG.addColorStop(0, "#0C1E33");
+    bgG.addColorStop(0.55, "#071322");
+    bgG.addColorStop(1, "#040A14");
+    ctx.fillStyle = bgG;
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+
+    // 2) 北海海图等深线（多层柔细闭环等深线，拉出海图层次感）
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.11)";
+    ctx.lineWidth = 1.2;
+    for (var b = 0; b < 7; b++) {
+      var rx = 180 + b * 115, ry = 120 + b * 78;
+      ctx.beginPath();
+      for (var a = 0; a <= 64; a++) {
+        var ang = (a / 64) * Math.PI * 2;
+        var wob = 1.0 + 0.08 * Math.sin(ang * 3.0 + b) + 0.05 * Math.cos(ang * 5.0 - b * 1.7);
+        var px = W * 0.56 + Math.cos(ang) * rx * wob;
+        var py = H * 0.50 + Math.sin(ang) * ry * wob;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    // 经纬细网格
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+    ctx.lineWidth = 1.0;
+    for (var gx = 160; gx < W; gx += 200) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (var gy = 140; gy < H; gy += 180) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+    // 西南角苏格兰陆地暗色轮廓与阿伯丁坐标锚点
+    ctx.fillStyle = "#0F1D2C";
+    ctx.strokeStyle = "rgba(100, 140, 175, 0.28)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 620);
+    ctx.lineTo(145, 650);
+    ctx.lineTo(250, 745);
+    ctx.lineTo(315, 860);
+    ctx.lineTo(290, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.font = "700 18px " + FONT; ctx.textAlign = "left";
+    ctx.fillText("苏格兰 · 阿伯丁", 48, 825);
+    ctx.restore();
+
+    // 3) 中心派珀·阿尔法与 3 座相连邻台坐标
+    var pPiper = { x: W * 0.56, y: H * 0.50 };
+    var pTartan = { x: W * 0.34, y: H * 0.72 };
+    var pMcp01  = { x: W * 0.33, y: H * 0.25 };
+    var pClay   = { x: W * 0.22, y: H * 0.50 };
+
+    var tartanOn = tG >= 42.988; // 22:20 [+20m]
+    var mcpOn    = tG >= 50.347; // 22:50 [+50m]
+    var clayOn   = tG >= 53.000; // 23:20 [+80m]
+    var activeLines = (tartanOn ? 1 : 0) + (mcpOn ? 1 : 0) + (clayOn ? 1 : 0);
+
+    // 绘制海底输气管线 + 高密度发光脉冲倒灌箭头（从邻台高速涌向派珀中心！）
+    function drawPipeline(src, dst, isRed, name, timeTag) {
+      var dx = dst.x - src.x, dy = dst.y - src.y;
+      var len = Math.hypot(dx, dy) || 1;
+      var ux = dx / len, uy = dy / len;
+      var nx = -uy, ny = ux;
+
+      ctx.save();
+      if (isRed) {
+        ctx.shadowColor = "rgba(239, 68, 68, 0.90)";
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = "#EF4444";
+        ctx.lineWidth = 6.5;
+      } else {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([10, 8]);
+      }
+      ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(dst.x, dst.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 高密度发光脉冲倒灌箭头（持续高速从邻台冲向派珀中心火点）
+      if (isRed) {
+        ctx.save();
+        var numArrows = 9;
+        for (var ai = 0; ai < numArrows; ai++) {
+          var u = ((tG * 0.85 + ai / numArrows) % 1.0);
+          var px = lerp(src.x, dst.x, u);
+          var py = lerp(src.y, dst.y, u);
+          var fade = Math.sin(u * Math.PI);
+          ctx.strokeStyle = "rgba(254, 240, 138, " + (0.95 * fade).toFixed(3) + ")";
+          ctx.lineWidth = 3.4;
+          ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(px - ux * 13 + nx * 10, py - uy * 13 + ny * 10);
+          ctx.lineTo(px + ux * 5, py + uy * 5);
+          ctx.lineTo(px - ux * 13 - nx * 10, py - uy * 13 - ny * 10);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 邻台节点与极简无边框标注
+      ctx.save();
+      ctx.fillStyle = isRed ? "#EF4444" : "#38BDF8";
+      ctx.beginPath(); ctx.arc(src.x, src.y, isRed ? 10 : 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#F8FAFC";
+      ctx.beginPath(); ctx.arc(src.x, src.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      piperAbCleanCallout(
+        null, src.x - 195, src.y - 34,
+        name, isRed ? (timeTag + " · 高压倒灌") : "相连输气管线",
+        isRed ? "#EF4444" : "#38BDF8", 1.0
+      );
+    }
+
+    drawPipeline(pTartan, pPiper, tartanOn, "塔坦", "22:20 破裂");
+    drawPipeline(pMcp01,  pPiper, mcpOn,    "MCP-01", "22:50 破裂");
+    drawPipeline(pClay,   pPiper, clayOn,   "克莱莫", "23:20 破裂");
+
+    // 4) 派珀·阿尔法中心燃烧火点（随 1/2/3 条管线倒灌逐级放大！）
+    var fireScale = 0.72 + activeLines * 0.42;
+    var pulse = 0.92 + 0.14 * Math.sin(tG * 13.0);
+    var rFire = 88 * fireScale * pulse;
+    ctx.save();
+    var fg = ctx.createRadialGradient(pPiper.x, pPiper.y, 6, pPiper.x, pPiper.y, rFire);
+    fg.addColorStop(0.0, "rgba(255, 250, 220, 0.98)");
+    fg.addColorStop(0.24, "rgba(255, 115, 24, 0.88)");
+    fg.addColorStop(0.58, "rgba(220, 38, 38, 0.46)");
+    fg.addColorStop(1.0, "rgba(220, 38, 38, 0)");
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.arc(pPiper.x, pPiper.y, rFire, 0, Math.PI * 2); ctx.fill();
+
+    // 扩散警示脉冲环
+    var rp = (tG * 0.9) % 1.0;
+    ctx.strokeStyle = "rgba(239, 68, 68, " + ((1 - rp) * 0.75).toFixed(3) + ")";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(pPiper.x, pPiper.y, 30 + rp * (90 + activeLines * 45), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // 中心派珀主标（右侧留白处，不挡管线）
+    var statusTitle = activeLines === 1 ? "塔坦管线倒灌" : (activeLines === 2 ? "双线高压倒灌" : "三线燃料失控");
+    piperAbCleanCallout(
+      { x: pPiper.x + 24, y: pPiper.y - 18, visible: true },
+      pPiper.x + 160, pPiper.y - 95,
+      "派珀·阿尔法", statusTitle, "#EF4444", 1.0
+    );
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 5 镜重构入口（00:00–01:01.535；01:02 静音卡与 01:04 结尾双选保持原样不动）
+  // =========================================================================
+  // AB 镜1（00:00.0–00:13.835 · 远景纵深开场：低角度夜海+前景暗浪+中景火炬平台+远景邻台灯点）
+  DRAW.piper_ab_hook = function (p, t) {
+    var tG = 0.0 + t;
+    piperAbDraw3D(tG);
+    piperAbForegroundSeaMist(tG);
+    piperAbTopTimeline(tG);
+    piperAbChrome();
+  };
+
+  // AB 镜2（00:13.835–00:27.040 · 微距层：双泵并排 -> 18:00 拆阀盖松 -> 21:45 工单红斜线交班断档）
+  DRAW.piper_ab_permits = function (p, t) {
+    var tG = 13.835 + t;
+    piperAbDrawMacroPumps(tG);
+    piperAbTopTimeline(tG);
+    piperAbChrome();
+  };
+
+  // AB 镜3（00:27.040–00:42.988 · 27.0–34.5 泵B停机/误启泵A喷白雾 -> 34.5–43.0 40°斜俯视①②③顺序起火）
+  DRAW.piper_ab_explosion = function (p, t) {
+    var tG = 27.040 + t;
+    if (tG < 34.50) {
+      piperAbDrawMacroPumps(tG);
+    } else {
+      piperAbDraw3D(tG);
+      piperAbObliqueCallouts(tG);
+    }
+    piperAbTopTimeline(tG);
+    piperAbChrome();
+  };
+
+  // AB 镜4（00:42.988–00:50.347 · 宏观海图层：22:20 [+20m] 塔坦管线爆红倒灌）
+  DRAW.piper_ab_tartan = function (p, t) {
+    var tG = 42.988 + t;
+    piperAbDrawSeaChart(tG);
+    piperAbTopTimeline(tG);
+    piperAbChrome();
+  };
+
+  // AB 镜5（00:50.347–01:01.535 · 50.35–55.0 22:50/23:20 三线倒灌 -> 55.0–61.535 切回低角度3D沉海 -> 急黑入静音卡）
+  DRAW.piper_ab_collapse = function (p, t) {
+    var tG = 50.347 + t;
+    if (tG < 55.00) {
+      piperAbDrawSeaChart(tG);
+    } else {
+      var sh = piperAbJumpShake(tG);
+      ctx.save();
+      ctx.translate(sh.dx, sh.dy);
+      piperAbDraw3D(tG);
+      ctx.restore();
+      // 01:01.35–01:01.535 急暗切入 2 秒静默留白卡（保留 22% 暗部轮廓防末帧触发平帧拦截）
+      if (tG > 61.30) {
+        var bk = clamp((tG - 61.30) / 0.22, 0, 1) * 0.76;
+        ctx.fillStyle = "rgba(6, 10, 18, " + bk.toFixed(3) + ")";
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+    piperAbTopTimeline(tG);
+    piperAbChrome();
+  };
+
+  // AB 镜6（01:01.535–01:03.535 · 2s 绝对静音骤停留白：清除 3D 噪点与 HUD，纯暗底居中大字）
+  DRAW.piper_ab_silence = function (p, t) {
+    ctx.save();
+    var rg = ctx.createRadialGradient(W * 0.5, H * 0.48, 40, W * 0.5, H * 0.48, W * 0.62);
+    rg.addColorStop(0, "#142033");
+    rg.addColorStop(0.55, "#0B1320");
+    rg.addColorStop(1, "#060A12");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "rgba(245, 158, 11, 0.72)";
+    ctx.fillRect(W * 0.5 - 120, H * 0.5 - 82, 240, 2.5);
+    ctx.fillRect(W * 0.5 - 120, H * 0.5 + 72, 240, 2.5);
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 74px " + FONT;
+    ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("167 人遇难 · 61 人逃生", W * 0.5, H * 0.5 - 6);
+
+    ctx.font = "700 22px " + FONT;
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("1988.7.6 · 北海派珀·阿尔法平台", W * 0.5, H * 0.5 + 112);
+    ctx.restore();
+  };
+
+  // AB 镜7（01:03.535–01:21.147 · 结尾双选：极简暗海背景 + 居中放大对称磨砂卡「关阀」vs「等令」）
+  DRAW.piper_ab_closing = function (p, t) {
+    piperAbDraw3D(63.535 + t, "calm_sea");
+    // 极简暗海轻压暗，确保双选磨砂卡通透锐利
+    ctx.save();
+    ctx.fillStyle = "rgba(6, 14, 26, 0.34)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    var cullenA = 1.0 - ease(seg(p, 0.44, 0.50));
+    var choiceA = ease(seg(p, 0.46, 0.53));
+    if (cullenA > 0.02) {
+      var cw = 1140, ch = 340, cx = Math.round((W - cw) / 2), cy = 290;
+      ctx.save();
+      ctx.globalAlpha = cullenA;
+      piperAbSmokedCard(cx, cy, cw, ch, { accent: "#F59E0B", bg: "rgba(9, 18, 32, 0.84)" });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.font = "800 18px Consolas,monospace"; ctx.fillStyle = "#FBBF24";
+      ctx.fillText("LORD CULLEN INQUIRY · 1990 · CM 1310", cx + 36, cy + 44);
+      ctx.font = "900 34px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("165 名平台人员 + 2 名救援人员遇难 · 61 人逃生", cx + 36, cy + 102);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.24)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx + 36, cy + 144); ctx.lineTo(cx + cw - 36, cy + 144); ctx.stroke();
+      ctx.font = "800 26px " + FONT; ctx.fillStyle = "#E2E8F0";
+      ctx.fillText("• 库伦报告提出 106 条安全整改建议，监管移出能源部门", cx + 36, cy + 198);
+      ctx.fillText("• 保险损失约 17 亿英镑（折合当代约 46 亿英镑）", cx + 36, cy + 258);
+      ctx.restore();
+    }
+    if (choiceA > 0.02) {
+      var ca = choiceA;
+      var shEnd = piperAbScreenShake2D(t - 14.96, 9); // 01:18.5 重拍 thud
+      ctx.save();
+      ctx.globalAlpha = ca;
+      ctx.translate(shEnd.dx, shEnd.dy);
+
+      // 顶部居中主横幅（宽 1180px，严格居中）
+      var bw = 1180, bh = 100, bx = Math.round((W - bw) / 2), by = 148;
+      piperAbSmokedCard(bx, by, bw, bh, { accent: "#F59E0B", bg: "rgba(9, 18, 32, 0.86)" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 38px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("邻台起火命令未到 · 评论打两字", W * 0.5, by + 50);
+
+      // 居中放大对称磨砂卡「关阀」vs「等令」
+      var cardW = 560, cardH = 380, gap = 60;
+      var lx = Math.round((W - (cardW * 2 + gap)) / 2);
+      var rx = lx + cardW + gap;
+      var cardY = 296;
+
+      piperAbSmokedCard(lx, cardY, cardW, cardH, {
+        accent: "#F59E0B", bg: "rgba(14, 24, 42, 0.86)", border: "rgba(245, 158, 11, 0.72)", radius: 14, noStripe: true
+      });
+      ctx.fillStyle = "#F59E0B"; ctx.fillRect(lx, cardY, cardW, 8);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = "#FBBF24";
+      ctx.fillText("选项 A · 立即切断", lx + cardW * 0.5, cardY + 64);
+      ctx.font = "900 108px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("关阀", lx + cardW * 0.5, cardY + 188);
+      ctx.font = "700 22px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText("先停产保命 · 承担误停产损失", lx + cardW * 0.5, cardY + 310);
+
+      piperAbSmokedCard(rx, cardY, cardW, cardH, {
+        accent: "#38BDF8", bg: "rgba(14, 24, 42, 0.86)", border: "rgba(56, 189, 248, 0.72)", radius: 14, noStripe: true
+      });
+      ctx.fillStyle = "#38BDF8"; ctx.fillRect(rx, cardY, cardW, 8);
+      ctx.font = "800 22px " + FONT; ctx.fillStyle = "#7DD3FC";
+      ctx.fillText("选项 B · 遵守流程", rx + cardW * 0.5, cardY + 64);
+      ctx.font = "900 108px " + FONT; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("等令", rx + cardW * 0.5, cardY + 188);
+      ctx.font = "700 22px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText("按规程等指令 · 避免越权追责", rx + cardW * 0.5, cardY + 310);
+
+      ctx.fillStyle = "#0F172A"; ctx.beginPath(); ctx.arc(W * 0.5, cardY + cardH * 0.5, 36, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(W * 0.5, cardY + cardH * 0.5, 36, 0, 7); ctx.stroke();
+      ctx.font = "900 24px Consolas,monospace"; ctx.fillStyle = "#F8FAFC";
+      ctx.fillText("VS", W * 0.5, cardY + cardH * 0.5 + 1);
+      ctx.restore();
+    }
+    piperAbChrome();
   };
 
   // ============================================================================
