@@ -542,11 +542,12 @@ async def _render_shot(page, cdp, port, cfg, shot, aspect, build_dir, frame_limi
 
         # 2) 第一遍中间片降编码开销（veryfast crf 15，最终 assemble 仍保持 medium crf 18 零画质损失）
         vcodec = "mjpeg" if pipe == "jpeg" else "png"
+        x264_threads = "2" if frame_limit > 0 else "4"
         proc = subprocess.Popen(
             [FFMPEG, "-y", "-v", "error", "-f", "image2pipe", "-vcodec", vcodec,
              "-framerate", str(fps), "-i", "-",
              "-fps_mode", "cfr", "-r", str(fps), "-c:v", "libx264",
-             "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
+             "-threads", x264_threads, "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
              "-movflags", "+faststart", str(raw)],
             stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         frame_q: queue.Queue = queue.Queue(maxsize=12)
