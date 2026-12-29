@@ -12,18 +12,18 @@
     {
       "rule_id": "Y-CV-06",
       "stage": 3,
-      "message": "OpenCV 高亮连通域叠显告警 (87 帧)"
+      "message": "OpenCV 高亮连通域叠显告警 (83 帧)"
     }
   ],
   "overridden_rules": [],
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 177.77,
-    "loudness_lufs": -13.96,
+    "duration_s": 170.33,
+    "loudness_lufs": -14.05,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 356
+    "header_edge_violations": 341
   },
   "raw_measurements": {
     "ebur128_parsed": true,

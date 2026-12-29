@@ -8573,57 +8573,111 @@
     EUROSTAR:  [[-0.126, 51.531], [0.550, 51.280], [1.148, 51.097], [1.548, 50.992], [1.812, 50.922], [2.520, 50.360], [2.355, 48.881]]
   };
 
-  function chunnelChrome() {
+  function chunnelChrome(coordLabel) {
     ctx.save();
-    aralHaloText("超级工程 · 英吉利海峡隧道", 72, 24, "900 20px " + FONT, KS2.ink, "left", "middle", 6.5, KS2.halo);
-    aralHaloText("51.01°N, 1.50°E · CHANNEL TUNNEL", W - 72, 24, "800 18px Consolas,monospace", KS2.goldText, "right", "middle", 6.5, KS2.halo);
+    aralHaloText("超级工程 · 英吉利海峡隧道", 72, 24, "900 20px " + FONT, AK.ink, "left", "middle", 6.5, KS2.halo);
+    aralHaloText(coordLabel || "51.01°N, 1.50°E · CHANNEL TUNNEL", W - 72, 24, "800 18px Consolas,monospace", AK.amber, "right", "middle", 6.5, KS2.halo);
+    var barX = 72, barY = 48, barW = W - 144;
+    ctx.fillStyle = "rgba(15,23,42,0.22)";
+    ctx.fillRect(barX, barY, barW, 3);
+    var totalDur = (window.EPISODE && window.EPISODE.total_duration_s) || 170.33;
+    var prog = clamp((GT0 + CUR_SEC) / totalDur, 0, 1);
+    ctx.fillStyle = AK.hudGold;
+    ctx.fillRect(barX, barY, barW * prog, 3);
     ctx.restore();
   }
 
-  // 写实盾构机 TBM 侧剖小模型（dir=+1 向右掘进 / dir=-1 向左掘进，支持密封加压/敞开双模式）
+  // S02E04 统一深色磨砂单焦点卡（手机横看大字高对比，无碎字、无杂线穿卡）
+  function chunnelFocusCard(x, y, w, h, opts) {
+    opts = opts || {};
+    var al = opts.alpha != null ? clamp(opts.alpha, 0, 1) : 1;
+    if (al <= 0.02) return;
+    var col = opts.accent || MH_COL.cyan;
+    ctx.save();
+    ctx.globalAlpha = al;
+    kolaFrostedPanel(Math.round(x), Math.round(y), Math.round(w), Math.round(h), {
+      mode: "dark",
+      alpha: opts.bgAlpha != null ? opts.bgAlpha : 0.78,
+      blur: 10,
+      radius: 16,
+      accentCol: col,
+      sideBar: opts.sideBar || "left",
+      heatGlow: opts.heatGlow || 0
+    });
+    var cx = opts.center ? Math.round(x + w / 2) : Math.round(x + 32);
+    var ta = opts.center ? "center" : "left";
+    ctx.textAlign = ta;
+    ctx.textBaseline = "middle";
+    var curY = Math.round(y + 34);
+    if (opts.kicker) {
+      ctx.font = "800 20px " + FONT;
+      ctx.fillStyle = col;
+      ctx.fillText(opts.kicker, cx, curY);
+      curY += 44;
+    }
+    if (opts.title) {
+      ctx.font = "900 " + (opts.titleFs || 44) + "px " + FONT;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(opts.title, cx, curY + (opts.titleFs ? (opts.titleFs - 44) * 0.25 : 0));
+      curY += (opts.titleFs || 44) + 14;
+    }
+    if (opts.sub) {
+      ctx.font = "700 " + (opts.subFs || 24) + "px " + FONT;
+      ctx.fillStyle = "#CBD5E1";
+      ctx.fillText(opts.sub, cx, curY);
+    }
+    ctx.restore();
+  }
+
+  // 写实盾构机 TBM 侧剖小模型（dir=+1 向右掘进 / dir=-1 向左掘进，支持 opts.angle 切线旋转且自动防倒立）
   function chunnelTbm(cx, cy, sc, dir, rotSec, opts) {
     opts = opts || {};
     var sealed = !!opts.sealed;
+    var d = dir || 1;
+    var ang = opts.angle || 0;
+    // 归一化角度到 (-PI/2, PI/2] 并同步翻转水平方向，保证无论左→右还是右→左均正向不倒立
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+    if (ang > Math.PI * 0.5) { ang -= Math.PI; d = -d; }
+    else if (ang < -Math.PI * 0.5) { ang += Math.PI; d = -d; }
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.scale(sc * (dir || 1), sc);
+    if (ang) ctx.rotate(ang);
+    ctx.scale(sc * d, sc);
 
     // 柔投影 + 暖白外廓
-    ctx.fillStyle = "rgba(11,25,44,0.34)";
+    ctx.fillStyle = "rgba(4,10,22,0.52)";
     ctx.beginPath(); ctx.roundRect(-84, -22, 168, 52, 8); ctx.fill();
-    ctx.fillStyle = KS2.lineHalo;
+    ctx.fillStyle = "rgba(226,232,240,0.85)";
     ctx.beginPath(); ctx.roundRect(-88, -32, 176, 64, 10); ctx.fill();
 
     // 后部混凝土管片与后配套拖车骨架
     ctx.fillStyle = "#64748B"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.6;
     ctx.fillRect(-82, -24, 62, 48); ctx.strokeRect(-82, -24, 62, 48);
-    // 管片拼缝细刻线
     ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 1.2;
     for (var rx = -70; rx <= -32; rx += 12) {
       ctx.beginPath(); ctx.moveTo(rx, -24); ctx.lineTo(rx, 24); ctx.stroke();
     }
 
-    // 盾体钢壳（法国密封加压带青蓝抗压舱；英国敞开式显露金属推进千斤顶）
+    // 盾体钢壳
     var bodyG = ctx.createLinearGradient(0, -28, 0, 28);
     bodyG.addColorStop(0, "#E2E8F0"); bodyG.addColorStop(0.45, "#64748B"); bodyG.addColorStop(1, "#1E293B");
     ctx.fillStyle = bodyG; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.8;
     ctx.fillRect(-20, -26, 78, 52); ctx.strokeRect(-20, -26, 78, 52);
 
     if (sealed) {
-      // 密封加压隔离舱标志带
-      ctx.fillStyle = KS2.cyan; ctx.fillRect(28, -26, 16, 52);
+      ctx.fillStyle = "#38BDF8"; ctx.fillRect(28, -26, 16, 52);
       ctx.strokeStyle = "#0B192C"; ctx.strokeRect(28, -26, 16, 52);
     } else {
-      // 敞开式液压支撑与千斤顶细节
       ctx.fillStyle = "#1E293B"; ctx.fillRect(-10, -14, 48, 28);
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.6;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(36, -6); ctx.moveTo(-8, 6); ctx.lineTo(36, 6); ctx.stroke();
     }
 
-    // 前部旋转金属刀盘（硬质合金滚刀齿脊）
+    // 前部旋转金属刀盘
     ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.8;
     ctx.fillRect(58, -28, 18, 56); ctx.strokeRect(58, -28, 18, 56);
-    ctx.fillStyle = KS2.gold; ctx.fillRect(72, -26, 8, 52);
+    ctx.fillStyle = "#F59E0B"; ctx.fillRect(72, -26, 8, 52);
     var ph = ((rotSec || 0) * 2.2) % 1;
     ctx.strokeStyle = "#F8FAFC"; ctx.lineWidth = 2.2;
     for (var i = 0; i < 5; i++) {
@@ -8639,454 +8693,805 @@
     ctx.translate(cx, cy);
     ctx.rotate(angleRad || 0);
     ctx.scale(sc, sc);
-    ctx.fillStyle = KS2.lineHalo;
+    ctx.fillStyle = "rgba(252,249,242,0.90)";
     ctx.beginPath(); ctx.roundRect(-84, -17, 168, 34, 14); ctx.fill();
     ctx.fillStyle = "#F8FAFC"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(-78, -12); ctx.lineTo(54, -12); ctx.quadraticCurveTo(80, -10, 82, 2);
     ctx.lineTo(78, 12); ctx.lineTo(-78, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = KS2.gold; ctx.fillRect(-76, 4, 148, 5);
+    ctx.fillStyle = "#F59E0B"; ctx.fillRect(-76, 4, 148, 5);
     ctx.fillStyle = "#1E293B"; ctx.fillRect(36, -9, 26, 7);
     for (var wx = -64; wx <= 18; wx += 22) ctx.fillRect(wx, -8, 14, 6);
     ctx.restore();
   }
 
-  // 镜1（探针1）：0.0-9.22s · 正俯视特写 · 多佛海峡+海床下青线剖面+写实盾构机
+  // 镜1（1-1）：开场钩子 · 黑底左右盾构机逼近撞面 + 错位缝高亮 + 「差 36 厘米」大字 + A4 纸日常尺度锚定
   DRAW.chunnel_s2_hook = function (p, t) {
-    ks2Bg(p);
-    var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
-    var prog = easeOutCubic(seg(p, 0.08, 0.78));
-    var tx = lerp(pUK.x, lerp(pUK.x, pFR.x, 0.42), prog);
-    var ty = lerp(pUK.y, lerp(pUK.y, pFR.y, 0.42), prog);
-    var fx = lerp(pFR.x, lerp(pUK.x, pFR.x, 0.68), prog);
-    var fy = lerp(pFR.y, lerp(pUK.y, pFR.y, 0.68), prog);
+    s2ColdMapBg(p, t, 0.62);
 
-    // 青线海底掘进主路径（左英→右法相向，中间保留清晰未贯通岩壁间距零重叠）
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.cyan, 4.4, [12, 8]);
+    // 居中深色磨砂主舞台（无地图杂线穿卡，1 个绝对视觉焦点）
+    var sx = 170, sy = 112, sw = 1580, sh = 740;
+    kolaFrostedPanel(sx, sy, sw, sh, { mode: "dark", alpha: 0.84, blur: 12, radius: 18, accentCol: MH_COL.gold, sideBar: "top" });
+
+    var approach = easeOutCubic(seg(p, 0.04, 0.44));
+    var impact = easeOutCubic(seg(p, 0.40, 0.62));
+    var cx = Math.round(W * 0.50);
+    var rockY = 478;
+
+    // 黑底海底岩层掘进槽
     ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(pUK.x, pUK.y); ctx.lineTo(tx, ty); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 5.4; ctx.stroke();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.2;
-    ctx.beginPath(); ctx.moveTo(pFR.x, pFR.y); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 5.4; ctx.stroke();
-    ctx.restore();
+    ctx.fillStyle = "rgba(6,12,24,0.86)";
+    ctx.beginPath(); ctx.roundRect(sx + 48, rockY - 96, sw - 96, 192, 14); ctx.fill();
+    ctx.strokeStyle = "rgba(103,232,249,0.28)"; ctx.lineWidth = 1.6;
+    ctx.stroke();
 
-    chunnelTbm(tx, ty, 0.84, 1, t, { sealed: false });
-    chunnelTbm(fx, fy, 0.78, -1, t, { sealed: true });
+    // 左右已掘进光带
+    var xL = lerp(sx + 190, cx - 122, approach);
+    var xR = lerp(sx + sw - 190, cx + 122, approach);
+    ctx.strokeStyle = "rgba(103,232,249,0.55)"; ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sx + 80, rockY - 12); ctx.lineTo(xL, rockY - 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx + sw - 80, rockY + 12); ctx.lineTo(xR, rockY + 12); ctx.stroke();
 
-    // 40米与36厘米全屏只在此出现一次！
-    ks2Callout({ x: tx + 36, y: ty - 14 }, 1135, 225, "海底 40 米，只差 36 厘米？", "两台机器相向掘进三十多公里", KS2.cyan, ease(seg(p, 0.04, 0.18)));
-    ks2DepthHud({ label: "多佛海峡 · 地下掘进", value: "TBM 推进中", sub: "青线：海底未贯通 · 左英→右法", progress01: prog * 0.5, accent: KS2.cyan });
-    chunnelChrome();
-  };
+    // 左右两台盾构机黑底逼近（故意留出清晰错位高度差，撞面瞬间高亮错位缝）
+    chunnelTbm(xL, rockY - 12, 1.32, 1, t, { sealed: false });
+    chunnelTbm(xR, rockY + 12, 1.32, -1, t, { sealed: true });
 
-  // 镜2：9.22-20.36s · 拉远交代 · 英国→法国两岸全景，青线英国起点亮起
-  DRAW.chunnel_s2_uk_to_fr = function (p, t) {
-    ks2Bg(p);
-    var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
-    var prog = easeOutCubic(seg(p, 0.10, 0.72));
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, KS2.cyan, 4.8, [12, 8]);
+    // 撞面瞬间高亮错位缝 + 金色火花
+    if (impact > 0.02) {
+      var seamGlow = ctx.createRadialGradient(cx, rockY, 4, cx, rockY, 128 * impact);
+      seamGlow.addColorStop(0, "rgba(253,224,71," + (0.92 * impact).toFixed(2) + ")");
+      seamGlow.addColorStop(0.42, "rgba(245,158,11," + (0.45 * impact).toFixed(2) + ")");
+      seamGlow.addColorStop(1, "rgba(245,158,11,0)");
+      ctx.fillStyle = seamGlow;
+      ctx.beginPath(); ctx.arc(cx, rockY, 128 * impact, 0, 7); ctx.fill();
 
-    // 英国起点脉冲 + 盾构机就位
-    ctx.save();
-    for (var i = 0; i < 2; i++) {
-      var ph = (t * 0.5 + i * 0.5) % 1;
-      ctx.globalAlpha = (1 - ph) * 0.8;
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(pUK.x, pUK.y, 12 + ph * 46, 0, 7); ctx.stroke();
+      // 错位缝红金双标尺线
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(cx, rockY - 62); ctx.lineTo(cx, rockY + 62); ctx.stroke();
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, rockY - 12); ctx.lineTo(cx + 28, rockY - 12);
+      ctx.moveTo(cx - 28, rockY + 12); ctx.lineTo(cx + 28, rockY + 12);
+      ctx.stroke();
+
+      s2Particles("sparks", cx - 140, rockY - 110, 280, 220, t, 26);
     }
-    ctx.globalAlpha = 1;
-    aralHaloText("英国 · 福克斯通", pUK.x - 16, pUK.y - 38, "900 22px " + FONT, KS2.ink, "right", "middle", 6.8, KS2.halo);
-    aralHaloText("法国 · 加来", pFR.x + 16, pFR.y + 38, "900 22px " + FONT, KS2.ink, "left", "middle", 6.8, KS2.halo);
-    ctx.restore();
-    chunnelTbm(pUK.x + 28, pUK.y + 8, 0.68, 1, t, {});
 
-    ks2Callout(mapProject([1.48, 51.01]), 1170, 250, "英国 → 法国", "为何等了近两百年？海底又凭什么对得上？", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "掘进里程", value: "0.0 km", sub: "服务隧道先行机英国端就位", progress01: 0.02, accent: KS2.cyan });
-    chunnelChrome();
-  };
+    // 顶部大标题：差 36 厘米（手机端一眼炸出）
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("海底 40 米 · 两头各挖 30+ 公里", cx, sy + 56);
 
-  // 镜3：20.36-30.48s · 推近看细节 · 1802 法国工程师马车隧道虚线 + 人工岛换马模型
-  DRAW.chunnel_s2_1802_dream = function (p, t) {
-    ks2Bg(p);
-    var pMid = mapProject([1.50, 51.01]);
-    var prog = easeOutCubic(seg(p, 0.08, 0.72));
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, KS2.cyan, 4.0, [10, 9]);
+    ctx.font = "900 94px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("差 36 厘米", cx, sy + 148);
 
-    // 海峡中部人工换马岛工程小模型（石砌防波堤+双烟囱通风塔）
-    var ia = ease(seg(p, 0.30, 0.58));
-    if (ia > 0.02) {
-      ctx.save(); ctx.globalAlpha = ia; ctx.translate(pMid.x, pMid.y);
-      ctx.fillStyle = KS2.lineHalo;
-      ctx.beginPath(); ctx.ellipse(0, 0, 58, 30, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#94A3B8"; ctx.strokeStyle = "#0B192C"; ctx.lineWidth = 2.0;
-      ctx.beginPath(); ctx.ellipse(0, 0, 52, 24, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#475569"; ctx.fillRect(-18, -22, 12, 22); ctx.fillRect(6, -26, 12, 26);
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.0; ctx.strokeRect(-18, -22, 12, 22); ctx.strokeRect(6, -26, 12, 26);
-      aralHaloText("设想：人工换马岛", 0, 44, "800 18px " + FONT, KS2.ink, "center", "middle", 6.0, KS2.halo);
+    ctx.font = "800 28px " + FONT; ctx.fillStyle = "#F8FAFC";
+    ctx.fillText("两头挖的洞，差一点就擦肩错过", cx, sy + 224);
+
+    // 底部日常尺度锚定徽章：差 35.8 厘米 ≈ 一张 A4 纸略长（附简明 A4 纸轮廓图标）
+    var pillA = ease(seg(p, 0.24, 0.48));
+    if (pillA > 0.02) {
+      ctx.save(); ctx.globalAlpha = pillA;
+      var pw = 860, ph = 96, px = Math.round(cx - pw / 2), py = sy + sh - 134;
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
+
+      // A4 纸简明图标（29.7cm 对比 35.8cm）
+      var ax = px + 44, ay = py + 18;
+      ctx.fillStyle = "#F8FAFC";
+      ctx.beginPath(); ctx.roundRect(ax, ay, 42, 58, 4); ctx.fill();
+      ctx.fillStyle = "#0F172A"; ctx.font = "900 16px Consolas,monospace";
+      ctx.fillText("A4", ax + 21, ay + 30);
+
+      ctx.textAlign = "left";
+      ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("差 35.8 厘米  ≈  一张 A4 纸略长", ax + 68, py + 49);
       ctx.restore();
     }
 
-    ks2Callout(pMid, 1170, 260, "1802 · 马车过海", "法国工程师方案：油灯照明 + 人工岛换马", KS2.cyan, ease(seg(p, 0.12, 0.32)));
-    ks2DepthHud({ label: "证据点 01", value: "1802 提案", sub: "最初纸上设想 · 未动工", progress01: 0.04, accent: KS2.cyan });
-    chunnelChrome();
-  };
-
-  // 镜4：30.48-41.17s · 拉远交代 · 政治约束可视化：国家安全防线截停虚线方案
-  DRAW.chunnel_s2_security_block = function (p, t) {
-    ks2Bg(p);
-    var pMid = mapProject([1.48, 51.01]);
-    dsdpDrawGeoPolyline([CHUNNEL_GEO.UK_PORTAL, [1.46, 51.015]], 1.0, KS2.cyan, 4.0, [10, 8]);
-    dsdpDrawGeoPolyline([[1.50, 51.005], CHUNNEL_GEO.FR_PORTAL], 1.0, KS2.cyan, 4.0, [10, 8]);
-
-    // 暗红国家安全阻断线横截海峡中部
-    var ba = easeOutCubic(seg(p, 0.14, 0.56));
-    ctx.save(); ctx.globalAlpha = ba;
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.0;
-    ctx.beginPath(); ctx.moveTo(pMid.x - 42, pMid.y - 165); ctx.lineTo(pMid.x + 42, pMid.y + 165); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 5.2; ctx.stroke();
-    // 阻断红叉
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.4;
-    ctx.beginPath(); ctx.moveTo(pMid.x - 24, pMid.y - 24); ctx.lineTo(pMid.x + 24, pMid.y + 24);
-    ctx.moveTo(pMid.x + 24, pMid.y - 24); ctx.lineTo(pMid.x - 24, pMid.y + 24); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 4.2; ctx.stroke();
+    // 左右岸极简端标
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#94A3B8";
+    ctx.textAlign = "left"; ctx.fillText("英国端 →", sx + 68, rockY - 64);
+    ctx.textAlign = "right"; ctx.fillText("← 法国端", sx + sw - 68, rockY - 64);
     ctx.restore();
 
-    ks2Callout(pMid, 1170, 265, "被国家安全挡下", "英国担忧入侵通道 · 一等就是一百多年", KS2.crimson, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "政治约束", value: "百年搁置", sub: "方案多次因防务顾虑叫停", progress01: 0.06, accent: KS2.crimson, locked: true });
     chunnelChrome();
   };
 
-  // 镜5：41.17-52.23s · 推近看细节 · 海底白垩泥灰岩（纵剖面压缩示意）
-  DRAW.chunnel_s2_chalk_marl = function (p, t) {
-    ks2Bg(p);
-    var ySea = 260, yBed = 385, yMarlTop = 515, yMarlBot = 625, yClayBot = 775;
-    var reveal = easeOutCubic(seg(p, 0.10, 0.62));
-
-    ctx.save();
-    // 轻透叠层剖面（保留明亮卫星底图边界可见，明确标注比例压缩）
-    ctx.fillStyle = "rgba(3,105,161,0.28)"; ctx.fillRect(150, ySea, W - 300, yBed - ySea);
-    ctx.fillStyle = "rgba(148,163,184,0.34)"; ctx.fillRect(150, yBed, W - 300, yMarlTop - yBed);
-    // 黄金窗：白垩泥灰岩带高亮
-    ctx.fillStyle = "rgba(12,94,116," + (0.48 * reveal).toFixed(2) + ")";
-    ctx.fillRect(150, yMarlTop, W - 300, yMarlBot - yMarlTop);
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.8;
-    ctx.beginPath(); ctx.moveTo(150, yMarlTop); ctx.lineTo(W - 150, yMarlTop);
-    ctx.moveTo(150, yMarlBot); ctx.lineTo(W - 150, yMarlBot); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = "rgba(71,85,105,0.36)"; ctx.fillRect(150, yMarlBot, W - 300, yClayBot - yMarlBot);
-
-    aralHaloText("海峡海水", 180, (ySea + yBed) / 2, "800 20px " + FONT, KS2.ink, "left", "middle", 6.2, KS2.halo);
-    aralHaloText("上部破碎白垩层", 180, (yBed + yMarlTop) / 2, "800 20px " + FONT, KS2.sub, "left", "middle", 6.2, KS2.halo);
-    aralHaloText("白垩泥灰岩（软能切 · 硬能站 · 几乎不透水）", 180, (yMarlTop + yMarlBot) / 2, "900 24px " + FONT, KS2.cyan, "left", "middle", 7.0, KS2.halo);
-    aralHaloText("下部软弱黏土层", 180, (yMarlBot + yClayBot) / 2, "800 20px " + FONT, KS2.sub, "left", "middle", 6.2, KS2.halo);
-    aralHaloText("注：海底地层纵向比例压缩示意", 160, yClayBot + 32, "800 16px " + FONT, KS2.ink, "left", "middle", 6.0, KS2.halo);
-    ctx.restore();
-
-    ks2Callout({ x: Math.round(W * 0.56), y: (yMarlTop + yMarlBot) / 2 }, 1185, 250, "白垩泥灰岩", "盾构机藏在海床下的唯一理想通道", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "证据点 02 · 钥匙", value: "隔水好岩", sub: "海床下可切可立不漏水", progress01: 0.15, accent: KS2.cyan });
-    chunnelChrome();
-  };
-
-  // 镜6（探针2）：52.23-64.39s · 沿路线平移跟随 · 约束可视化：贴 20-30 米窄岩带走钢丝
-  DRAW.chunnel_s2_tightrope = function (p, t) {
-    ks2Bg(p);
-    var yTopBand = 465, yBotBand = 575, yMid = 520;
-    var prog = easeOutCubic(seg(p, 0.08, 0.82));
-    var tx = lerp(340, 1260, prog);
-
-    ctx.save();
-    // 上方破碎漏水危险区（红蓝裂隙水滴）+ 下方软弱岩层警示（轻透留出明亮卫星陆海底图）
-    ctx.fillStyle = "rgba(185,28,28,0.16)"; ctx.fillRect(160, 290, W - 320, yTopBand - 290);
-    ctx.fillStyle = "rgba(12,94,116,0.28)"; ctx.fillRect(160, yTopBand, W - 320, yBotBand - yTopBand);
-    ctx.fillStyle = "rgba(180,83,9,0.18)";  ctx.fillRect(160, yBotBand, W - 320, 165);
-
-    // 上下双红线红区边界
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4; ctx.setLineDash([12, 7]);
-    ctx.beginPath(); ctx.moveTo(160, yTopBand); ctx.lineTo(W - 160, yTopBand);
-    ctx.moveTo(160, yBotBand); ctx.lineTo(W - 160, yBotBand); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 2.8; ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 渗水裂隙动效（直观拍出“往上挖会漏水”）
-    for (var i = 0; i < 8; i++) {
-      var lx = 260 + i * 190;
-      var dropY = lerp(320, yTopBand - 12, (t * 0.7 + i * 0.19) % 1);
-      ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(lx, 310); ctx.lineTo(lx + 10, 380); ctx.lineTo(lx - 6, yTopBand - 10); ctx.stroke();
-      ctx.fillStyle = "#38BDF8"; ctx.beginPath(); ctx.arc(lx, dropY, 4.5, 0, 7); ctx.fill();
-    }
-
-    // 盾构机青线轨迹紧贴窄带中央
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 10.0; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(220, yMid); ctx.lineTo(tx, yMid); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 5.2; ctx.stroke();
-
-    aralHaloText("↑ 往上：岩层破碎漏水", 190, 380, "900 22px " + FONT, KS2.crimsonText, "left", "middle", 6.8, KS2.halo);
-    aralHaloText("↓ 往下：黏土岩层变弱", 190, 655, "900 22px " + FONT, KS2.goldText, "left", "middle", 6.8, KS2.halo);
-    aralHaloText("注：窄岩带纵向比例压缩示意", 160, 770, "800 16px " + FONT, KS2.ink, "left", "middle", 6.0, KS2.halo);
-    ctx.restore();
-
-    chunnelTbm(tx, yMid, 0.92, 1, t, { sealed: false });
-    ks2Callout({ x: tx, y: yTopBand }, 1185, 225, "好岩只有二三十米", "盾构机贴窄岩带一路走钢丝", KS2.crimson, ease(seg(p, 0.04, 0.18)));
-    ks2DepthHud({ label: "地质约束", value: "窄带走钢丝", sub: "上怕透水 · 下怕塌软", progress01: prog * 0.3, accent: KS2.crimson });
-    chunnelChrome();
-  };
-
-  // 镜7：64.39-71.64s · 推近看细节 · 1988 两端开工，11 台盾构机下海（英6法5）
-  DRAW.chunnel_s2_tbm_1988 = function (p, t) {
-    ks2Bg(p);
+  // 镜2（1-2）：通车 2 小时 16 分 + 几十年票价还债 · 英国→法国海峡地图推演 + 单深色磨砂卡
+  DRAW.chunnel_s2_uk_to_fr = function (p, t) {
+    s2ColdMapBg(p, t, 0.34);
     var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
-    var prog = easeOutCubic(seg(p, 0.10, 0.78));
+    var prog = easeOutCubic(seg(p, 0.08, 0.72));
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, MH_COL.gold, 5.8);
 
-    // 两端青线同时向海峡中部生长
-    var uEnd = { x: lerp(pUK.x, pFR.x, 0.34 * prog), y: lerp(pUK.y, pFR.y, 0.34 * prog) };
-    var fEnd = { x: lerp(pFR.x, pUK.x, 0.28 * prog), y: lerp(pFR.y, pUK.y, 0.28 * prog) };
-    ctx.save(); ctx.lineCap = "round";
-    [[pUK, uEnd], [pFR, fEnd]].forEach(function (pair) {
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 9.4;
-      ctx.beginPath(); ctx.moveTo(pair[0].x, pair[0].y); ctx.lineTo(pair[1].x, pair[1].y); ctx.stroke();
-      ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 4.8; ctx.stroke();
-    });
+    ctx.save();
+    for (var i = 0; i < 2; i++) {
+      var ph = (t * 0.5 + i * 0.5) % 1;
+      ctx.globalAlpha = (1 - ph) * 0.85;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.arc(pUK.x, pUK.y, 12 + ph * 46, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    aralHaloText("英国 · 福克斯通", pUK.x - 18, pUK.y - 36, "900 24px " + FONT, "#FFFFFF", "right", "middle", 6.5, "rgba(6,13,26,0.92)");
+    aralHaloText("法国 · 加来", pFR.x + 18, pFR.y + 36, "900 24px " + FONT, "#FFFFFF", "left", "middle", 6.5, "rgba(6,13,26,0.92)");
     ctx.restore();
 
-    // 英国端 3 排示意列阵 + 法国端对向列阵
-    for (var i = -1; i <= 1; i++) {
-      chunnelTbm(uEnd.x, uEnd.y + i * 52, 0.56, 1, t, { sealed: false });
-      chunnelTbm(fEnd.x, fEnd.y + i * 52, 0.52, -1, t, { sealed: true });
-    }
+    var tx = lerp(pUK.x, pFR.x, prog), ty = lerp(pUK.y, pFR.y, prog);
+    var ang = Math.atan2(pFR.y - pUK.y, pFR.x - pUK.x);
+    chunnelTrain(tx, ty, 0.82, ang);
 
-    ks2Callout({ x: uEnd.x + 28, y: uEnd.y }, 1170, 240, "1988 · 11 台盾构机", "两端同时开工：英国 6 台 · 法国 5 台", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "正式动工", value: "两端相向", sub: "英法同时下海掘进", progress01: 0.25, accent: KS2.cyan });
+    chunnelFocusCard(1140, 124, 680, 186, {
+      kicker: "伦敦 → 巴黎 直达",
+      title: "只要 2 小时 16 分",
+      sub: "代价：车票要还几十年超支的钱",
+      accent: MH_COL.gold,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
     chunnelChrome();
   };
 
-  // 镜8：71.64-79.55s · 拉远交代 · 三条平行隧道（中间小先行探路，两边大走火车）
-  DRAW.chunnel_s2_three_tunnels = function (p, t) {
-    ks2Bg(p);
+  // 镜3（2-1）：1802 法国工程师马车隧道 + 人工岛换马
+  DRAW.chunnel_s2_1802_dream = function (p, t) {
+    s2ColdMapBg(p, t, 0.36);
+    var pMid = mapProject([1.50, 51.01]);
+    var prog = easeOutCubic(seg(p, 0.08, 0.72));
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, MH_COL.cyan, 4.6, [12, 9]);
+
+    var ia = ease(seg(p, 0.24, 0.52));
+    if (ia > 0.02) {
+      ctx.save(); ctx.globalAlpha = ia; ctx.translate(pMid.x, pMid.y);
+      ctx.fillStyle = "rgba(6,13,26,0.75)";
+      ctx.beginPath(); ctx.ellipse(0, 0, 74, 38, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#94A3B8"; ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 64, 30, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#334155"; ctx.fillRect(-20, -28, 14, 28); ctx.fillRect(6, -32, 14, 32);
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.0; ctx.strokeRect(-20, -28, 14, 28); ctx.strokeRect(6, -32, 14, 32);
+      aralHaloText("设想：海峡人工换马岛", 0, 54, "900 22px " + FONT, "#FFFFFF", "center", "middle", 6.5, "rgba(6,13,26,0.92)");
+      ctx.restore();
+    }
+
+    chunnelFocusCard(1140, 124, 680, 186, {
+      kicker: "1802 · 最初设想",
+      title: "油灯照明 · 马车过海",
+      sub: "法国工程师提出 · 中间造岛换马",
+      accent: MH_COL.cyan,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
+    chunnelChrome();
+  };
+
+  // 镜4（2-2）：英国怕隧道变入侵通道，一等一百多年
+  DRAW.chunnel_s2_security_block = function (p, t) {
+    s2ColdMapBg(p, t, 0.40);
+    var pMid = mapProject([1.48, 51.01]);
+    dsdpDrawGeoPolyline([CHUNNEL_GEO.UK_PORTAL, [1.45, 51.018]], 1.0, MH_COL.cyan, 4.4, [10, 8]);
+    dsdpDrawGeoPolyline([[1.51, 51.002], CHUNNEL_GEO.FR_PORTAL], 1.0, MH_COL.cyan, 4.4, [10, 8]);
+
+    var ba = easeOutCubic(seg(p, 0.10, 0.50));
+    ctx.save(); ctx.globalAlpha = ba;
+    ctx.strokeStyle = "rgba(6,13,26,0.82)"; ctx.lineWidth = 12.0;
+    ctx.beginPath(); ctx.moveTo(pMid.x - 46, pMid.y - 180); ctx.lineTo(pMid.x + 46, pMid.y + 180); ctx.stroke();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 6.0; ctx.stroke();
+    ctx.strokeStyle = "rgba(6,13,26,0.85)"; ctx.lineWidth = 10.0;
+    ctx.beginPath(); ctx.moveTo(pMid.x - 30, pMid.y - 30); ctx.lineTo(pMid.x + 30, pMid.y + 30);
+    ctx.moveTo(pMid.x + 30, pMid.y - 30); ctx.lineTo(pMid.x - 30, pMid.y + 30); ctx.stroke();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 5.0; ctx.stroke();
+    ctx.restore();
+
+    chunnelFocusCard(1140, 124, 680, 186, {
+      kicker: "缺的是信任",
+      title: "英国怕变入侵通道",
+      sub: "方案反复叫停 · 一等一百多年",
+      accent: MH_COL.red,
+      heatGlow: 0.35,
+      alpha: ease(seg(p, 0.10, 0.26))
+    });
+    chunnelChrome();
+  };
+
+  // 镜5（2-3）：白垩泥灰岩 · “生死窄缝”（顶部深蓝海峡海水动画 + 上方透水易塌 / 中间极窄绿带 / 下方硬岩卡死）
+  DRAW.chunnel_s2_chalk_marl = function (p, t) {
+    s2ColdMapBg(p, t, 0.52);
+
+    var sx = 140, sy = 108, sw = 1640, sh = 748;
+    kolaFrostedPanel(sx, sy, sw, sh, { mode: "dark", alpha: 0.84, blur: 12, radius: 18, accentCol: "#34D399", sideBar: "top" });
+
+    var ix = sx + 44, iw = sw - 88;
+    var ySea = sy + 96, hSea = 128;
+    var yTopHaz = ySea + hSea, hTopHaz = 154;
+    var ySafe = yTopHaz + hTopHaz, hSafe = 114;
+    var yBotHaz = ySafe + hSafe, hBotHaz = 168;
+    var prog = easeOutCubic(seg(p, 0.08, 0.84));
+
+    ctx.save();
+    // 顶部大标题（单一核心焦点）
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 42px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("海底生死窄缝", ix, sy + 52);
+    ctx.textAlign = "right";
+    ctx.font = "900 28px " + FONT; ctx.fillStyle = "#FF7A90";
+    ctx.fillText("偏一点就进水 · 唯一安全走廊仅 20–30 米", ix + iw, sy + 52);
+
+    // 1. 顶部深蓝海峡海水动画层
+    var seaG = ctx.createLinearGradient(0, ySea, 0, ySea + hSea);
+    seaG.addColorStop(0, "rgba(2,132,199,0.72)");
+    seaG.addColorStop(1, "rgba(12,74,110,0.92)");
+    ctx.fillStyle = seaG;
+    ctx.beginPath(); ctx.roundRect(ix, ySea, iw, hSea, [12, 12, 0, 0]); ctx.fill();
+    s2Particles("currents", ix, ySea, iw, hSea, t, 22);
+    // 顶部水波动态曲线
+    ctx.strokeStyle = "rgba(125,211,252,0.80)"; ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    for (var wx = ix; wx <= ix + iw; wx += 20) {
+      var wy = ySea + 26 + Math.sin(wx * 0.025 + t * 3.2) * 7;
+      if (wx === ix) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = "900 28px " + FONT; ctx.fillStyle = "#E0F2FE";
+    ctx.fillText("▼  深蓝海峡海水高压下压  ▼", W / 2, ySea + hSea * 0.62);
+
+    // 2. 上方危险层：透水易塌（红警示 + 裂隙渗水动画）
+    ctx.fillStyle = "rgba(153,27,27,0.42)";
+    ctx.fillRect(ix, yTopHaz, iw, hTopHaz);
+    for (var i = 0; i < 9; i++) {
+      var lx = ix + 110 + i * 168;
+      var dropY = lerp(yTopHaz + 12, ySafe - 10, (t * 0.85 + i * 0.17) % 1);
+      ctx.strokeStyle = "rgba(255,122,144,0.65)"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(lx, yTopHaz); ctx.lineTo(lx + 10, yTopHaz + 65); ctx.lineTo(lx - 6, ySafe - 4); ctx.stroke();
+      ctx.fillStyle = "#38BDF8"; ctx.beginPath(); ctx.arc(lx, dropY, 5.2, 0, 7); ctx.fill();
+    }
+    ctx.textAlign = "left";
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FCA5A5";
+    ctx.fillText("▲ 上方：透水易塌", ix + 34, yTopHaz + hTopHaz * 0.50);
+    ctx.textAlign = "right";
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#FECACA";
+    ctx.fillText("岩层破碎 · 往上挖立刻漏水", ix + iw - 34, yTopHaz + hTopHaz * 0.50);
+
+    // 3. 中间极窄绿色安全走廊（白垩泥灰岩）
+    var safeG = ctx.createLinearGradient(0, ySafe, 0, ySafe + hSafe);
+    safeG.addColorStop(0, "rgba(16,185,129,0.48)");
+    safeG.addColorStop(0.5, "rgba(5,150,105,0.62)");
+    safeG.addColorStop(1, "rgba(16,185,129,0.48)");
+    ctx.fillStyle = safeG;
+    ctx.fillRect(ix, ySafe, iw, hSafe);
+    ctx.strokeStyle = "#34D399"; ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(ix, ySafe); ctx.lineTo(ix + iw, ySafe);
+    ctx.moveTo(ix, ySafe + hSafe); ctx.lineTo(ix + iw, ySafe + hSafe);
+    ctx.stroke();
+
+    // 盾构机在极窄绿色安全走廊里推进（右侧留足净空，绝不压盖「安全走廊」大字）
+    var tx = lerp(ix + 160, ix + iw - 560, prog);
+    var ty = ySafe + hSafe * 0.5;
+    ctx.strokeStyle = "#A7F3D0"; ctx.lineWidth = 8.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ix + 40, ty); ctx.lineTo(tx, ty); ctx.stroke();
+    chunnelTbm(tx, ty, 0.92, 1, t, { sealed: false });
+
+    ctx.textAlign = "right";
+    ctx.font = "900 32px " + FONT; ctx.fillStyle = "#ECFDF5";
+    ctx.fillText("安全走廊 · 能切能站不漏水", ix + iw - 34, ty);
+
+    // 4. 下方危险层：硬岩卡死 / 下层失稳
+    ctx.fillStyle = "rgba(146,64,14,0.40)";
+    ctx.beginPath(); ctx.roundRect(ix, yBotHaz, iw, hBotHaz, [0, 0, 12, 12]); ctx.fill();
+    ctx.textAlign = "left";
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("▼ 下方：硬岩卡死 / 岩层变弱", ix + 34, yBotHaz + hBotHaz * 0.50);
+    ctx.textAlign = "right";
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = "#FEF08A";
+    ctx.fillText("往下偏就挖不动或塌软", ix + iw - 34, yBotHaz + hBotHaz * 0.50);
+
+    ctx.restore();
+    chunnelChrome();
+  };
+
+  // 镜6（3-1 · 00:49-01:04）：白垩泥灰岩高对比三步卡 + 窄带走钢丝（砍掉学术词堆砌）
+  DRAW.chunnel_s2_tightrope = function (p, t) {
+    s2ColdMapBg(p, t, 0.50);
+
+    // 顶部居中深色磨砂主标题横幅
+    var topW = 1120, topX = Math.round((W - topW) / 2), topY = 104;
+    kolaFrostedPanel(topX, topY, topW, 82, { mode: "dark", alpha: 0.80, blur: 10, radius: 14, accentCol: "#34D399", sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 38px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("生死窄缝：为什么只能从这里穿？", W / 2, topY + 42);
+    ctx.restore();
+
+    // 三列高对比深色磨砂步骤卡（严格水平居中）
+    var cards = [
+      { step: "✕ 往上偏", title: "透水易塌", sub: "海水倒灌 · 风险致命", col: MH_COL.red, heat: 0.35, a: ease(seg(p, 0.06, 0.24)) },
+      { step: "✕ 往下偏", title: "硬岩卡死", sub: "挖不动或软层失稳", col: MH_COL.gold, heat: 0.12, a: ease(seg(p, 0.18, 0.36)) },
+      { step: "✓ 中间绿带", title: "唯一活路", sub: "能切 · 能站 · 少漏水", col: "#34D399", heat: 0, a: ease(seg(p, 0.32, 0.52)), hi: true }
+    ];
+    var cw = 492, ch = 264, gap = 34;
+    var totalW = cw * 3 + gap * 2;
+    var startX = Math.round((W - totalW) / 2), cy = 228;
+
+    cards.forEach(function (c, idx) {
+      if (c.a <= 0.02) return;
+      var cx = startX + idx * (cw + gap);
+      ctx.save(); ctx.globalAlpha = c.a;
+      kolaFrostedPanel(cx, cy, cw, ch, {
+        mode: "dark", alpha: c.hi ? 0.86 : 0.78, blur: 10, radius: 16,
+        accentCol: c.col, sideBar: "top", heatGlow: c.heat
+      });
+      if (c.hi) {
+        ctx.strokeStyle = "#34D399"; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.roundRect(cx + 1.5, cy + 1.5, cw - 3, ch - 3, 16); ctx.stroke();
+      }
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "900 24px " + FONT; ctx.fillStyle = c.col;
+      ctx.fillText(c.step, cx + cw / 2, cy + 54);
+      ctx.font = "900 50px " + FONT; ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(c.title, cx + cw / 2, cy + 136);
+      ctx.font = "700 24px " + FONT; ctx.fillStyle = "#CBD5E1";
+      ctx.fillText(c.sub, cx + cw / 2, cy + 206);
+      ctx.restore();
+    });
+
+    // 底部深蓝海水压顶 + 极窄绿色走廊实时走钢丝动画
+    var bx = startX, by = 532, bw = totalW, bh = 310;
+    kolaFrostedPanel(bx, by, bw, bh, { mode: "dark", alpha: 0.82, blur: 10, radius: 16, accentCol: "#38BDF8", sideBar: "left" });
+    var ix = bx + 32, iw = bw - 64;
+    ctx.save();
+    // 深蓝海水条
+    ctx.fillStyle = "rgba(2,132,199,0.68)";
+    ctx.beginPath(); ctx.roundRect(ix, by + 22, iw, 68, 8); ctx.fill();
+    s2Particles("currents", ix, by + 22, iw, 68, t, 18);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#E0F2FE";
+    ctx.fillText("深蓝海峡海水压顶 · 偏一点就进水", W / 2, by + 56);
+
+    // 极窄绿色安全走廊
+    var gY = by + 132, gH = 92;
+    ctx.fillStyle = "rgba(16,185,129,0.42)";
+    ctx.fillRect(ix, gY, iw, gH);
+    ctx.strokeStyle = "#34D399"; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.moveTo(ix, gY); ctx.lineTo(ix + iw, gY); ctx.moveTo(ix, gY + gH); ctx.lineTo(ix + iw, gY + gH); ctx.stroke();
+
+    var prog = easeOutCubic(seg(p, 0.08, 0.88));
+    var tx = lerp(ix + 120, ix + iw - 140, prog);
+    var ty = gY + gH / 2 + Math.sin(t * 2.2) * 4;
+    ctx.strokeStyle = "#A7F3D0"; ctx.lineWidth = 7.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ix + 24, gY + gH / 2); ctx.lineTo(tx, ty); ctx.stroke();
+    chunnelTbm(tx, ty, 0.84, 1, t, { sealed: false });
+
+    ctx.font = "800 22px " + FONT; ctx.fillStyle = "#FDE047";
+    ctx.fillText("盾构机贴着 20–30 米窄带一路走钢丝", W / 2, by + 266);
+    ctx.restore();
+
+    chunnelChrome();
+  };
+
+  // 镜7（3-2）：1988 两端开工，11 台盾构机下海（英 6 法 5 · 沿隧道斜线切线对齐相向推进）
+  DRAW.chunnel_s2_tbm_1988 = function (p, t) {
+    s2ColdMapBg(p, t, 0.36);
     var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
     var prog = easeOutCubic(seg(p, 0.08, 0.80));
     var ang = Math.atan2(pFR.y - pUK.y, pFR.x - pUK.x);
     var nx = -Math.sin(ang), ny = Math.cos(ang);
 
-    // 三条平行隧道（中间服务隧领先，两侧大铁路隧跟随）
-    var specs = [
-      { off: -42, frac: 0.62 * prog, lw: 6.8, lbl: "北行铁路隧（走火车）" },
-      { off:   0, frac: 0.82 * prog, lw: 4.4, lbl: "中间服务隧（先行探路）" },
-      { off:  42, frac: 0.60 * prog, lw: 6.8, lbl: "南行铁路隧（走火车）" }
-    ];
+    var uEnd = { x: lerp(pUK.x, pFR.x, 0.36 * prog), y: lerp(pUK.y, pFR.y, 0.36 * prog) };
+    var fEnd = { x: lerp(pFR.x, pUK.x, 0.30 * prog), y: lerp(pFR.y, pUK.y, 0.30 * prog) };
     ctx.save(); ctx.lineCap = "round";
-    specs.forEach(function (sp, idx) {
-      var x0 = pUK.x + nx * sp.off, y0 = pUK.y + ny * sp.off;
-      var x1 = lerp(x0, pFR.x + nx * sp.off, sp.frac);
-      var y1 = lerp(y0, pFR.y + ny * sp.off, sp.frac);
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = sp.lw + 4.8;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = idx === 1 ? KS2.gold : KS2.cyan; ctx.lineWidth = sp.lw; ctx.stroke();
-      ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(x1, y1, idx === 1 ? 8 : 6, 0, 7); ctx.fill();
-      ctx.fillStyle = idx === 1 ? KS2.gold : KS2.cyan; ctx.beginPath(); ctx.arc(x1, y1, idx === 1 ? 4.8 : 3.6, 0, 7); ctx.fill();
-    });
-    ctx.restore();
-
-    var leadX = lerp(pUK.x, pFR.x, 0.82 * prog), leadY = lerp(pUK.y, pFR.y, 0.82 * prog);
-    ks2Callout({ x: leadX, y: leadY }, 1165, 250, "三条平行隧道", "中间小隧道先行探路 · 两边大隧道走火车", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "隧道结构", value: "三洞并行", sub: "服务隧居中探查前方地层", progress01: 0.36, accent: KS2.cyan });
-    chunnelChrome();
-  };
-
-  // 镜9：79.55-92.11s · 沿路线平移跟随 · 两岸地层状态对比（法密封加压 vs 英敞开掘进）
-  DRAW.chunnel_s2_two_methods = function (p, t) {
-    ks2Bg(p);
-    var yMid = 520;
-    // 左英国稳岩段（敞开掘进）vs 右法国破碎多水段（密封加压），中间虚线分界
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4; ctx.setLineDash([10, 8]);
-    ctx.beginPath(); ctx.moveTo(W * 0.5, 240); ctx.lineTo(W * 0.5, 790); ctx.stroke();
-    ctx.strokeStyle = KS2.sub; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.setLineDash([]);
-    // 右侧高压渗水纹示意
-    for (var i = 0; i < 6; i++) {
-      var wx = W * 0.56 + i * 110;
-      var wy = 340 + ((t * 50 + i * 37) % 130);
-      ctx.fillStyle = "rgba(56,189,248,0.85)"; ctx.beginPath(); ctx.arc(wx, wy, 4.2, 0, 7); ctx.fill();
+    for (var j = -1; j <= 1; j++) {
+      var off = j * 48;
+      var lw = j === 0 ? 5.2 : 3.2;
+      [[pUK, uEnd], [pFR, fEnd]].forEach(function (pair) {
+        var x0 = pair[0].x + nx * off, y0 = pair[0].y + ny * off;
+        var x1 = pair[1].x + nx * off, y1 = pair[1].y + ny * off;
+        ctx.strokeStyle = "rgba(6,13,26,0.72)"; ctx.lineWidth = lw + 4.4;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = j === 0 ? MH_COL.cyan : "rgba(103,232,249,0.72)"; ctx.lineWidth = lw; ctx.stroke();
+      });
     }
-    aralHaloText("英国侧 · 地层较稳 · 敞开掘进", W * 0.27, 420, "900 24px " + FONT, KS2.goldText, "center", "middle", 7.0, KS2.halo);
-    aralHaloText("法国侧 · 破碎多水 · 密封加压", W * 0.73, 420, "900 24px " + FONT, KS2.cyan, "center", "middle", 7.0, KS2.halo);
     ctx.restore();
 
-    chunnelTbm(Math.round(W * 0.27), yMid, 1.18, 1, t, { sealed: false });
-    chunnelTbm(Math.round(W * 0.73), yMid, 1.18, -1, t, { sealed: true });
+    for (var i = -1; i <= 1; i++) {
+      var off2 = i * 48;
+      chunnelTbm(uEnd.x + nx * off2, uEnd.y + ny * off2, 0.58, 1, t, { sealed: false, angle: ang });
+      chunnelTbm(fEnd.x + nx * off2, fEnd.y + ny * off2, 0.54, -1, t, { sealed: true, angle: ang });
+    }
 
-    ks2Callout({ x: Math.round(W * 0.73), y: yMid - 28 }, 1170, 210, "两端打法不同", "同一条隧道 · 两种盾构机各扛半边地层", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "状态对比", value: "敞开 vs 密封", sub: "地层差异决定掘进速度", progress01: 0.48, accent: KS2.cyan });
+    chunnelFocusCard(1140, 124, 680, 186, {
+      kicker: "1988 · 两端同时开工",
+      title: "11 台盾构机下海",
+      sub: "英国 6 台 · 法国 5 台 相向对挖",
+      accent: MH_COL.cyan,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
     chunnelChrome();
   };
 
-  // 镜10：92.11-103.34s · 沿路线平移跟随 · 服务隧道全长 50.45km / 37.9km 海底
+  // 镜8（3-3 · 01:11-01:29）：服务隧道段 · “救命通道”（红线警示主洞起火 + 中间小洞高对比步骤卡）
+  DRAW.chunnel_s2_three_tunnels = function (p, t) {
+    s2ColdMapBg(p, t, 0.52);
+
+    var sx = 140, sy = 104, sw = 1640, sh = 758;
+    kolaFrostedPanel(sx, sy, sw, sh, { mode: "dark", alpha: 0.84, blur: 12, radius: 18, accentCol: MH_COL.gold, sideBar: "top" });
+
+    var cx = Math.round(W / 2);
+    var firePulse = 0.55 + 0.45 * Math.sin(t * 7.5);
+    var evacProg = (t * 0.65) % 1;
+
+    ctx.save();
+    // 顶部唯一核心标题
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("三条平行隧道：中间小洞是救命通道", cx, sy + 54);
+
+    // 上半区：三洞横断面 + 主洞起火红线警示 + 逃生箭头指向中间小洞
+    var dY = sy + 266;
+    var leftX = cx - 410, midX = cx, rightX = cx + 410;
+    var bigR = 112, midR = 76;
+
+    // 逃生联络横通道（左主洞 → 中间救命小洞）
+    ctx.fillStyle = "rgba(16,185,129,0.28)";
+    ctx.fillRect(leftX + bigR - 14, dY - 24, (midX - midR) - (leftX + bigR) + 28, 48);
+    ctx.strokeStyle = "#34D399"; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(leftX + bigR - 8, dY - 24); ctx.lineTo(midX - midR + 8, dY - 24);
+    ctx.moveTo(leftX + bigR - 8, dY + 24); ctx.lineTo(midX - midR + 8, dY + 24);
+    ctx.stroke();
+
+    // 右侧普通联络通道
+    ctx.fillStyle = "rgba(103,232,249,0.16)";
+    ctx.fillRect(midX + midR - 10, dY - 20, (rightX - bigR) - (midX + midR) + 20, 40);
+
+    // 动态绿色逃生箭头（从起火主洞跑向中间小洞）
+    for (var k = 0; k < 3; k++) {
+      var ap = (evacProg + k * 0.33) % 1;
+      var ax = lerp(leftX + bigR + 14, midX - midR - 14, ap);
+      ctx.globalAlpha = Math.sin(ap * Math.PI);
+      ctx.fillStyle = "#34D399";
+      ctx.beginPath(); ctx.moveTo(ax + 14, dY); ctx.lineTo(ax - 8, dY - 13); ctx.lineTo(ax - 8, dY + 13); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 左主洞：模拟主洞起火（脉冲红线警示 + 火焰感光晕）
+    var fg = ctx.createRadialGradient(leftX, dY, 16, leftX, dY, bigR + 42);
+    fg.addColorStop(0, "rgba(239,68,68," + (0.62 * firePulse).toFixed(2) + ")");
+    fg.addColorStop(0.65, "rgba(220,38,38," + (0.28 * firePulse).toFixed(2) + ")");
+    fg.addColorStop(1, "rgba(220,38,38,0)");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(leftX, dY, bigR + 42, 0, 7); ctx.fill();
+
+    ctx.fillStyle = "rgba(45,12,18,0.92)";
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 6.0;
+    ctx.beginPath(); ctx.arc(leftX, dY, bigR, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = "#FF7A90";
+    ctx.fillText("主洞起火", leftX, dY - 12);
+    ctx.font = "800 20px " + FONT; ctx.fillStyle = "#FECACA";
+    ctx.fillText("海底不能开窗通风", leftX, dY + 28);
+
+    // 中间小洞：高亮救命通道（暖金+翠绿双环）
+    var mg = ctx.createRadialGradient(midX, dY, 10, midX, dY, midR + 46);
+    mg.addColorStop(0, "rgba(52,211,153,0.45)"); mg.addColorStop(1, "rgba(52,211,153,0)");
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(midX, dY, midR + 46, 0, 7); ctx.fill();
+
+    ctx.fillStyle = "rgba(6,44,36,0.94)";
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 6.2;
+    ctx.beginPath(); ctx.arc(midX, dY, midR, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.font = "900 30px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("救命小洞", midX, dY - 10);
+    ctx.font = "800 18px " + FONT; ctx.fillStyle = "#A7F3D0";
+    ctx.fillText("服务隧道", midX, dY + 22);
+
+    // 右主洞：正常火车主洞
+    ctx.fillStyle = "rgba(12,24,42,0.92)";
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.arc(rightX, dY, bigR, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.font = "900 30px " + FONT; ctx.fillStyle = "#E0F2FE";
+    ctx.fillText("主洞 · 走火车", rightX, dY);
+
+    // 逃生方向强标注
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = "#34D399";
+    ctx.fillText("真起火时往这跑 →", Math.round((leftX + midX) / 2), dY - 52);
+
+    // 下半区：高对比两步步骤卡（先探路 → 真起火时往这跑）
+    var cardY = sy + 466, cardH = 236, cardW = 720, gap = 64;
+    var c1x = cx - cardW - gap / 2, c2x = cx + gap / 2;
+
+    kolaFrostedPanel(c1x, cardY, cardW, cardH, { mode: "dark", alpha: 0.80, blur: 8, radius: 14, accentCol: MH_COL.cyan, sideBar: "left" });
+    ctx.textAlign = "left";
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("STEP 01 · 开工先挖", c1x + 36, cardY + 52);
+    ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("先探路", c1x + 36, cardY + 122);
+    ctx.font = "700 24px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("走在两边主洞前面 · 先探地质和渗水", c1x + 36, cardY + 186);
+
+    kolaFrostedPanel(c2x, cardY, cardW, cardH, { mode: "dark", alpha: 0.86, blur: 8, radius: 14, accentCol: MH_COL.gold, sideBar: "left", heatGlow: 0.14 });
+    ctx.font = "900 24px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("STEP 02 · 通车保命", c2x + 36, cardY + 52);
+    ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("真起火时往这跑", c2x + 36, cardY + 122);
+    ctx.font = "700 24px " + FONT; ctx.fillStyle = "#A7F3D0";
+    ctx.fillText("独立加压新风 · 逃生 + 救援安全冗余", c2x + 36, cardY + 186);
+
+    ctx.restore();
+    chunnelChrome();
+  };
+
+  // 镜9（4-1）：两岸地层状态对比（法密封加压 vs 英敞开掘进）
+  DRAW.chunnel_s2_two_methods = function (p, t) {
+    s2ColdMapBg(p, t, 0.44);
+
+    // 顶部居中标题横幅
+    var topW = 920, topX = Math.round((W - topW) / 2), topY = 104;
+    kolaFrostedPanel(topX, topY, topW, 82, { mode: "dark", alpha: 0.80, blur: 10, radius: 14, accentCol: MH_COL.cyan, sideBar: "top" });
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 38px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("同一条隧道 · 两端打法完全不同", W / 2, topY + 42);
+    ctx.restore();
+
+    // 左右对称深色磨砂对比卡（零杂线穿卡）
+    var cw = 720, ch = 530, gap = 68;
+    var lx = Math.round(W / 2 - cw - gap / 2), rx = Math.round(W / 2 + gap / 2), cy = 232;
+
+    kolaFrostedPanel(lx, cy, cw, ch, { mode: "dark", alpha: 0.80, blur: 10, radius: 16, accentCol: MH_COL.gold, sideBar: "top" });
+    kolaFrostedPanel(rx, cy, cw, ch, { mode: "dark", alpha: 0.80, blur: 10, radius: 16, accentCol: MH_COL.cyan, sideBar: "top" });
+
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    // 英国侧
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("英国侧 · 地层较稳", lx + cw / 2, cy + 56);
+    ctx.font = "900 54px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("敞开掘进", lx + cw / 2, cy + 132);
+    chunnelTbm(lx + cw / 2, cy + 298, 1.38, 1, t, { sealed: false });
+    ctx.font = "700 26px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("少水好挖 · 推进更快", lx + cw / 2, cy + 452);
+
+    // 法国侧
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("法国侧 · 破碎多水", rx + cw / 2, cy + 56);
+    ctx.font = "900 54px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("密封加压", rx + cw / 2, cy + 132);
+    s2Particles("bubbles", rx + 60, cy + 190, cw - 120, 210, t, 20);
+    chunnelTbm(rx + cw / 2, cy + 298, 1.38, -1, t, { sealed: true });
+    ctx.font = "700 26px " + FONT; ctx.fillStyle = "#CBD5E1";
+    ctx.fillText("抗住高压海水 · 步步紧盯进度", rx + cw / 2, cy + 452);
+    ctx.restore();
+
+    chunnelChrome();
+  };
+
+  // 镜10（5-4）：服务隧道全长 50.45km / 37.9km 海底（盾构机沿曲线切线角实时贴合推进）
   DRAW.chunnel_s2_service_379 = function (p, t) {
-    ks2Bg(p);
+    s2ColdMapBg(p, t, 0.34);
     var pts = CHUNNEL_GEO.ROUTE.map(function (ll) { return mapProject(ll); });
-    var prog = easeOutCubic(seg(p, 0.08, 0.82));
+    var prog = easeOutCubic(seg(p, 0.08, 0.84));
     var totalSeg = pts.length - 1, exact = prog * totalSeg, full = Math.floor(exact), frac = exact - full;
     var tx = full < totalSeg ? lerp(pts[full].x, pts[full + 1].x, frac) : pts[totalSeg].x;
     var ty = full < totalSeg ? lerp(pts[full].y, pts[full + 1].y, frac) : pts[totalSeg].y;
+    var pNext = pts[Math.min(full + 1, totalSeg)], pPrev = pts[Math.max(full < totalSeg ? full : totalSeg - 1, 0)];
+    var ang = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x);
 
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, KS2.cyan, 5.4);
-    chunnelTbm(tx, ty, 0.78, 1, t, { sealed: false });
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, prog, MH_COL.cyan, 6.0);
+    chunnelTbm(tx, ty, 0.86, 1, t, { sealed: false, angle: ang });
 
-    var kmNow = (prog * 37.9).toFixed(1);
-    // 50.45 与 37.9 全屏只在此出现一次！
-    ks2Callout({ x: tx, y: ty }, 1150, 240, "37.9 公里在海底", "全长 50.45 公里 · 世界最长海底隧道段", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "服务隧道推进", value: kmNow + " km", sub: "平均位于海床下 40 米", progress01: prog * 0.75, accent: KS2.cyan });
+    chunnelFocusCard(1120, 124, 700, 194, {
+      kicker: "平均海床下 40 米",
+      title: "37.9 公里在海底",
+      sub: "全长 50.45 公里 · 世界最长海底段",
+      accent: MH_COL.cyan,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
     chunnelChrome();
   };
 
-  // 镜11：103.34-115.47s · 推近看细节 · 两岸卫星钉死位置 + 激光和陀螺仪纠偏
+  // 镜11（5-5）：两岸卫星钉位置 + 激光陀螺仪纠偏（盾构机与激光束沿海峡隧道真实切线角微调归零）
   DRAW.chunnel_s2_laser_gyro = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.46), cy = 530;
-    // 两岸卫星联测基准细线从顶部边缘连向机器
-    var a1 = ease(seg(p, 0.08, 0.38));
-    ctx.save(); ctx.globalAlpha = a1;
-    [[340, 150], [1560, 150]].forEach(function (sat) {
-      ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.4; ctx.setLineDash([8, 6]);
-      ctx.beginPath(); ctx.moveTo(sat[0], sat[1]); ctx.lineTo(cx, cy); ctx.stroke();
-      ctx.strokeStyle = KS2.gold; ctx.lineWidth = 2.0; ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = KS2.hudBg; ctx.beginPath(); ctx.arc(sat[0], sat[1], 14, 0, 7); ctx.fill();
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 2.2; ctx.stroke();
-    });
-    aralHaloText("两岸 GPS 卫星基准联测", W * 0.5, 150, "800 20px " + FONT, KS2.goldText, "center", "middle", 6.5, KS2.halo);
+    s2ColdMapBg(p, t, 0.44);
+    var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
+    var baseAng = Math.atan2(pFR.y - pUK.y, pFR.x - pUK.x);
+    var cx = Math.round(W * 0.44), cy = 536;
+    var a1 = ease(seg(p, 0.06, 0.32));
 
-    // 洞内绿色/青色高精度激光导向束 + 陀螺仪偏航归零环
-    var dev = Math.sin(t * 2.1) * (1 - ease(seg(p, 0.35, 0.85))) * 26;
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 6.2;
-    ctx.beginPath(); ctx.moveTo(cx + 85, cy); ctx.lineTo(cx + 420, cy + dev); ctx.stroke();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 2.6; ctx.stroke();
-    // 陀螺仪精密十字同心环
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.0;
-    ctx.beginPath(); ctx.arc(cx, cy, 118, 0, 7); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.save(); ctx.globalAlpha = a1;
+    [[340, 150], [1010, 150]].forEach(function (sat) {
+      ctx.strokeStyle = "rgba(6,13,26,0.75)"; ctx.lineWidth = 5.0; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(sat[0], sat[1]); ctx.lineTo(cx, cy); ctx.stroke();
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#0F172A"; ctx.beginPath(); ctx.arc(sat[0], sat[1], 16, 0, 7); ctx.fill();
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.6; ctx.stroke();
+    });
+    aralHaloText("两岸卫星先钉死位置", 675, 150, "900 24px " + FONT, MH_COL.gold, "center", "middle", 6.5, "rgba(6,13,26,0.92)");
+
+    var devAng = Math.sin(t * 2.2) * (1 - ease(seg(p, 0.30, 0.85))) * 0.075;
+    var beamAng = baseAng + devAng;
+    var bx0 = cx + Math.cos(beamAng) * 95, by0 = cy + Math.sin(beamAng) * 95;
+    var bx1 = cx + Math.cos(beamAng) * 430, by1 = cy + Math.sin(beamAng) * 430;
+    ctx.strokeStyle = "rgba(6,13,26,0.75)"; ctx.lineWidth = 7.0;
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1); ctx.stroke();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.2; ctx.stroke();
+
+    ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(cx, cy, 128, 0, 7); ctx.stroke();
     ctx.restore();
 
-    chunnelTbm(cx, cy, 1.24, 1, t, { sealed: false });
-    ks2Callout({ x: cx + 220, y: cy + dev }, 1165, 315, "激光 + 陀螺仪纠偏", "海底没有路标 · 差一点就会擦肩而过", KS2.cyan, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "地下导航", value: "毫米级纠偏", sub: "卫星定基准 + 洞内激光陀螺", progress01: 0.82, accent: KS2.cyan });
+    chunnelTbm(cx, cy, 1.32, 1, t, { sealed: false, angle: baseAng + devAng * 0.6 });
+
+    chunnelFocusCard(1140, 124, 680, 186, {
+      kicker: "海底没有路标",
+      title: "激光 + 陀螺仪纠偏",
+      sub: "卫星钉基准 · 才对得这么准",
+      accent: MH_COL.cyan,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
     chunnelChrome();
   };
 
-  // 镜12（探针3）：115.47-123.02s · 正俯视特写 · 1990.10 探孔穿透：横差 358mm · 竖差 58mm
+  // 镜12（5-1）：1990.10 探孔穿通 · 横差 358 毫米 · 竖差 58 毫米
   DRAW.chunnel_s2_probe_358mm = function (p, t) {
-    ks2Bg(p);
-    var cx = Math.round(W * 0.48), cy = 530;
-    var probeP = easeOutCubic(seg(p, 0.10, 0.68));
-    var xL = cx - 210, xR = cx + 210;
+    s2ColdMapBg(p, t, 0.56);
 
-    // 两侧盾构机机头海底相对，中间细探孔率先打通
-    chunnelTbm(xL, cy - 6, 1.12, 1, t * 0.4, { sealed: false });
-    chunnelTbm(xR, cy + 6, 1.12, -1, t * 0.4, { sealed: true });
+    var sx = 170, sy = 112, sw = 1580, sh = 736;
+    kolaFrostedPanel(sx, sy, sw, sh, { mode: "dark", alpha: 0.84, blur: 12, radius: 18, accentCol: MH_COL.gold, sideBar: "top" });
+
+    var cx = Math.round(W * 0.50), cy = 534;
+    var probeP = easeOutCubic(seg(p, 0.08, 0.64));
+    var xL = cx - 290, xR = cx + 290;
+
+    chunnelTbm(xL, cy - 8, 1.24, 1, t * 0.4, { sealed: false });
+    chunnelTbm(xR, cy + 8, 1.24, -1, t * 0.4, { sealed: true });
 
     ctx.save();
-    // 探孔细金线从英国机头穿透到法国机头
-    var xTip = lerp(xL + 84, xR - 84, probeP);
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 8.4; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(xL + 84, cy - 2); ctx.lineTo(xTip, cy + 2); ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 4.2; ctx.stroke();
+    var xTip = lerp(xL + 96, xR - 96, probeP);
+    ctx.strokeStyle = "rgba(253,224,71,0.35)"; ctx.lineWidth = 14; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(xL + 96, cy - 2); ctx.lineTo(xTip, cy + 2); ctx.stroke();
+    ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 5.0; ctx.stroke();
 
     if (probeP > 0.85) {
-      var rp = easeOutCubic(seg(p, 0.62, 0.90));
-      ctx.globalAlpha = 1 - rp * 0.6;
-      ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.arc(cx, cy, 18 + rp * 38, 0, 7); ctx.stroke();
+      var rp = easeOutCubic(seg(p, 0.58, 0.90));
+      ctx.globalAlpha = 1 - rp * 0.55;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.0;
+      ctx.beginPath(); ctx.arc(cx, cy, 22 + rp * 54, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 1;
+      s2Particles("sparks", cx - 120, cy - 100, 240, 200, t, 20);
     }
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 24px " + FONT; ctx.fillStyle = MH_COL.cyan;
+    ctx.fillText("1990 年 10 月 · 探孔率先穿通", cx, sy + 56);
+
+    ctx.font = "900 76px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("横差 358 毫米 · 竖差 58 毫米", cx, sy + 154);
+
+    ctx.font = "700 28px " + FONT; ctx.fillStyle = "#E2E8F0";
+    ctx.fillText("海底盲掘三十多公里 · 几乎丝毫不差", cx, sy + 236);
     ctx.restore();
 
-    // 358 毫米与 58 毫米全屏只在此出现一次！
-    ks2Callout({ x: cx, y: cy }, 1140, 260, "横差 358 毫米 · 竖差 58 毫米", "1990.10 探孔率先穿通 · 精度落锤", KS2.gold, ease(seg(p, 0.16, 0.36)));
-    ks2DepthHud({ label: "证据点 04 · 探孔", value: "精准对齐", sub: "三十余公里海底盲掘误差", progress01: 0.96, accent: KS2.gold, locked: probeP > 0.85 });
     chunnelChrome();
   };
 
-  // 镜13：123.02-128.10s · 推近看细节 · 1990.12.1 最后岩壁敲开，剖面示意 + 青线转金线！
+  // 镜13（5-2）：1990.12.1 破壁握手 · 117.0-119.5s 骤停静默后从冷蓝深海切最强暖金贯通光！
   DRAW.chunnel_s2_breakthrough = function (p, t) {
-    ks2Bg(p);
-    var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pMeet = mapProject(CHUNNEL_GEO.MEET_PT), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
-    var turnGold = easeOutCubic(seg(p, 0.16, 0.72));
+    // 117.47s–122.27s（4.80s）：119.5s 约在 p=0.42 处！前半冷蓝蓄力，破壁瞬间爆发最强暖金光！
+    var burst = easeOutCubic(seg(p, 0.34, 0.64));
+    s2ColdMapBg(p, t, lerp(0.64, 0.24, burst));
 
-    // 青线在此瞬间转为金线！
-    if (turnGold < 0.98) {
-      ctx.save(); ctx.globalAlpha = 1 - turnGold;
-      dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.cyan, 5.4);
+    // 暖金贯通光全屏破壁对比（从冷蓝深海切暖金贯通光）
+    if (burst > 0.01) {
+      ctx.save();
+      var cxG = Math.round(W * 0.50), cyG = 468;
+      var bigGlow = ctx.createRadialGradient(cxG, cyG, 18, cxG, cyG, lerp(160, 1180, burst));
+      bigGlow.addColorStop(0, "rgba(255,251,235," + (0.95 * burst).toFixed(2) + ")");
+      bigGlow.addColorStop(0.24, "rgba(253,224,71," + (0.72 * burst).toFixed(2) + ")");
+      bigGlow.addColorStop(0.58, "rgba(245,158,11," + (0.36 * burst).toFixed(2) + ")");
+      bigGlow.addColorStop(1, "rgba(180,83,9,0)");
+      ctx.fillStyle = bigGlow;
+      ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
-    ctx.save(); ctx.globalAlpha = turnGold;
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.gold, 6.2);
-    ctx.restore();
 
-    // 贯通点写实隧道破壁剖面徽章（严格按分镜注记明确标注「贯通剖面示意」，绝不冒充版权实拍）
-    var cx = Math.round(W * 0.47), cy = 515;
+    // 隧道线路从冷青瞬间点亮为耀眼暖金
+    if (burst < 0.95) {
+      ctx.save(); ctx.globalAlpha = 1 - burst;
+      dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, MH_COL.cyan, 5.4);
+      ctx.restore();
+    }
+    if (burst > 0.05) {
+      ctx.save(); ctx.globalAlpha = burst;
+      dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, MH_COL.gold, 7.2);
+      ctx.restore();
+    }
+
+    // 中央破壁隧道环 + 光束交汇握手节点
+    var cx = Math.round(W * 0.50), cy = 446;
     ctx.save();
-    ctx.fillStyle = KS2.hudBg; ctx.beginPath(); ctx.arc(cx, cy, 118, 0, 7); ctx.fill();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 5.4; ctx.stroke();
-    ctx.strokeStyle = KS2.gold; ctx.lineWidth = 3.0; ctx.stroke();
-    // 隧道圆形混凝土内壁与敲开的中央缺口光束
-    ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(cx, cy, 86, 0, 7); ctx.stroke();
-    var openR = lerp(8, 52, turnGold);
-    var bg = ctx.createRadialGradient(cx, cy, 4, cx, cy, openR);
-    bg.addColorStop(0, "#FEF3C7"); bg.addColorStop(0.55, "rgba(251,191,36,0.75)"); bg.addColorStop(1, "rgba(180,83,9,0)");
+    ctx.fillStyle = "rgba(10,18,32,0.86)";
+    ctx.beginPath(); ctx.arc(cx, cy, 178, 0, 7); ctx.fill();
+    ctx.strokeStyle = burst > 0.3 ? MH_COL.gold : MH_COL.cyan;
+    ctx.lineWidth = 6.5; ctx.stroke();
+
+    ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, 136, 0, 7); ctx.stroke();
+
+    var openR = lerp(14, 118, burst);
+    var bg = ctx.createRadialGradient(cx, cy, 6, cx, cy, openR);
+    bg.addColorStop(0, "#FFFFFF");
+    bg.addColorStop(0.45, burst > 0.2 ? "rgba(253,224,71,0.92)" : "rgba(103,232,249,0.55)");
+    bg.addColorStop(1, "rgba(245,158,11,0)");
     ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cy, openR, 0, 7); ctx.fill();
-    // 英/法两侧隧道轴线交汇握手节点
-    ctx.strokeStyle = KS2.goldHi; ctx.lineWidth = 4.2;
-    ctx.beginPath(); ctx.moveTo(cx - 82, cy); ctx.lineTo(cx - 10, cy); ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 82, cy); ctx.stroke();
-    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
-    aralHaloText("英", cx - 54, cy - 28, "900 22px " + FONT, KS2.goldHi, "center", "middle", 3, "rgba(11,25,44,0.9)");
-    aralHaloText("法", cx + 54, cy - 28, "900 22px " + FONT, KS2.goldHi, "center", "middle", 3, "rgba(11,25,44,0.9)");
-    aralHaloText("注：1990.12.1 贯通剖面示意", cx, cy + 148, "800 17px " + FONT, KS2.ink, "center", "middle", 6.2, KS2.halo);
+
+    // 英法两侧隧道轴线穿透交汇
+    ctx.strokeStyle = burst > 0.2 ? "#FEF08A" : MH_COL.cyan;
+    ctx.lineWidth = 6.0; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - 126, cy); ctx.lineTo(cx - lerp(28, 8, burst), cy);
+    ctx.moveTo(cx + lerp(28, 8, burst), cy); ctx.lineTo(cx + 126, cy);
+    ctx.stroke();
+
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(cx, cy, lerp(6, 16, burst), 0, 7); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 34px " + FONT; ctx.fillStyle = MH_COL.gold;
+    ctx.fillText("英", cx - 84, cy - 42);
+    ctx.fillText("法", cx + 84, cy - 42);
     ctx.restore();
 
-    ks2Callout({ x: cx + 118, y: cy - 24 }, 1185, 290, "1990.12.1 隔洞握手", "最后岩壁敲开 · 服务隧道全线贯通", KS2.gold, ease(seg(p, 0.12, 0.34)));
-    ks2DepthHud({ label: "全线贯通", value: "青线转金", sub: "英法海底首次物理连通", progress01: 1.0, accent: KS2.gold, locked: true });
+    if (burst > 0.25) {
+      s2Particles("sparks", cx - 320, cy - 220, 640, 440, t, 36);
+    }
+
+    // 底部居中高对比磨砂标题卡
+    var cw = 1040, ch = 152, bx = Math.round((W - cw) / 2), by = 682;
+    chunnelFocusCard(bx, by, cw, ch, {
+      kicker: "1990 年 12 月 1 日 · 全线贯通",
+      title: "最后岩壁敲开 · 英法工人隔洞握手",
+      accent: MH_COL.gold,
+      center: true,
+      sideBar: "top",
+      titleFs: 46,
+      alpha: ease(seg(p, 0.14, 0.38))
+    });
     chunnelChrome();
   };
 
-  // 镜14（探针4）：128.10-137.54s · 拉远交代 · 相遇点不在正中间（英22.3km / 法15.6km）
+  // 镜14（5-3）：相遇点不在正中间（英 22.3km / 法 15.6km）
   DRAW.chunnel_s2_asymmetric = function (p, t) {
-    ks2Bg(p);
+    s2ColdMapBg(p, t, 0.36);
     var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pMeet = mapProject(CHUNNEL_GEO.MEET_PT), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
     var pGeoMid = { x: (pUK.x + pFR.x) / 2, y: (pUK.y + pFR.y) / 2 };
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.gold, 5.8);
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, MH_COL.gold, 6.4);
 
     ctx.save();
-    // 几何正中点细灰虚线标尺
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 4.6; ctx.setLineDash([7, 5]);
-    ctx.beginPath(); ctx.moveTo(pGeoMid.x, pGeoMid.y - 68); ctx.lineTo(pGeoMid.x, pGeoMid.y + 68); ctx.stroke();
-    ctx.strokeStyle = KS2.sub; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = "rgba(6,13,26,0.82)"; ctx.lineWidth = 5.4; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(pGeoMid.x, pGeoMid.y - 78); ctx.lineTo(pGeoMid.x, pGeoMid.y + 78); ctx.stroke();
+    ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.setLineDash([]);
-    aralHaloText("海峡几何中点", pGeoMid.x, pGeoMid.y - 84, "800 18px " + FONT, KS2.sub, "center", "middle", 6.0, KS2.halo);
+    aralHaloText("海峡中点", pGeoMid.x, pGeoMid.y - 96, "800 22px " + FONT, "#E2E8F0", "center", "middle", 6.5, "rgba(6,13,26,0.92)");
 
-    // 真实偏位相遇点金红双环
-    ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 14, 0, 7); ctx.fill();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.8; ctx.stroke();
-    ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 7, 0, 7); ctx.fill();
-
-    // 22.3 与 15.6 全屏只在此出现一次，距隧道金线留足净空零压线！
-    aralHaloText("英国端 22.3 公里", (pUK.x + pMeet.x) / 2 - 42, (pUK.y + pMeet.y) / 2 + 68, "900 24px " + FONT, KS2.goldText, "center", "middle", 7.0, KS2.halo);
-    aralHaloText("法国端 15.6 公里", (pMeet.x + pFR.x) / 2 + 46, (pMeet.y + pFR.y) / 2 + 78, "900 24px " + FONT, KS2.cyan, "center", "middle", 7.0, KS2.halo);
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 16, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 4.6; ctx.stroke();
+    ctx.fillStyle = MH_COL.gold; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 8, 0, 7); ctx.fill();
     ctx.restore();
 
-    ks2Callout(pMeet, 1170, 235, "不在正中间", "地层更顺的那一端，挖得更远（推导）", KS2.gold, ease(seg(p, 0.04, 0.18)));
-    ks2DepthHud({ label: "证据点 05 · 偏位", value: "偏向法国侧", sub: "两段掘进长度明显不对称", progress01: 1.0, accent: KS2.gold, locked: true });
+    // 顶部居中唯一核心标题
+    var topW = 940, topX = Math.round((W - topW) / 2);
+    chunnelFocusCard(topX, 108, topW, 134, {
+      kicker: "实际贯通点偏向法国侧",
+      title: "英国 22.3 km  vs  法国 15.6 km",
+      accent: MH_COL.gold,
+      center: true,
+      sideBar: "top",
+      titleFs: 46,
+      alpha: ease(seg(p, 0.06, 0.22))
+    });
     chunnelChrome();
   };
 
-  // 镜15（探针5）：137.54-148.35s · 沿路线平移跟随 · 1994 通车，洞内160/洞外300，伦敦—巴黎 2小时16分
+  // 镜15（6-2）：1994 通车，洞内 160 / 出洞 300
   DRAW.chunnel_s2_eurostar_1994 = function (p, t) {
-    ks2Bg(p);
+    s2ColdMapBg(p, t, 0.34);
     var pts = CHUNNEL_GEO.EUROSTAR.map(function (ll) { return mapProject(ll); });
-    var prog = easeOutCubic(seg(p, 0.06, 0.84));
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.EUROSTAR, 1.0, KS2.gold, 5.2);
+    var prog = easeOutCubic(seg(p, 0.06, 0.86));
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.EUROSTAR, 1.0, MH_COL.gold, 5.8);
 
     var totalSeg = pts.length - 1, exact = prog * totalSeg, full = Math.floor(exact), frac = exact - full;
     var tx = full < totalSeg ? lerp(pts[full].x, pts[full + 1].x, frac) : pts[totalSeg].x;
@@ -9095,91 +9500,123 @@
     var ang = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x);
     if (ang > Math.PI * 0.5) ang -= Math.PI;
     if (ang < -Math.PI * 0.5) ang += Math.PI;
-    var inTunnel = (prog >= 0.30 && prog <= 0.64);
 
     ctx.save();
-    aralHaloText("伦敦", pts[0].x - 16, pts[0].y - 24, "900 24px " + FONT, KS2.ink, "right", "middle", 6.8, KS2.halo);
-    aralHaloText("巴黎", pts[totalSeg].x + 16, pts[totalSeg].y + 24, "900 24px " + FONT, KS2.ink, "left", "middle", 6.8, KS2.halo);
+    aralHaloText("伦敦", pts[0].x - 18, pts[0].y - 24, "900 28px " + FONT, "#FFFFFF", "right", "middle", 7.0, "rgba(6,13,26,0.92)");
+    aralHaloText("巴黎", pts[totalSeg].x + 18, pts[totalSeg].y + 24, "900 28px " + FONT, "#FFFFFF", "left", "middle", 7.0, "rgba(6,13,26,0.92)");
     ctx.restore();
-    chunnelTrain(tx, ty, 0.72, ang);
+    chunnelTrain(tx, ty, 0.82, ang);
 
-    // 160 / 300 / 2小时16分 全屏只在此出现一次！标注锚定海峡隧道中点，引线短洁不拉跨屏
-    ks2Callout(pts[3], 1140, 240, "伦敦—巴黎 2 小时 16 分", "1994 通车 · 洞内限速 160 · 洞外 300 km/h", KS2.gold, ease(seg(p, 0.04, 0.18)));
-    ks2DepthHud({ label: "列车运行状态", value: inTunnel ? "海底隧道段" : "高速正线段", sub: "市中心到市中心直达", progress01: prog, accent: KS2.gold });
+    chunnelFocusCard(1100, 124, 720, 194, {
+      kicker: "1994 年正式通车",
+      title: "洞内 160 · 出洞 300",
+      sub: "公里/小时 · 首都之间变陆路直达",
+      accent: MH_COL.gold,
+      alpha: ease(seg(p, 0.06, 0.22))
+    });
     chunnelChrome();
   };
 
-  // 镜16：148.35-161.40s · 拉远交代 · 账单落锤（46.5 亿英镑 · 超支约八成 · 特许经营到 2086）
+  // 镜16（6-3）：超支账单 · 切警示暗红，直接把情绪推向结尾「早挖 vs 等等」
   DRAW.chunnel_s2_cost_bill = function (p, t) {
-    ks2Bg(p);
-    var pMid = mapProject(CHUNNEL_GEO.MEET_PT);
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.gold, 5.6);
+    s2ColdMapBg(p, t, 0.56);
 
+    // 警示暗红全屏情绪色罩
     ctx.save();
-    ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pMid.x, pMid.y, 13, 0, 7); ctx.fill();
-    ctx.fillStyle = KS2.crimson; ctx.beginPath(); ctx.arc(pMid.x, pMid.y, 8, 0, 7); ctx.fill();
-    aralHaloText("车票与过海费长期偿还 · 特许经营至 2086 年", W * 0.5, 760, "900 26px " + FONT, KS2.ink, "center", "middle", 7.2, KS2.halo);
+    var rg = ctx.createRadialGradient(W * 0.5, H * 0.5, 80, W * 0.5, H * 0.5, W * 0.72);
+    rg.addColorStop(0, "rgba(127,29,29,0.48)");
+    rg.addColorStop(1, "rgba(45,6,12,0.78)");
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    // 46.5 亿英镑 / 超支约八成 全屏只在此出现一次，明确标建造造价口径！
-    ks2Callout(pMid, 1110, 250, "46.5 亿英镑 · 超支约八成", "建造造价口径 · 几十年的账慢慢还", KS2.crimson, ease(seg(p, 0.12, 0.32)));
-    ks2DepthHud({ label: "账单落锤", value: "长期还债", sub: "特许经营周期跨近百年", progress01: 1.0, accent: KS2.crimson, locked: true });
+    var cw = 1360, ch = 560, cx = Math.round((W - cw) / 2), cy = 190;
+    kolaFrostedPanel(cx, cy, cw, ch, {
+      mode: "dark", alpha: 0.86, blur: 12, radius: 18,
+      accentCol: "#FF4D6D", sideBar: "top", heatGlow: 0.65
+    });
+
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 26px " + FONT; ctx.fillStyle = "#FF7A90";
+    ctx.fillText("建造造价账单 · 警示", W / 2, cy + 72);
+
+    ctx.font = "900 104px Consolas,monospace"; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("46.5 亿英镑", W / 2, cy + 206);
+
+    // 警示暗红超支徽章
+    var bw = 540, bh = 88, bx = Math.round(W / 2 - bw / 2), by = cy + 306;
+    ctx.fillStyle = "rgba(185,28,28,0.88)";
+    ctx.strokeStyle = "#FCA5A5"; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+    ctx.font = "900 44px " + FONT; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("超预算约 80%", W / 2, by + 46);
+
+    ctx.font = "800 30px " + FONT; ctx.fillStyle = "#FECACA";
+    ctx.fillText("特许经营排到 2086 年 · 几十年的账慢慢还", W / 2, cy + 474);
+    ctx.restore();
+
     chunnelChrome();
   };
 
-  // 镜17：161.40-167.98s · 拉远交代 · 1802 马车虚线方案与现代贯通金线同框对比
+  // 镜17（6-1）：超支八成为什么还值得？海峡天气再差，火车照走，首都之间变陆路
   DRAW.chunnel_s2_200yr_arc = function (p, t) {
-    ks2Bg(p);
+    s2ColdMapBg(p, t, 0.36);
     var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
     var pMid = mapProject(CHUNNEL_GEO.MEET_PT);
-    // 顶部青色弯弧代表 1802 马车人工岛设想，下方金色实线为现代贯通海底隧道
-    ctx.save();
-    ctx.strokeStyle = KS2.lineHalo; ctx.lineWidth = 7.2; ctx.setLineDash([10, 8]);
-    ctx.beginPath(); ctx.moveTo(pUK.x, pUK.y); ctx.quadraticCurveTo(pMid.x, pMid.y - 125, pFR.x, pFR.y); ctx.stroke();
-    ctx.strokeStyle = KS2.cyan; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.setLineDash([]);
-    aralHaloText("1802 马车人工岛设想", pMid.x, pMid.y - 94, "800 20px " + FONT, KS2.cyan, "center", "middle", 6.5, KS2.halo);
-    ctx.restore();
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.gold, 5.8);
+    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, MH_COL.gold, 6.4);
 
-    ks2Callout(pMid, 1170, 260, "等了近两百年", "从纸上马车梦到海底精准相遇", KS2.gold, ease(seg(p, 0.14, 0.34)));
-    ks2DepthHud({ label: "历史跨度", value: "1802 → 1994", sub: "技术与信任共同就位", progress01: 1.0, accent: KS2.gold, locked: true });
+    // 海峡风浪动态细纹（对比海底稳稳通车）
+    s2Particles("currents", pMid.x - 280, pMid.y - 180, 560, 140, t, 18);
+    chunnelTrain(pMid.x, pMid.y, 0.86, Math.atan2(pFR.y - pUK.y, pFR.x - pUK.x));
+
+    chunnelFocusCard(1080, 124, 740, 194, {
+      kicker: "超支八成为何还值得？",
+      title: "天气再差 · 火车照走",
+      sub: "伦敦与巴黎之间彻底变成陆路",
+      accent: MH_COL.gold,
+      alpha: ease(seg(p, 0.08, 0.24))
+    });
     chunnelChrome();
   };
 
-  // 镜18（探针6）：167.98-177.76s · 拉远交代 · 闭环帧（多佛海峡全景+金线全程+偏位相遇点+左右站队）
+  // 镜18（7-1）：结尾二选一 CTA · 「早挖」vs「等等」（纯冷底卫星图 + 深色磨砂双卡，零杂线穿卡）
   DRAW.chunnel_s2_closing_loop = function (p, t) {
-    ks2Bg(p);
-    var pUK = mapProject(CHUNNEL_GEO.UK_PORTAL), pMeet = mapProject(CHUNNEL_GEO.MEET_PT), pFR = mapProject(CHUNNEL_GEO.FR_PORTAL);
-    dsdpDrawGeoPolyline(CHUNNEL_GEO.ROUTE, 1.0, KS2.gold, 6.0);
-    ctx.save();
-    ctx.fillStyle = "#FCF9F2"; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 13, 0, 7); ctx.fill();
-    ctx.strokeStyle = KS2.crimson; ctx.lineWidth = 3.6; ctx.stroke();
-    ctx.fillStyle = KS2.gold; ctx.beginPath(); ctx.arc(pMeet.x, pMeet.y, 6.5, 0, 7); ctx.fill();
-    ctx.restore();
+    s2ColdMapBg(p, t, 0.44);
 
-    // 顶部居中无卡账单句
-    var billA = ease(seg(p, 0.03, 0.14));
-    if (billA > 0.02) {
-      ctx.save(); ctx.globalAlpha = billA;
-      var billStr = "入侵担忧 · 八成超支 · 你选早挖还是等？";
+    var topA = ease(seg(p, 0.04, 0.18));
+    if (topA > 0.02) {
+      ctx.save(); ctx.globalAlpha = topA;
+      var qTxt = "超支八成 · 等了近两百年 · 换作你拍板";
       ctx.font = "900 36px " + FONT;
-      var lineW = Math.round(ctx.measureText(billStr).width * 0.74);
-      var by = 82;
-      aralHaloText(billStr, W / 2, by + 26, "900 36px " + FONT, KS2.ink, "center", "middle", 8.5, "rgba(252,249,242,0.95)");
-      ctx.fillStyle = KS2.lineHalo;
-      ctx.fillRect(Math.round((W - lineW) / 2) - 2, by + 53, lineW + 4, 6.5);
-      ctx.fillStyle = KS2.gold;
-      ctx.fillRect(Math.round((W - lineW) / 2), by + 54.5, lineW, 3.5);
+      var qw = Math.round(ctx.measureText(qTxt).width + 96);
+      var qx = Math.round((W - qw) / 2), qy = 112;
+      kolaFrostedPanel(qx, qy, qw, 78, { mode: "dark", alpha: 0.78, blur: 10, radius: 14, accentCol: MH_COL.gold, sideBar: "top" });
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(qTxt, W / 2, qy + 40);
       ctx.restore();
     }
 
-    // 左右站队锚定（去 OPTION 白卡，引线零交叉）
-    var stA = ease(seg(p, 0.22, 0.44));
-    ks2Callout(pUK, 140, 560, "早几十年开挖", "抢先连通两岸 · 硬扛风险与代价", KS2.crimson, stA);
-    ks2Callout(pFR, 1330, 560, "等技术与信任到位", "盾构激光成熟后再稳妥动工", KS2.cyan, stA);
+    // 对称深色磨砂双卡（背景零杂线穿卡）
+    ep12ChoiceCards({
+      leftAlpha: ease(seg(p, 0.14, 0.30)),
+      rightAlpha: ease(seg(p, 0.22, 0.38)),
+      ctaAlpha: ease(seg(p, 0.32, 0.48)),
+      y: 306,
+      cw: 710,
+      ch: 304,
+      gap: 76,
+      titleFs: 84,
+      leftKicker: "顶住风险与超支",
+      leftTitle: "「早挖」",
+      leftSub: "抢先连通英法两岸 · 早通车几十年",
+      rightKicker: "等技术与信任到位",
+      rightTitle: "「等等」",
+      rightSub: "盾构与激光成熟 · 稳妥一次打通",
+      ctaText: "评论打两字：「早挖」还是「等等」？",
+      ctaY: 738
+    });
 
-    ks2DepthHud({ label: "海峡隧道闭环", value: "全线贯通", sub: "多佛海峡金线全程一图看全", progress01: 1.0, accent: KS2.gold, locked: true });
     chunnelChrome();
   };
 
