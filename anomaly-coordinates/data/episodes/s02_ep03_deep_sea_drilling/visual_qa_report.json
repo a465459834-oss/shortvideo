@@ -19,11 +19,11 @@
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 174.1,
-    "loudness_lufs": -13.99,
+    "duration_s": 174.83,
+    "loudness_lufs": -14.04,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 349
+    "header_edge_violations": 350
   },
   "raw_measurements": {
     "ebur128_parsed": true,

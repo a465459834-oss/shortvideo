@@ -4,8 +4,8 @@
   "title": "伊泰普大坝",
   "series": "异常坐标 S02",
   "coordinates": [
-    -25.408,
-    -54.589
+    -25.4081,
+    -54.5889
   ],
   "coord_label": "25.408°S, 54.589°W · ITAIPU DAM",
   "stage_assets": {
@@ -15,7 +15,7 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP08_伊泰普大坝_season2_v1_16x9.mp4",
+      "output": "S02_EP08_伊泰普大坝_v2_final_16x9.mp4",
       "sub_size": 42,
       "sub_bottom": 990
     }
@@ -24,13 +24,13 @@
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
-  "audio": "audio/s02e08_narration_v1.mp3",
-  "subtitles": "audio/s02e08_narration_v1.srt",
+  "audio": "audio/s02e08_narration_final_20261227_v3.mp3",
+  "subtitles": "audio/s02e08_narration_final_20261227_v3.srt",
   "loudness_target": {
     "integrated_lufs": -14.0,
     "true_peak_dbtp": -1.0
   },
-  "build_tag": "season2_v1_full",
+  "build_tag": "v2_final_20261229",
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
   "bgm_gain_db": -10.5,
@@ -41,269 +41,269 @@
       "segment": 1,
       "component": "itaipu_s2_hook",
       "start_ms": 0,
-      "end_ms": 9071,
-      "duration_ms": 9071,
+      "end_ms": 7721,
+      "duration_ms": 7721,
       "cue_from": 1,
-      "cue_to": 5,
+      "cue_to": 2,
       "params": {
-        "title": "这座坝，归谁？",
+        "title": "一半电为何只能卖邻居？",
         "accent": "gold",
-        "tag": "正俯视特写"
+        "tag": "缓拉远"
       }
     },
     {
       "id": "1-2",
       "segment": 1,
       "component": "itaipu_s2_two_nations",
-      "start_ms": 9071,
-      "end_ms": 16508,
-      "duration_ms": 7437,
-      "cue_from": 6,
-      "cue_to": 10,
+      "start_ms": 7721,
+      "end_ms": 16550,
+      "duration_ms": 8829,
+      "cue_from": 3,
+      "cue_to": 5,
       "params": {
-        "title": "巴西 ｜ 巴拉圭",
+        "title": "巴西 ｜ 巴拉圭 · 电一人一半",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "缓拉远"
       }
     },
     {
       "id": "2-1",
       "segment": 2,
       "component": "itaipu_s2_follow_water",
-      "start_ms": 16508,
-      "end_ms": 28518,
-      "duration_ms": 12010,
-      "cue_from": 11,
-      "cue_to": 17,
+      "start_ms": 16550,
+      "end_ms": 26549,
+      "duration_ms": 9999,
+      "cue_from": 6,
+      "cue_to": 8,
       "params": {
-        "title": "跟着水走",
+        "title": "拦河抬水 · 穿坝推机组",
         "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "tag": "剖面定格"
       }
     },
     {
       "id": "2-2",
       "segment": 2,
       "component": "itaipu_s2_iguazu_anchor",
-      "start_ms": 28518,
-      "end_ms": 37164,
-      "duration_ms": 8646,
-      "cue_from": 18,
-      "cue_to": 22,
+      "start_ms": 26549,
+      "end_ms": 33940,
+      "duration_ms": 7391,
+      "cue_from": 9,
+      "cue_to": 10,
       "params": {
-        "title": "伊瓜苏河汇口",
+        "title": "伊瓜苏河汇口 · 河坝国境叠加",
         "accent": "cyan",
-        "tag": "拉远交代"
+        "tag": "沿河平移跟随"
       }
     },
     {
       "id": "3-1",
       "segment": 3,
       "component": "itaipu_s2_length_7919",
-      "start_ms": 37164,
-      "end_ms": 46638,
-      "duration_ms": 9474,
-      "cue_from": 23,
-      "cue_to": 27,
+      "start_ms": 33940,
+      "end_ms": 43403,
+      "duration_ms": 9463,
+      "cue_from": 11,
+      "cue_to": 13,
       "params": {
-        "title": "全长 7919 米",
+        "title": "全长 7,919 米 · 最高 196 米",
         "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "tag": "沿坝轴平移跟随"
       }
     },
     {
       "id": "3-2",
       "segment": 3,
       "component": "itaipu_s2_height_196",
-      "start_ms": 46638,
-      "end_ms": 57028,
-      "duration_ms": 10390,
-      "cue_from": 28,
-      "cue_to": 33,
+      "start_ms": 43403,
+      "end_ms": 54100,
+      "duration_ms": 10697,
+      "cue_from": 14,
+      "cue_to": 16,
       "params": {
-        "title": "最高 196 米",
+        "title": "1,230 万立方米人造山脊",
         "accent": "gold",
-        "tag": "推近看细节"
+        "tag": "缓推近"
       }
     },
     {
       "id": "4-1",
       "segment": 4,
-      "component": "itaipu_s2_turbines_20",
-      "start_ms": 57028,
-      "end_ms": 63897,
-      "duration_ms": 6869,
-      "cue_from": 34,
-      "cue_to": 37,
+      "component": "itaipu_s2_surplus_lock",
+      "start_ms": 54100,
+      "end_ms": 63520,
+      "duration_ms": 9420,
+      "cue_from": 17,
+      "cue_to": 19,
       "params": {
-        "title": "20 台机组 · 1400 万千瓦",
-        "accent": "gold",
-        "tag": "正俯视特写"
+        "title": "单一买家 · 余电无竞价",
+        "accent": "red",
+        "tag": "局部定格精讲"
       }
     },
     {
       "id": "4-2",
       "segment": 4,
-      "component": "itaipu_s2_1984_largest",
-      "start_ms": 63897,
-      "end_ms": 75188,
-      "duration_ms": 11291,
-      "cue_from": 38,
-      "cue_to": 43,
+      "component": "itaipu_s2_turbines_20",
+      "start_ms": 63520,
+      "end_ms": 70471,
+      "duration_ms": 6951,
+      "cue_from": 20,
+      "cue_to": 21,
       "params": {
-        "title": "1984 首台发电",
-        "accent": "gold",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "5-1",
-      "segment": 5,
-      "component": "itaipu_s2_treaty_1973",
-      "start_ms": 75188,
-      "end_ms": 85014,
-      "duration_ms": 9826,
-      "cue_from": 44,
-      "cue_to": 50,
-      "params": {
-        "title": "1973 条约：一人一半",
+        "title": "20 台机组 · 1,400 万千瓦",
         "accent": "gold",
         "tag": "正俯视特写"
       }
     },
     {
+      "id": "4-3",
+      "segment": 4,
+      "component": "itaipu_s2_1984_largest",
+      "start_ms": 70471,
+      "end_ms": 78235,
+      "duration_ms": 7764,
+      "cue_from": 22,
+      "cue_to": 24,
+      "params": {
+        "title": "1984 首台发电 · 曾世界最大",
+        "accent": "gold",
+        "tag": "缓拉远"
+      }
+    },
+    {
+      "id": "5-1",
+      "segment": 5,
+      "component": "itaipu_s2_tariff_bill",
+      "start_ms": 78235,
+      "end_ms": 93895,
+      "duration_ms": 15660,
+      "cue_from": 25,
+      "cue_to": 28,
+      "params": {
+        "title": "共有公司 · 共同管坝",
+        "accent": "gold",
+        "tag": "沿国境平移跟随"
+      }
+    },
+    {
       "id": "5-2",
       "segment": 5,
-      "component": "itaipu_s2_surplus_lock",
-      "start_ms": 85014,
-      "end_ms": 96516,
-      "duration_ms": 11502,
-      "cue_from": 51,
-      "cue_to": 56,
+      "component": "itaipu_s2_treaty_1973",
+      "start_ms": 93895,
+      "end_ms": 110410,
+      "duration_ms": 16515,
+      "cue_from": 29,
+      "cue_to": 33,
       "params": {
-        "title": "余电只能卖给巴西",
-        "accent": "red",
-        "tag": "沿路线平移跟随"
+        "title": "1973 条约 · 股份电量对半",
+        "accent": "gold",
+        "tag": "正俯视特写"
       }
     },
     {
       "id": "6-1",
       "segment": 6,
       "component": "itaipu_s2_freq_50_60",
-      "start_ms": 96516,
-      "end_ms": 104998,
-      "duration_ms": 8482,
-      "cue_from": 57,
-      "cue_to": 61,
+      "start_ms": 110410,
+      "end_ms": 122755,
+      "duration_ms": 12345,
+      "cue_from": 34,
+      "cue_to": 37,
       "params": {
-        "title": "50Hz ｜ 60Hz",
+        "title": "频率不同 · 像插头制式不同",
         "accent": "cyan",
-        "tag": "推近看细节"
+        "tag": "局部定格精讲"
       }
     },
     {
       "id": "6-2",
       "segment": 6,
       "component": "itaipu_s2_two_grids",
-      "start_ms": 104998,
-      "end_ms": 113836,
-      "duration_ms": 8838,
-      "cue_from": 62,
-      "cue_to": 67,
+      "start_ms": 122755,
+      "end_ms": 138375,
+      "duration_ms": 15620,
+      "cue_from": 38,
+      "cue_to": 41,
       "params": {
-        "title": "同一厂房，两种电",
+        "title": "50 赫兹 ｜ 60 赫兹 · 同一厂房两种电",
         "accent": "cyan",
-        "tag": "沿路线平移跟随"
+        "tag": "缓拉远"
       }
     },
     {
       "id": "7-1",
       "segment": 7,
       "component": "itaipu_s2_guaira_loc",
-      "start_ms": 113836,
-      "end_ms": 123921,
-      "duration_ms": 10085,
-      "cue_from": 68,
-      "cue_to": 73,
+      "start_ms": 138375,
+      "end_ms": 143684,
+      "duration_ms": 5309,
+      "cue_from": 42,
+      "cue_to": 43,
       "params": {
-        "title": "瓜伊拉瀑布（已淹没）",
+        "title": "瓜伊拉瀑布 · 18 道分 7 组",
         "accent": "cyan",
-        "tag": "拉远交代"
+        "tag": "沿库区平移跟随"
       }
     },
     {
       "id": "7-2",
       "segment": 7,
       "component": "itaipu_s2_guaira_1982",
-      "start_ms": 123921,
-      "end_ms": 132668,
-      "duration_ms": 8747,
-      "cue_from": 74,
-      "cue_to": 78,
+      "start_ms": 143684,
+      "end_ms": 151860,
+      "duration_ms": 8176,
+      "cue_from": 44,
+      "cue_to": 46,
       "params": {
-        "title": "1982 · 14 天沉没",
+        "title": "1982 蓄水 · 14 天沉入水下",
         "accent": "cyan",
-        "tag": "推近看细节"
+        "tag": "局部定格精讲"
       }
     },
     {
       "id": "8-1",
       "segment": 8,
-      "component": "itaipu_s2_tariff_bill",
-      "start_ms": 132668,
-      "end_ms": 144261,
-      "duration_ms": 11593,
-      "cue_from": 79,
-      "cue_to": 86,
+      "component": "itaipu_s2_price_dispute",
+      "start_ms": 151860,
+      "end_ms": 160415,
+      "duration_ms": 8555,
+      "cue_from": 47,
+      "cue_to": 49,
       "params": {
-        "title": "电费账",
-        "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "title": "电价背后 · 被改写的上游",
+        "accent": "cyan",
+        "tag": "沿库岸缓拉远"
       }
     },
     {
       "id": "8-2",
       "segment": 8,
-      "component": "itaipu_s2_price_dispute",
-      "start_ms": 144261,
-      "end_ms": 155484,
-      "duration_ms": 11223,
-      "cue_from": 87,
-      "cue_to": 92,
+      "component": "itaipu_s2_full_loop",
+      "start_ms": 160415,
+      "end_ms": 167000,
+      "duration_ms": 6585,
+      "cue_from": 50,
+      "cue_to": 51,
       "params": {
-        "title": "余电价格，吵了几十年",
+        "title": "守一半大坝 · 吵了几十年",
         "accent": "red",
-        "tag": "拉远交代"
+        "tag": "沿坝平移跟随"
       }
     },
     {
       "id": "9-1",
       "segment": 9,
-      "component": "itaipu_s2_full_loop",
-      "start_ms": 155484,
-      "end_ms": 166624,
-      "duration_ms": 11140,
-      "cue_from": 93,
-      "cue_to": 100,
-      "params": {
-        "title": "水库 → 大坝 → 两国电网",
-        "accent": "gold",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "9-2",
-      "segment": 9,
       "component": "itaipu_s2_closing_loop",
-      "start_ms": 166624,
-      "end_ms": 175700,
-      "duration_ms": 9076,
-      "cue_from": 101,
-      "cue_to": 105,
+      "start_ms": 167000,
+      "end_ms": 173976,
+      "duration_ms": 6976,
+      "cue_from": 52,
+      "cue_to": 53,
       "params": {
         "title": "公平，还是被绑住？",
         "accent": "gold",
-        "tag": "正俯视特写"
+        "tag": "缓拉远后定格"
       }
     }
   ]

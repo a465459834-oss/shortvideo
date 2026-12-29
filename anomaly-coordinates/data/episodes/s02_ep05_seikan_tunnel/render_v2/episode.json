@@ -12,8 +12,8 @@
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
-  "audio": "audio/s02e05_narration_v1.mp3",
-  "subtitles": "audio/s02e05_narration_v1.srt",
+  "audio": "audio/s02e05_narration_final_20261227_v2.mp3",
+  "subtitles": "audio/s02e05_narration_final_20261227_v2.srt",
   "stage_assets": {
     "toya_maru_1954.jpg": "assets/toya_maru_1954.jpg"
   },
@@ -25,12 +25,13 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP05_青函隧道_season2_v1_16x9.mp4",
+      "output": "S02_EP05_青函隧道_v2_final_16x9.mp4",
       "sub_size": 42,
       "sub_bottom": 990
     }
   },
-  "build_tag": "season2_v1_full",
+  "build_tag": "v2_final_20261229",
+  "xfade_sec": 0.35,
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
   "bgm_gain_db": -10.5,
@@ -41,87 +42,72 @@
       "segment": 1,
       "component": "seikan_s2_hook",
       "start_ms": 0,
-      "end_ms": 7027,
-      "duration_ms": 7027,
+      "end_ms": 12042,
+      "duration_ms": 12042,
       "cue_from": 1,
-      "cue_to": 3,
+      "cue_to": 4,
       "params": {
-        "title": "挖了 24 年，为什么输给飞机？",
-        "accent": "cyan",
-        "tag": "正俯视特写"
+        "title": "乘客飞走了，隧道才通车",
+        "accent": "gold",
+        "tag": "缓拉远"
       }
     },
     {
       "id": "1-2",
       "segment": 1,
-      "component": "seikan_s2_overview_5385",
-      "start_ms": 7027,
-      "end_ms": 12070,
-      "duration_ms": 5043,
-      "cue_from": 4,
+      "component": "seikan_s2_plane_steal",
+      "start_ms": 12042,
+      "end_ms": 16070,
+      "duration_ms": 4028,
+      "cue_from": 5,
       "cue_to": 5,
       "params": {
-        "title": "全长 53.85 公里",
+        "title": "选飞机省半天 · 货车不能飞",
         "accent": "gold",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "1-3",
-      "segment": 1,
-      "component": "seikan_s2_plane_steal",
-      "start_ms": 12070,
-      "end_ms": 21854,
-      "duration_ms": 9784,
-      "cue_from": 6,
-      "cue_to": 11,
-      "params": {
-        "title": "乘客先被飞机抢走",
-        "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "tag": "沿海峡平移跟随"
       }
     },
     {
       "id": "2-1",
       "segment": 2,
       "component": "seikan_s2_ferry_4h",
-      "start_ms": 21854,
-      "end_ms": 31367,
-      "duration_ms": 9513,
-      "cue_from": 12,
-      "cue_to": 16,
+      "start_ms": 16070,
+      "end_ms": 25328,
+      "duration_ms": 9258,
+      "cue_from": 6,
+      "cue_to": 8,
       "params": {
-        "title": "渡轮渡海约 4 小时",
-        "accent": "gold",
-        "tag": "拉远交代"
+        "title": "渡轮约 4 小时 · 天气变整条线停",
+        "accent": "cyan",
+        "tag": "缓拉远"
       }
     },
     {
       "id": "2-2",
       "segment": 2,
       "component": "seikan_s2_toyamaru_1954",
-      "start_ms": 31367,
-      "end_ms": 44819,
-      "duration_ms": 13452,
-      "cue_from": 17,
-      "cue_to": 21,
+      "start_ms": 25328,
+      "end_ms": 35691,
+      "duration_ms": 10363,
+      "cue_from": 9,
+      "cue_to": 11,
       "params": {
         "title": "1954 · 洞爷丸 1,155 人",
         "accent": "red",
-        "tag": "推近看细节"
+        "tag": "缓推近"
       }
     },
     {
       "id": "3-1",
       "segment": 3,
       "component": "seikan_s2_shaft_1964",
-      "start_ms": 44819,
-      "end_ms": 54793,
-      "duration_ms": 9974,
-      "cue_from": 22,
-      "cue_to": 25,
+      "start_ms": 35691,
+      "end_ms": 42784,
+      "duration_ms": 7093,
+      "cue_from": 12,
+      "cue_to": 13,
       "params": {
-        "title": "1964 先挖调查斜坑",
+        "title": "1964 调查斜坑 · 1971 本坑开挖",
         "accent": "cyan",
         "tag": "沿路线平移跟随"
       }
@@ -130,180 +116,195 @@
       "id": "3-2",
       "segment": 3,
       "component": "seikan_s2_undersea_233",
-      "start_ms": 54793,
-      "end_ms": 63132,
-      "duration_ms": 8339,
-      "cue_from": 26,
-      "cue_to": 28,
+      "start_ms": 42784,
+      "end_ms": 52936,
+      "duration_ms": 10152,
+      "cue_from": 14,
+      "cue_to": 16,
       "params": {
-        "title": "海底段 23.3 公里",
+        "title": "海底段 23.3 公里 · 小导坑注浆",
         "accent": "cyan",
-        "tag": "正俯视特写"
+        "tag": "定格"
       }
     },
     {
       "id": "3-3",
       "segment": 3,
-      "component": "seikan_s2_pilot_grout",
-      "start_ms": 63132,
-      "end_ms": 71752,
-      "duration_ms": 8620,
-      "cue_from": 29,
-      "cue_to": 32,
+      "component": "seikan_s2_overview_5385",
+      "start_ms": 52936,
+      "end_ms": 65476,
+      "duration_ms": 12540,
+      "cue_from": 17,
+      "cue_to": 21,
       "params": {
-        "title": "小导坑先探路",
-        "accent": "cyan",
-        "tag": "沿路线平移跟随"
+        "title": "海峡风浪年年来 · 时刻表被天气捏着",
+        "accent": "gold",
+        "tag": "缓拉远"
       }
     },
     {
       "id": "4-1",
       "segment": 4,
       "component": "seikan_s2_fault_pressure",
-      "start_ms": 71752,
-      "end_ms": 81317,
-      "duration_ms": 9565,
-      "cue_from": 33,
-      "cue_to": 37,
+      "start_ms": 65476,
+      "end_ms": 71876,
+      "duration_ms": 6400,
+      "cue_from": 22,
+      "cue_to": 23,
       "params": {
-        "title": "断裂带连着大海",
+        "title": "断裂带搅在一起 · 裂缝连着大海",
         "accent": "red",
-        "tag": "正俯视特写"
+        "tag": "定格"
       }
     },
     {
       "id": "4-2",
       "segment": 4,
       "component": "seikan_s2_flood_1976",
-      "start_ms": 81317,
-      "end_ms": 94179,
-      "duration_ms": 12862,
-      "cue_from": 38,
-      "cue_to": 43,
+      "start_ms": 71876,
+      "end_ms": 82031,
+      "duration_ms": 10155,
+      "cue_from": 24,
+      "cue_to": 26,
       "params": {
-        "title": "1976 · 每分钟 70 立方米",
+        "title": "1976.5 涌水 70 立方米/分",
         "accent": "red",
-        "tag": "推近看细节"
+        "tag": "定格"
       }
     },
     {
       "id": "4-3",
       "segment": 4,
-      "component": "seikan_s2_memorial_34",
-      "start_ms": 94179,
-      "end_ms": 98140,
-      "duration_ms": 3961,
-      "cue_from": 44,
-      "cue_to": 45,
+      "component": "seikan_s2_pilot_grout",
+      "start_ms": 82031,
+      "end_ms": 91922,
+      "duration_ms": 9891,
+      "cue_from": 27,
+      "cue_to": 29,
       "params": {
-        "title": "34 名工人没能回家",
-        "accent": "red",
-        "tag": "推近看细节"
+        "title": "注浆封堵 · 像给海底裂缝打补丁",
+        "accent": "gold",
+        "tag": "定格"
       }
     },
     {
       "id": "5-1",
       "segment": 5,
       "component": "seikan_s2_open_1988",
-      "start_ms": 98140,
-      "end_ms": 112561,
-      "duration_ms": 14421,
-      "cue_from": 46,
-      "cue_to": 52,
+      "start_ms": 91922,
+      "end_ms": 106530,
+      "duration_ms": 14608,
+      "cue_from": 30,
+      "cue_to": 33,
       "params": {
-        "title": "含两端线路约 9,000 亿日元",
+        "title": "1988 通车 · 约 9,000 亿日元",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "缓拉远"
       }
     },
     {
       "id": "5-2",
       "segment": 5,
-      "component": "seikan_s2_peak_1978",
-      "start_ms": 112561,
-      "end_ms": 123202,
-      "duration_ms": 10641,
-      "cue_from": 53,
-      "cue_to": 57,
+      "component": "seikan_s2_memorial_34",
+      "start_ms": 106530,
+      "end_ms": 109253,
+      "duration_ms": 2723,
+      "cue_from": 34,
+      "cue_to": 34,
       "params": {
-        "title": "1978 客流见顶",
+        "title": "34 名工人没能回家",
         "accent": "red",
+        "tag": "定格"
+      }
+    },
+    {
+      "id": "5-3",
+      "segment": 5,
+      "component": "seikan_s2_ledger_bill",
+      "start_ms": 109253,
+      "end_ms": 122748,
+      "duration_ms": 13495,
+      "cue_from": 35,
+      "cue_to": 39,
+      "params": {
+        "title": "客运看分钟 · 货运看不断线",
+        "accent": "gold",
         "tag": "沿路线平移跟随"
       }
     },
     {
       "id": "6-1",
       "segment": 6,
-      "component": "seikan_s2_tokyo_sapporo",
-      "start_ms": 123202,
-      "end_ms": 135310,
-      "duration_ms": 12108,
-      "cue_from": 58,
-      "cue_to": 62,
+      "component": "seikan_s2_peak_1978",
+      "start_ms": 122748,
+      "end_ms": 131604,
+      "duration_ms": 8856,
+      "cue_from": 40,
+      "cue_to": 42,
       "params": {
-        "title": "火车约 8 小时 · 飞机 1 小时 45 分",
-        "accent": "gold",
-        "tag": "拉远交代"
+        "title": "1978 客流见顶 · 约九成改坐飞机",
+        "accent": "red",
+        "tag": "定格"
       }
     },
     {
       "id": "6-2",
       "segment": 6,
-      "component": "seikan_s2_shinkansen_2016",
-      "start_ms": 135310,
-      "end_ms": 142985,
-      "duration_ms": 7675,
-      "cue_from": 63,
-      "cue_to": 65,
+      "component": "seikan_s2_tokyo_sapporo",
+      "start_ms": 131604,
+      "end_ms": 138666,
+      "duration_ms": 7062,
+      "cue_from": 43,
+      "cue_to": 44,
       "params": {
-        "title": "2016 新干线进隧道",
-        "accent": "cyan",
-        "tag": "推近看细节"
+        "title": "火车约 8 小时 · 飞机 1 小时 45 分",
+        "accent": "gold",
+        "tag": "缓拉远"
       }
     },
     {
       "id": "6-3",
       "segment": 6,
-      "component": "seikan_s2_freight_50",
-      "start_ms": 142985,
-      "end_ms": 149687,
-      "duration_ms": 6702,
-      "cue_from": 66,
-      "cue_to": 68,
+      "component": "seikan_s2_shinkansen_2016",
+      "start_ms": 138666,
+      "end_ms": 147144,
+      "duration_ms": 8478,
+      "cue_from": 45,
+      "cue_to": 47,
       "params": {
-        "title": "每天约 50 列货车",
-        "accent": "gold",
+        "title": "2016 新干线进隧道 · 约 4 小时",
+        "accent": "cyan",
         "tag": "沿路线平移跟随"
       }
     },
     {
       "id": "7-1",
       "segment": 7,
-      "component": "seikan_s2_ledger_bill",
-      "start_ms": 149687,
-      "end_ms": 162148,
-      "duration_ms": 12461,
-      "cue_from": 69,
-      "cue_to": 74,
+      "component": "seikan_s2_freight_50",
+      "start_ms": 147144,
+      "end_ms": 160381,
+      "duration_ms": 13237,
+      "cue_from": 48,
+      "cue_to": 51,
       "params": {
-        "title": "不看台风脸色的陆路命脉",
+        "title": "每天约 50 列货车 · 台风天轨道还在",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "缓推近"
       }
     },
     {
       "id": "7-2",
       "segment": 7,
       "component": "seikan_s2_closing_loop",
-      "start_ms": 162148,
-      "end_ms": 172690,
-      "duration_ms": 10542,
-      "cue_from": 75,
-      "cue_to": 78,
+      "start_ms": 160381,
+      "end_ms": 175743,
+      "duration_ms": 15362,
+      "cue_from": 52,
+      "cue_to": 56,
       "params": {
-        "title": "生不逢时 / 国家的保险",
+        "title": "评论打两字：保险还是浪费",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "缓拉远"
       }
     }
   ]

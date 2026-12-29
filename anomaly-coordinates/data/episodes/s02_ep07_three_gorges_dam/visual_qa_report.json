@@ -5,25 +5,31 @@
   "profile": "landscape_180s",
   "theme": "bright",
   "media_checked": true,
-  "overall_status": "PASS",
+  "overall_status": "BLOCKED",
   "internal_errors": [],
-  "red_failures": [],
+  "red_failures": [
+    {
+      "rule_id": "RED_FRAME_TIMING",
+      "stage": 3,
+      "message": "检测到连续重复帧尖峰 run=26"
+    }
+  ],
   "yellow_warnings": [
     {
       "rule_id": "Y-CV-06",
       "stage": 3,
-      "message": "OpenCV 高亮连通域叠显告警 (87 帧)"
+      "message": "OpenCV 高亮连通域叠显告警 (86 帧)"
     }
   ],
   "overridden_rules": [],
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 178.3,
-    "loudness_lufs": -13.88,
+    "duration_s": 175.83,
+    "loudness_lufs": -13.9,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 357
+    "header_edge_violations": 33
   },
   "raw_measurements": {
     "ebur128_parsed": true,
