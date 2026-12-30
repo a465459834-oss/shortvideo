@@ -421,7 +421,16 @@
       tgd_s2_cost_2078:     { c0: [111.006, 30.825], c1: [111.003, 30.823], z0: 13.45, z1: 13.85, h0: 0.08, h1: 0.86 }, // 6-2 缓推近（审计决算2078.73亿元）
       tgd_s2_relocate_129:  { c0: [110.985, 30.834], c1: [110.935, 30.844], z0: 12.60, z1: 12.35, h0: 0.05, h1: 0.90 }, // 6-3 沿库区两岸向西平移跟随（实际搬迁建房129.64万人）
       tgd_s2_three_ledgers: { c0: [111.002, 30.831], c1: [111.012, 30.831], z0: 13.35, z1: 13.20, h0: 0.05, h1: 0.88 }, // 7-1 沿三峡枢纽平移跟随（收益与代价落在不同人身上）
-      tgd_s2_closing_loop:  { c0: [111.009, 30.833], c1: [111.010, 30.832], z0: 13.45, z1: 13.25, h0: 0.00, h1: 0.64 }  // 7-2 缓拉远展开闭环后严格定格5.40s（纯z=14零拼缝，五级船闸+升船机+175/145水位+站队双卡）
+      tgd_s2_closing_loop:  { c0: [111.009, 30.833], c1: [111.010, 30.832], z0: 13.45, z1: 13.25, h0: 0.00, h1: 0.64 }, // 7-2
+      // S02E07 暗色地图推演 v3（8 镜 · 全部正北朝上 pitch=0, bearing=0 杜绝斜角缺图接缝）
+      tgd_s2_v3_sites_15:          { c0: [111.060, 30.810], c1: [111.003, 30.823], z0: 10.60, z1: 11.45, h0: 0.04, h1: 0.92 },
+      tgd_s2_v3_funnel_river:      { c0: [109.250, 30.720], c1: [111.750, 30.320], z0:  6.45, z1:  6.95, h0: 0.04, h1: 0.92 },
+      tgd_s2_v3_nanjinguan_vs_sdp: { c0: [111.270, 30.768], c1: [111.003, 30.823], z0: 11.80, z1: 13.45, h0: 0.36, h1: 0.88 },
+      tgd_s2_v3_two_closures:      { c0: [111.007, 30.825], c1: [111.003, 30.823], z0: 13.85, z1: 14.15, h0: 0.04, h1: 0.92 },
+      tgd_s2_v3_drop_and_dual:     { c0: [111.012, 30.831], c1: [111.010, 30.830], z0: 13.60, z1: 13.75, h0: 0.04, h1: 0.92 },
+      tgd_s2_v3_triple_win:        { c0: [110.950, 30.830], c1: [108.900, 30.600], z0:  7.50, z1:  6.75, h0: 0.05, h1: 0.92 },
+      tgd_s2_v3_ledger_submerge:   { c0: [110.450, 30.950], c1: [109.750, 31.020], z0:  9.20, z1:  9.60, h0: 0.04, h1: 0.88 },
+      tgd_s2_v3_crossroads_end:    { c0: [110.650, 30.920], c1: [110.720, 30.910], z0: 13.50, z1: 13.85, h0: 0.00, h1: 0.95 }
     };
     var s = CAMS[type] || CAMS.tgd_s2_hook;
     var h0 = s.h0 != null ? s.h0 : 0.0;
@@ -16303,6 +16312,525 @@
     }
 
     tgdChrome(false);
+  };
+
+  // ============================================================================
+  // S02E07 《三峡大坝 Three Gorges Dam》暗色地图推演 v3（8 镜 · --theme navy · 2026-12-29）
+  // 严守：卫星底图占比 ≥ 70%、无白框/居中大黑框、无小人/剪影/WebGL 3D、正北朝上零缺图
+  // ============================================================================
+  var TGD_V3_GEO = {
+    SANDOUPING: [111.003, 30.823],
+    ZHONGBAO:   [111.003, 30.822],
+    NANJINGUAN: [111.275, 30.768],
+    YICHANG:    [111.286, 30.692],
+    CHONGQING:  [106.551, 29.563],
+    JINGZHOU:   [112.240, 30.335],
+    WUHAN:      [114.305, 30.593],
+    SITES_15: [
+      [111.275, 30.768], [111.245, 30.774], [111.212, 30.782], [111.185, 30.789], [111.158, 30.796],
+      [111.132, 30.805], [111.110, 30.812], [111.088, 30.818], [111.068, 30.816], [111.048, 30.821],
+      [111.032, 30.824], [110.972, 30.832], [110.942, 30.841], [110.910, 30.848], [111.003, 30.823]
+    ],
+    RIVER_WIDE: [
+      [106.55, 29.56], [107.72, 30.28], [108.40, 30.80], [109.52, 31.02],
+      [109.88, 31.07], [110.34, 31.04], [110.68, 30.92], [111.003, 30.823],
+      [111.28, 30.72], [111.82, 30.35], [112.24, 30.33], [112.90, 29.85], [114.30, 30.59]
+    ],
+    RIVER_38KM: [
+      [111.275, 30.768], [111.220, 30.780], [111.165, 30.794],
+      [111.112, 30.810], [111.055, 30.820], [111.003, 30.823]
+    ],
+    OLD_TOWNS: [
+      { name: "秭归老城", ll: [110.678, 30.918], elev: 148 },
+      { name: "巴东老城", ll: [110.340, 31.042], elev: 154 },
+      { name: "巫山老城", ll: [109.880, 31.074], elev: 160 },
+      { name: "奉节老城", ll: [109.520, 31.022], elev: 166 },
+      { name: "云阳老城", ll: [108.900, 30.930], elev: 171 },
+      { name: "万州老城", ll: [108.400, 30.808], elev: 174 }
+    ]
+  };
+
+  function tgdV3Chrome(coordLabel) {
+    ctx.save();
+    aralHaloText("超级工程 · 三峡大坝", 72, 24, "900 20px " + FONT, "#FFFFFF", "left", "middle", 7.0, "rgba(6,13,26,0.92)");
+    aralHaloText(coordLabel || "30.823°N, 111.003°E · THREE GORGES DAM", W - 72, 24, "800 18px Consolas,monospace", MH_COL.gold, "right", "middle", 7.0, "rgba(6,13,26,0.92)");
+    var barX = 72, barY = 48, barW = W - 144;
+    ctx.fillStyle = "rgba(15,23,42,0.35)";
+    ctx.fillRect(barX, barY, barW, 3);
+    var totalDur = (window.EPISODE && window.EPISODE.total_duration_s) || 154.76;
+    var prog = clamp((GT0 + CUR_SEC) / totalDur, 0, 1);
+    ctx.fillStyle = MH_COL.gold;
+    ctx.fillRect(barX, barY, barW * prog, 3);
+    ctx.restore();
+  }
+
+  // 镜头 1（1-1 · 15 选 1）：暗色西陵峡底图快速弹出 15 个编号圆点，连打 14 个红叉，只留三斗坪亮白锁死
+  DRAW.tgd_s2_v3_sites_15 = function (p, t) {
+    s2ColdMapBg(p, t, 0.28);
+    dsdpDrawGeoPolyline(TGD_V3_GEO.RIVER_38KM, 1.0, "rgba(103,232,249,0.55)", 3.2);
+
+    var popP = seg(p, 0.04, 0.36);
+    var killP = seg(p, 0.42, 0.80);
+    var lockP = easeOutCubic(seg(p, 0.78, 0.96));
+
+    ctx.save();
+    TGD_V3_GEO.SITES_15.forEach(function (ll, idx) {
+      var appear = ease(seg(popP, idx * 0.055, idx * 0.055 + 0.14));
+      if (appear <= 0.02) return;
+      var pt = mapProject(ll);
+      var isWinner = (idx === 14);
+      var killed = !isWinner && (killP > idx / 14.0);
+
+      ctx.save();
+      ctx.globalAlpha = appear * (killed ? 0.48 : 1.0);
+      if (isWinner) {
+        var pulse = (t * 1.4) % 1;
+        ctx.strokeStyle = "rgba(255,255,255," + ((1 - pulse) * 0.85).toFixed(2) + ")";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 18 + pulse * 46, 0, 7); ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, 7); ctx.fill();
+        ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.6; ctx.stroke();
+        if (lockP > 0.05) {
+          ctx.globalAlpha = lockP;
+          aralHaloText("15 · 三斗坪（唯一留存）", pt.x, pt.y - 46, "900 34px " + FONT, "#FFFFFF", "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+        }
+      } else {
+        ctx.fillStyle = killed ? "rgba(30,41,59,0.85)" : "rgba(15,23,42,0.88)";
+        ctx.strokeStyle = killed ? "#FF4D6D" : MH_COL.cyan;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 14, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "800 14px Consolas,monospace"; ctx.fillStyle = killed ? "#FCA5A5" : "#E0F2FE";
+        ctx.fillText(String(idx + 1), pt.x, pt.y + 1);
+        if (killed) {
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.8; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(pt.x - 13, pt.y - 13); ctx.lineTo(pt.x + 13, pt.y + 13);
+          ctx.moveTo(pt.x + 13, pt.y - 13); ctx.lineTo(pt.x - 13, pt.y + 13);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    });
+
+    aralHaloText("15 个备选坝址", W / 2, 114, "900 46px " + FONT, "#FFFFFF", "center", "middle", 9.0, "rgba(6,13,26,0.94)");
+    if (killP > 0.05) {
+      ctx.globalAlpha = ease(seg(killP, 0, 0.25));
+      aralHaloText("前 14 个全枪毙 · 只留三斗坪", W / 2, 836, "900 40px " + FONT, MH_COL.gold, "center", "middle", 9.0, "rgba(6,13,26,0.94)");
+    }
+    ctx.restore();
+    tgdV3Chrome();
+  };
+
+  // 镜头 2（2-1 · 漏斗与悬河）：四川盆地 → 193km 三峡窄缝 → 江汉平原，蓝色水流光带 + 羽化红区 + 一侧极细透明剖面线
+  DRAW.tgd_s2_v3_funnel_river = function (p, t) {
+    s2ColdMapBg(p, t, 0.20);
+    var flowP = easeOutCubic(seg(p, 0.04, 0.72));
+    var dangerA = ease(seg(p, 0.42, 0.68));
+
+    if (dangerA > 0.02) {
+      var pJing = mapProject(TGD_V3_GEO.JINGZHOU);
+      ctx.save();
+      ctx.globalAlpha = dangerA;
+      var hg = ctx.createRadialGradient(pJing.x + 60, pJing.y + 20, 24, pJing.x + 60, pJing.y + 20, 310);
+      hg.addColorStop(0, "rgba(239,68,68,0.52)");
+      hg.addColorStop(0.55, "rgba(185,28,28,0.28)");
+      hg.addColorStop(1, "rgba(185,28,28,0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(pJing.x + 60, pJing.y + 20, 310, 0, 7); ctx.fill();
+      aralHaloText("1,500 万人", pJing.x + 65, pJing.y - 74, "900 44px " + FONT, "#FCA5A5", "center", "middle", 9.0, "rgba(6,13,26,0.94)");
+      aralHaloText("2,300 万亩良田", pJing.x + 65, pJing.y - 20, "900 34px " + FONT, "#FFFFFF", "center", "middle", 8.5, "rgba(6,13,26,0.94)");
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.shadowColor = "rgba(56,189,248,0.75)"; ctx.shadowBlur = 18;
+    dsdpDrawGeoPolyline(TGD_V3_GEO.RIVER_WIDE, flowP, "#38BDF8", 6.2);
+    ctx.shadowBlur = 0;
+
+    var pCQ = mapProject(TGD_V3_GEO.CHONGQING);
+    var pGorge = mapProject([110.25, 31.02]);
+    aralHaloText("四川盆地来水 →", Math.max(240, pCQ.x + 40), clamp(pCQ.y - 45, 160, 680), "900 30px " + FONT, "#67E8F9", "center", "middle", 8.0, "rgba(6,13,26,0.94)");
+    aralHaloText("193 公里三峡窄缝", clamp(pGorge.x, 380, 1480), clamp(pGorge.y - 54, 150, 640), "900 34px " + FONT, MH_COL.gold, "center", "middle", 8.5, "rgba(6,13,26,0.94)");
+
+    var secA = ease(seg(p, 0.36, 0.56));
+    if (secA > 0.02) {
+      ctx.save(); ctx.globalAlpha = secA;
+      var sx = 1290, sy = 765, sw = 520;
+      var sg = ctx.createLinearGradient(sx - 40, sy - 90, sx - 40, sy + 90);
+      sg.addColorStop(0, "rgba(6,13,26,0)"); sg.addColorStop(0.5, "rgba(6,13,26,0.58)"); sg.addColorStop(1, "rgba(6,13,26,0)");
+      ctx.fillStyle = sg; ctx.fillRect(sx - 40, sy - 90, sw + 80, 180);
+
+      ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 32); ctx.lineTo(sx + 135, sy + 32);
+      ctx.lineTo(sx + 175, sy - 38); ctx.lineTo(sx + 195, sy - 38);
+      ctx.lineTo(sx + 215, sy - 6); ctx.lineTo(sx + 305, sy - 6);
+      ctx.lineTo(sx + 325, sy - 38); ctx.lineTo(sx + 345, sy - 38);
+      ctx.lineTo(sx + 385, sy + 32); ctx.lineTo(sx + sw, sy + 32);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(56,189,248,0.52)";
+      ctx.beginPath();
+      ctx.moveTo(sx + 195, sy - 28); ctx.lineTo(sx + 325, sy - 28);
+      ctx.lineTo(sx + 305, sy - 6); ctx.lineTo(sx + 215, sy - 6);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx + 195, sy - 28); ctx.lineTo(sx + 325, sy - 28); ctx.stroke();
+
+      aralHaloText("荆江悬河 · 水面高过平地", sx + sw / 2, sy - 66, "900 26px " + FONT, "#67E8F9", "center", "middle", 7.5, "rgba(6,13,26,0.94)");
+      aralHaloText("平地", sx + 62, sy + 56, "800 20px " + FONT, "#94A3B8", "center", "middle", 6.0, "rgba(6,13,26,0.92)");
+      aralHaloText("平地", sx + sw - 62, sy + 56, "800 20px " + FONT, "#94A3B8", "center", "middle", 6.0, "rgba(6,13,26,0.92)");
+      ctx.restore();
+    }
+    ctx.restore();
+    tgdV3Chrome("四川盆地 → 三峡 193 km → 江汉平原");
+  };
+
+  // 镜头 3（3-1 · 南津关 vs 三斗坪）：南津关石灰岩溶洞打叉 → 上推 38km 至三斗坪花岗岩地基 + 圈亮中堡岛
+  DRAW.tgd_s2_v3_nanjinguan_vs_sdp = function (p, t) {
+    s2ColdMapBg(p, t, 0.22);
+    var pNJG = mapProject(TGD_V3_GEO.NANJINGUAN);
+    var pSDP = mapProject(TGD_V3_GEO.SANDOUPING);
+    var pZB  = mapProject(TGD_V3_GEO.ZHONGBAO);
+
+    var killNJG = ease(seg(p, 0.22, 0.42));
+    var pushUp  = easeOutCubic(seg(p, 0.36, 0.72));
+    var showSDP = ease(seg(p, 0.62, 0.84));
+
+    if (pushUp > 0.01) {
+      dsdpDrawGeoPolyline(TGD_V3_GEO.RIVER_38KM, pushUp, MH_COL.cyan, 5.2);
+    }
+
+    ctx.save();
+    if (pNJG.x > -100 && pNJG.x < W + 100) {
+      var ph = (t * 1.1) % 1;
+      ctx.strokeStyle = "rgba(255,77,109," + ((1 - ph) * 0.8).toFixed(2) + ")"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(pNJG.x, pNJG.y, 16 + ph * 46, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#FF4D6D"; ctx.beginPath(); ctx.arc(pNJG.x, pNJG.y, 11, 0, 7); ctx.fill();
+      aralHaloText("南津关 · 石灰岩溶洞风险", pNJG.x, pNJG.y - 48, "900 32px " + FONT, "#FCA5A5", "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+      if (killNJG > 0.05) {
+        ctx.globalAlpha = killNJG;
+        ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 6.2; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pNJG.x - 28, pNJG.y - 28); ctx.lineTo(pNJG.x + 28, pNJG.y + 28);
+        ctx.moveTo(pNJG.x + 28, pNJG.y - 28); ctx.lineTo(pNJG.x - 28, pNJG.y + 28);
+        ctx.stroke();
+        aralHaloText("废掉 · 往上游退 38 km", pNJG.x, pNJG.y + 52, "900 28px " + FONT, MH_COL.gold, "center", "middle", 8.0, "rgba(6,13,26,0.95)");
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    if (showSDP > 0.02) {
+      ctx.save(); ctx.globalAlpha = showSDP;
+      var gx = W * 0.5 - 380, gy = 710, gw = 760, gh = 110;
+      var gr = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+      gr.addColorStop(0, "rgba(203,213,225,0)");
+      gr.addColorStop(0.2, "rgba(203,213,225,0.22)");
+      gr.addColorStop(0.8, "rgba(203,213,225,0.22)");
+      gr.addColorStop(1, "rgba(203,213,225,0)");
+      ctx.fillStyle = gr; ctx.fillRect(gx, gy, gw, gh);
+      ctx.strokeStyle = "rgba(248,250,252,0.26)"; ctx.lineWidth = 1.6;
+      for (var hx = gx + 40; hx < gx + gw - 40; hx += 28) {
+        ctx.beginPath(); ctx.moveTo(hx, gy + 14); ctx.lineTo(hx + 22, gy + gh - 14); ctx.stroke();
+      }
+      aralHaloText("整块花岗岩地基 · 河谷宽阔", W / 2, gy + 56, "900 36px " + FONT, "#F8FAFC", "center", "middle", 8.5, "rgba(6,13,26,0.94)");
+
+      var ip = (t * 1.1) % 1;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(pZB.x, pZB.y, 44, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "rgba(253,224,71," + ((1 - ip) * 0.8).toFixed(2) + ")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(pZB.x, pZB.y, 44 + ip * 36, 0, 7); ctx.stroke();
+      aralHaloText("三斗坪 · 江心中堡岛", pSDP.x, pSDP.y - 72, "900 38px " + FONT, MH_COL.gold, "center", "middle", 9.0, "rgba(6,13,26,0.95)");
+      ctx.restore();
+    }
+    ctx.restore();
+    tgdV3Chrome("南津关 → 上游 38 km · 三斗坪");
+  };
+
+  // 镜头 4（4-1 · 两次截流）：俯视中堡岛画半边围堰干坑，依次砸下 1997 截断大江、2002 截断明渠，无框浮字 2,800万方 / 主坝 1,600万方
+  DRAW.tgd_s2_v3_two_closures = function (p, t) {
+    s2ColdMapBg(p, t, 0.24);
+    var pDam = mapProject(TGD_V3_GEO.SANDOUPING);
+    var pitA = ease(seg(p, 0.08, 0.28));
+    var c1997 = easeOutCubic(seg(p, 0.34, 0.56));
+    var c2002 = easeOutCubic(seg(p, 0.58, 0.78));
+    var fillP = easeOutCubic(seg(p, 0.72, 0.94));
+
+    ctx.save();
+    ctx.translate(pDam.x, pDam.y);
+    ctx.rotate(-0.78);
+
+    if (pitA > 0.02) {
+      ctx.save(); ctx.globalAlpha = pitA;
+      ctx.fillStyle = "rgba(180,130,70,0.34)";
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 3.2; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.roundRect(-210, -140, 210, 280, 18); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      aralHaloText("围堰抽干半边江水", -105, -168, "900 26px " + FONT, MH_COL.gold, "center", "middle", 7.5, "rgba(6,13,26,0.94)");
+      aralHaloText("导流明渠 →", 145, -168, "900 26px " + FONT, MH_COL.cyan, "center", "middle", 7.5, "rgba(6,13,26,0.94)");
+    }
+
+    if (c1997 > 0.01) {
+      var xEnd1 = lerp(-240, 15, c1997);
+      ctx.strokeStyle = "rgba(6,13,26,0.85)"; ctx.lineWidth = 14; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-240, -18); ctx.lineTo(xEnd1, -18); ctx.stroke();
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 7.5; ctx.stroke();
+    }
+    if (c2002 > 0.01) {
+      var xEnd2 = lerp(15, 250, c2002);
+      ctx.strokeStyle = "rgba(6,13,26,0.85)"; ctx.lineWidth = 14; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(15, 18); ctx.lineTo(xEnd2, 18); ctx.stroke();
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 7.5; ctx.stroke();
+    }
+    if (fillP > 0.02) {
+      var damW = lerp(40, 490, fillP);
+      ctx.fillStyle = "rgba(248,250,252,0.88)";
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.roundRect(-240, -10, damW, 20, 4); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (c1997 > 0.15) {
+      aralHaloText("1997 · 截断大江", pDam.x - 275, pDam.y + 84, "900 32px " + FONT, "#FCA5A5", "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+    }
+    if (c2002 > 0.15) {
+      aralHaloText("2002 · 截断明渠", pDam.x + 285, pDam.y - 68, "900 32px " + FONT, "#FCA5A5", "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+    }
+
+    aralHaloText("2,800 万方混凝土 · 主坝 1,600 万方", W / 2, 836, "900 44px " + FONT, MH_COL.gold, "center", "middle", 9.0, "rgba(6,13,26,0.95)");
+    tgdV3Chrome("30.823°N, 111.003°E · 中堡岛两次截流");
+  };
+
+  // 镜头 5（5-1 · 113 米断层与双机关）：红线劈出 113 米落差 + 左右透明双轨各演一遍（左五级船闸 / 右升船机 3,000吨级 · 40分钟）
+  DRAW.tgd_s2_v3_drop_and_dual = function (p, t) {
+    s2ColdMapBg(p, t, 0.28);
+    var dropA = ease(seg(p, 0.04, 0.22));
+    var dualA = ease(seg(p, 0.24, 0.38));
+
+    ctx.save();
+    ctx.globalAlpha = dropA;
+    ctx.strokeStyle = "rgba(6,13,26,0.85)"; ctx.lineWidth = 8.0;
+    ctx.beginPath(); ctx.moveTo(W / 2, 118); ctx.lineTo(W / 2, 840); ctx.stroke();
+    ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 4.0; ctx.setLineDash([12, 8]); ctx.stroke();
+    ctx.setLineDash([]);
+    aralHaloText("113 米上下落差", W / 2, 124, "900 46px " + FONT, "#FF7A90", "center", "middle", 9.0, "rgba(6,13,26,0.95)");
+    ctx.restore();
+
+    if (dualA > 0.02) {
+      var lockProg = clamp(seg(p, 0.28, 0.72), 0, 1);
+      var liftProg = clamp(seg(p, 0.56, 0.92), 0, 1);
+
+      ctx.save(); ctx.globalAlpha = dualA;
+      var gBot = ctx.createLinearGradient(0, 210, 0, 860);
+      gBot.addColorStop(0, "rgba(6,13,26,0.18)");
+      gBot.addColorStop(0.5, "rgba(6,13,26,0.44)");
+      gBot.addColorStop(1, "rgba(6,13,26,0.18)");
+      ctx.fillStyle = gBot;
+      ctx.fillRect(96, 210, 800, 620);
+      ctx.fillRect(1024, 210, 800, 620);
+
+      var lx0 = 150, ly0 = 710, stepW = 132, stepH = 74;
+      ctx.strokeStyle = MH_COL.gold; ctx.lineWidth = 4.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly0);
+      for (var s = 0; s < 5; s++) {
+        ctx.lineTo(lx0 + s * stepW + stepW * 0.75, ly0 - s * stepH);
+        ctx.lineTo(lx0 + (s + 1) * stepW, ly0 - (s + 1) * stepH);
+      }
+      ctx.lineTo(lx0 + 5 * stepW + 40, ly0 - 5 * stepH);
+      ctx.stroke();
+
+      var exactS = lockProg * 5.0;
+      var sIdx = Math.min(4, Math.floor(exactS));
+      var sFrac = exactS - sIdx;
+      var shipLX = lx0 + sIdx * stepW + stepW * (sFrac < 0.6 ? sFrac / 0.6 * 0.75 : 0.75 + (sFrac - 0.6) / 0.4 * 0.25);
+      var shipLY = ly0 - sIdx * stepH - (sFrac < 0.6 ? 0 : (sFrac - 0.6) / 0.4 * stepH);
+      var glL = ctx.createRadialGradient(shipLX, shipLY, 4, shipLX, shipLY, 36);
+      glL.addColorStop(0, "#FFFFFF"); glL.addColorStop(0.35, "rgba(253,224,71,0.90)"); glL.addColorStop(1, "rgba(253,224,71,0)");
+      ctx.fillStyle = glL; ctx.beginPath(); ctx.arc(shipLX, shipLY, 36, 0, 7); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(shipLX, shipLY, 9, 0, 7); ctx.fill();
+
+      aralHaloText("万吨巨轮 · 五级船闸", 496, 266, "900 36px " + FONT, MH_COL.gold, "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+      aralHaloText("关门注水 · 逐级爬楼梯", 496, 782, "800 26px " + FONT, "#E2E8F0", "center", "middle", 7.5, "rgba(6,13,26,0.94)");
+
+      var rxMid = 1424, ryBot = 710, ryTop = 340;
+      ctx.strokeStyle = "rgba(103,232,249,0.55)"; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(rxMid - 48, ryBot); ctx.lineTo(rxMid - 48, ryTop);
+      ctx.moveTo(rxMid + 48, ryBot); ctx.lineTo(rxMid + 48, ryTop);
+      ctx.stroke();
+
+      var shipRY = lerp(ryBot, ryTop, easeOutCubic(liftProg));
+      ctx.strokeStyle = MH_COL.cyan; ctx.lineWidth = 3.6;
+      ctx.strokeRect(rxMid - 42, shipRY - 18, 84, 36);
+      var glR = ctx.createRadialGradient(rxMid, shipRY, 4, rxMid, shipRY, 36);
+      glR.addColorStop(0, "#FFFFFF"); glR.addColorStop(0.35, "rgba(103,232,249,0.92)"); glR.addColorStop(1, "rgba(103,232,249,0)");
+      ctx.fillStyle = glR; ctx.beginPath(); ctx.arc(rxMid, shipRY, 36, 0, 7); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(rxMid, shipRY, 8, 0, 7); ctx.fill();
+
+      aralHaloText("3,000 吨级 · 40 分钟", 1424, 266, "900 36px " + FONT, MH_COL.cyan, "center", "middle", 8.5, "rgba(6,13,26,0.95)");
+      aralHaloText("垂直升船机 · 坐电梯翻坝", 1424, 782, "800 26px " + FONT, "#E2E8F0", "center", "middle", 7.5, "rgba(6,13,26,0.94)");
+      ctx.restore();
+    }
+    tgdV3Chrome("五级船闸 & 垂直升船机");
+  };
+
+  // 镜头 6（6-1 · 正面三连击）：全库区依次扫过 145米(221.5亿方) → 电网脉冲(2,250万千瓦/882亿度) → 绿线航道直通重庆
+  DRAW.tgd_s2_v3_triple_win = function (p, t) {
+    s2ColdMapBg(p, t, 0.22);
+    var pDam = mapProject(TGD_V3_GEO.SANDOUPING);
+    var pCQ  = mapProject(TGD_V3_GEO.CHONGQING);
+
+    var b1 = ease(seg(p, 0.04, 0.22));
+    var b2 = ease(seg(p, 0.36, 0.54));
+    var b3 = ease(seg(p, 0.68, 0.86));
+
+    ctx.save();
+    if (b1 > 0.02) {
+      ctx.save(); ctx.globalAlpha = b1;
+      ctx.strokeStyle = "#FF4D6D"; ctx.lineWidth = 3.2; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.moveTo(110, 250); ctx.lineTo(W - 110, 250); ctx.stroke();
+      ctx.setLineDash([]);
+      aralHaloText("汛期压到 145 米 · 221.5 亿方", 120, 206, "900 44px " + FONT, "#FF7A90", "left", "middle", 9.0, "rgba(6,13,26,0.95)");
+      ctx.restore();
+    }
+
+    if (b2 > 0.02) {
+      ctx.save(); ctx.globalAlpha = b2;
+      for (var r = 0; r < 3; r++) {
+        var ph = (t * 0.75 + r * 0.33) % 1;
+        ctx.strokeStyle = "rgba(253,224,71," + ((1 - ph) * 0.75).toFixed(2) + ")";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(pDam.x, pDam.y, 24 + ph * 380, 0, 7); ctx.stroke();
+      }
+      aralHaloText("2,250 万千瓦 · 年发 882 亿度", W - 120, 356, "900 44px " + FONT, MH_COL.gold, "right", "middle", 9.0, "rgba(6,13,26,0.95)");
+      ctx.restore();
+    }
+
+    if (b3 > 0.02) {
+      var navCoords = TGD_V3_GEO.RIVER_WIDE.slice(0, 8).reverse();
+      ctx.save(); ctx.globalAlpha = b3;
+      ctx.shadowColor = "rgba(52,211,153,0.85)"; ctx.shadowBlur = 16;
+      dsdpDrawGeoPolyline(navCoords, easeOutCubic(seg(p, 0.68, 0.94)), "#34D399", 6.4);
+      ctx.shadowBlur = 0;
+      aralHaloText("绿线航道 · 大船直通重庆", Math.max(360, pCQ.x + 120), 776, "900 42px " + FONT, "#34D399", "center", "middle", 9.0, "rgba(6,13,26,0.95)");
+      ctx.restore();
+    }
+    ctx.restore();
+    tgdV3Chrome("防洪 · 发电 · 航运");
+  };
+
+  // 镜头 7（7-1 · 冷白描 + 2 秒静音）：降饱和抽暗 + 2,078.73 亿元 / 129.64 万人 + 细红线 145→175 米 + 沿江旧县城按海拔灭灯沉入深蓝
+  DRAW.tgd_s2_v3_ledger_submerge = function (p, t) {
+    s2ColdMapBg(p, t, 0.56);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(5,12,26,0.44)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    var numA = ease(seg(p, 0.14, 0.28)) * (1 - ease(seg(p, 0.48, 0.62)) * 0.65);
+    var waterP = clamp(seg(p, 0.34, 0.88), 0, 1);
+    var curElev = lerp(145, 175, waterP);
+
+    ctx.save();
+    TGD_V3_GEO.OLD_TOWNS.forEach(function (tw) {
+      var pt = mapProject(tw.ll);
+      if (pt.x < 80 || pt.x > W - 180 || pt.y < 100 || pt.y > 880) return;
+      var subFrac = clamp((curElev - (tw.elev - 3)) / 5.0, 0, 1);
+      var alive = 1 - subFrac;
+      ctx.save();
+      if (alive > 0.04) {
+        var glow = ctx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, 30 * alive + 8);
+        glow.addColorStop(0, "rgba(255,251,235," + (0.92 * alive).toFixed(2) + ")");
+        glow.addColorStop(0.5, "rgba(251,191,36," + (0.45 * alive).toFixed(2) + ")");
+        glow.addColorStop(1, "rgba(251,191,36,0)");
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(pt.x, pt.y, 30 * alive + 8, 0, 7); ctx.fill();
+        ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 6 * alive + 2, 0, 7); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(56,189,248,0.18)";
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = lerp(0.16, 0.92, alive);
+      aralHaloText(tw.name, pt.x, pt.y - 26, "800 22px " + FONT, alive > 0.2 ? "#F8FAFC" : "#64748B", "center", "middle", 6.5, "rgba(4,10,22,0.92)");
+      ctx.restore();
+    });
+
+    var rx = W - 150, y145 = 740, y175 = 240;
+    var curY = lerp(y145, y175, waterP);
+    ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(rx, y145); ctx.lineTo(rx, y175); ctx.stroke();
+    var subG = ctx.createLinearGradient(0, curY, 0, H);
+    subG.addColorStop(0, "rgba(12,36,68,0.28)");
+    subG.addColorStop(1, "rgba(4,14,32,0.62)");
+    ctx.fillStyle = subG; ctx.fillRect(0, curY, W, H - curY);
+
+    ctx.strokeStyle = "#EF4444"; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(80, curY); ctx.lineTo(W - 80, curY); ctx.stroke();
+    aralHaloText(curElev.toFixed(0) + " 米", rx - 18, curY - 22, "900 32px Consolas,monospace", "#FCA5A5", "right", "middle", 7.5, "rgba(4,10,22,0.95)");
+
+    if (numA > 0.02) {
+      ctx.save(); ctx.globalAlpha = numA;
+      aralHaloText("2,078.73 亿元", W / 2, 236, "900 68px Consolas,monospace", "#F8FAFC", "center", "middle", 10.0, "rgba(4,10,22,0.96)");
+      aralHaloText("129.64 万人", W / 2, 336, "900 68px Consolas,monospace", "#E2E8F0", "center", "middle", 10.0, "rgba(4,10,22,0.96)");
+      ctx.restore();
+    }
+    ctx.restore();
+    tgdV3Chrome("三峡库区 · 175 米蓄水线");
+  };
+
+  // 镜头 8（8-1 · 十字路口收尾）：纯黑暗江上只有一个货轮光点稳稳开过，正下方水底淡到几乎看不见的旧街十字网格 + 底部居中一行白字
+  DRAW.tgd_s2_v3_crossroads_end = function (p, t) {
+    // 保留深蓝夜江卫星山体纹理（避免过度压黑触发空帧阈值，同时保持沉静暗夜氛围）
+    s2ColdMapBg(p, t, 0.42);
+    ctx.save();
+    var vg = ctx.createRadialGradient(W / 2, 490, 140, W / 2, 490, W * 0.65);
+    vg.addColorStop(0, "rgba(4,12,26,0.18)");
+    vg.addColorStop(1, "rgba(2,6,14,0.68)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
+    var cx = W / 2, cy = 490;
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.11)";
+    ctx.lineWidth = 1.6;
+    for (var gx = -240; gx <= 240; gx += 60) {
+      ctx.beginPath(); ctx.moveTo(cx + gx, cy - 180); ctx.lineTo(cx + gx, cy + 180); ctx.stroke();
+    }
+    for (var gy = -180; gy <= 180; gy += 60) {
+      ctx.beginPath(); ctx.moveTo(cx - 240, cy + gy); ctx.lineTo(cx + 240, cy + gy); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(148,163,184,0.19)"; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 190); ctx.lineTo(cx, cy + 190);
+    ctx.moveTo(cx - 260, cy); ctx.lineTo(cx + 260, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    var shipX = lerp(340, 1580, clamp(p, 0, 1));
+    var shipY = cy;
+    var wk = ctx.createLinearGradient(shipX - 180, shipY, shipX, shipY);
+    wk.addColorStop(0, "rgba(224,242,254,0)"); wk.addColorStop(1, "rgba(224,242,254,0.22)");
+    ctx.strokeStyle = wk; ctx.lineWidth = 6.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(shipX - 180, shipY); ctx.lineTo(shipX, shipY); ctx.stroke();
+    var sg = ctx.createRadialGradient(shipX, shipY, 2, shipX, shipY, 34);
+    sg.addColorStop(0, "#FFFFFF");
+    sg.addColorStop(0.35, "rgba(254,243,199,0.75)");
+    sg.addColorStop(1, "rgba(254,243,199,0)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(shipX, shipY, 34, 0, 7); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(shipX, shipY, 5.5, 0, 7); ctx.fill();
+
+    var qA = ease(seg(p, 0.28, 0.52));
+    if (qA > 0.02) {
+      ctx.globalAlpha = qA;
+      aralHaloText("你的老家，还在原来的地图上吗？", W / 2, 836, "900 42px " + FONT, "#FFFFFF", "center", "middle", 9.0, "rgba(2,6,14,0.96)");
+    }
+    ctx.restore();
+    tgdV3Chrome();
   };
 
   // ============================================================================
