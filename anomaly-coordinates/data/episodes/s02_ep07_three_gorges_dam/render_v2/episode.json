@@ -2,18 +2,19 @@
   "episode_id": "s02_ep07",
   "slug": "s02_ep07_three_gorges_dam",
   "title": "三峡大坝",
-  "series": "超级工程 S02",
+  "series": "异常坐标 S02",
   "coordinates": [
     30.823,
     111.003
   ],
   "coord_label": "30.823°N, 111.003°E · THREE GORGES DAM",
-  "theme": "navy",
+  "theme": "bright",
+  "map_style": "ep12_natural",
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
-  "audio": "audio/s02e07_narration_v2_20261229.mp3",
-  "subtitles": "audio/s02e07_narration_v2_20261229.srt",
+  "audio": "audio/s02e07_narration_v4_2_20261230_norm.mp3",
+  "subtitles": "audio/s02e07_narration_v4_2_20261230_burn.srt",
   "loudness_target": {
     "integrated_lufs": -14.0,
     "true_peak_dbtp": -1.0
@@ -22,152 +23,386 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP07_三峡大坝_navy_v3_16x9.mp4",
-      "sub_size": 42,
-      "sub_bottom": 990
+      "output": "S02_EP07_三峡大坝_v4_2_final_16x9.mp4",
+      "sub_size": 64,
+      "sub_bottom": 996
     }
   },
-  "build_tag": "navy_v3",
-  "xfade_sec": 0.35,
+  "build_tag": "v4_2_20261230",
+  "xfade_sec": 0.50,
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
-  "bgm_gain_db": -10.5,
-  "bgm_fade_out_s": 0.45,
+  "bgm_gain_db": -11.5,
+  "bgm_fade_in_s": 0.8,
+  "bgm_fade_out_s": 0.55,
   "bgm_hush_windows": [
     {
-      "start_s": 139.35,
-      "end_s": 141.35
+      "start_s": 211.37,
+      "end_s": 213.37
     }
   ],
   "sfx_cues": [
-    { "at_s": 1.20,   "type": "telegraph_tick", "gain_db": -8.5 },
-    { "at_s": 5.60,   "type": "stamp_slam",     "gain_db": -5.5 },
-    { "at_s": 35.80,  "type": "sonar_ping",     "gain_db": -9.5 },
-    { "at_s": 42.80,  "type": "whoosh_reveal",  "gain_db": -9.0 },
-    { "at_s": 64.90,  "type": "seismic_rumble", "gain_db": -7.5 },
-    { "at_s": 67.10,  "type": "seismic_rumble", "gain_db": -7.5 },
-    { "at_s": 91.50,  "type": "whoosh_reveal",  "gain_db": -9.0 },
-    { "at_s": 102.10, "type": "crystal_chime",  "gain_db": -10.0 }
+    { "at_s": 4.75,   "type": "whoosh_reveal",  "gain_db": -10.0 },
+    { "at_s": 10.15,  "type": "crystal_chime",  "gain_db": -10.5 },
+    { "at_s": 49.60,  "type": "sonar_ping",     "gain_db": -10.5 },
+    { "at_s": 76.15,  "type": "drill_pulse",    "gain_db": -9.5 },
+    { "at_s": 80.35,  "type": "stamp_slam",     "gain_db": -7.5 },
+    { "at_s": 103.10, "type": "crystal_chime",  "gain_db": -10.0 },
+    { "at_s": 126.40, "type": "seismic_rumble", "gain_db": -9.0 },
+    { "at_s": 129.00, "type": "seismic_rumble", "gain_db": -9.0 },
+    { "at_s": 189.10, "type": "telegraph_tick", "gain_db": -10.0 },
+    { "at_s": 205.50, "type": "whoosh_reveal",  "gain_db": -10.5 }
   ],
   "shots": [
     {
       "id": "1-1",
       "segment": 1,
-      "component": "tgd_s2_v3_sites_15",
+      "component": "tgd_s2_v4_lake_to_rapids",
       "start_ms": 0,
-      "end_ms": 7411,
-      "duration_ms": 7411,
+      "end_ms": 8039,
+      "duration_ms": 8039,
       "cue_from": 1,
-      "cue_to": 4,
+      "cue_to": 3,
       "params": {
-        "title": "15 选 1 · 只留三斗坪",
+        "title": "平湖→险滩 · 193公里",
+        "accent": "cyan",
+        "tag": "缓慢推近"
+      }
+    },
+    {
+      "id": "1-2",
+      "segment": 1,
+      "component": "tgd_s2_v4_impound_175",
+      "xfade_in_sec": 0.55,
+      "start_ms": 8039,
+      "end_ms": 13861,
+      "duration_ms": 5822,
+      "cue_from": 4,
+      "cue_to": 5,
+      "params": {
+        "title": "16年蓄至 175 米",
+        "accent": "cyan",
+        "tag": "沿江跟随"
+      }
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "component": "tgd_s2_v4_two_questions",
+      "xfade_in_sec": 0.50,
+      "start_ms": 13861,
+      "end_ms": 25125,
+      "duration_ms": 11264,
+      "cue_from": 6,
+      "cue_to": 9,
+      "params": {
+        "title": "双问开局 · 113 米",
         "accent": "gold",
-        "tag": "推进"
+        "tag": "拉远全景"
       }
     },
     {
       "id": "2-1",
       "segment": 2,
-      "component": "tgd_s2_v3_funnel_river",
-      "start_ms": 7411,
-      "end_ms": 30901,
-      "duration_ms": 23490,
-      "cue_from": 5,
-      "cue_to": 17,
+      "component": "tgd_s2_v4_sichuan_basin",
+      "xfade_in_sec": 0.60,
+      "start_ms": 25125,
+      "end_ms": 32345,
+      "duration_ms": 7220,
+      "cue_from": 10,
+      "cue_to": 12,
       "params": {
-        "title": "漏斗与悬河 · 1,500 万人",
-        "accent": "red",
-        "tag": "平移"
+        "title": "四川盆地汇流",
+        "accent": "cyan",
+        "tag": "西南全景"
+      }
+    },
+    {
+      "id": "2-2",
+      "segment": 2,
+      "component": "tgd_s2_v4_three_gorges",
+      "xfade_in_sec": 0.60,
+      "start_ms": 32345,
+      "end_ms": 37325,
+      "duration_ms": 4980,
+      "cue_from": 13,
+      "cue_to": 14,
+      "params": {
+        "title": "瞿塘峡 · 巫峡 · 西陵峡",
+        "accent": "gold",
+        "tag": "沿江东移"
+      }
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "tgd_s2_v4_jingjiang_perched",
+      "xfade_in_sec": 0.55,
+      "start_ms": 37325,
+      "end_ms": 49028,
+      "duration_ms": 11703,
+      "cue_from": 15,
+      "cue_to": 18,
+      "params": {
+        "title": "荆江悬河剖面",
+        "accent": "cyan",
+        "tag": "平移荆江"
+      }
+    },
+    {
+      "id": "2-4",
+      "segment": 2,
+      "component": "tgd_s2_v4_plain_risk",
+      "xfade_in_sec": 0.45,
+      "start_ms": 49028,
+      "end_ms": 59485,
+      "duration_ms": 10457,
+      "cue_from": 19,
+      "cue_to": 21,
+      "params": {
+        "title": "1,500万人 · 2,300万亩",
+        "accent": "gold",
+        "tag": "缓慢拉远"
       }
     },
     {
       "id": "3-1",
       "segment": 3,
-      "component": "tgd_s2_v3_nanjinguan_vs_sdp",
-      "start_ms": 30901,
-      "end_ms": 51348,
-      "duration_ms": 20447,
-      "cue_from": 18,
+      "component": "tgd_s2_v4_nanjinguan_q",
+      "xfade_in_sec": 0.50,
+      "start_ms": 59485,
+      "end_ms": 72931,
+      "duration_ms": 13446,
+      "cue_from": 22,
+      "cue_to": 26,
+      "params": {
+        "title": "反常识选址 · 南津关？",
+        "accent": "cyan",
+        "tag": "回推西陵峡"
+      }
+    },
+    {
+      "id": "3-2",
+      "segment": 3,
+      "component": "tgd_s2_v4_limestone_reject",
+      "xfade_in_sec": 0.60,
+      "start_ms": 72931,
+      "end_ms": 81838,
+      "duration_ms": 8907,
+      "cue_from": 27,
       "cue_to": 30,
       "params": {
-        "title": "南津关废掉 · 退 38 km 三斗坪",
-        "accent": "cyan",
-        "tag": "推进"
+        "title": "石灰岩溶蚀淘汰",
+        "accent": "red",
+        "tag": "推近南津关"
+      }
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "tgd_s2_v4_fifteen_to_sdp",
+      "xfade_in_sec": 0.60,
+      "start_ms": 81838,
+      "end_ms": 94457,
+      "duration_ms": 12619,
+      "cue_from": 31,
+      "cue_to": 35,
+      "params": {
+        "title": "15选1 · 沿江约38公里退三斗坪",
+        "accent": "gold",
+        "tag": "沿江西移"
+      }
+    },
+    {
+      "id": "3-4",
+      "segment": 3,
+      "component": "tgd_s2_v4_granite_zhongbao",
+      "xfade_in_sec": 0.60,
+      "start_ms": 94457,
+      "end_ms": 106388,
+      "duration_ms": 11931,
+      "cue_from": 36,
+      "cue_to": 39,
+      "params": {
+        "title": "花岗岩 · 中堡岛定址",
+        "accent": "gold",
+        "tag": "推近三斗坪"
       }
     },
     {
       "id": "4-1",
       "segment": 4,
-      "component": "tgd_s2_v3_two_closures",
-      "start_ms": 51348,
-      "end_ms": 73449,
-      "duration_ms": 22101,
-      "cue_from": 31,
-      "cue_to": 42,
+      "component": "tgd_s2_v4_river_challenge",
+      "xfade_in_sec": 0.45,
+      "start_ms": 106388,
+      "end_ms": 110624,
+      "duration_ms": 4236,
+      "cue_from": 40,
+      "cue_to": 41,
       "params": {
-        "title": "两次截流 · 2,800 万方",
+        "title": "不停流的江水怎么筑坝？",
+        "accent": "cyan",
+        "tag": "缓慢推近"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "tgd_s2_v4_dam_scale",
+      "xfade_in_sec": 0.45,
+      "start_ms": 110624,
+      "end_ms": 120037,
+      "duration_ms": 9413,
+      "cue_from": 42,
+      "cue_to": 45,
+      "params": {
+        "title": "2,800万方 · 113米 · 40层楼",
         "accent": "gold",
-        "tag": "推进"
+        "tag": "沿坝微移"
+      }
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "tgd_s2_v4_cofferdam_channel",
+      "xfade_in_sec": 0.45,
+      "start_ms": 120037,
+      "end_ms": 126390,
+      "duration_ms": 6353,
+      "cue_from": 46,
+      "cue_to": 47,
+      "params": {
+        "title": "中堡岛围堰 · 导流明渠",
+        "accent": "gold",
+        "tag": "俯瞰推近"
+      }
+    },
+    {
+      "id": "4-4",
+      "segment": 4,
+      "component": "tgd_s2_v4_two_closures",
+      "xfade_in_sec": 0.45,
+      "start_ms": 126390,
+      "end_ms": 137294,
+      "duration_ms": 10904,
+      "cue_from": 48,
+      "cue_to": 51,
+      "params": {
+        "title": "1997截大江 · 2002截明渠",
+        "accent": "gold",
+        "tag": "缓慢拉远"
       }
     },
     {
       "id": "5-1",
       "segment": 5,
-      "component": "tgd_s2_v3_drop_and_dual",
-      "start_ms": 73449,
-      "end_ms": 91202,
-      "duration_ms": 17753,
-      "cue_from": 43,
-      "cue_to": 50,
+      "component": "tgd_s2_v4_five_stage_lock",
+      "xfade_in_sec": 0.45,
+      "start_ms": 137294,
+      "end_ms": 151114,
+      "duration_ms": 13820,
+      "cue_from": 52,
+      "cue_to": 56,
       "params": {
-        "title": "113 米断层与双机关",
+        "title": "五级船闸 · 2–3小时",
         "accent": "cyan",
-        "tag": "推进"
+        "tag": "横移跟船"
+      }
+    },
+    {
+      "id": "5-2",
+      "segment": 5,
+      "component": "tgd_s2_v4_ship_lift",
+      "xfade_in_sec": 0.45,
+      "start_ms": 151114,
+      "end_ms": 161026,
+      "duration_ms": 9912,
+      "cue_from": 57,
+      "cue_to": 60,
+      "params": {
+        "title": "垂直升船机 · 3,000吨 · 40分钟",
+        "accent": "gold",
+        "tag": "垂直跟随"
       }
     },
     {
       "id": "6-1",
       "segment": 6,
-      "component": "tgd_s2_v3_triple_win",
-      "start_ms": 91202,
-      "end_ms": 110236,
-      "duration_ms": 19034,
-      "cue_from": 51,
-      "cue_to": 60,
+      "component": "tgd_s2_v4_ledger_flood",
+      "xfade_in_sec": 0.60,
+      "start_ms": 161026,
+      "end_ms": 176639,
+      "duration_ms": 15613,
+      "cue_from": 61,
+      "cue_to": 65,
       "params": {
-        "title": "防洪 · 发电 · 航运三连击",
+        "title": "总账左 · 145米 · 221.5亿方",
         "accent": "gold",
-        "tag": "拉远"
+        "tag": "库区全景"
+      }
+    },
+    {
+      "id": "6-2",
+      "segment": 6,
+      "component": "tgd_s2_v4_ledger_power_nav",
+      "xfade_in_sec": 0.50,
+      "start_ms": 176639,
+      "end_ms": 188017,
+      "duration_ms": 11378,
+      "cue_from": 66,
+      "cue_to": 68,
+      "params": {
+        "title": "2,250万千瓦 · 882亿度 · 至重庆",
+        "accent": "gold",
+        "tag": "沿江西移"
+      }
+    },
+    {
+      "id": "6-3",
+      "segment": 6,
+      "component": "tgd_s2_v4_ledger_cost",
+      "xfade_in_sec": 0.55,
+      "start_ms": 188017,
+      "end_ms": 200806,
+      "duration_ms": 12789,
+      "cue_from": 69,
+      "cue_to": 74,
+      "params": {
+        "title": "总账右 · 2,078.73亿 · 129.64万",
+        "accent": "cyan",
+        "tag": "缓慢拉远"
       }
     },
     {
       "id": "7-1",
       "segment": 7,
-      "component": "tgd_s2_v3_ledger_submerge",
-      "start_ms": 110236,
-      "end_ms": 141348,
-      "duration_ms": 31112,
-      "cue_from": 61,
-      "cue_to": 76,
+      "component": "tgd_s2_v4_time_converge",
+      "xfade_in_sec": 0.55,
+      "start_ms": 200806,
+      "end_ms": 207987,
+      "duration_ms": 7181,
+      "cue_from": 75,
+      "cue_to": 77,
       "params": {
-        "title": "2,078.73 亿元 · 129.64 万人 · 175 米",
-        "accent": "red",
-        "tag": "平移"
+        "title": "1994→2010 · 蓄至175米",
+        "accent": "gold",
+        "tag": "沿江跟随"
       }
     },
     {
-      "id": "8-1",
-      "segment": 8,
-      "component": "tgd_s2_v3_crossroads_end",
-      "start_ms": 141348,
-      "end_ms": 154757,
-      "duration_ms": 13409,
-      "cue_from": 77,
-      "cue_to": 84,
+      "id": "7-2",
+      "segment": 7,
+      "component": "tgd_s2_v4_closing_loop",
+      "xfade_in_sec": 0.50,
+      "start_ms": 207987,
+      "end_ms": 214872,
+      "duration_ms": 6885,
+      "cue_from": 78,
+      "cue_to": 80,
       "params": {
-        "title": "你的老家，还在原来的地图上吗？",
-        "accent": "gold",
-        "tag": "定格"
+        "title": "旧河道沉没 · 同构图闭环",
+        "accent": "cyan",
+        "tag": "拉远闭环"
       }
     }
   ]

@@ -732,7 +732,8 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
             + (f" hush={len(hush_wins)}" if hush_wins else ""))
         mix_inputs = 2 + len(sfx_labels)
         fc_audio = (
-            "[0:a]aformat=sample_rates=44100:channel_layouts=stereo,asplit=2[vo_main][vo_sc];"
+            "[0:a]aformat=sample_rates=44100:channel_layouts=stereo,"
+            "alimiter=limit=0.89:level=disabled,asplit=2[vo_main][vo_sc];"
             f"[1:a]aloop=loop=-1:size=2e+09,atrim=0:{total_sec:.4f},asetpts=PTS-STARTPTS,"
             f"aformat=sample_rates=44100:channel_layouts=stereo,volume={bgm_gain_db:+.1f}dB,"
             f"afade=t=in:st=0:d={fade_in_s:.2f},"
@@ -767,25 +768,32 @@ def assemble(cfg, raw_paths, aspect, build_dir, out_dir):
     for p in raw_paths:
         in_args += ["-i", str(p)]
     in_args += ["-i", str(final_audio)]
-    xfade_sec = float(cfg.get("xfade_sec", 0.0) or 0.0)
-    if xfade_sec > 0 and n > 1:
-        # 交叉淡化拼接：前 n-1 镜尾帧 tpad 补出 xfade_sec 重叠缓冲，再统一 settb=1/60000 防 timebase 不匹配，
+    shots_cfg = cfg["shots"]
+    xfade_default = float(cfg.get("xfade_sec", 0.0) or 0.0)
+    xfade_durs = [
+        float(shots_cfg[i].get("xfade_in_sec", xfade_default) or 0.0)
+        for i in range(1, n)
+    ] if n > 1 else []
+    if any(d > 0 for d in xfade_durs) and n > 1:
+        # 交叉淡化拼接（支持全局 xfade_sec 与单镜 xfade_in_sec）：
+        # 前镜尾帧按下一镜转场时长 d_{i+1} 补出 tpad 重叠缓冲，统一 settb=1/60000 防 timebase 漂移，
         # 按镜头精确 start_ms 做 xfade，彻底消除硬切跳变且全片总时长与口播/字幕毫秒级零漂移。
-        shots_cfg = cfg["shots"]
         parts = []
         for i in range(n):
-            pad = f",tpad=stop_mode=clone:stop_duration={xfade_sec:.3f}" if i < n - 1 else ""
+            d_next = xfade_durs[i] if i < n - 1 else 0.0
+            pad = f",tpad=stop_mode=clone:stop_duration={d_next:.3f}" if d_next > 0 else ""
             parts.append(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps}{pad},settb=1/60000,format=yuv420p[v{i}];")
         prev = "v0"
         for i in range(1, n):
+            d_cur = max(0.017, xfade_durs[i - 1])
             offset = shots_cfg[i]["start_ms"] / 1000.0
             nxt = "vcat" if i == n - 1 else f"vx{i}"
-            parts.append(f"[{prev}][v{i}]xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.4f},settb=1/60000[{nxt}];")
+            parts.append(f"[{prev}][v{i}]xfade=transition=fade:duration={d_cur:.3f}:offset={offset:.4f},settb=1/60000[{nxt}];")
             prev = nxt
         v_filt = ("".join(parts)
                   + f"[vcat]fps={fps},setpts=N/({fps}*TB),"
                   + f"subtitles='{srt_esc}':force_style='{style}',format=yuv420p[vout]")
-        log(f"[ASSEMBLE] {aspect} xfade({xfade_sec:.2f}s) 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
+        log(f"[ASSEMBLE] {aspect} xfade({min(xfade_durs):.2f}–{max(xfade_durs):.2f}s) 拼接 {n} 镜 + 字幕 + 音轨 → {final.name}")
     else:
         v_norm = "".join(f"[{i}:v]setpts=PTS-STARTPTS,fps={fps},"
                          f"settb=1/60000,format=yuv420p[v{i}];" for i in range(n))
