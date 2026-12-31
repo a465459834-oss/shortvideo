@@ -487,13 +487,25 @@
       itaipu_s2_guaira_1982:   { c0: [-54.2550, -24.0720], c1: [-54.2550, -24.0720], z0: 11.55, z1: 11.55, h0: 0.00, h1: 1.00 }, // 7-2 局部定格精讲（1982蓄水14天沉没+放大档案实拍）
       itaipu_s2_price_dispute: { c0: [-54.2550, -24.0720], c1: [-54.2680, -24.0920], z0: 11.55, z1: 11.15, h0: 0.05, h1: 0.90 }, // 8-1 沿库岸缓拉远（电价便宜背后的上游改写代价）
       itaipu_s2_full_loop:     { c0: [-54.6038, -25.4132], c1: [-54.5985, -25.4118], z0: 14.52, z1: 14.62, h0: 0.05, h1: 0.90 }, // 8-2 沿坝平移跟随（守一半大坝·余电价格吵了几十年，+235px 余量）
-      itaipu_s2_closing_loop:  { c0: [-54.5982, -25.4120], c1: [-54.6000, -25.4130], z0: 14.64, z1: 14.50, h0: 0.00, h1: 0.42 }  // 9-1 缓拉远后严格定格4.05s（收藏闭环+公平/绑住双卡，+189px 余量）
+      itaipu_s2_closing_loop:  { c0: [-54.5982, -25.4120], c1: [-54.6000, -25.4130], z0: 14.64, z1: 14.50, h0: 0.00, h1: 0.42 }, // 9-1 缓拉远后严格定格4.05s（收藏闭环+公平/绑住双卡，+189px 余量）
+      // S02E08 v4_2 标杆重构 + 任务47精修5项（2026-12-31 · 打破7/10同机位：S03拉远z10.18~10.58真z11零缝带出上下游河段与两国国境；S04微宽偏右z14.34~14.22留足NE色块+65px安全界；S06拉出双岸跨国输电走廊全景z10.72~10.26真z11零缝）
+      itaipu_s2_v4_hook:         { c0: [-54.5972, -25.4118], c1: [-54.5988, -25.4126], z0: 14.72, z1: 14.56, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜1 开场钩子（+196px NE色块余量）
+      itaipu_s2_v4_locate_sa:    { c0: [-52.6000, -25.1000], c1: [-54.2000, -24.6000], z0:  5.20, z1:  4.45, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜2 点题坐标（巴西南美交界大图平滑拉出，含大西洋岸线与巴拉那河高反差）
+      itaipu_s2_v4_border_shift: { c0: [-54.5900, -25.4480], c1: [-54.5889, -25.3920], z0: 10.18, z1: 10.58, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜3 国境地势（真z11零拼缝全景：带出上下游河段、库区与两国边界走向）
+      itaipu_s2_v4_balance_tilt: { c0: [-54.5998, -25.4146], c1: [-54.6022, -25.4158], z0: 14.34, z1: 14.22, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜4 分电失衡+天平母题（拉宽+微移，+65px NE色块余量，给双柱与失衡天平留呼吸空间）
+      itaipu_s2_v4_sole_clash:   { c0: [-54.5998, -25.4128], c1: [-54.5985, -25.4120], z0: 14.52, z1: 14.64, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜5 单一买家+光波对顶（大坝河心近景）
+      itaipu_s2_v4_dual_freq:    { c0: [-54.5620, -25.4140], c1: [-54.4550, -25.4240], z0: 10.72, z1: 10.26, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜6 双频奇观（真z11零拼缝双岸输电走廊全景：突出50Hz/60Hz跨国送电距离与直流转换站）
+      itaipu_s2_v4_guaira_ghost: { c0: [-54.2750, -24.1150], c1: [-54.2550, -24.0720], z0: 11.20, z1: 11.55, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜7 瓜伊拉旧影（真z12零拼缝）
+      itaipu_s2_v4_submerge_14d: { c0: [-54.2550, -24.0720], c1: [-54.2500, -24.0670], z0: 11.55, z1: 11.71, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜8 十四天吞没（真z12微缓沿河推进，保淹没主体稳居中且零重复帧红灯）
+      itaipu_s2_v4_price_ruler:  { c0: [-54.5982, -25.4120], c1: [-54.6000, -25.4130], z0: 14.64, z1: 14.50, h0: 0.00, h1: 1.00, lin: 0.35 }, // 镜9 还债到期+价尺收藏帧（+189px余量）
+      itaipu_s2_v4_closing_loop: { c0: [-54.5988, -25.4126], c1: [-54.5972, -25.4118], z0: 14.56, z1: 14.72, h0: 0.00, h1: 1.00, lin: 0.35 }  // 镜10 闭环帧（精确回归镜1 00:00同坐标同构图）
     };
     var s = CAMS[type] || CAMS.itaipu_s2_hook;
     var h0 = s.h0 != null ? s.h0 : 0.0;
     var h1 = s.h1 != null ? s.h1 : 1.0;
     var raw = h1 > h0 ? clamp((clamp(p, 0, 1) - h0) / (h1 - h0), 0, 1) : 0;
-    var u = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    var cubic = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    var u = s.lin ? lerp(cubic, raw, s.lin) : cubic;
     return { center: [lerp(s.c0[0], s.c1[0], u), lerp(s.c0[1], s.c1[1], u)], zoom: lerp(s.z0, s.z1, u), pitch: 0, bearing: 0 };
   }
 
@@ -20815,6 +20827,1402 @@
   };
 
   // ============================================================================
+  // S02E08 《伊泰普大坝 Itaipu Dam》v4_2 标杆重构模块（2026-12-30 任务46 · 10 镜）
+  // 复用 tgdV4* 原语：tgdV4Smooth/tgdV4In/tgdV4Out + tgdV4SubpixelText + tgdV4EdgeScrim
+  //                  + tgdV4Badge + tgdV4BigNumberPin + tgdV4Pin + tgdV4YearClock + tgdV4CurvedRiverStream
+  // 色盘：金(#FBBF24/#F59E0B)=巴西/现状；青(#38BDF8/#0EA5E9)=巴拉圭/历史/水下；红(#DC2626/#EF4444)=条约限制/警告/短标
+  // 卫星底图：真 Esri ep12_natural（不动不假染色，零 PPT 白/黑框，零外部图片依赖，卫星底图占比 >= 70%）
+  // ============================================================================
+  var ITAIPU_V4_COL = {
+    gold:      "#FBBF24",
+    goldDeep:  "#D97706",
+    goldLight: "#FEF3C7",
+    cyan:      "#38BDF8",
+    cyanBody:  "#0EA5E9",
+    cyanLight: "#BAE6FD",
+    red:       "#DC2626",
+    redBright: "#EF4444",
+    redLight:  "#FCA5A5",
+    ivory:     "#FBFAF7",
+    ivorySub:  "#E7E4DC",
+    darkHalo:  "rgba(8,18,32,0.94)"
+  };
+
+  var ITAIPU_V4_GEO = {
+    SA_PARANA: [
+      [-53.20, -22.65], [-53.65, -23.15], [-54.05, -23.65], [-54.255, -24.072],
+      [-54.34, -24.48], [-54.44, -24.92], [-54.5889, -25.4085], [-54.590, -25.592],
+      [-54.78, -26.15], [-55.45, -26.85], [-55.89, -27.36]
+    ],
+    SA_BORDER_BR_PY: [
+      [-58.12, -20.18], [-57.95, -21.40], [-57.58, -22.08], [-56.52, -22.12],
+      [-55.73, -22.55], [-55.42, -23.48], [-54.255, -24.072], [-54.34, -24.48],
+      [-54.44, -24.92], [-54.5889, -25.4085], [-54.590, -25.592]
+    ],
+    PARAGUAY_CENTER: [-58.35, -23.55],
+    BRAZIL_CENTER:   [-47.80, -18.80],
+    ARG_CENTER:      [-56.05, -27.35],
+    // 镜3 巴拉那河上下游区域河段与国境线（贴合 Esri z11 真实水库/峡谷/伊瓜苏汇口走向）
+    PARANA_REGIONAL: [
+      [-54.442, -25.060], [-54.478, -25.165], [-54.508, -25.255], [-54.542, -25.335],
+      [-54.5889, -25.4085], [-54.605, -25.455], [-54.602, -25.515], [-54.590, -25.592],
+      [-54.618, -25.665], [-54.668, -25.745]
+    ],
+    S3_GRID_PY: [
+      [-54.5889, -25.4085], [-54.685, -25.425], [-54.785, -25.452], [-54.885, -25.472]
+    ],
+    S3_GRID_BR: [
+      [-54.5889, -25.4085], [-54.492, -25.418], [-54.392, -25.432], [-54.292, -25.442]
+    ],
+    // 镜5 巴拉圭唯一主外售封死虚线（位于左中上方库区水面，避开「巴拉圭」文字与底部字幕区）
+    EXPORT_BLOCK_1: [
+      [-54.5934, -25.4082], [-54.6015, -25.4046], [-54.6102, -25.4024], [-54.6185, -25.4016]
+    ],
+    // 镜6 双岸宽幅输电走廊与跨国直流转换站（z10.72→10.26 真z11零缝全景，突出跨国送电距离）
+    S6_GRID_PY: [
+      [-54.5889, -25.4085], [-54.675, -25.422], [-54.775, -25.446], [-54.865, -25.468]
+    ],
+    S6_GRID_BR: [
+      [-54.5889, -25.4085], [-54.490, -25.398], [-54.365, -25.388], [-54.225, -25.378]
+    ],
+    S6_HVDC_NODE: [-54.4150, -25.4820],
+    S6_HVDC_IN: [
+      [-54.5960, -25.4105], [-54.6100, -25.4620], [-54.5420, -25.4920], [-54.4780, -25.4920], [-54.4150, -25.4820]
+    ],
+    S6_HVDC_OUT: [
+      [-54.4150, -25.4820], [-54.3150, -25.4680], [-54.2050, -25.4480], [-54.0950, -25.4260]
+    ],
+    // 镜8 瓜伊拉真实巴拉那河谷弯曲淹没面（精准贴合 Esri z12 河谷S弯与东北辫状河道地形走向）
+    GUAIRA_FLOOD_POLY: [
+      [-54.342, -24.198], [-54.354, -24.165], [-54.362, -24.132], [-54.356, -24.102],
+      [-54.332, -24.078], [-54.304, -24.058], [-54.276, -24.044], [-54.238, -24.036],
+      [-54.205, -24.008], [-54.165, -23.972], [-54.122, -23.945],
+      [-54.048, -23.962], [-54.092, -24.004], [-54.135, -24.042], [-54.178, -24.064],
+      [-54.218, -24.074], [-54.258, -24.082], [-54.286, -24.098], [-54.312, -24.118],
+      [-54.318, -24.148], [-54.308, -24.178], [-54.296, -24.202]
+    ]
+  };
+
+  var ITAIPU_V4_SPLINE = {
+    PARANA_REG: seikanCatmullRom(ITAIPU_V4_GEO.PARANA_REGIONAL, 12),
+    S3_GRID_PY: seikanCatmullRom(ITAIPU_V4_GEO.S3_GRID_PY, 10),
+    S3_GRID_BR: seikanCatmullRom(ITAIPU_V4_GEO.S3_GRID_BR, 10),
+    EXP1:       seikanCatmullRom(ITAIPU_V4_GEO.EXPORT_BLOCK_1, 10),
+    S6_GRID_PY: seikanCatmullRom(ITAIPU_V4_GEO.S6_GRID_PY, 10),
+    S6_GRID_BR: seikanCatmullRom(ITAIPU_V4_GEO.S6_GRID_BR, 10),
+    S6_HVDC_IN: seikanCatmullRom(ITAIPU_V4_GEO.S6_HVDC_IN, 12),
+    S6_HVDC_OUT:seikanCatmullRom(ITAIPU_V4_GEO.S6_HVDC_OUT, 10),
+    GUAIRA_POLY:seikanCatmullRom(ITAIPU_V4_GEO.GUAIRA_FLOOD_POLY.concat([ITAIPU_V4_GEO.GUAIRA_FLOOD_POLY[0]]), 5)
+  };
+
+  // 全片固定左上角水印「超级工程 · 伊泰普大坝」（top:14px left:72px，独立于地图相机，零跨镜跳动）
+  function itaipuV4Watermark() {
+    ctx.save();
+    aralHaloText("超级工程 · 伊泰普大坝", 72, 14, "900 20px " + FONT, "#FFFFFF", "left", "top", 6.5, "rgba(6,13,26,0.92)");
+    ctx.restore();
+  }
+
+  // 极简矢量小国旗徽章（静止对置，严禁卡通小人、严禁国旗碰撞打架）
+  function itaipuV4FlagPy(cx, cy, w, h, alpha) {
+    var al = clamp(alpha == null ? 1 : alpha, 0, 1);
+    if (al <= 0.02) return;
+    var x = Math.round(cx - w * 0.5), y = Math.round(cy - h * 0.5);
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.shadowColor = "rgba(6,12,24,0.65)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.clip();
+    ctx.fillStyle = "#D52B1E"; ctx.fillRect(x, y, w, h / 3);
+    ctx.fillStyle = "#F8FAFC"; ctx.fillRect(x, y + h / 3, w, h / 3);
+    ctx.fillStyle = "#0038A8"; ctx.fillRect(x, y + (h * 2) / 3, w, h / 3);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#CA8A04"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, h * 0.12, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke();
+    ctx.restore();
+  }
+
+  function itaipuV4FlagBr(cx, cy, w, h, alpha) {
+    var al = clamp(alpha == null ? 1 : alpha, 0, 1);
+    if (al <= 0.02) return;
+    var x = Math.round(cx - w * 0.5), y = Math.round(cy - h * 0.5);
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.shadowColor = "rgba(6,12,24,0.65)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.clip();
+    ctx.fillStyle = "#009C3B"; ctx.fillRect(x, y, w, h);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.fillStyle = "#FFDF00";
+    ctx.beginPath();
+    ctx.moveTo(cx, y + h * 0.14); ctx.lineTo(x + w * 0.86, cy);
+    ctx.lineTo(cx, y + h * 0.86); ctx.lineTo(x + w * 0.14, cy);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#002776";
+    ctx.beginPath(); ctx.arc(cx, cy, h * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#F8FAFC"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(cx - h * 0.04, cy + h * 0.22, h * 0.26, -Math.PI * 0.72, -Math.PI * 0.28); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 镜1 & 镜10 复用：半透明青/金对半圆 + 巴拉圭余电红线单向锁死指回巴西
+  function itaipuV4SplitCircle(cx, cy, radius, circleA, surplusProg, lockA, sec) {
+    if (circleA > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = circleA;
+      // 左半圆（青 · 巴拉圭 50%）
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(14,165,233,0.22)";
+      ctx.fill();
+      // 右半圆（金 · 巴西 50%）
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(245,158,11,0.22)";
+      ctx.fill();
+      // 清晰外环（左青右金 + 深底描边）
+      ctx.lineWidth = 7.0; ctx.strokeStyle = "rgba(8,18,32,0.72)";
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3.8;
+      ctx.shadowColor = ITAIPU_V4_COL.cyan; ctx.shadowBlur = 12;
+      ctx.strokeStyle = ITAIPU_V4_COL.cyan;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, Math.PI * 0.52, Math.PI * 1.48); ctx.stroke();
+      ctx.shadowColor = ITAIPU_V4_COL.gold; ctx.shadowBlur = 12;
+      ctx.strokeStyle = ITAIPU_V4_COL.gold;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+      ctx.shadowBlur = 0;
+      // 中轴分界虚线
+      ctx.strokeStyle = "rgba(251,250,247,0.88)"; ctx.lineWidth = 2.6;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(cx, cy - radius - 14); ctx.lineTo(cx, cy + radius + 14); ctx.stroke();
+      ctx.setLineDash([]);
+      // 半圆内浮动亚像素标签（无框 · 距中轴与外环均留明确呼吸间距）
+      tgdV4SubpixelText("巴拉圭", cx - radius * 0.48, cy - 38, "900 34px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 9.5, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("50%", cx - radius * 0.48, cy + 20, "900 52px Consolas,'Microsoft YaHei',monospace", ITAIPU_V4_COL.ivory, "center", "middle", 11.0, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("巴西", cx + radius * 0.48, cy - 38, "900 34px " + FONT, ITAIPU_V4_COL.goldLight, "center", "middle", 9.5, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("50%", cx + radius * 0.48, cy + 20, "900 52px Consolas,'Microsoft YaHei',monospace", ITAIPU_V4_COL.ivory, "center", "middle", 11.0, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 巴拉圭余电红线单向锁死指回巴西（优美弧线 + 动态光点 + 箭头 + 圆环外清晰分行短标）
+    var sp = clamp(surplusProg || 0, 0, 1);
+    if (sp > 0.02) {
+      var x0 = cx - radius * 0.56, y0 = cy + radius * 0.56;
+      var xc = cx,                 yc = cy + radius * 1.18;
+      var x1 = cx + radius * 0.58, y1 = cy + radius * 0.56;
+      var pts = [];
+      var N = 36;
+      for (var i = 0; i <= N; i++) {
+        var u = (i / N) * sp;
+        var omt = 1 - u;
+        pts.push({
+          x: omt * omt * x0 + 2 * omt * u * xc + u * u * x1,
+          y: omt * omt * y0 + 2 * omt * u * yc + u * u * y1
+        });
+      }
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(8,18,32,0.86)"; ctx.lineWidth = 12.0;
+      seikanTracePath(pts); ctx.stroke();
+      ctx.shadowColor = "rgba(239,68,68,0.88)"; ctx.shadowBlur = 18;
+      ctx.strokeStyle = ITAIPU_V4_COL.redBright; ctx.lineWidth = 6.4;
+      seikanTracePath(pts); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = ITAIPU_V4_COL.redLight; ctx.lineWidth = 2.4;
+      ctx.setLineDash([12, 22]);
+      ctx.lineDashOffset = -(sec * 120);
+      seikanTracePath(pts); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 流动能量光珠（防 3s 静帧）
+      for (var b = 0; b < 3; b++) {
+        var bu = ((sec * 0.52 + b / 3) % 1) * sp;
+        if (bu > 0.05 && bu < sp - 0.04) {
+          var om = 1 - bu;
+          var bx = om * om * x0 + 2 * om * bu * xc + bu * bu * x1;
+          var by = om * om * y0 + 2 * om * bu * yc + bu * bu * y1;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 终点尖锐单向箭头
+      if (pts.length >= 2) {
+        var tip = pts[pts.length - 1], prev = pts[pts.length - 2];
+        var ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+        ctx.save();
+        ctx.translate(tip.x, tip.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = ITAIPU_V4_COL.redBright;
+        ctx.strokeStyle = "rgba(8,18,32,0.88)"; ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(14, 0); ctx.lineTo(-14, -12); ctx.lineTo(-8, 0); ctx.lineTo(-14, 12);
+        ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 圆环下沿外留足明确呼吸间距（cy + radius + 52/94），两行简明排开防6寸屏贴边发糊
+      var la = clamp(lockA == null ? 0 : lockA, 0, 1);
+      if (la > 0.02) {
+        var lblY1 = cy + radius + 54;
+        var lblY2 = cy + radius + 96;
+        tgdV4EdgeScrim(cx - 175, lblY1 - 28, 350, 102, la * 0.45);
+        ctx.save();
+        ctx.globalAlpha = la;
+        tgdV4SubpixelText("余电单向锁死", cx, lblY1, "900 32px " + FONT, ITAIPU_V4_COL.redLight, "center", "middle", 10.0, ITAIPU_V4_COL.darkHalo);
+        tgdV4SubpixelText("只能卖回巴西", cx, lblY2, "900 34px " + FONT, "#FFFFFF", "center", "middle", 10.5, ITAIPU_V4_COL.darkHalo);
+        ctx.restore();
+      }
+    }
+  }
+
+  // 镜4 & 镜9 复用：以大坝为支点的无框加粗提亮天平母题（零 PPT 框，左盘巴拉圭/右盘巴西）
+  function itaipuV4BalanceBeam(cx, cy, halfSpan, tiltDeg, alpha, opts) {
+    var al = clamp(alpha == null ? 1 : alpha, 0, 1);
+    if (al <= 0.02) return;
+    opts = opts || {};
+    var bold = !!opts.bold;
+    var rad = (tiltDeg || 0) * Math.PI / 180;
+    var lx = cx - Math.cos(rad) * halfSpan;
+    var ly = cy - Math.sin(rad) * halfSpan;
+    var rx = cx + Math.cos(rad) * halfSpan;
+    var ry = cy + Math.sin(rad) * halfSpan;
+    var dropH = opts.dropH || 74;
+
+    ctx.save();
+    ctx.globalAlpha = al;
+    // 支点立柱与底座三角（锚定大坝中心，加粗提亮）
+    var pedH = bold ? 54 : 44;
+    ctx.strokeStyle = "rgba(8,18,32,0.90)"; ctx.lineWidth = bold ? 13.0 : 9.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + pedH); ctx.stroke();
+    ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = bold ? 6.4 : 4.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + pedH); ctx.stroke();
+    if (bold) {
+      ctx.fillStyle = "rgba(8,18,32,0.90)";
+      ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + pedH - 18); ctx.lineTo(cx - 20, cy + pedH + 6); ctx.lineTo(cx + 20, cy + pedH + 6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // 主横梁（加粗深描边 + 发光青金主干 + 纯白高光芯，缩到6寸屏一眼看出失衡天平）
+    ctx.strokeStyle = "rgba(6,14,26,0.94)"; ctx.lineWidth = bold ? 16.5 : 11.5;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+    var bg = ctx.createLinearGradient(lx, ly, rx, ry);
+    bg.addColorStop(0, ITAIPU_V4_COL.cyan);
+    bg.addColorStop(0.5, "#FFFFFF");
+    bg.addColorStop(1, ITAIPU_V4_COL.gold);
+    ctx.save();
+    ctx.shadowColor = bold ? "rgba(251,191,36,0.82)" : "rgba(251,191,36,0.55)";
+    ctx.shadowBlur = bold ? 18 : 10;
+    ctx.strokeStyle = bg; ctx.lineWidth = bold ? 9.2 : 5.6;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,0.86)"; ctx.lineWidth = bold ? 2.8 : 1.8;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+
+    // 中心支点强高光发光圆
+    var pivGlowR = bold ? 36 : 22;
+    var pg = ctx.createRadialGradient(cx, cy, 3, cx, cy, pivGlowR);
+    pg.addColorStop(0, "rgba(255,255,255,0.96)");
+    pg.addColorStop(0.38, "rgba(251,191,36,0.72)");
+    pg.addColorStop(1, "rgba(251,191,36,0)");
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(cx, cy, pivGlowR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(6,14,26,0.95)";
+    ctx.beginPath(); ctx.arc(cx, cy, bold ? 16.5 : 12.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ITAIPU_V4_COL.gold;
+    ctx.beginPath(); ctx.arc(cx, cy, bold ? 11.5 : 7.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(cx, cy, bold ? 5.2 : 3.4, 0, Math.PI * 2); ctx.fill();
+
+    // 左右挂丝 + 清晰高亮月牙托盘
+    var panW = opts.panW || (bold ? 82 : 72);
+    function drawPan(px, py, col, titleStr, subStr, subFs, titleFs) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(6,14,26,0.88)"; ctx.lineWidth = bold ? 6.6 : 4.8;
+      ctx.beginPath();
+      ctx.moveTo(px, py); ctx.lineTo(px - panW * 0.56, py + dropH);
+      ctx.moveTo(px, py); ctx.lineTo(px + panW * 0.56, py + dropH);
+      ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = bold ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px, py); ctx.lineTo(px - panW * 0.56, py + dropH);
+      ctx.moveTo(px, py); ctx.lineTo(px + panW * 0.56, py + dropH);
+      ctx.stroke();
+      // 提亮月牙托盘
+      ctx.strokeStyle = "rgba(6,14,26,0.92)"; ctx.lineWidth = bold ? 12.0 : 8.5;
+      ctx.beginPath(); ctx.moveTo(px - panW * 0.74, py + dropH); ctx.quadraticCurveTo(px, py + dropH + 20, px + panW * 0.74, py + dropH); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = bold ? 6.2 : 4.4;
+      ctx.beginPath(); ctx.moveTo(px - panW * 0.74, py + dropH); ctx.quadraticCurveTo(px, py + dropH + 20, px + panW * 0.74, py + dropH); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.68)"; ctx.lineWidth = bold ? 1.8 : 1.2;
+      ctx.beginPath(); ctx.moveTo(px - panW * 0.64, py + dropH + 1); ctx.quadraticCurveTo(px, py + dropH + 18, px + panW * 0.64, py + dropH + 1); ctx.stroke();
+      // 端头高光圆
+      ctx.fillStyle = "rgba(6,14,26,0.92)";
+      ctx.beginPath(); ctx.arc(px, py, bold ? 9.5 : 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(px, py, bold ? 6.5 : 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      var tFs = titleFs || (bold ? 36 : 32);
+      var sFs = subFs || (bold ? 28 : 24);
+      tgdV4SubpixelText(titleStr, px, py - (bold ? 40 : 34), "900 " + tFs + "px " + FONT, col, "center", "middle", 10.0, ITAIPU_V4_COL.darkHalo);
+      if (subStr) {
+        tgdV4SubpixelText(subStr, px, py + dropH + (bold ? 42 : 34), "900 " + sFs + "px " + FONT, "#FFFFFF", "center", "middle", 9.5, ITAIPU_V4_COL.darkHalo);
+      }
+    }
+
+    drawPan(lx, ly, ITAIPU_V4_COL.cyan, opts.leftTitle || "巴拉圭", opts.leftSub || "一半产权", opts.leftSubFs, opts.titleFs);
+    drawPan(rx, ry, ITAIPU_V4_COL.gold, opts.rightTitle || "巴西", opts.rightSub || "借款 / 唯一买家", opts.rightSubFs, opts.titleFs);
+
+    // 红色锁死链条（起于右盘副标下方避免穿过文字，图标与文字留足清晰间距不发糊）
+    var lockA = clamp(opts.lockAlpha == null ? 0 : opts.lockAlpha, 0, 1);
+    if (lockA > 0.02) {
+      var lockStartY = ry + dropH + (bold ? 64 : 52);
+      var lockAnchorX = rx, lockAnchorY = ry + dropH + (bold ? 104 : 82);
+      ctx.save();
+      ctx.globalAlpha = al * lockA;
+      ctx.strokeStyle = "rgba(8,18,32,0.88)"; ctx.lineWidth = 7.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(rx, lockStartY); ctx.lineTo(lockAnchorX, lockAnchorY); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.redBright; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(rx, lockStartY); ctx.lineTo(lockAnchorX, lockAnchorY); ctx.stroke();
+      ctx.setLineDash([]);
+      // 清晰红锁图标
+      var lw = bold ? 34 : 30, lh = bold ? 26 : 24;
+      ctx.fillStyle = ITAIPU_V4_COL.red;
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(lockAnchorX - lw * 0.5, lockAnchorY - 2, lw, lh, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.redLight; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(lockAnchorX, lockAnchorY - 2, bold ? 10 : 9, Math.PI, 0); ctx.stroke();
+      if (opts.lockLabel) {
+        tgdV4SubpixelText(opts.lockLabel, lockAnchorX + lw * 0.5 + 30, lockAnchorY + lh * 0.5 - 2, "900 30px " + FONT, ITAIPU_V4_COL.redLight, "left", "middle", 9.5, ITAIPU_V4_COL.darkHalo);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ----------------------------------------------------------------------------
+  // 镜1（0.000–12.790s · 12.790s）开场钩子：
+  //   暗化伊泰普底图叠半透明对半圆（青/金），巴拉圭余电箭头被红线单向锁死指回巴西；
+  //   右上红底白字大标签「一半所有权 ≠ 一半定价权」。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_hook = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 轻度暗化托层（保持真卫星纹理清晰与 >=70% 裸露，尾段随 tailOut 柔退防与镜2衔接亮度跳变及低方差误判）
+    ctx.save();
+    ctx.fillStyle = "rgba(6,14,26," + (0.22 * lerp(0.28, 1.0, tailOut)).toFixed(3) + ")";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // t=0 与尾段均保留柔和真实坝轴与国境线地理锚定，确保首尾零空帧重试
+    var baseA = lerp(0.75, 1.0, tgdV4In(sec, 0.0, 0.35)) * lerp(0.65, 1.0, tailOut);
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.DAM, 1.0, { kind: "dam", lw: 7.5, alpha: 0.78 * baseA });
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.BORDER, 1.0, { kind: "border", lw: 4.0, dash: [14, 10], alpha: 0.85 * baseA });
+
+    var pDam = mapProject(ITAIPU_GEO.DAM_MID);
+    var circleA = tgdV4In(sec, 1.40, 0.35) * tailOut;
+    var surplusP = easeOutCubic(seg(sec, 3.85, 6.80));
+    var lockA = tgdV4In(sec, 6.20, 0.35) * tailOut;
+    itaipuV4SplitCircle(pDam.x, pDam.y - 2, 224, circleA, surplusP, lockA, sec);
+
+    // 右上红底白字大标签（y=104 严守水印下方 y>=64，框体锁整数坐标）
+    var badgeA = tgdV4In(sec, 9.25, 0.35) * tailOut;
+    if (badgeA > 0.02) {
+      tgdV4Badge("一半所有权 ≠ 一半定价权", W - 86, 104, ITAIPU_V4_COL.red, "#FFFFFF", 38, badgeA, "right");
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜2（12.790–27.922s · 15.132s）点题坐标：
+  //   平滑拉出巴西南美交界大图，金圈落子「伊泰普大坝」。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_locate_sa = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 巴拉那河青色流线 + 巴西/巴拉圭国境金红虚线（t=0 起柔亮起势，防深绿林海首帧低方差误判）
+    var rivProg = easeOutCubic(seg(sec, -0.35, 3.10));
+    tgdV4CurvedRiverStream(ITAIPU_V4_GEO.SA_PARANA, Math.max(0.28, rivProg), ITAIPU_V4_COL.cyanBody, 6.2, sec, 95, headIn * tailOut * 0.94, { arrowSpacing: 110 });
+
+    var brdProg = easeOutCubic(seg(sec, -0.10, 4.40));
+    if (brdProg > 0.02) {
+      var bPts = seikanProjectSlice(seikanCatmullRom(ITAIPU_V4_GEO.SA_BORDER_BR_PY, 8), Math.max(0.24, brdProg));
+      if (bPts.length >= 2) {
+        ctx.save();
+        ctx.globalAlpha = headIn * tailOut * 0.94;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(8,18,32,0.86)"; ctx.lineWidth = 8.4;
+        ctx.setLineDash([16, 10]);
+        seikanTracePath(bPts); ctx.stroke();
+        ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = 4.0;
+        seikanTracePath(bPts); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
+    // 锚点微光环自 t=0 起势定位伊泰普，3.1s 落子展开大字「伊泰普大坝」
+    var preRingA = headIn * tailOut;
+    if (preRingA > 0.02) {
+      var pDam0 = mapProject(ITAIPU_GEO.DAM_MID);
+      var ph0 = (sec * 0.85) % 1;
+      ctx.save();
+      ctx.globalAlpha = preRingA * (1 - ph0) * 0.85;
+      ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = 4.0;
+      ctx.beginPath(); ctx.arc(pDam0.x, pDam0.y, 18 + ph0 * 64, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = preRingA;
+      ctx.fillStyle = "rgba(8,18,32,0.90)";
+      ctx.beginPath(); ctx.arc(pDam0.x, pDam0.y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ITAIPU_V4_COL.gold;
+      ctx.beginPath(); ctx.arc(pDam0.x, pDam0.y, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 3.2s（全局 16.0s「——伊泰普大坝：」）：金圈落子「伊泰普大坝」
+    var damA = tgdV4In(sec, 3.10, 0.35) * tailOut;
+    if (damA > 0.02) {
+      tgdV4Pin(ITAIPU_GEO.DAM_MID, "伊泰普大坝", "25.4°S · 54.6°W", 36, -68, "left", ITAIPU_V4_COL.gold, damA, sec, {
+        major: true, mainFs: 48, subFs: 24, mainCol: ITAIPU_V4_COL.gold, subCol: ITAIPU_V4_COL.ivorySub
+      });
+    }
+
+    // 0.15s 起（全局 12.9s「今天聊的，就是南美的跨国超级工程」）：国别大字柔亮浮现，建立南美空间参照
+    var natA = tgdV4In(sec, 0.12, 0.35) * tailOut;
+    if (natA > 0.02) {
+      var pPy = mapProject(ITAIPU_V4_GEO.PARAGUAY_CENTER);
+      var pBr = mapProject(ITAIPU_V4_GEO.BRAZIL_CENTER);
+      ctx.save();
+      ctx.globalAlpha = natA;
+      tgdV4SubpixelText("巴拉圭", clamp(pPy.x, 180, W - 260), clamp(pPy.y, 160, 760), "900 44px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 10.5, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("巴西", clamp(pBr.x, 260, W - 180), clamp(pBr.y, 160, 760), "900 48px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 11.0, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 8.8s（全局 21.6s「一半的所有权，换不来一半的定价权」）：右上红标呼应开场
+    var qBadgeA = tgdV4In(sec, 8.80, 0.35) * tailOut;
+    if (qBadgeA > 0.02) {
+      tgdV4Badge("一半所有权 ≠ 一半定价权", W - 86, 104, ITAIPU_V4_COL.red, "#FFFFFF", 36, qBadgeA, "right");
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜3（27.922–54.963s · 27.041s）国境地势（任务47拉远至真z11上下游全景）：
+  //   带出巴拉那河上下游河段、伊泰普库区与两国边界走向，坝体左移进巴拉圭、
+  //   右移进巴西两次偏移后回中，落子「1973 条约 · 一人一半」。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_border_shift = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+    var pDam = mapProject(ITAIPU_GEO.DAM_MID);
+
+    // 1) 巴拉那河上下游区域水流 + 金青双色国境中线（贯穿上下游全画幅，清晰呈现两国边界走向）
+    var rivP = easeOutCubic(seg(sec, 0.10, 3.60));
+    tgdV4CurvedRiverStream(ITAIPU_V4_GEO.PARANA_REGIONAL, Math.max(0.22, rivP), ITAIPU_V4_COL.cyanBody, 6.4, sec, 115, headIn * tailOut * 0.90, { arrowSpacing: 112 });
+
+    var brdPts = seikanProjectSlice(ITAIPU_V4_SPLINE.PARANA_REG, Math.max(0.18, easeOutCubic(seg(sec, 1.00, 4.80))));
+    if (brdPts.length >= 2) {
+      ctx.save();
+      ctx.globalAlpha = headIn * tailOut * 0.95;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(8,18,32,0.86)"; ctx.lineWidth = 10.5;
+      seikanTracePath(brdPts); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.cyan; ctx.lineWidth = 4.5;
+      ctx.setLineDash([18, 12]);
+      seikanTracePath(brdPts); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = 4.5;
+      ctx.lineDashOffset = -15;
+      seikanTracePath(brdPts); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 两岸国家无框标识（大景别下清晰标出西岸巴拉圭、东岸巴西与巴拉那河方向）
+    var bankA = tgdV4In(sec, 1.80, 0.35) * tailOut;
+    if (bankA > 0.02) {
+      var bankFade = lerp(1.0, 0.80, tgdV4Smooth(seg(sec, 14.00, 14.60)));
+      ctx.save(); ctx.globalAlpha = bankA * bankFade;
+      tgdV4SubpixelText("◀ 巴拉圭（西岸）", clamp(pDam.x - 420, 180, 620), clamp(pDam.y - 110, 180, 440), "900 38px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 10.0, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("巴西（东岸）▶", clamp(pDam.x + 420, 1260, W - 240), clamp(pDam.y - 110, 180, 440), "900 38px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 10.0, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("巴拉那河 · 国境线", clamp(pDam.x + 165, 980, 1340), clamp(pDam.y + 220, 560, 770), "800 28px " + FONT, ITAIPU_V4_COL.ivory, "left", "middle", 8.5, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 2) 8.4s–14.2s（全局 36.3–42.1s「坝往哪儿挪，都会挪进别人家里」）：
+    //    在宽河段景别下，坝体示意轮廓先左移进巴拉圭(-210px)，再右移进巴西(+210px)，随后回中归位
+    var shiftDx = 0;
+    var shiftWarn = "";
+    var warnA = 0;
+    if (sec >= 8.20 && sec < 14.30) {
+      if (sec < 9.55) {
+        shiftDx = lerp(0, -210, tgdV4Smooth(seg(sec, 8.35, 9.55)));
+      } else if (sec < 10.65) {
+        shiftDx = -210;
+      } else if (sec < 11.95) {
+        shiftDx = lerp(-210, 210, tgdV4Smooth(seg(sec, 10.65, 11.95)));
+      } else if (sec < 13.05) {
+        shiftDx = 210;
+      } else {
+        shiftDx = lerp(210, 0, tgdV4Smooth(seg(sec, 13.05, 14.15)));
+      }
+      if (shiftDx < -45) {
+        shiftWarn = "左移 → 进了巴拉圭境内";
+        warnA = clamp(Math.abs(shiftDx) / 170, 0, 1) * tailOut;
+      } else if (shiftDx > 45) {
+        shiftWarn = "右移 → 进了巴西境内";
+        warnA = clamp(Math.abs(shiftDx) / 170, 0, 1) * tailOut;
+      }
+    }
+
+    // 大景别清晰坝体弧标（锚定真实伊泰普坝址，移动时变红虚线警示，归位后亮金锁定）
+    var damShowA = tgdV4In(sec, 7.20, 0.35) * tailOut;
+    if (damShowA > 0.02) {
+      var isShifted = Math.abs(shiftDx) > 8;
+      var dCol = isShifted ? ITAIPU_V4_COL.redBright : ITAIPU_V4_COL.gold;
+      var dCx = pDam.x + shiftDx, dCy = pDam.y;
+      ctx.save();
+      ctx.globalAlpha = damShowA;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(8,18,32,0.92)"; ctx.lineWidth = 15.0;
+      ctx.beginPath();
+      ctx.moveTo(dCx - 76, dCy + 20); ctx.quadraticCurveTo(dCx, dCy - 22, dCx + 76, dCy + 16);
+      ctx.stroke();
+      ctx.shadowColor = dCol; ctx.shadowBlur = 16;
+      ctx.strokeStyle = dCol; ctx.lineWidth = 8.0;
+      if (isShifted) ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      ctx.moveTo(dCx - 76, dCy + 20); ctx.quadraticCurveTo(dCx, dCy - 22, dCx + 76, dCy + 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    if (warnA > 0.02 && shiftWarn) {
+      ctx.save();
+      ctx.globalAlpha = warnA;
+      tgdV4SubpixelText(shiftWarn, clamp(pDam.x + shiftDx, 280, W - 280), clamp(pDam.y + 88, 240, 770), "900 38px " + FONT, ITAIPU_V4_COL.redLight, "center", "middle", 10.0, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 3) 14.0s（全局 41.9s「1973 年，两国干脆签条约，成立共有公司：坝一人一半，电一人一半」）：
+    //    归中落子「1973 条约 · 一人一半」+ 右上年钟「1973」+ 东西两岸外送双线
+    var treatyA = tgdV4In(sec, 14.05, 0.35) * tailOut;
+    if (treatyA > 0.02) {
+      tgdV4YearClock("1973", "伊泰普条约", ITAIPU_V4_COL.gold, treatyA, { mainFs: 68, subFs: 26 });
+      tgdV4Pin(ITAIPU_GEO.DAM_MID, "1973 条约 · 一人一半", "共有公司 · 坝与电对半", 0, -104, "center", ITAIPU_V4_COL.gold, treatyA, sec, {
+        major: true, mainFs: 46, subFs: 28, mainCol: ITAIPU_V4_COL.gold, subCol: "#FFFFFF"
+      });
+      var splitLineP = easeOutCubic(seg(sec, 17.50, 21.80));
+      if (splitLineP > 0.02) {
+        itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S3_GRID_PY, splitLineP, { kind: "teal", lw: 9.0, alpha: treatyA });
+        itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S3_GRID_BR, splitLineP, { kind: "gold", lw: 9.0, alpha: treatyA });
+        itaipuFlowBeads(ITAIPU_V4_SPLINE.S3_GRID_PY, splitLineP, ITAIPU_V4_COL.cyan, sec, 3, 0.45);
+        itaipuFlowBeads(ITAIPU_V4_SPLINE.S3_GRID_BR, splitLineP, ITAIPU_V4_COL.gold, sec, 3, 0.45);
+      }
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜4（54.963–75.172s · 20.209s）分电失衡 + 天平母题（任务47精修）：
+  //   拉宽微移取景；双柱靠拢大坝成整体；清掉右下角多余红色弧线；
+  //   天平加粗提亮、支点高光、倾斜加大至21.5°；红锁与「锁死」拉开间距；「一半产权」放大远离水岸线。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_balance_tilt = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 真实坝轴 + 20 台机组点亮（不绘制右下角多余红色弧线，保持画面干净聚焦失衡天平）
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.DAM, 1.0, { kind: "dam", lw: 6.5, alpha: 0.65 * headIn * tailOut });
+    var lit20 = Math.min(20, Math.round(easeOutCubic(seg(sec, 0.15, 2.40)) * 20));
+    itaipuDrawTurbineRow(lit20, "gold", sec, { rScale: 1.02 });
+
+    // 0.2–5.8s（全局 55.2–60.8s「坝里二十台机组，后来它一度是世界最大的水电站」）：20 台机组落子
+    var pin20A = tgdV4In(sec, 0.20, 0.34) * tgdV4Out(sec, 5.75, 0.34);
+    if (pin20A > 0.02) {
+      tgdV4BigNumberPin(ITAIPU_GEO.DAM_MID, "20", "台机组", "曾居世界最大水电站", 0, -108, ITAIPU_V4_COL.gold, pin20A, sec, {
+        numFs: 80, unitFs: 42, numCol: ITAIPU_V4_COL.gold, unitCol: ITAIPU_V4_COL.goldLight
+      });
+    }
+
+    var pDam = mapProject(ITAIPU_GEO.DAM_MID);
+
+    // 5.5s 起（全局 60.5s「巴西人口多、用电多；巴拉圭那一半，长期用不完」）：
+    // 左侧并排双柱向大坝主体靠拢（x=456 / 604，缩小中间空档使双柱与天平成视觉整体，且宽<=330px符合规范）
+    var barA = tgdV4In(sec, 5.50, 0.35) * tailOut;
+    var brBarP = easeOutCubic(seg(sec, 5.80, 8.20));
+    var pyBarP = easeOutCubic(seg(sec, 8.20, 10.60));
+    if (barA > 0.02) {
+      var bTop = 270, bH = 344, bBot = bTop + bH, bW = 60;
+      var pyX = 456, brX = 604;
+      tgdV4EdgeScrim(366, 200, 328, 492, barA * 0.56);
+      ctx.save(); ctx.globalAlpha = barA;
+      // 巴拉圭柱（虚线 50% 配额 + 实心自用 18% 一小截）
+      ctx.strokeStyle = "rgba(56,189,248,0.82)"; ctx.lineWidth = 2.8; ctx.setLineDash([8, 6]);
+      ctx.strokeRect(pyX - bW * 0.5, bTop, bW, bH);
+      ctx.setLineDash([]);
+      var pyFillH = bH * 0.18 * pyBarP;
+      ctx.fillStyle = ITAIPU_V4_COL.cyanBody;
+      ctx.fillRect(pyX - bW * 0.5 + 3, bBot - pyFillH, bW - 6, pyFillH);
+      tgdV4SubpixelText("巴拉圭", pyX, bTop - 38, "900 30px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 9.0, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("一小截", pyX, bBot + 34, "900 26px " + FONT, "#FFFFFF", "center", "middle", 8.5, ITAIPU_V4_COL.darkHalo);
+      if (pyBarP > 0.45) {
+        tgdV4SubpixelText("余电", pyX, bTop + bH * 0.40, "900 26px " + FONT, ITAIPU_V4_COL.redLight, "center", "middle", 8.5, ITAIPU_V4_COL.darkHalo);
+      }
+
+      // 巴西柱（实心顶格 100%，与巴拉圭并排直出强烈高度反差）
+      var brFillH = bH * 1.0 * brBarP;
+      ctx.strokeStyle = "rgba(251,191,36,0.90)"; ctx.lineWidth = 2.8;
+      ctx.strokeRect(brX - bW * 0.5, bTop, bW, bH);
+      var brG = ctx.createLinearGradient(0, bBot, 0, bTop);
+      brG.addColorStop(0, ITAIPU_V4_COL.goldDeep);
+      brG.addColorStop(1, ITAIPU_V4_COL.gold);
+      ctx.fillStyle = brG;
+      ctx.fillRect(brX - bW * 0.5 + 3, bBot - brFillH, bW - 6, brFillH);
+      tgdV4SubpixelText("巴西", brX, bTop - 38, "900 30px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 9.0, ITAIPU_V4_COL.darkHalo);
+      tgdV4SubpixelText("用电顶格", brX, bBot + 34, "900 26px " + FONT, "#FFFFFF", "center", "middle", 8.5, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 醒目失衡天平母题：加粗提亮横梁与支点高光，倾斜加大至 21.5°（6寸屏一眼读懂失衡），左盘「一半产权」上扬远离水岸线
+    var beamA = tgdV4In(sec, 5.65, 0.35) * tailOut;
+    if (beamA > 0.02) {
+      var tiltU = tgdV4Smooth(seg(sec, 11.80, 16.40));
+      var tiltDeg = lerp(0, 21.5, tiltU);
+      var lockA = tgdV4In(sec, 16.00, 0.35);
+      itaipuV4BalanceBeam(pDam.x - 16, clamp(pDam.y - 46, 225, 360), 296, tiltDeg, beamA, {
+        bold: true,
+        leftTitle: "巴拉圭", leftSub: "一半产权", leftSubFs: 30,
+        rightTitle: "巴西", rightSub: "借款 / 唯一买家", rightSubFs: 28,
+        titleFs: 36,
+        lockAlpha: lockA, lockLabel: "锁死", dropH: 76, panW: 84
+      });
+    }
+
+    var badgeA = tgdV4In(sec, 16.40, 0.34) * tailOut;
+    if (badgeA > 0.02) {
+      tgdV4Badge("条约写死 · 只能卖巴西", W - 86, 104, ITAIPU_V4_COL.red, "#FFFFFF", 36, badgeA, "right");
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜5（75.172–88.775s · 13.603s）单一买家 + 光波对顶（任务47精修）：
+  //   删去左下角孤立偏小的「禁售其他买家」红叉保持画面干净；保留并强化主视觉区
+  //   「禁售第三国」红叉虚线；拉开「巴拉圭/巴西」与下方立场引语垂直间距。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_sole_clash = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    var baseA5 = lerp(0.68, 1.0, headIn * tailOut);
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.DAM, 1.0, { kind: "dam", lw: 6.8, alpha: 0.68 * baseA5 });
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.BORDER, 1.0, { kind: "border", lw: 4.2, dash: [14, 10], alpha: 0.76 * baseA5 });
+
+    // 1) 巴拉圭唯一主外售封死虚线 + 醒目红×（位于中上库区水面，远离左岸国别字与底部字幕区）
+    var expP = easeOutCubic(seg(sec, 0.15, 1.45));
+    var x1A = tgdV4In(sec, 1.25, 0.28) * tailOut;
+    var expDim = lerp(1.0, 0.58, tgdV4Smooth(seg(sec, 3.60, 4.40)));
+
+    var pts1 = seikanProjectSlice(ITAIPU_V4_SPLINE.EXP1, expP);
+    if (pts1.length >= 2) {
+      ctx.save();
+      ctx.globalAlpha = headIn * tailOut * expDim;
+      ctx.strokeStyle = "rgba(8,18,32,0.78)"; ctx.lineWidth = 7.6; ctx.setLineDash([12, 10]);
+      seikanTracePath(pts1); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.cyan; ctx.lineWidth = 3.8;
+      seikanTracePath(pts1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    if (x1A > 0.02) {
+      var mid = seikanInterpGeo(ITAIPU_V4_SPLINE.EXP1, 0.58);
+      ctx.save(); ctx.globalAlpha = x1A * lerp(1.0, 0.78, 1 - expDim);
+      ctx.fillStyle = "rgba(8,18,32,0.92)";
+      ctx.beginPath(); ctx.arc(mid.x, mid.y, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ITAIPU_V4_COL.redBright; ctx.lineWidth = 4.8;
+      ctx.beginPath(); ctx.arc(mid.x, mid.y, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineCap = "round"; ctx.lineWidth = 5.6;
+      ctx.beginPath();
+      ctx.moveTo(mid.x - 11, mid.y - 11); ctx.lineTo(mid.x + 11, mid.y + 11);
+      ctx.moveTo(mid.x + 11, mid.y - 11); ctx.lineTo(mid.x - 11, mid.y + 11);
+      ctx.stroke();
+      tgdV4SubpixelText("禁售第三国", mid.x, mid.y - 44, "900 28px " + FONT, ITAIPU_V4_COL.redLight, "center", "middle", 9.0, ITAIPU_V4_COL.darkHalo);
+      ctx.restore();
+    }
+
+    // 东向唯一通道 + 右上红标「巴西 · 唯一买家」
+    var soleA = tgdV4In(sec, 0.55, 0.34) * tailOut;
+    if (soleA > 0.02) {
+      itaipuDrawGlowRoute(ITAIPU_SPLINE.GRID_BR, 1.0, { kind: "gold", lw: 9.0, alpha: soleA * 0.85 });
+      itaipuFlowBeads(ITAIPU_SPLINE.GRID_BR, 1.0, ITAIPU_V4_COL.gold, sec, 2, 0.45);
+      tgdV4Badge("巴西 · 唯一买家", W - 86, 104, ITAIPU_V4_COL.red, "#FFFFFF", 36, soleA, "right");
+    }
+
+    // 2) 3.2s 起（全局 78.4s「巴拉圭嫌卖得便宜，巴西说当年建坝的钱大多是自己借的」）：
+    //    青/金光带河心迎头对顶，随立场口播左右顶撞炸涟漪
+    var clashA = tgdV4In(sec, 3.10, 0.32) * tailOut;
+    if (clashA > 0.02) {
+      var pMid = mapProject(ITAIPU_GEO.DAM_MID);
+      var cy = clamp(pMid.y + 18, 360, 580);
+      var pushX = 0;
+      var burstPhase = 0;
+      if (sec < 5.60) {
+        var u1 = tgdV4Smooth(seg(sec, 3.35, 5.20));
+        pushX = lerp(0, 72, u1);
+        burstPhase = clamp((sec - 3.60) / 1.8, 0, 1);
+      } else if (sec < 9.75) {
+        var u2 = tgdV4Smooth(seg(sec, 5.60, 7.20));
+        pushX = lerp(72, -72, u2);
+        burstPhase = clamp((sec - 5.95) / 1.8, 0, 1);
+      } else {
+        pushX = Math.sin((sec - 9.75) * 4.2) * 34;
+        burstPhase = ((sec - 9.75) * 0.95) % 1;
+      }
+      var clashX = pMid.x + pushX;
+
+      ctx.save();
+      ctx.globalAlpha = clashA;
+      // 左侧青色能量光带（巴拉圭）
+      var gPy = ctx.createLinearGradient(120, cy, clashX, cy);
+      gPy.addColorStop(0, "rgba(14,165,233,0)");
+      gPy.addColorStop(0.55, "rgba(56,189,248,0.58)");
+      gPy.addColorStop(1, "rgba(224,242,254,0.96)");
+      ctx.fillStyle = gPy;
+      ctx.beginPath();
+      ctx.moveTo(120, cy - 34); ctx.quadraticCurveTo((120 + clashX) * 0.5, cy - 18, clashX, cy - 7);
+      ctx.lineTo(clashX, cy + 7); ctx.quadraticCurveTo((120 + clashX) * 0.5, cy + 18, 120, cy + 34);
+      ctx.closePath(); ctx.fill();
+
+      // 右侧金色能量光带（巴西）
+      var gBr = ctx.createLinearGradient(W - 120, cy, clashX, cy);
+      gBr.addColorStop(0, "rgba(217,119,6,0)");
+      gBr.addColorStop(0.55, "rgba(251,191,36,0.58)");
+      gBr.addColorStop(1, "rgba(254,243,199,0.96)");
+      ctx.fillStyle = gBr;
+      ctx.beginPath();
+      ctx.moveTo(W - 120, cy - 34); ctx.quadraticCurveTo((W - 120 + clashX) * 0.5, cy - 18, clashX, cy - 7);
+      ctx.lineTo(clashX, cy + 7); ctx.quadraticCurveTo((W - 120 + clashX) * 0.5, cy + 18, W - 120, cy + 34);
+      ctx.closePath(); ctx.fill();
+
+      // 河心撞击爆炸涟漪环（3 层扩散）
+      for (var rIdx = 0; rIdx < 3; rIdx++) {
+        var rp = (burstPhase + rIdx * 0.33) % 1;
+        var rad = 18 + rp * 155;
+        ctx.strokeStyle = rIdx % 2 === 0 ? "rgba(254,243,199," + ((1 - rp) * 0.85).toFixed(3) + ")" : "rgba(186,230,253," + ((1 - rp) * 0.78).toFixed(3) + ")";
+        ctx.lineWidth = lerp(4.5, 1.4, rp);
+        ctx.beginPath(); ctx.arc(clashX, cy, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 白热对撞核心
+      var coreG = ctx.createRadialGradient(clashX, cy, 4, clashX, cy, 62);
+      coreG.addColorStop(0, "rgba(255,255,255,0.98)");
+      coreG.addColorStop(0.35, "rgba(251,191,36,0.65)");
+      coreG.addColorStop(0.70, "rgba(56,189,248,0.35)");
+      coreG.addColorStop(1, "rgba(8,18,32,0)");
+      ctx.fillStyle = coreG;
+      ctx.beginPath(); ctx.arc(clashX, cy, 62, 0, Math.PI * 2); ctx.fill();
+
+      // 左右立场口播大字（拉开「巴拉圭/巴西」小标与下方引语垂直间距至 74px，清爽通透）
+      var pyTalkA = tgdV4In(sec, 3.30, 0.32);
+      var brTalkA = tgdV4In(sec, 5.55, 0.32);
+      if (pyTalkA > 0.02) {
+        ctx.globalAlpha = clashA * pyTalkA;
+        tgdV4SubpixelText("巴拉圭", 420, cy - 160, "900 30px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 9.0, ITAIPU_V4_COL.darkHalo);
+        tgdV4SubpixelText("「卖得太便宜」", 420, cy - 86, "900 46px " + FONT, "#FFFFFF", "center", "middle", 11.0, ITAIPU_V4_COL.darkHalo);
+      }
+      if (brTalkA > 0.02) {
+        ctx.globalAlpha = clashA * brTalkA;
+        tgdV4SubpixelText("巴西", W - 340, cy - 160, "900 30px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 9.0, ITAIPU_V4_COL.darkHalo);
+        tgdV4SubpixelText("「钱大多我借的」", W - 340, cy - 86, "900 46px " + FONT, "#FFFFFF", "center", "middle", 11.0, ITAIPU_V4_COL.darkHalo);
+      }
+      var decadesA = tgdV4In(sec, 9.70, 0.34);
+      if (decadesA > 0.02) {
+        ctx.globalAlpha = clashA * decadesA;
+        tgdV4SubpixelText("各有一本账 · 一吵几十年", clashX, cy + 128, "900 36px " + FONT, ITAIPU_V4_COL.goldLight, "center", "middle", 9.5, ITAIPU_V4_COL.darkHalo);
+      }
+      ctx.restore();
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜6（88.775–111.916s · 23.141s）双频奇观（任务47精修：宽输电走廊/双岸全景 + 高可读双频/转换站）：
+  //   拉出双岸宽幅输电走廊全景（真z11零缝），突出50Hz西送巴拉圭、60Hz东送巴西及余电跨国
+  //   经直流转换站变身再入巴西电网的距离感；强化顶部主标、正弦波形与右下转换站竖屏可读性。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_dual_freq = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.02, 0.32);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 巴拉那河国境线自起镜柔亮铺底，标示两国交界与跨国送电走廊空间尺度
+    var brdPts = seikanProjectSlice(ITAIPU_V4_SPLINE.PARANA_REG, 1.0);
+    if (brdPts.length >= 2) {
+      ctx.save();
+      ctx.globalAlpha = 0.72 * headIn * tailOut;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(8,18,32,0.82)"; ctx.lineWidth = 8.5;
+      ctx.setLineDash([16, 12]);
+      seikanTracePath(brdPts); ctx.stroke();
+      ctx.strokeStyle = ITAIPU_V4_COL.redLight; ctx.lineWidth = 3.2;
+      seikanTracePath(brdPts); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    var pMid = mapProject(ITAIPU_GEO.DAM_MID);
+    var splitOn = sec >= 5.60;
+
+    // 双岸常规输电走廊 + 跨国余电直流转换路线先于厂房阵列绘制，确保20台机组节点完全清晰无遮挡
+    var pyCorrP = easeOutCubic(seg(sec, 6.20, 9.60));
+    var brCorrP = easeOutCubic(seg(sec, 7.80, 11.20));
+    if (pyCorrP > 0.02) {
+      itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S6_GRID_PY, pyCorrP, { kind: "teal", lw: 8.5, alpha: 0.88 * tailOut });
+      itaipuFlowBeads(ITAIPU_V4_SPLINE.S6_GRID_PY, pyCorrP, ITAIPU_V4_COL.cyanLight, sec, 3, 0.45);
+    }
+    if (brCorrP > 0.02) {
+      itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S6_GRID_BR, brCorrP, { kind: "gold", lw: 8.5, alpha: 0.88 * tailOut });
+      itaipuFlowBeads(ITAIPU_V4_SPLINE.S6_GRID_BR, brCorrP, ITAIPU_V4_COL.goldLight, sec, 3, 0.45);
+    }
+
+    var convInP = easeOutCubic(seg(sec, 15.40, 18.20));
+    var convNodeA = tgdV4In(sec, 17.60, 0.34) * tailOut;
+    var convOutP = easeOutCubic(seg(sec, 18.35, 21.10));
+
+    if (convInP > 0.02) {
+      itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S6_HVDC_IN, convInP, { kind: "teal", lw: 10.5, alpha: tailOut });
+      itaipuFlowBeads(ITAIPU_V4_SPLINE.S6_HVDC_IN, convInP, ITAIPU_V4_COL.cyanLight, sec, 4, 0.55);
+    }
+    if (convOutP > 0.02) {
+      itaipuDrawGlowRoute(ITAIPU_V4_SPLINE.S6_HVDC_OUT, convOutP, { kind: "gold", lw: 11.0, alpha: tailOut });
+      itaipuFlowBeads(ITAIPU_V4_SPLINE.S6_HVDC_OUT, convOutP, ITAIPU_V4_COL.goldLight, sec, 4, 0.55);
+    }
+
+    // 宽全景下清晰可读的20台机组厂房阵列（浮于线路之上，锚定真实大坝中心，左10台青50Hz / 右10台金60Hz）
+    var arrHalfW = 148;
+    ctx.save();
+    ctx.globalAlpha = headIn * tailOut;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(8,18,32,0.92)"; ctx.lineWidth = 22.0;
+    ctx.beginPath(); ctx.moveTo(pMid.x - arrHalfW - 8, pMid.y); ctx.lineTo(pMid.x + arrHalfW + 8, pMid.y); ctx.stroke();
+    ctx.strokeStyle = "rgba(203,213,225,0.45)"; ctx.lineWidth = 15.0;
+    ctx.beginPath(); ctx.moveTo(pMid.x - arrHalfW - 6, pMid.y); ctx.lineTo(pMid.x + arrHalfW + 6, pMid.y); ctx.stroke();
+    for (var ti = 0; ti < 20; ti++) {
+      var tf = (ti + 0.5) / 20;
+      var tx = lerp(pMid.x - arrHalfW, pMid.x + arrHalfW, tf);
+      var ty = pMid.y;
+      var isPy = ti < 10;
+      var tCol = splitOn ? (isPy ? "#0EA5E9" : "#D97706") : "#D97706";
+      var tCore = splitOn ? (isPy ? "#7DD3FC" : "#FDE68A") : "#FDE68A";
+      var tPulse = 1 + 0.12 * Math.sin(sec * 5.0 + ti * 0.45);
+      ctx.fillStyle = "rgba(6,14,26,0.95)";
+      ctx.beginPath(); ctx.arc(tx, ty, 7.2 * tPulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = tCol;
+      ctx.beginPath(); ctx.arc(tx, ty, 5.4 * tPulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = tCore;
+      ctx.beginPath(); ctx.arc(tx, ty, 2.6 * tPulse, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 0.05–5.7s（全局 88.8–94.5s「更拧巴的是，两国电的制式不一样，就像插头规格不同」）：厂房主标先亮
+    var introA = tgdV4In(sec, 0.05, 0.32) * tgdV4Out(sec, 5.75, 0.34);
+    if (introA > 0.02) {
+      tgdV4Pin(ITAIPU_GEO.DAM_MID, "主厂房 · 20 台机组", "两国电网制式不同", 0, -108, "center", ITAIPU_V4_COL.gold, introA, sec, {
+        major: true, mainFs: 48, subFs: 28, mainCol: ITAIPU_V4_COL.gold, subCol: "#FFFFFF"
+      });
+    }
+
+    // 厂房中线劈分发光割线
+    var divA = tgdV4In(sec, 5.60, 0.35) * tailOut;
+    if (divA > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = divA;
+      ctx.strokeStyle = "rgba(6,14,26,0.92)"; ctx.lineWidth = 9.0;
+      ctx.beginPath(); ctx.moveTo(pMid.x, pMid.y - 102); ctx.lineTo(pMid.x, pMid.y + 92); ctx.stroke();
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3.8; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(pMid.x, pMid.y - 102); ctx.lineTo(pMid.x, pMid.y + 92); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 加粗高对比 50Hz（青）与 60Hz（金）动态正弦波形 + 粗描边大字（手机竖屏清晰可读）
+    var hz50A = tgdV4In(sec, 5.80, 0.35) * tailOut;
+    var hz60A = tgdV4In(sec, 7.60, 0.35) * tailOut;
+    function drawWave(cx, cy, w, freqCycles, col, coreCol, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (var i = 0; i <= 56; i++) {
+        var u = i / 56;
+        var wx = cx - w * 0.5 + u * w;
+        var wy = cy + Math.sin(u * Math.PI * 2 * freqCycles - sec * (freqCycles * 2.4)) * 24;
+        if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      ctx.strokeStyle = "rgba(4,10,20,0.94)"; ctx.lineWidth = 12.5; ctx.stroke();
+      ctx.shadowColor = col; ctx.shadowBlur = 14;
+      ctx.strokeStyle = col; ctx.lineWidth = 6.2; ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = coreCol; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.restore();
+    }
+
+    var leftCx = clamp(pMid.x - 350, 260, pMid.x - 270);
+    var rightCx = clamp(pMid.x + 360, pMid.x + 280, W - 280);
+    var topWaveY = clamp(pMid.y - 160, 232, 330);
+
+    if (hz50A > 0.02) {
+      tgdV4EdgeScrim(leftCx - 190, topWaveY - 92, 380, 176, hz50A * 0.44);
+      drawWave(leftCx, topWaveY, 276, 2.5, ITAIPU_V4_COL.cyan, "#E0F2FE", hz50A);
+      ctx.save(); ctx.globalAlpha = hz50A;
+      tgdV4SubpixelText("左 10 台 · 50 Hz", leftCx, topWaveY - 56, "900 46px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 13.0, "rgba(4,10,20,0.97)");
+      tgdV4SubpixelText("巴拉圭制式 · 西送电网", leftCx, topWaveY + 52, "900 30px " + FONT, "#FFFFFF", "center", "middle", 10.0, "rgba(4,10,20,0.96)");
+      ctx.restore();
+    }
+    if (hz60A > 0.02) {
+      tgdV4EdgeScrim(rightCx - 190, topWaveY - 92, 380, 176, hz60A * 0.44);
+      drawWave(rightCx, topWaveY, 276, 3.0, ITAIPU_V4_COL.gold, "#FEF9C3", hz60A);
+      ctx.save(); ctx.globalAlpha = hz60A;
+      tgdV4SubpixelText("右 10 台 · 60 Hz", rightCx, topWaveY - 56, "900 46px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 13.0, "rgba(4,10,20,0.97)");
+      tgdV4SubpixelText("巴西制式 · 东送电网", rightCx, topWaveY + 52, "900 30px " + FONT, "#FFFFFF", "center", "middle", 10.0, "rgba(4,10,20,0.96)");
+      ctx.restore();
+    }
+
+    // 9.7s 起（全局 98.5s「二十台机组只能分两队」）：顶部居中高对比主标（y=106 水印下方，柔和深色阴影托底）
+    var hdrA = tgdV4In(sec, 9.60, 0.35) * tailOut;
+    if (hdrA > 0.02) {
+      tgdV4EdgeScrim(W * 0.5 - 430, 66, 860, 82, hdrA * 0.62);
+      ctx.save(); ctx.globalAlpha = hdrA;
+      ctx.shadowColor = "rgba(4,10,20,0.85)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+      tgdV4SubpixelText("同一厂房 20 台机组 · 两种频率", W * 0.5, 106, "900 46px " + FONT, "#FFFFFF", "center", "middle", 13.0, "rgba(4,10,20,0.97)");
+      ctx.restore();
+    }
+
+    // 东岸远端直流转换站节点与放大标注（手机竖屏清晰可读）
+    if (convNodeA > 0.02) {
+      var pHv = mapProject(ITAIPU_V4_GEO.S6_HVDC_NODE);
+      var pulse = 1 + 0.14 * Math.sin(sec * 6.5);
+      ctx.save();
+      ctx.globalAlpha = convNodeA;
+      ctx.translate(pHv.x, pHv.y);
+      var rg = ctx.createRadialGradient(0, 0, 5, 0, 0, 58 * pulse);
+      rg.addColorStop(0, "rgba(255,255,255,0.96)");
+      rg.addColorStop(0.45, "rgba(251,191,36,0.65)");
+      rg.addColorStop(0.75, "rgba(56,189,248,0.34)");
+      rg.addColorStop(1, "rgba(8,18,32,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(0, 0, 58 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "rgba(6,14,26,0.95)";
+      ctx.strokeStyle = ITAIPU_V4_COL.gold; ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -30); ctx.lineTo(34, 0); ctx.lineTo(0, 30); ctx.lineTo(-34, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 放大右下角「直流转换站」标注与转换链条（手机竖屏清晰可读，柔和暗角衬底无硬边框）
+      var lblX = clamp(pHv.x, 960, W - 310);
+      var lblY = clamp(pHv.y + 56, 560, 748);
+      tgdV4EdgeScrim(lblX - 270, lblY - 32, 540, 120, convNodeA * 0.58);
+      ctx.save(); ctx.globalAlpha = convNodeA;
+      tgdV4SubpixelText("直流转换站", lblX, lblY, "900 42px " + FONT, ITAIPU_V4_COL.goldLight, "center", "middle", 12.0, "rgba(4,10,20,0.97)");
+      tgdV4SubpixelText("50Hz → 直流 → 60Hz 进巴西电网", lblX, lblY + 48, "900 32px " + FONT, "#FFFFFF", "center", "middle", 10.5, "rgba(4,10,20,0.97)");
+      ctx.restore();
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜7（111.916–125.426s · 13.510s）瓜伊拉旧影：
+  //   沿河上推上游瀑布，青虚线勾18道水帘/7组，标「流量曾居世界第一」。
+  // ----------------------------------------------------------------------------
+  function itaipuV4DrawGuairaCurtains(alpha, sinkP, sec) {
+    var al = clamp(alpha == null ? 1 : alpha, 0, 1);
+    if (al <= 0.01) return;
+    var sk = clamp(sinkP == null ? 0 : sinkP, 0, 1);
+    var counts = [3, 3, 2, 3, 2, 3, 2]; // 7 组共 18 道青虚线水帘
+    var rCol = Math.round(lerp(56, 12, sk));
+    var gCol = Math.round(lerp(189, 74, sk));
+    var bCol = Math.round(lerp(248, 110, sk));
+    var mainCol = "rgb(" + rCol + "," + gCol + "," + bCol + ")";
+
+    ctx.save();
+    for (var g = 0; g < ITAIPU_GEO.GUAIRA_GROUPS.length; g++) {
+      var pt = mapProject(ITAIPU_GEO.GUAIRA_GROUPS[g]);
+      var nCurtains = counts[g] || 2;
+      var groupSub = clamp(sk * 1.45 - (g / 7) * 0.45, 0, 1);
+      var gAlpha = al * lerp(0.95, 0.24, groupSub);
+      ctx.save();
+      ctx.globalAlpha = gAlpha;
+      var gr = ctx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, lerp(34, 16, groupSub));
+      gr.addColorStop(0, "rgba(186,230,253," + (0.52 * (1 - groupSub * 0.65)).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(14,165,233,0)");
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, lerp(34, 16, groupSub), 0, Math.PI * 2); ctx.fill();
+
+      ctx.lineCap = "round";
+      for (var c = 0; c < nCurtains; c++) {
+        var off = (c - (nCurtains - 1) * 0.5) * 14;
+        var x0 = pt.x + off - 12, y0 = pt.y - 26 + off * 0.35;
+        var x1 = pt.x + off + 18, y1 = pt.y + 30 + off * 0.35;
+        ctx.strokeStyle = "rgba(6,16,32,0.72)"; ctx.lineWidth = 5.4;
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = -(sec * (56 + c * 9));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.quadraticCurveTo(pt.x + off + 8, pt.y + 2, x1, y1);
+        ctx.stroke();
+        ctx.strokeStyle = mainCol; ctx.lineWidth = 2.8;
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  DRAW.itaipu_s2_v4_guaira_ghost = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 沿巴拉那河上推流线
+    var revRiv = ITAIPU_GEO.GUAIRA_RIV.slice().reverse();
+    var upP = easeOutCubic(seg(sec, 0.15, 4.40));
+    tgdV4CurvedRiverStream(revRiv, upP, ITAIPU_V4_COL.cyan, 5.6, sec, 105, headIn * tailOut * 0.90, { arrowSpacing: 95 });
+
+    // 4.2s 起（全局 116.1s「上游还有一座瓜伊拉瀑布，十八道水帘分七组」）：18 道水帘 / 7 组青虚线浮现
+    var curtA = tgdV4In(sec, 4.10, 0.35) * tailOut;
+    if (curtA > 0.02) {
+      itaipuV4DrawGuairaCurtains(curtA, 0.0, sec);
+      tgdV4Pin(ITAIPU_GEO.GUAIRA, "瓜伊拉瀑布", "18 道水帘 · 分 7 组", 42, -74, "left", ITAIPU_V4_COL.cyanLight, curtA, sec, {
+        major: true, mainFs: 46, subFs: 28, mainCol: ITAIPU_V4_COL.cyanLight, subCol: ITAIPU_V4_COL.ivory
+      });
+    }
+
+    // 9.4s 起（全局 121.3s「流量一度是世界瀑布里最大的」）：右上醒目标注「流量曾居世界第一」
+    var recA = tgdV4In(sec, 9.40, 0.35) * tailOut;
+    if (recA > 0.02) {
+      tgdV4Badge("流量曾居世界第一", W - 86, 104, ITAIPU_V4_COL.goldDeep, "#FFFFFF", 38, recA, "right");
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜8（125.426–139.736s · 14.310s）十四天吞没：
+  //   底图不动，右上年份滚屏 1982.10.13→10.27，1,350km² 青水面暴涨吞没瀑布；
+  //   句尾 bgm_hush_windows 留 0.90s 骤停。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_submerge_14d = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 蓄水进度 1982.10.13 → 1982.10.27（14天，1.2s→10.2s 平滑暴涨）
+    var floodU = tgdV4Smooth(seg(sec, 1.20, 10.20));
+    var curDay = Math.round(lerp(13, 27, floodU));
+    var dateStr = "1982.10." + (curDay < 10 ? "0" + curDay : String(curDay));
+
+    // 1) 贴合真实巴拉那河谷地形走向的柔和渐变羽化淹没面（双层高斯羽化 + 方向性水面漫涨过渡，杜绝生硬直条荧光棒）
+    if (floodU > 0.01) {
+      var poly = ITAIPU_V4_SPLINE.GUAIRA_POLY;
+      var pSouth = mapProject([-54.335, -24.198]);
+      var pNorth = mapProject([-54.085, -23.952]);
+      var frontX = lerp(pSouth.x, pNorth.x, floodU);
+      var frontY = lerp(pSouth.y + 30, pNorth.y - 30, floodU);
+
+      if (!DRAW._itaipuFloodOff) {
+        DRAW._itaipuFloodOff = document.createElement("canvas");
+        DRAW._itaipuFloodOff.width = W;
+        DRAW._itaipuFloodOff.height = H;
+      }
+      var fcv = DRAW._itaipuFloodOff;
+      var fc = fcv.getContext("2d");
+      fc.clearRect(0, 0, W, H);
+
+      function traceValley(c) {
+        c.beginPath();
+        var fp0 = mapProject(poly[0]);
+        c.moveTo(fp0.x, fp0.y);
+        for (var fi = 1; fi < poly.length; fi++) {
+          var fpi = mapProject(poly[fi]);
+          c.lineTo(fpi.x, fpi.y);
+        }
+        c.closePath();
+      }
+
+      // 外层极柔边缘羽化水雾过渡（blur 22px，半透明自然融进河岸林地）
+      fc.save();
+      fc.filter = "blur(22px)";
+      traceValley(fc);
+      fc.fillStyle = "rgba(14,165,233," + (0.34 * headIn * tailOut).toFixed(3) + ")";
+      fc.fill();
+      fc.restore();
+
+      // 主体贴河谷羽化渐变水面（blur 10px，从上游深青到漫涨前沿透亮浅蓝）
+      fc.save();
+      fc.filter = "blur(10px)";
+      traceValley(fc);
+      var wg = fc.createLinearGradient(pSouth.x, pSouth.y, pNorth.x, pNorth.y);
+      wg.addColorStop(0, "rgba(7,89,133," + (0.50 * headIn * tailOut).toFixed(3) + ")");
+      wg.addColorStop(0.55, "rgba(14,165,233," + (0.44 * headIn * tailOut).toFixed(3) + ")");
+      wg.addColorStop(1, "rgba(56,189,248," + (0.38 * headIn * tailOut).toFixed(3) + ")");
+      fc.fillStyle = wg;
+      fc.fill();
+      fc.restore();
+
+      // 沿西南→东北河谷轴向的柔和水位前沿裁切遮罩（destination-in，前沿自然羽化渐变）
+      fc.save();
+      fc.globalCompositeOperation = "destination-in";
+      var dx = pNorth.x - pSouth.x, dy = pNorth.y - pSouth.y;
+      var dist = Math.hypot(dx, dy) || 1;
+      var ux = dx / dist, uy = dy / dist;
+      var mg = fc.createLinearGradient(frontX - ux * 110, frontY - uy * 110, frontX + ux * 95, frontY + uy * 95);
+      mg.addColorStop(0, "rgba(255,255,255,1)");
+      mg.addColorStop(0.45, "rgba(255,255,255,0.88)");
+      mg.addColorStop(0.80, "rgba(255,255,255,0.28)");
+      mg.addColorStop(1, "rgba(255,255,255,0)");
+      fc.fillStyle = mg;
+      fc.fillRect(0, 0, W, H);
+      fc.restore();
+
+      ctx.save();
+      ctx.drawImage(fcv, 0, 0);
+      ctx.restore();
+
+      // 河道中心线柔和涌浪光纹（贴合真实河弯流动，防3s静帧，无硬直边界）
+      var rivPts = seikanProjectSlice(ITAIPU_SPLINE.GUAIRA_R, 1.0).reverse();
+      if (rivPts.length >= 2) {
+        ctx.save();
+        ctx.globalAlpha = 0.30 * headIn * tailOut * clamp(floodU * 1.4, 0, 1);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(224,242,254,0.85)";
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([28, 38]);
+        ctx.lineDashOffset = -(sec * 74);
+        seikanTracePath(rivPts); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
+    // 2) 18道水帘/7组青虚线随水位暴涨沉入深蓝渐隐
+    var ghostFade = 1 - tgdV4Smooth(seg(sec, 8.80, 12.60)) * 0.72;
+    itaipuV4DrawGuairaCurtains(headIn * tailOut * ghostFade, floodU, sec);
+
+    // 3) 右上年份滚屏 1982.10.13 → 1982.10.27（固定独立于地图）
+    tgdV4YearClock(dateStr, "14 天蓄水吞没", curDay >= 27 ? ITAIPU_V4_COL.redLight : ITAIPU_V4_COL.cyanLight, headIn * tailOut, {
+      mainFs: 60, subFs: 26, progress: floodU
+    });
+
+    // 4) 大数字落子：2.5–6.8s「1,350 km²」→ 6.8–13.8s「14 天 · 整座瀑布沉入水下」
+    var a1350 = tgdV4In(sec, 2.40, 0.35) * tgdV4Out(sec, 6.90, 0.35);
+    if (a1350 > 0.02) {
+      tgdV4BigNumberPin(ITAIPU_GEO.GUAIRA, "1,350", "km²", "水库水面漫涨", -230, -40, ITAIPU_V4_COL.cyanLight, a1350, sec, {
+        numFs: 78, unitFs: 38, numCol: ITAIPU_V4_COL.cyanLight, unitCol: ITAIPU_V4_COL.ivory
+      });
+    }
+    var a14d = tgdV4In(sec, 6.80, 0.35) * tailOut;
+    if (a14d > 0.02) {
+      tgdV4BigNumberPin(ITAIPU_GEO.GUAIRA, "14", "天", "瓜伊拉瀑布沉入水下", -230, -40, ITAIPU_V4_COL.redLight, a14d, sec, {
+        numFs: 86, unitFs: 44, numCol: ITAIPU_V4_COL.ivory, unitCol: ITAIPU_V4_COL.redLight
+      });
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜9（139.736–168.437s · 28.701s）还债到期 + 价尺收藏帧：
+  //   天平左盘 2023 债还清轻弹一寸被单一买家红锁拉住无法回平；
+  //   下方居中对称无框水平价尺（$9—$12.76—$19.28），两侧极简小国旗徽章静止对置，
+  //   游标 $12.76 与 $19.28 间拉扯卡死，红标「2026年底到期·未谈拢」供截图收藏。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_price_ruler = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+    var tailOut = tgdV4Out(sec, LEN - 0.02, 0.34);
+
+    // 真实坝轴与国境线柔亮锚定底图（首尾保留底亮防低方差空帧误判）
+    var baseA9 = lerp(0.68, 1.0, headIn * tailOut);
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.DAM, 1.0, { kind: "dam", lw: 7.2, alpha: 0.78 * baseA9 });
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.BORDER, 1.0, { kind: "border", lw: 4.0, dash: [14, 10], alpha: 0.78 * baseA9 });
+
+    // 1) 右上年钟：2023 建坝债还清 → 15.5s 平滑切 2026 年底到期
+    var a2023 = headIn * tgdV4Out(sec, 15.60, 0.35);
+    var a2026 = tgdV4In(sec, 15.45, 0.35) * tailOut;
+    if (a2023 > 0.02) tgdV4YearClock("2023", "建坝债务还清", ITAIPU_V4_COL.gold, a2023, { mainFs: 68, subFs: 26 });
+    if (a2026 > 0.02) tgdV4YearClock("2026 年底", "临时电价到期", ITAIPU_V4_COL.redLight, a2026, { mainFs: 56, subFs: 26 });
+
+    // 2) 上半屏大坝天平：2023 债还清左盘轻弹一寸(+13.5°→+5.2°)，随即被单一买家红锁拉回(+12.2°)无法回平
+    var beamTilt = 13.5;
+    if (sec >= 1.10 && sec < 4.50) {
+      beamTilt = lerp(13.5, 5.2, tgdV4Smooth(seg(sec, 1.10, 4.10)));
+    } else if (sec >= 4.50) {
+      var snapBack = tgdV4Smooth(seg(sec, 4.50, 7.20));
+      beamTilt = lerp(5.2, 12.2, snapBack) + Math.sin(sec * 2.8) * 0.45 * (1 - snapBack * 0.6);
+    }
+    var beamDim = lerp(1.0, 0.72, tgdV4Smooth(seg(sec, 10.20, 11.40)));
+    var pDam = mapProject(ITAIPU_GEO.DAM_MID);
+    itaipuV4BalanceBeam(pDam.x, 268, 258, beamTilt, headIn * tailOut * beamDim, {
+      leftTitle: "巴拉圭", leftSub: "2023 债清轻弹",
+      rightTitle: "巴西", rightSub: "唯一买家",
+      lockAlpha: tgdV4In(sec, 4.20, 0.34), lockLabel: "", dropH: 56, panW: 58
+    });
+
+    // 3) 下方居中对称无框水平价尺（$9 — $12.76 — $19.28），供截图收藏，卫星底图裸露 >= 74%
+    var rulerA = tgdV4In(sec, 10.05, 0.35) * tailOut;
+    if (rulerA > 0.02) {
+      var xL = 470, xR = 1450, rSpan = xR - xL; // 严格居中 (960 ± 490)，左右留白差 0px
+      var x9    = xL;                                               // 470
+      var x1276 = Math.round(xL + ((12.76 - 9.0) / (19.28 - 9.0)) * rSpan); // 829
+      var x1928 = xR;                                               // 1450
+      var rY    = 692;
+
+      // 窄椭圆轻薄羽化托（无白框黑框，严格控制面积保底图 >=70%）
+      tgdV4EdgeScrim(260, 592, 1400, 224, rulerA * 0.74);
+
+      ctx.save();
+      ctx.globalAlpha = rulerA;
+
+      // 两侧极简静止小国旗徽章（放大约15%至58×37，零碰撞、左右对称：316 / 1604）
+      itaipuV4FlagPy(316, rY, 58, 37, rulerA);
+      tgdV4SubpixelText("巴拉圭", 316, rY + 44, "900 26px " + FONT, ITAIPU_V4_COL.cyanLight, "center", "middle", 8.5, "rgba(4,10,20,0.96)");
+      itaipuV4FlagBr(1604, rY, 58, 37, rulerA);
+      tgdV4SubpixelText("巴西", 1604, rY + 44, "900 26px " + FONT, ITAIPU_V4_COL.gold, "center", "middle", 8.5, "rgba(4,10,20,0.96)");
+
+      // 水平无框价尺主轴
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(8,18,32,0.88)"; ctx.lineWidth = 11.0;
+      ctx.beginPath(); ctx.moveTo(xL, rY); ctx.lineTo(xR, rY); ctx.stroke();
+      var rg = ctx.createLinearGradient(xL, rY, xR, rY);
+      rg.addColorStop(0, ITAIPU_V4_COL.cyan);
+      rg.addColorStop(0.37, ITAIPU_V4_COL.gold);
+      rg.addColorStop(1, ITAIPU_V4_COL.ivory);
+      ctx.strokeStyle = rg; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.moveTo(xL, rY); ctx.lineTo(xR, rY); ctx.stroke();
+
+      // $12.76 — $19.28 拉扯红金高亮张力区间
+      var tensionA = tgdV4In(sec, 18.60, 0.35);
+      if (tensionA > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = rulerA * tensionA;
+        ctx.strokeStyle = ITAIPU_V4_COL.redBright; ctx.lineWidth = 7.5;
+        ctx.shadowColor = "rgba(239,68,68,0.85)"; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(x1276, rY); ctx.lineTo(x1928, rY); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 三个关键价格刻度与高对比大字+提亮副标题（极淡局部暗角衬底无硬边框+柔和深阴影）
+      function drawTick(tx, priceStr, subStr, col, subA) {
+        ctx.strokeStyle = "rgba(8,18,32,0.90)"; ctx.lineWidth = 6.5;
+        ctx.beginPath(); ctx.moveTo(tx, rY - 16); ctx.lineTo(tx, rY + 16); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(tx, rY - 15); ctx.lineTo(tx, rY + 15); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(tx, rY, 6.5, 0, Math.PI * 2); ctx.fill();
+        tgdV4SubpixelText(priceStr, tx, rY + 46, "900 44px Consolas,'Microsoft YaHei',monospace", col, "center", "middle", 11.0, "rgba(4,10,20,0.97)");
+        if (subStr && subA > 0.02) {
+          tgdV4EdgeScrim(tx - 120, rY + 62, 240, 58, rulerA * subA * 0.56);
+          ctx.save();
+          ctx.globalAlpha = rulerA * subA;
+          ctx.shadowColor = "rgba(4,10,20,0.88)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+          tgdV4SubpixelText(subStr, tx, rY + 90, "900 26px " + FONT, "#FFFFFF", "center", "middle", 11.0, "rgba(4,10,20,0.97)");
+          ctx.restore();
+        }
+      }
+
+      drawTick(x9,    "$9",     "消费者喊砍一半", ITAIPU_V4_COL.cyanLight, tgdV4In(sec, 21.50, 0.35));
+      drawTick(x1276, "$12.76", "巴西想砍近三成", ITAIPU_V4_COL.gold,      tgdV4In(sec, 18.80, 0.35));
+      drawTick(x1928, "$19.28", "临时价 · 管三年", ITAIPU_V4_COL.ivory,     tgdV4In(sec, 10.30, 0.35));
+
+      // 游标在 $12.76 与 $19.28 之间拉扯卡死
+      var curX = x1928;
+      if (sec < 14.50) {
+        curX = lerp(x1276 + 180, x1928, tgdV4Smooth(seg(sec, 10.40, 14.20)));
+      } else if (sec < 19.00) {
+        curX = x1928;
+      } else if (sec < 24.80) {
+        var tugU = (sec - 19.00) / 5.80;
+        var wave = Math.sin(tugU * Math.PI * 3.5);
+        curX = lerp(x1276 + 50, x1928 - 40, 0.5 + 0.45 * wave);
+      } else {
+        curX = lerp(x1276, x1928, 0.48) + Math.sin(sec * 24.0) * 3.5;
+      }
+      ctx.fillStyle = ITAIPU_V4_COL.redBright;
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(curX, rY - 8); ctx.lineTo(curX - 15, rY - 36); ctx.lineTo(curX + 15, rY - 36);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(curX, rY, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ITAIPU_V4_COL.redBright; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4) 居中高对比红标「2026年底到期 · 未谈拢」（收藏帧视觉锚点，框体锁整数坐标）
+    var deadA = tgdV4In(sec, 15.50, 0.35) * tailOut;
+    if (deadA > 0.02) {
+      tgdV4Badge("2026 年底到期 · 未谈拢", W * 0.5, 562, ITAIPU_V4_COL.red, "#FFFFFF", 42, deadA, "center");
+    }
+  };
+
+  // ----------------------------------------------------------------------------
+  // 镜10（168.437–182.521s · 14.084s）闭环帧：
+  //   拉回镜1同坐标同构图（[-54.5972,-25.4118] z=14.72），单向指回巴西余电箭头仍亮，
+  //   结尾金句收尾（bgm_hush_windows 收尾前 2.0s 静音窗）。
+  // ----------------------------------------------------------------------------
+  DRAW.itaipu_s2_v4_closing_loop = function (p, t) {
+    tgdV4Bg(p, t);
+    var sec = t != null ? t : p * LEN;
+    var headIn = tgdV4In(sec, 0.04, 0.34);
+
+    // 与镜1一致的轻度暗化托层（首段随 headIn 柔入，避免与镜9衔接暗跳及首帧低方差误判，末帧与镜1 t=0 完全一致）
+    ctx.save();
+    ctx.fillStyle = "rgba(6,14,26," + (0.22 * lerp(0.28, 1.0, headIn)).toFixed(3) + ")";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    var baseA10 = lerp(0.75, 1.0, headIn);
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.DAM, 1.0, { kind: "dam", lw: 7.5, alpha: 0.78 * baseA10 });
+    itaipuDrawGlowRoute(ITAIPU_SPLINE.BORDER, 1.0, { kind: "border", lw: 4.0, dash: [14, 10], alpha: 0.85 * baseA10 });
+
+    // 与镜1同构图的青/金对半圆 + 持续亮着的单向指回巴西余电红箭头（流动光珠防3s静帧）
+    var pDam = mapProject(ITAIPU_GEO.DAM_MID);
+    var circleA = tgdV4In(sec, 0.25, 0.35);
+    var lockA = tgdV4In(sec, 2.20, 0.35);
+    itaipuV4SplitCircle(pDam.x, pDam.y - 2, 224, circleA, 1.0, lockA, sec);
+
+    // 7.5s 起（全局 175.94s「一半的所有权，至今没换来一半的定价权。」）：右上红底白字金句闭环
+    var endBadgeA = tgdV4In(sec, 7.50, 0.35);
+    if (endBadgeA > 0.02) {
+      tgdV4Badge("一半所有权 ≠ 一半定价权", W - 86, 104, ITAIPU_V4_COL.red, "#FFFFFF", 38, endBadgeA, "right");
+    }
+  };
+
+  // ============================================================================
   // S02E09 《阿斯旺高坝 Aswan High Dam》第二季新规则模块（统一引擎一处实现 · 2026-12-27）
   // 跟随主角：一粒顺流北上的尼罗河泥沙（全期路线方向严格统一：南→北 / 下→上）
   // 状态色线：金线=已证实路径（水流北上发电浇地、1956运河筹资线）；青线=水下/被截断路径（泥沙沉入纳赛尔湖底、农田与三角洲断供旧路）
@@ -24576,6 +25984,7 @@
         var p = clamp(sec / LEN, 0, 1);
         (DRAW[cfg.type] || DRAW.flow)(p, sec);
         if ((cfg.type || "").indexOf("tgd_s2_v4_") === 0) tgdV4Watermark();
+        if ((cfg.type || "").indexOf("itaipu_s2_v4_") === 0) itaipuV4Watermark();
       }
       window.__ERR__ = "";
     } catch (e) {
