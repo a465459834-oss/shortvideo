@@ -5,25 +5,36 @@
   "profile": "landscape_180s",
   "theme": "bright",
   "media_checked": true,
-  "overall_status": "PASS",
+  "overall_status": "BLOCKED",
   "internal_errors": [],
-  "red_failures": [],
+  "red_failures": [
+    {
+      "rule_id": "R-AUD-03",
+      "stage": 2,
+      "message": "检测到静音空洞 0.83s > 0.8s"
+    }
+  ],
   "yellow_warnings": [
+    {
+      "rule_id": "Y-HOOK-04",
+      "stage": 1,
+      "message": "片尾缺少两难选择或评论区站队互动钩子"
+    },
     {
       "rule_id": "Y-CV-06",
       "stage": 3,
-      "message": "OpenCV 高亮连通域叠显告警 (83 帧)"
+      "message": "OpenCV 高亮连通域叠显告警 (81 帧)"
     }
   ],
   "overridden_rules": [],
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 170.33,
-    "loudness_lufs": -14.05,
-    "silence_max_s": 0.0,
+    "duration_s": 165.87,
+    "loudness_lufs": -13.95,
+    "silence_max_s": 0.826,
     "static_violations": 0,
-    "header_edge_violations": 341
+    "header_edge_violations": 332
   },
   "raw_measurements": {
     "ebur128_parsed": true,

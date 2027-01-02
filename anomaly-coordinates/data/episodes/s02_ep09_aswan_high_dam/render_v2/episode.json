@@ -8,45 +8,98 @@
     32.8777
   ],
   "coord_label": "23.971°N, 32.878°E · ASWAN HIGH DAM",
-  "stage_assets": {
-    "abu_simbel_relocation.jpg": "assets/abu_simbel_relocation.jpg"
+  "theme": "bright",
+  "map_style": "ep12_natural",
+  "accent": "gold",
+  "fps": 60,
+  "timeline": "timeline.json",
+  "audio": "audio/s02e09_narration_v7_20270101.mp3",
+  "subtitles": "audio/s02e09_narration_v7_20270101.srt",
+  "loudness_target": {
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.0
   },
   "aspects": {
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP09_阿斯旺高坝_season2_v1_16x9.mp4",
-      "sub_size": 42,
-      "sub_bottom": 990
+      "output": "S02_EP09_阿斯旺高坝_v4_2_final_16x9.mp4",
+      "sub_size": 64,
+      "sub_bottom": 996
     }
   },
-  "theme": "bright",
-  "accent": "gold",
-  "fps": 60,
-  "timeline": "timeline.json",
-  "audio": "audio/s02e09_narration_v1.mp3",
-  "subtitles": "audio/s02e09_narration_v1.srt",
-  "loudness_target": {
-    "integrated_lufs": -14.0,
-    "true_peak_dbtp": -1.0
-  },
-  "build_tag": "season2_v1_full",
+  "build_tag": "v4_2_20270101",
+  "xfade_sec": 0.5,
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
-  "bgm_gain_db": -10.5,
-  "bgm_fade_out_s": 0.45,
+  "bgm_gain_db": -11.5,
+  "bgm_fade_in_s": 0.8,
+  "bgm_fade_out_s": 0.55,
+  "bgm_hush_windows": [
+    {
+      "start_s": 189.41,
+      "end_s": 191.41
+    }
+  ],
+  "sfx_cues": [
+    {
+      "at_s": 3.5,
+      "type": "stamp_slam",
+      "gain_db": -9.0
+    },
+    {
+      "at_s": 8.8,
+      "type": "sonar_ping",
+      "gain_db": -10.5
+    },
+    {
+      "at_s": 61.7,
+      "type": "stamp_slam",
+      "gain_db": -9.5
+    },
+    {
+      "at_s": 67.6,
+      "type": "drill_pulse",
+      "gain_db": -10.0
+    },
+    {
+      "at_s": 84.0,
+      "type": "whoosh_reveal",
+      "gain_db": -10.0
+    },
+    {
+      "at_s": 94.0,
+      "type": "crystal_chime",
+      "gain_db": -10.0
+    },
+    {
+      "at_s": 112.9,
+      "type": "sonar_ping",
+      "gain_db": -10.0
+    },
+    {
+      "at_s": 156.8,
+      "type": "whoosh_reveal",
+      "gain_db": -10.5
+    },
+    {
+      "at_s": 171.2,
+      "type": "telegraph_tick",
+      "gain_db": -10.0
+    }
+  ],
   "shots": [
     {
       "id": "1-1",
       "segment": 1,
-      "component": "aswan_s2_hook",
+      "component": "aswan_s2_v4_hook_dam",
       "start_ms": 0,
-      "end_ms": 6381,
-      "duration_ms": 6381,
+      "end_ms": 5467,
+      "duration_ms": 5467,
       "cue_from": 1,
-      "cue_to": 3,
+      "cue_to": 2,
       "params": {
-        "title": "横断尼罗河的墙，为什么在这里？",
+        "title": "一道坝拦住千年洪水",
         "accent": "gold",
         "tag": "正俯视特写"
       }
@@ -54,257 +107,322 @@
     {
       "id": "1-2",
       "segment": 1,
-      "component": "aswan_s2_silt_stop",
-      "start_ms": 6381,
-      "end_ms": 11029,
-      "duration_ms": 4648,
-      "cue_from": 4,
-      "cue_to": 6,
+      "component": "aswan_s2_v4_silt_sink",
+      "start_ms": 5467,
+      "end_ms": 14380,
+      "duration_ms": 8913,
+      "cue_from": 3,
+      "cue_to": 5,
       "params": {
-        "title": "泥沙，过不去了",
+        "title": "每年约1亿吨泥沙沉湖底",
         "accent": "cyan",
         "tag": "推近看细节"
-      }
+      },
+      "xfade_in_sec": 0.48
+    },
+    {
+      "id": "1-3",
+      "segment": 1,
+      "component": "aswan_s2_v4_full_preview",
+      "start_ms": 14380,
+      "end_ms": 21550,
+      "duration_ms": 7170,
+      "cue_from": 6,
+      "cue_to": 7,
+      "params": {
+        "title": "阿斯旺高坝 · 划不划算？",
+        "accent": "gold",
+        "tag": "拉远全景"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "2-1",
       "segment": 2,
-      "component": "aswan_s2_ancient_flood",
-      "start_ms": 11029,
-      "end_ms": 21215,
-      "duration_ms": 10186,
-      "cue_from": 7,
+      "component": "aswan_s2_v4_desert_nile",
+      "start_ms": 21550,
+      "end_ms": 32992,
+      "duration_ms": 11442,
+      "cue_from": 8,
       "cue_to": 11,
       "params": {
-        "title": "年年泛滥，年年肥田",
+        "title": "沙漠与尼罗河绿带",
         "accent": "gold",
-        "tag": "沿路线平移跟随"
-      }
+        "tag": "沿河中景"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "2-2",
       "segment": 2,
-      "component": "aswan_s2_flood_gamble",
-      "start_ms": 21215,
-      "end_ms": 30421,
-      "duration_ms": 9206,
+      "component": "aswan_s2_v4_flood_silt",
+      "start_ms": 32992,
+      "end_ms": 42527,
+      "duration_ms": 9535,
       "cue_from": 12,
+      "cue_to": 14,
+      "params": {
+        "title": "涨水淹田 · 退水留黑泥",
+        "accent": "gold",
+        "tag": "推近河谷"
+      },
+      "xfade_in_sec": 0.5
+    },
+    {
+      "id": "2-3",
+      "segment": 2,
+      "component": "aswan_s2_v4_flood_gamble",
+      "start_ms": 42527,
+      "end_ms": 52340,
+      "duration_ms": 9813,
+      "cue_from": 15,
       "cue_to": 17,
       "params": {
-        "title": "水大水小，都是灾",
+        "title": "水大淹村 · 水小饥荒 · 赌大小",
         "accent": "red",
-        "tag": "拉远交代"
-      }
+        "tag": "定机微拉"
+      },
+      "xfade_in_sec": 0.48
     },
     {
       "id": "3-1",
       "segment": 3,
-      "component": "aswan_s2_suez_1956",
-      "start_ms": 30421,
-      "end_ms": 47902,
-      "duration_ms": 17481,
+      "component": "aswan_s2_v4_store_power",
+      "start_ms": 52340,
+      "end_ms": 59190,
+      "duration_ms": 6850,
       "cue_from": 18,
-      "cue_to": 26,
+      "cue_to": 20,
       "params": {
-        "title": "1956 · 撤援与运河国有化",
-        "accent": "gold",
-        "tag": "沿路线平移跟随"
-      }
+        "title": "丰水存水 · 旱年放水 · 发电",
+        "accent": "cyan",
+        "tag": "回到坝区"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "3-2",
       "segment": 3,
-      "component": "aswan_s2_soviet_1960",
-      "start_ms": 47902,
-      "end_ms": 56589,
-      "duration_ms": 8687,
-      "cue_from": 27,
+      "component": "aswan_s2_v4_suez_1960",
+      "start_ms": 59190,
+      "end_ms": 69591,
+      "duration_ms": 10401,
+      "cue_from": 21,
+      "cue_to": 25,
+      "params": {
+        "title": "1956运河 · 苏联接手 · 1960开工",
+        "accent": "gold",
+        "tag": "运河四拍"
+      },
+      "xfade_in_sec": 0.55
+    },
+    {
+      "id": "3-3",
+      "segment": 3,
+      "component": "aswan_s2_v4_site_nubia",
+      "start_ms": 69591,
+      "end_ms": 83586,
+      "duration_ms": 13995,
+      "cue_from": 26,
       "cue_to": 30,
       "params": {
-        "title": "1960 · 苏联接手开工",
+        "title": "阿斯旺花岗岩 · 努比亚约10万人",
         "accent": "gold",
-        "tag": "推近看细节"
-      }
+        "tag": "南推河谷"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "4-1",
       "segment": 4,
-      "component": "aswan_s2_embankment_980",
-      "start_ms": 56589,
-      "end_ms": 65140,
-      "duration_ms": 8551,
+      "component": "aswan_s2_v4_lake_nasser",
+      "start_ms": 83586,
+      "end_ms": 93339,
+      "duration_ms": 9753,
       "cue_from": 31,
-      "cue_to": 34,
+      "cue_to": 33,
       "params": {
-        "title": "坝底宽 980 米的巨堤",
-        "accent": "gold",
-        "tag": "正俯视特写"
-      }
+        "title": "1964蓄水 · 纳赛尔湖约500公里",
+        "accent": "cyan",
+        "tag": "向南淹进"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "4-2",
       "segment": 4,
-      "component": "aswan_s2_diversion_1964",
-      "start_ms": 65140,
-      "end_ms": 74334,
-      "duration_ms": 9194,
-      "cue_from": 35,
-      "cue_to": 39,
+      "component": "aswan_s2_v4_benefits_1970",
+      "start_ms": 93339,
+      "end_ms": 101774,
+      "duration_ms": 8435,
+      "cue_from": 34,
+      "cue_to": 36,
       "params": {
-        "title": "1964 · 泥沙沉底",
-        "accent": "cyan",
-        "tag": "沿路线平移跟随"
-      }
+        "title": "1970建成 · 发电与浇地+约1/3",
+        "accent": "gold",
+        "tag": "河谷全景"
+      },
+      "xfade_in_sec": 0.5
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "aswan_s2_v4_drought_turn",
+      "start_ms": 101774,
+      "end_ms": 115504,
+      "duration_ms": 13730,
+      "cue_from": 37,
+      "cue_to": 41,
+      "params": {
+        "title": "1972/1980s东非大旱 · 泥沙转折",
+        "accent": "gold",
+        "tag": "单向缓推"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "5-1",
       "segment": 5,
-      "component": "aswan_s2_nasser_500km",
-      "start_ms": 74334,
-      "end_ms": 83369,
-      "duration_ms": 9035,
-      "cue_from": 40,
-      "cue_to": 44,
+      "component": "aswan_s2_v4_silt_legacy",
+      "start_ms": 115504,
+      "end_ms": 128060,
+      "duration_ms": 12556,
+      "cue_from": 42,
+      "cue_to": 45,
       "params": {
-        "title": "纳赛尔湖 · 约 500 公里",
-        "accent": "cyan",
-        "tag": "拉远交代"
-      }
+        "title": "泥沙旧路 · 铺田抵海长三角洲",
+        "accent": "gold",
+        "tag": "广角长跟"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "5-2",
       "segment": 5,
-      "component": "aswan_s2_power_100b",
-      "start_ms": 83369,
-      "end_ms": 93575,
-      "duration_ms": 10206,
-      "cue_from": 45,
-      "cue_to": 49,
+      "component": "aswan_s2_v4_free_fertilizer",
+      "start_ms": 128060,
+      "end_ms": 136074,
+      "duration_ms": 8014,
+      "cue_from": 46,
+      "cue_to": 48,
       "params": {
-        "title": "12 台机组 · 年发电约 100 亿度",
+        "title": "买袋肥 vs 整条河免费送上门",
         "accent": "gold",
-        "tag": "推近看细节"
-      }
+        "tag": "三角洲局部"
+      },
+      "xfade_in_sec": 0.5
     },
     {
       "id": "5-3",
       "segment": 5,
-      "component": "aswan_s2_lights_grid",
-      "start_ms": 93575,
-      "end_ms": 102157,
-      "duration_ms": 8582,
-      "cue_from": 50,
+      "component": "aswan_s2_v4_silt_cutoff",
+      "start_ms": 136074,
+      "end_ms": 145424,
+      "duration_ms": 9350,
+      "cue_from": 49,
+      "cue_to": 51,
+      "params": {
+        "title": "坝前截断 · 水变清 · 花钱买肥",
+        "accent": "cyan",
+        "tag": "坝至下游"
+      },
+      "xfade_in_sec": 0.5
+    },
+    {
+      "id": "5-4",
+      "segment": 5,
+      "component": "aswan_s2_v4_delta_erode",
+      "start_ms": 145424,
+      "end_ms": 150782,
+      "duration_ms": 5358,
+      "cue_from": 52,
       "cue_to": 53,
       "params": {
-        "title": "灯能亮，工厂能转",
-        "accent": "gold",
-        "tag": "沿路线平移跟随"
-      }
+        "title": "三角洲断供 · 海岸被海水啃蚀",
+        "accent": "cyan",
+        "tag": "海岸俯视"
+      },
+      "xfade_in_sec": 0.5
     },
     {
       "id": "6-1",
       "segment": 6,
-      "component": "aswan_s2_irrigation_drought",
-      "start_ms": 102157,
-      "end_ms": 116890,
-      "duration_ms": 14733,
+      "component": "aswan_s2_v4_evaporation",
+      "start_ms": 150782,
+      "end_ms": 165150,
+      "duration_ms": 14368,
       "cue_from": 54,
       "cue_to": 59,
       "params": {
-        "title": "灌溉面积 +约三分之一",
-        "accent": "gold",
-        "tag": "拉远交代"
-      }
+        "title": "沙漠蒸发 · 年损100–150亿方",
+        "accent": "cyan",
+        "tag": "湖面广角"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "6-2",
       "segment": 6,
-      "component": "aswan_s2_silt_delta",
-      "start_ms": 116890,
-      "end_ms": 131909,
-      "duration_ms": 15019,
-      "cue_from": 60,
-      "cue_to": 67,
+      "component": "aswan_s2_v4_villages_submerge",
+      "start_ms": 165150,
+      "end_ms": 170189,
+      "duration_ms": 5039,
+      "cue_from": 59,
+      "cue_to": 61,
       "params": {
-        "title": "泥沙到不了田里了",
-        "accent": "cyan",
-        "tag": "沿路线平移跟随"
-      }
+        "title": "河谷家园被淹 · 只能搬走",
+        "accent": "red",
+        "tag": "努比亚同位"
+      },
+      "xfade_in_sec": 0.5
     },
     {
       "id": "6-3",
       "segment": 6,
-      "component": "aswan_s2_evaporation",
-      "start_ms": 131909,
-      "end_ms": 140718,
-      "duration_ms": 8809,
-      "cue_from": 68,
-      "cue_to": 71,
+      "component": "aswan_s2_v4_abu_simbel_lift",
+      "start_ms": 170189,
+      "end_ms": 179364,
+      "duration_ms": 9175,
+      "cue_from": 62,
+      "cue_to": 64,
       "params": {
-        "title": "防旱的湖，天天漏水",
-        "accent": "cyan",
-        "tag": "正俯视特写"
-      }
+        "title": "阿布辛贝切千块抬高60多米",
+        "accent": "gold",
+        "tag": "神庙特写"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "7-1",
       "segment": 7,
-      "component": "aswan_s2_nubia_relocate",
-      "start_ms": 140718,
-      "end_ms": 150351,
-      "duration_ms": 9633,
-      "cue_from": 72,
-      "cue_to": 75,
+      "component": "aswan_s2_v4_ledger_summary",
+      "start_ms": 179364,
+      "end_ms": 187745,
+      "duration_ms": 8381,
+      "cue_from": 65,
+      "cue_to": 67,
       "params": {
-        "title": "约 10 万人搬家（口径 9–12 万）",
-        "accent": "red",
-        "tag": "拉远交代"
-      }
+        "title": "收益与代价 · 极简对称总账",
+        "accent": "gold",
+        "tag": "全境总账"
+      },
+      "xfade_in_sec": 0.55
     },
     {
       "id": "7-2",
       "segment": 7,
-      "component": "aswan_s2_abu_simbel",
-      "start_ms": 150351,
-      "end_ms": 159497,
-      "duration_ms": 9146,
-      "cue_from": 76,
-      "cue_to": 79,
+      "component": "aswan_s2_v4_closing_loop",
+      "start_ms": 187745,
+      "end_ms": 192913,
+      "duration_ms": 5168,
+      "cue_from": 68,
+      "cue_to": 68,
       "params": {
-        "title": "神庙切成 1035 块搬家",
-        "accent": "gold",
-        "tag": "推近看细节"
-      }
-    },
-    {
-      "id": "7-3",
-      "segment": 7,
-      "component": "aswan_s2_ledger_bill",
-      "start_ms": 159497,
-      "end_ms": 171679,
-      "duration_ms": 12182,
-      "cue_from": 80,
-      "cue_to": 85,
-      "params": {
-        "title": "约 10 亿美元，换来什么",
-        "accent": "gold",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "7-4",
-      "segment": 7,
-      "component": "aswan_s2_closing_loop",
-      "start_ms": 171679,
-      "end_ms": 178847,
-      "duration_ms": 7168,
-      "cue_from": 86,
-      "cue_to": 88,
-      "params": {
-        "title": "修这座坝 / 年年赌命",
-        "accent": "gold",
-        "tag": "拉远交代"
-      }
+        "title": "回望高坝 · 像素级同构图闭环",
+        "accent": "cyan",
+        "tag": "同构闭环"
+      },
+      "xfade_in_sec": 0.55
     }
   ]
 }

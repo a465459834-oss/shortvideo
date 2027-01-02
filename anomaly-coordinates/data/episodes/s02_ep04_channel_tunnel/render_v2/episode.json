@@ -9,11 +9,12 @@
   ],
   "coord_label": "51.01°N, 1.50°E · CHANNEL TUNNEL",
   "theme": "bright",
+  "map_style": "ep12_natural",
   "accent": "gold",
   "fps": 60,
   "timeline": "timeline.json",
-  "audio": "audio/s02e04_narration_final_20261227_v2.mp3",
-  "subtitles": "audio/s02e04_narration_final_20261227_v2.srt",
+  "audio": "audio/s02e04_narration_final_20261231.mp3",
+  "subtitles": "audio/s02e04_narration_final_20261231.srt",
   "loudness_target": {
     "integrated_lufs": -14.0,
     "true_peak_dbtp": -1.0
@@ -22,301 +23,306 @@
     "16x9": {
       "w": 1920,
       "h": 1080,
-      "output": "S02_EP04_英吉利海峡隧道_v2_final_16x9.mp4",
-      "sub_size": 42,
-      "sub_bottom": 990
+      "output": "S02_EP04_英吉利海峡隧道_v4_3_final_16x9.mp4",
+      "sub_size": 64,
+      "sub_bottom": 996
     }
   },
-  "build_tag": "season2_v3_dense",
-  "xfade_sec": 0.35,
+  "build_tag": "v4_3_20261231",
+  "xfade_sec": 0.50,
   "bgm_mix": true,
   "bgm_asset": "assets/audio/ep04_score/bgm_impact_prelude.mp3",
-  "bgm_gain_db": -10.5,
-  "bgm_fade_out_s": 0.45,
+  "bgm_gain_db": -11.5,
+  "bgm_fade_in_s": 0.8,
+  "bgm_fade_out_s": 0.55,
   "bgm_hush_windows": [
     {
-      "start_s": 117.0,
-      "end_s": 119.5
+      "start_s": 142.838,
+      "end_s": 144.838
     }
   ],
   "sfx_cues": [
-    { "at_s": 0.25,  "type": "whoosh_reveal",  "gain_db": -9.0 },
-    { "at_s": 34.90, "type": "sonar_ping",     "gain_db": -9.5 },
-    { "at_s": 66.90, "type": "drill_pulse",    "gain_db": -9.0 },
-    { "at_s": 113.70,"type": "crystal_chime",  "gain_db": -10.0 },
-    { "at_s": 119.50,"type": "stamp_slam",     "gain_db": -5.5 },
-    { "at_s": 158.20,"type": "telegraph_tick", "gain_db": -8.5 },
-    { "at_s": 164.70,"type": "whoosh_reveal",  "gain_db": -9.5 }
+    { "at_s": 0.30,   "type": "whoosh_reveal",  "gain_db": -10.0 },
+    { "at_s": 17.10,  "type": "whoosh_reveal",  "gain_db": -10.0 },
+    { "at_s": 34.90,  "type": "sonar_ping",     "gain_db": -10.0 },
+    { "at_s": 62.55,  "type": "stamp_slam",     "gain_db": -8.0 },
+    { "at_s": 72.50,  "type": "sonar_ping",     "gain_db": -10.0 },
+    { "at_s": 89.55,  "type": "seismic_rumble", "gain_db": -8.5 },
+    { "at_s": 91.80,  "type": "drill_pulse",    "gain_db": -9.0 },
+    { "at_s": 95.40,  "type": "stamp_slam",     "gain_db": -7.5 },
+    { "at_s": 109.40, "type": "crystal_chime",  "gain_db": -10.0 },
+    { "at_s": 146.65, "type": "whoosh_reveal",  "gain_db": -10.0 }
   ],
   "shots": [
     {
       "id": "1-1",
       "segment": 1,
-      "component": "chunnel_s2_hook",
+      "component": "chunnel_s2_v4_duel_hook",
       "start_ms": 0,
-      "end_ms": 9714,
-      "duration_ms": 9714,
+      "end_ms": 6739,
+      "duration_ms": 6739,
       "cue_from": 1,
       "cue_to": 3,
       "params": {
-        "title": "差 36 厘米 · 险些错过",
+        "title": "38km对挖 · 只差36cm",
         "accent": "gold",
-        "tag": "正俯视特写"
+        "tag": "海峡对冲开局"
       }
     },
     {
       "id": "1-2",
       "segment": 1,
-      "component": "chunnel_s2_uk_to_fr",
-      "start_ms": 9714,
-      "end_ms": 16639,
-      "duration_ms": 6925,
+      "component": "chunnel_s2_v4_two_questions",
+      "xfade_in_sec": 0.50,
+      "start_ms": 6739,
+      "end_ms": 17095,
+      "duration_ms": 10356,
       "cue_from": 4,
-      "cue_to": 5,
+      "cue_to": 7,
       "params": {
-        "title": "伦敦—巴黎 2 小时 16 分",
-        "accent": "cyan",
-        "tag": "拉远交代"
+        "title": "凭什么没挖错？/ 又烧了多少钱？",
+        "accent": "gold",
+        "tag": "双问立题"
       }
     },
     {
       "id": "2-1",
       "segment": 2,
-      "component": "chunnel_s2_1802_dream",
-      "start_ms": 16639,
-      "end_ms": 27450,
-      "duration_ms": 10811,
-      "cue_from": 6,
-      "cue_to": 8,
+      "component": "chunnel_s2_v4_strait_overview",
+      "xfade_in_sec": 0.55,
+      "start_ms": 17095,
+      "end_ms": 24702,
+      "duration_ms": 7607,
+      "cue_from": 8,
+      "cue_to": 10,
       "params": {
-        "title": "1802 · 马车过海",
+        "title": "倒带海峡全景 · 白崖↔法国",
         "accent": "cyan",
-        "tag": "推近看细节"
+        "tag": "拉远全景"
       }
     },
     {
       "id": "2-2",
       "segment": 2,
-      "component": "chunnel_s2_security_block",
-      "start_ms": 27450,
-      "end_ms": 32926,
-      "duration_ms": 5476,
-      "cue_from": 9,
-      "cue_to": 10,
+      "component": "chunnel_s2_v4_chalk_marl",
+      "xfade_in_sec": 0.50,
+      "start_ms": 24702,
+      "end_ms": 34844,
+      "duration_ms": 10142,
+      "cue_from": 11,
+      "cue_to": 13,
       "params": {
-        "title": "被国家安全挡下",
-        "accent": "red",
-        "tag": "拉远交代"
+        "title": "20+m白垩泥灰岩金带",
+        "accent": "gold",
+        "tag": "海床剖面"
       }
     },
     {
       "id": "2-3",
       "segment": 2,
-      "component": "chunnel_s2_chalk_marl",
-      "start_ms": 32926,
-      "end_ms": 49765,
-      "duration_ms": 16839,
-      "cue_from": 11,
-      "cue_to": 15,
+      "component": "chunnel_s2_v4_needle_risk",
+      "xfade_in_sec": 0.45,
+      "start_ms": 34844,
+      "end_ms": 49594,
+      "duration_ms": 14750,
+      "cue_from": 14,
+      "cue_to": 18,
       "params": {
-        "title": "生死窄缝 · 偏一点就进水",
-        "accent": "cyan",
-        "tag": "推近看细节"
+        "title": "偏高漏水 · 偏低黏土 · 穿石缝",
+        "accent": "red",
+        "tag": "穿针线风险"
       }
     },
     {
       "id": "3-1",
       "segment": 3,
-      "component": "chunnel_s2_tightrope",
-      "start_ms": 49765,
-      "end_ms": 64284,
-      "duration_ms": 14519,
-      "cue_from": 16,
-      "cue_to": 19,
+      "component": "chunnel_s2_v4_datum_offset",
+      "xfade_in_sec": 0.55,
+      "start_ms": 49594,
+      "end_ms": 62462,
+      "duration_ms": 12868,
+      "cue_from": 19,
+      "cue_to": 23,
       "params": {
-        "title": "窄带走钢丝 · 为什么非它不可",
+        "title": "英法海平面基准面差 · 44cm",
         "accent": "red",
-        "tag": "沿路线平移跟随"
+        "tag": "双零点错位尺"
       }
     },
     {
       "id": "3-2",
       "segment": 3,
-      "component": "chunnel_s2_tbm_1988",
-      "start_ms": 64284,
-      "end_ms": 71425,
-      "duration_ms": 7141,
-      "cue_from": 20,
-      "cue_to": 22,
+      "component": "chunnel_s2_v4_unified_grid",
+      "xfade_in_sec": 0.50,
+      "start_ms": 62462,
+      "end_ms": 69568,
+      "duration_ms": 7106,
+      "cue_from": 24,
+      "cue_to": 25,
       "params": {
-        "title": "1988 · 11 台盾构机",
-        "accent": "cyan",
-        "tag": "推近看细节"
-      }
-    },
-    {
-      "id": "3-3",
-      "segment": 3,
-      "component": "chunnel_s2_three_tunnels",
-      "start_ms": 71425,
-      "end_ms": 89819,
-      "duration_ms": 18394,
-      "cue_from": 23,
-      "cue_to": 28,
-      "params": {
-        "title": "中间小洞 · 救命通道",
-        "accent": "red",
-        "tag": "拉远交代"
+        "title": "专用坐标网 · 钉死同一把尺",
+        "accent": "gold",
+        "tag": "统一坐标锁定"
       }
     },
     {
       "id": "4-1",
       "segment": 4,
-      "component": "chunnel_s2_two_methods",
-      "start_ms": 89819,
-      "end_ms": 109753,
-      "duration_ms": 19934,
-      "cue_from": 29,
+      "component": "chunnel_s2_v4_blind_nav",
+      "xfade_in_sec": 0.55,
+      "start_ms": 69568,
+      "end_ms": 79920,
+      "duration_ms": 10352,
+      "cue_from": 26,
+      "cue_to": 29,
+      "params": {
+        "title": "地底断联 · 激光与陀螺仪定向",
+        "accent": "cyan",
+        "tag": "盲挖导航"
+      }
+    },
+    {
+      "id": "4-2",
+      "segment": 4,
+      "component": "chunnel_s2_v4_three_bores",
+      "xfade_in_sec": 0.45,
+      "start_ms": 79920,
+      "end_ms": 89476,
+      "duration_ms": 9556,
+      "cue_from": 30,
+      "cue_to": 32,
+      "params": {
+        "title": "英国6台 · 法国5台 · 三洞平行",
+        "accent": "gold",
+        "tag": "三洞推进"
+      }
+    },
+    {
+      "id": "4-3",
+      "segment": 4,
+      "component": "chunnel_s2_v4_silent_advance",
+      "xfade_in_sec": 0.45,
+      "start_ms": 89476,
+      "end_ms": 95335,
+      "duration_ms": 5859,
+      "cue_from": 33,
       "cue_to": 34,
       "params": {
-        "title": "两端打法不同",
+        "title": "1988→1990 · 头顶几十米海水",
         "accent": "cyan",
-        "tag": "沿路线平移跟随"
+        "tag": "年份推进"
       }
     },
     {
       "id": "5-1",
       "segment": 5,
-      "component": "chunnel_s2_probe_358mm",
-      "start_ms": 109753,
-      "end_ms": 117469,
-      "duration_ms": 7716,
+      "component": "chunnel_s2_v4_breakthrough",
+      "xfade_in_sec": 0.50,
+      "start_ms": 95335,
+      "end_ms": 107905,
+      "duration_ms": 12570,
       "cue_from": 35,
-      "cue_to": 36,
+      "cue_to": 38,
       "params": {
-        "title": "横差 358 毫米 · 竖差 58 毫米",
+        "title": "1990.12.1 贯通 · 海床下约40m",
         "accent": "gold",
-        "tag": "正俯视特写"
+        "tag": "贯通高潮"
       }
     },
     {
       "id": "5-2",
       "segment": 5,
-      "component": "chunnel_s2_breakthrough",
-      "start_ms": 117469,
-      "end_ms": 122268,
-      "duration_ms": 4799,
-      "cue_from": 37,
-      "cue_to": 38,
-      "params": {
-        "title": "1990.12.1 隔洞握手",
-        "accent": "gold",
-        "tag": "推近看细节"
-      }
-    },
-    {
-      "id": "5-3",
-      "segment": 5,
-      "component": "chunnel_s2_asymmetric",
-      "start_ms": 122268,
-      "end_ms": 128217,
-      "duration_ms": 5949,
+      "component": "chunnel_s2_v4_tolerance_card",
+      "xfade_in_sec": 0.50,
+      "start_ms": 107905,
+      "end_ms": 123643,
+      "duration_ms": 15738,
       "cue_from": 39,
-      "cue_to": 40,
+      "cue_to": 44,
       "params": {
-        "title": "英 22.3 km · 法 15.6 km",
+        "title": "横差35.8cm / 竖差5.8cm",
         "accent": "gold",
-        "tag": "拉远交代"
-      }
-    },
-    {
-      "id": "5-4",
-      "segment": 5,
-      "component": "chunnel_s2_service_379",
-      "start_ms": 128217,
-      "end_ms": 137940,
-      "duration_ms": 9723,
-      "cue_from": 41,
-      "cue_to": 43,
-      "params": {
-        "title": "37.9 公里在海底",
-        "accent": "cyan",
-        "tag": "沿路线平移跟随"
-      }
-    },
-    {
-      "id": "5-5",
-      "segment": 5,
-      "component": "chunnel_s2_laser_gyro",
-      "start_ms": 137940,
-      "end_ms": 143590,
-      "duration_ms": 5650,
-      "cue_from": 44,
-      "cue_to": 45,
-      "params": {
-        "title": "卫星 + 激光陀螺仪纠偏",
-        "accent": "cyan",
-        "tag": "推近看细节"
+        "tag": "误差收藏帧"
       }
     },
     {
       "id": "6-1",
       "segment": 6,
-      "component": "chunnel_s2_200yr_arc",
-      "start_ms": 143590,
-      "end_ms": 151840,
-      "duration_ms": 8250,
-      "cue_from": 46,
-      "cue_to": 48,
+      "component": "chunnel_s2_v4_ledger_left",
+      "xfade_in_sec": 0.55,
+      "start_ms": 123643,
+      "end_ms": 132981,
+      "duration_ms": 9338,
+      "cue_from": 45,
+      "cue_to": 47,
       "params": {
-        "title": "超支八成为何值得",
+        "title": "总账左 · 超支+80% / 连融资£90亿+",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "无框账本左"
       }
     },
     {
       "id": "6-2",
       "segment": 6,
-      "component": "chunnel_s2_eurostar_1994",
-      "start_ms": 151840,
-      "end_ms": 158222,
-      "duration_ms": 6382,
-      "cue_from": 49,
-      "cue_to": 51,
+      "component": "chunnel_s2_v4_ledger_right",
+      "xfade_in_sec": 0.45,
+      "start_ms": 132981,
+      "end_ms": 138688,
+      "duration_ms": 5707,
+      "cue_from": 48,
+      "cue_to": 49,
       "params": {
-        "title": "1994 通车 · 160 / 300 公里/小时",
-        "accent": "gold",
-        "tag": "沿路线平移跟随"
+        "title": "总账右 · 高峰15,000人 / 日烧£300万+",
+        "accent": "cyan",
+        "tag": "无框账本右"
       }
     },
     {
       "id": "6-3",
       "segment": 6,
-      "component": "chunnel_s2_cost_bill",
-      "start_ms": 158222,
-      "end_ms": 164704,
-      "duration_ms": 6482,
-      "cue_from": 52,
-      "cue_to": 53,
+      "component": "chunnel_s2_v4_casualties_hush",
+      "xfade_in_sec": 0.60,
+      "start_ms": 138688,
+      "end_ms": 146590,
+      "duration_ms": 7902,
+      "cue_from": 50,
+      "cue_to": 51,
       "params": {
-        "title": "46.5 亿英镑 · 超支约八成",
-        "accent": "red",
-        "tag": "拉远交代"
+        "title": "10名工人没能回家 · 2.0s静音窗",
+        "accent": "cyan",
+        "tag": "伤亡与静音"
       }
     },
     {
       "id": "7-1",
       "segment": 7,
-      "component": "chunnel_s2_closing_loop",
-      "start_ms": 164704,
-      "end_ms": 170328,
-      "duration_ms": 5624,
-      "cue_from": 54,
-      "cue_to": 55,
+      "component": "chunnel_s2_v4_eurostar_1994",
+      "xfade_in_sec": 0.60,
+      "start_ms": 146590,
+      "end_ms": 153349,
+      "duration_ms": 6759,
+      "cue_from": 52,
+      "cue_to": 54,
       "params": {
-        "title": "「早挖」vs「等等」",
+        "title": "1994通车 · 伦敦—巴黎2小时+",
         "accent": "gold",
-        "tag": "拉远交代"
+        "tag": "通车光轨"
+      }
+    },
+    {
+      "id": "7-2",
+      "segment": 7,
+      "component": "chunnel_s2_v4_closing_loop",
+      "xfade_in_sec": 0.55,
+      "start_ms": 153349,
+      "end_ms": 165863,
+      "duration_ms": 12514,
+      "cue_from": 55,
+      "cue_to": 58,
+      "params": {
+        "title": "38km → 36cm · 同构图闭环",
+        "accent": "gold",
+        "tag": "同构图闭环"
       }
     }
   ]

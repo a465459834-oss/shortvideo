@@ -10,25 +10,25 @@
   "red_failures": [],
   "yellow_warnings": [
     {
-      "rule_id": "Y-CV-05",
-      "stage": 3,
-      "message": "OpenCV 跳切率 3.13% > 3%"
+      "rule_id": "Y-HOOK-04",
+      "stage": 1,
+      "message": "片尾缺少两难选择或评论区站队互动钩子"
     },
     {
       "rule_id": "Y-CV-06",
       "stage": 3,
-      "message": "OpenCV 高亮连通域叠显告警 (87 帧)"
+      "message": "OpenCV 高亮连通域叠显告警 (94 帧)"
     }
   ],
   "overridden_rules": [],
   "override_reason": "",
   "diagnostic_tags": [],
   "metrics_snapshot": {
-    "duration_s": 178.85,
-    "loudness_lufs": -14.09,
+    "duration_s": 192.92,
+    "loudness_lufs": -14.17,
     "silence_max_s": 0.0,
     "static_violations": 0,
-    "header_edge_violations": 358
+    "header_edge_violations": 386
   },
   "raw_measurements": {
     "ebur128_parsed": true,
